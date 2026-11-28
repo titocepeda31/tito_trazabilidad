@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {commercialImportPrice,suggestMap,validateRows} from '../src/import-utils.js';
+
+const rate='41426.11';
+assert.deepEqual(commercialImportPrice('100000','CLP','net','vat19'),{source_amount:'100000',finalPrice:119000,referenceClp:119000});
+assert.deepEqual(commercialImportPrice('15,25','UF','gross','vat19',rate),{source_amount:'15.25',finalPrice:15.25,referenceClp:631748});
+assert.equal(commercialImportPrice('15','UF','net','vat19',rate).finalPrice,17.85);
+assert.equal(commercialImportPrice('1.234','UF','gross','exempt',rate).source_amount,'1.234');
+assert.throws(()=>commercialImportPrice('15,12345','UF','gross','vat19',rate));
+assert.throws(()=>commercialImportPrice('15','UF','gross','vat19',null));
+const headers=['SKU','Producto','Precio','Moneda','Stock','Unidad','Tipo de precio','Impuesto'];
+const map=suggestMap(headers);
+const rows=[['A','Equipo',15,'UF',2,'unidad','NETO','AFECTO'],['B','Repuesto',35000,'CLP',5,'unidad','FINAL','AFECTO']];
+const config={commercial:true,currency:'mixed',allowedUnits:['CLP','UF'],basis:'mixed',treatment:'mixed',rate};
+const result=validateRows(rows,map,false,config);
+assert.equal(result.errors.length,0);
+assert.equal(result.rows[0].price_unit,'UF');
+assert.equal(result.rows[0].finalPrice,17.85);
+assert.equal(result.rows[1].referenceClp,35000);
+assert.equal(validateRows(rows,map,false,{...config,currency:'CLP'}).errors.length,1);
+assert.equal(validateRows(rows,map,false,{...config,allowedUnits:['CLP']}).errors.length,1);
+assert.equal(validateRows(rows,map,false,{basis:'mixed',treatment:'mixed'}).errors.length,1);
+console.log('Importador comercial: pruebas aprobadas');

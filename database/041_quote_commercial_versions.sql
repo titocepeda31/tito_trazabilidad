@@ -33,6 +33,11 @@ BEGIN
  ) THEN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Cotizacion comercial: liquidacion pendiente de integracion.';
  END IF;
+ IF OLD.status='draft' AND NEW.status='draft' AND NEW.revision<>OLD.revision
+ AND EXISTS(SELECT 1 FROM maderas7_ttrazabilidad.quote_commercial_versions v WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id)
+ AND NOT EXISTS(SELECT 1 FROM maderas7_ttrazabilidad.quote_commercial_versions v WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id AND v.revision=NEW.revision) THEN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Cotizacion comercial: requiere nueva version de precios.';
+ END IF;
 END//
 DELIMITER ;
 -- Instalar primero el nuevo trigger; la antigua protección permanece activa hasta el DROP final.

@@ -1,4 +1,5 @@
-import {pesos,qtyFormat} from './api.js';
+import {qtyFormat} from './api.js';
+import {quoteTotalLabel,quoteLineLabel,quoteReferenceLabel} from './quoteCurrency.js';
 
 const safeText=value=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
 const quoteLines=({quote,items},businessName)=>[
@@ -9,9 +10,10 @@ const quoteLines=({quote,items},businessName)=>[
   'Contacto: '+safeText(quote.customer_contact||'No indicado'),
   'Vigencia: '+safeText(quote.valid_until),
   '',
-  ...items.map(i=>safeText(i.product_name_snapshot)+' — '+qtyFormat(i.quantity)+' '+safeText(i.sale_unit)+' x '+pesos(i.unit_price_clp)+' = '+pesos(i.subtotal_clp)),
+  ...items.map(i=>safeText(i.product_name_snapshot)+' — '+qtyFormat(i.quantity)+' '+safeText(i.sale_unit)+' x '+quoteLineLabel(quote,i)+' = '+quoteLineLabel(quote,i,true)),
   '',
-  'TOTAL: '+pesos(quote.total_clp),
+  'TOTAL: '+quoteTotalLabel(quote),
+  quoteReferenceLabel(quote),
   quote.notes?'Observaciones: '+safeText(quote.notes):'',
   'Esta cotización no es un documento tributario del SII.'
 ].filter(x=>x!==null);
@@ -57,12 +59,13 @@ export async function createQuotePdf(data,businessName){
   for(const item of items){
     const label=safeText(item.product_name_snapshot);
     write(label,11,true);
-    write(qtyFormat(item.quantity)+' '+safeText(item.sale_unit)+' x '+pesos(item.unit_price_clp)+' = '+pesos(item.subtotal_clp),10);
+    write(qtyFormat(item.quantity)+' '+safeText(item.sale_unit)+' x '+quoteLineLabel(quote,item)+' = '+quoteLineLabel(quote,item,true),10);
     y+=3;
   }
   nextPage(18);
   doc.setDrawColor(204,220,225);doc.line(margin,y,194,y);y+=8;
-  write('TOTAL COTIZADO: '+pesos(quote.total_clp),15,true,[11,120,91]);
+  write('TOTAL COTIZADO: '+quoteTotalLabel(quote),15,true,[11,120,91]);
+  if(quote.commercial)write(quoteReferenceLabel(quote),9);
   if(quote.notes){y+=4;write('Observaciones: '+quote.notes);}
   y+=7;
   write('Cotización comercial. No constituye boleta, factura ni documento tributario del SII.',8,false,[96,107,116]);

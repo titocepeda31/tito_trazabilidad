@@ -261,14 +261,17 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         if(!in_array($mode,['registered','consumer_final'],true)||($mode==='registered')!==($clientId!==null))fail('Identificación de cliente inválida.',422);
         if($hasSerial){
             if($clientId===null)throw new HttpError('Selecciona el cliente para la venta de equipos.',422,'serial_client_id');
-            if(isset($b['discount_approval_token'])||isset($b['discount_request_id']))fail('La autorización de descuentos en ventas por serie queda pendiente de integración.',422);
+            if(!isset($b['commercial'])&&(isset($b['discount_approval_token'])||isset($b['discount_request_id'])))fail('La autorización de descuentos tradicionales en ventas por serie queda pendiente de integración.',422);
             $canonical=[$uid,$payment,$b['warehouse_id']??null,$clientId,$wanted];if($reservationId!==null)$canonical[]=$reservationId;
             $serialHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         }elseif(array_key_exists('serial_client_id',$b))fail('Cliente serializado sin series.',422);
         $commercialRaw=$b['commercial']??null;
         if($commercialRaw!==null){
             if(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!is_string($commercialRaw['operation_unit']??null)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected']))fail('Confirmación comercial inválida.',422);
-            if($reservationId!==null||array_key_exists('discount_approval_token',$b)||array_key_exists('discount_request_id',$b))fail('La venta comercial directa no admite reservas ni autorizaciones de descuento todavía.',422);
+            if($reservationId!==null)fail('La venta comercial directa no admite reservas todavía.',422);
+            $hasToken=array_key_exists('discount_approval_token',$b);$hasRemote=array_key_exists('discount_request_id',$b);
+            if($hasToken&&$hasRemote)fail('Selecciona una sola autorización.',422);
+            if(($hasToken||$hasRemote)&&array_key_exists('serial_client_id',$b))fail('Usa el cliente explícito de la solicitud comercial.',422);
             foreach($wanted as $spec)if($spec['unit_price_clp']!==null||$spec['discount_reason']!==null)fail('Envía descuentos comerciales en su propia configuración, no como precio CLP manual.',422);
         }
         $canonical=[$uid,$payment,$b['warehouse_id']??null,$mode,$clientId,$wanted,$reservationId];
@@ -288,8 +291,10 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             $commercial=null;$commercialLines=[];
             if($commercialRaw!==null){
                 $input=[];foreach($wanted as $pid=>$spec)$input[]=['product_id'=>$pid,'quantity'=>$spec['quantity']];
-                $commercial=directCommercialCompute($db,$biz,$input,$commercialRaw['operation_unit'],directCommercialDiscounts($commercialRaw['discounts']??[],$user));
+                $commercial=directCommercialCompute($db,$biz,$input,$commercialRaw['operation_unit'],directCommercialDiscounts($commercialRaw['discounts']??[],$user,true));
                 if(!hash_equals(quoteCommercialHash($commercial),$commercialRaw['expected']))fail('Cambió el precio o la UF. Revisa nuevamente los importes.',409);
+                if(!empty($commercial['discount_total_clp'])&&($user['role']??'')!=='admin'&&!$hasToken&&!$hasRemote)fail('El descuento comercial requiere autorización.',403);
+                if(($hasToken||$hasRemote)&&empty($commercial['discount_total_clp']))fail('La autorización requiere un descuento comercial.',422);
                 foreach($commercial['lines'] as $l)$commercialLines[$l['product_id']]=$l;
             }else{
                 foreach($wanted as $pid=>$spec){$v=titoCommercialLatest($db,$biz,$pid);if(($v['price_unit']??'CLP')==='UF')fail('El producto UF requiere revisar una venta comercial.',409);}
@@ -306,7 +311,8 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             if($commercial)directCommercialStore($db,$biz,$saleId,$uid,$commercial);
             if($hasSerial){$s=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');$s->execute([$saleId,$biz,$clientId,$clientName,$serialHash]);}
             salesPointRecord($db,$user,$request,$saleId,$saleLocation);
-            $discountApproval=$commercial?null:titoConsumeDiscountApproval($db,$user,$b,$saleId);
+            $discountApproval=titoConsumeDiscountApproval($db,$user,$b,$saleId);
+            if($commercial&&!empty($commercial['discount_total_clp'])&&($user['role']??'')!=='admin'&&(!$discountApproval||($discountApproval['_commercial_expected']??null)!==$commercialRaw['expected']))fail('El descuento comercial no está autorizado.',403);
             $lock=$db->prepare('SELECT id,name,price_clp,stock_qty,sale_unit FROM products WHERE id=? AND business_id=? AND is_active=1 FOR UPDATE');
             $insert=$db->prepare('INSERT INTO sale_items(sale_id,product_id,product_name_snapshot,quantity,unit_price_clp,list_price_clp,discount_reason,subtotal_clp) VALUES(?,?,?,?,?,?,?,?)');
             $total=0;
@@ -321,7 +327,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $listPrice=$commercial?(int)($commercialLines[$id]['list_price_clp']??$commercialLines[$id]['unit_price_clp']):(int)$product['price_clp'];
                 if($discountApproval!==null){
                     if(!array_key_exists($id,$discountApproval))fail('Producto no autorizado para esta venta.',409);
-                    if(array_key_exists('discount_request_id',$b)){
+                    if(!$commercial&&array_key_exists('discount_request_id',$b)){
                         // Solicitud remota vigente: precios históricos del carrito firmado.
                         $listPrice=(int)$discountApproval[$id];
                     }elseif((int)$discountApproval[$id]!==$listPrice){

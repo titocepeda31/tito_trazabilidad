@@ -14,9 +14,20 @@ function titoSaleDiscountFingerprint(array $sale): string {
     if(array_key_exists('warehouse_id',$sale) && (!is_int($sale['warehouse_id'])||$sale['warehouse_id']<1))fail('Sucursal inválida en el carrito.',422);
     $items=$sale['items']??null;
     if(!is_array($items)||!array_is_list($items)||count($items)<1||count($items)>50)fail('Carrito inválido.',422);
+    $commercial=array_key_exists('commercial',$sale);
+    $commercialKey=null;
+    if($commercial){
+        $raw=$sale['commercial'];
+        if(!is_array($raw)||array_diff(array_keys($raw),['operation_unit','expected','discounts'])||!in_array($raw['operation_unit']??null,['CLP','UF'],true)||!is_string($raw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$raw['expected']))fail('Confirmación comercial inválida.',422);
+        $discounts=directCommercialDiscounts($raw['discounts']??[],['role'=>'cashier'],true);
+        if(!$discounts)fail('No hay descuento comercial que autorizar.',422);
+        ksort($discounts,SORT_NUMERIC);
+        $commercialKey=['operation_unit'=>$raw['operation_unit'],'expected'=>$raw['expected'],'discounts'=>$discounts];
+        if(array_key_exists('serial_client_id',$sale)||array_key_exists('reservation_id',$sale))fail('La autorización comercial requiere cliente y carrito explícitos, sin reserva.',422);
+    }
     $normalized=[];
     foreach($items as $line){
-        if(!is_array($line)||array_diff(array_keys($line),['product_id','quantity','unit_price_clp','discount_reason']))fail('Campos de línea no permitidos.',422);
+        if(!is_array($line)||array_diff(array_keys($line),$commercial?['product_id','quantity','serial_numbers']:['product_id','quantity','unit_price_clp','discount_reason']))fail('Campos de línea no permitidos.',422);
         $pid=filter_var($line['product_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if($pid===false||isset($normalized[$pid]))fail('Producto repetido o inválido.',422);
         $quantity=$line['quantity']??null;
@@ -29,7 +40,8 @@ function titoSaleDiscountFingerprint(array $sale): string {
             'product_id'=>$pid,
             'quantity'=>number_format((float)$quantity,3,'.',''),
             'unit_price_clp'=>$price,
-            'discount_reason'=>$reason===null?null:trim($reason)
+            'discount_reason'=>$reason===null?null:trim($reason),
+            ...($commercial&&array_key_exists('serial_numbers',$line)?['serial_numbers'=>serialNormalizeList($line['serial_numbers'])]:[])
         ];
     }
     ksort($normalized,SORT_NUMERIC);
@@ -38,7 +50,8 @@ function titoSaleDiscountFingerprint(array $sale): string {
         'payment_method'=>$payment,
         'warehouse_id'=>$sale['warehouse_id']??null,
         'items'=>array_values($normalized),
-        ...(array_key_exists('customer_mode',$sale)||array_key_exists('client_id',$sale)?['customer_mode'=>$sale['customer_mode']??null,'client_id'=>$sale['client_id']??null]:[])
+        ...(array_key_exists('customer_mode',$sale)||array_key_exists('client_id',$sale)?['customer_mode'=>$sale['customer_mode']??null,'client_id'=>$sale['client_id']??null]:[]),
+        ...($commercial?['commercial'=>$commercialKey]:[])
     ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 
@@ -57,6 +70,11 @@ function titoConsumeDiscountApproval(PDO $db,array $user,array $sale,int $saleId
     if((int)$approval['supervisor_id']===(int)$user['id']&&!titoStaffCan($db,$user,'can_approve_discounts'))fail('La delegación fue revocada. Solicita nueva autorización.',403);
     $snap=json_decode((string)$approval['price_snapshot_json'],true,512,JSON_THROW_ON_ERROR);
     if(!is_array($snap)||!$snap)fail('Precios de autorización inválidos.',409);
+    if(isset($sale['commercial'])){
+        if(($snap['_commercial_expected']??null)!==$sale['commercial']['expected'])fail('La autorización no corresponde al cálculo comercial.',403);
+        $s=$db->prepare('SELECT role,is_active FROM users WHERE business_id=? AND id=?');$s->execute([(int)$user['business_id'],(int)$approval['supervisor_id']]);$supervisor=$s->fetch();$s->closeCursor();
+        if(!$supervisor||(int)$supervisor['is_active']!==1||((int)$approval['supervisor_id']!==(int)$user['id']&&$supervisor['role']!=='admin'))fail('El autorizador ya no está habilitado.',403);
+    }
     $st=$db->prepare('UPDATE sale_discount_approvals SET used_sale_id=? WHERE id=? AND used_sale_id IS NULL');
     $st->execute([$saleId,(int)$approval['id']]);
     if($st->rowCount()!==1)fail('Autorización ya utilizada.',409);
@@ -70,7 +88,7 @@ function registerDiscountApprovalRoutes(RouteCollectorProxy $group): void {
         $biz=(int)$user['business_id'];$uid=(int)$user['id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['sale','supervisor_email','supervisor_password']))fail('Campos inesperados.',422);
         $sale=$b['sale']??null;
-        if(!is_array($sale)||array_diff(array_keys($sale),['request_id','payment_method','items','warehouse_id','client_id','customer_mode']))fail('Venta a autorizar inválida.',422);
+        if(!is_array($sale)||array_diff(array_keys($sale),['request_id','payment_method','items','warehouse_id','client_id','customer_mode','commercial']))fail('Venta a autorizar inválida.',422);
         $email=$b['supervisor_email']??null;$password=$b['supervisor_password']??null;
         if(!is_string($email)||!filter_var($email,FILTER_VALIDATE_EMAIL)||!is_string($password)||$password==='')fail('Credenciales de supervisor inválidas.',422);
         $email=strtolower(trim($email));
@@ -89,6 +107,9 @@ function registerDiscountApprovalRoutes(RouteCollectorProxy $group): void {
             fail('No se pudo comprobar la autorización del administrador.',403);
         }
         $snap=[];$hasDiscount=false;$total=0;
+        if(isset($sale['commercial'])){
+            $calculated=titoCommercialApprovalSnapshot($db,$biz,$sale);$snap=$calculated['prices'];$hasDiscount=true;$total=$calculated['summary']['total_clp'];
+        }else{
         $st=$db->prepare('SELECT id,name,price_clp,sale_unit FROM products WHERE business_id=? AND id=? AND is_active=1');
         foreach($sale['items'] as $item){
             $pid=(int)$item['product_id'];
@@ -107,6 +128,7 @@ function registerDiscountApprovalRoutes(RouteCollectorProxy $group): void {
             $snap[$pid]=$list;
             $total+=(int)round((float)$qty*$price,0,PHP_ROUND_HALF_UP);
             if($total>1000000000000)fail('Total demasiado alto.',422);
+        }
         }
         if(!$hasDiscount)fail('La venta no contiene ningún descuento que autorizar.',422);
         $st=$db->prepare('SELECT id FROM sales WHERE business_id=? AND request_id=? LIMIT 1');

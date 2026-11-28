@@ -5,8 +5,35 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
+/** Se recalcula en servidor. El hash compromete fecha, tasa, versión, precios y motivo. */
+function titoCommercialApprovalSnapshot(PDO $db,int $biz,array $sale):array{
+    $fingerprint=titoSaleDiscountFingerprint($sale);$raw=$sale['commercial'];
+    $input=[];$by=[];
+    foreach($sale['items'] as $i){$pid=(int)$i['product_id'];$input[]=['product_id'=>$pid,'quantity'=>$i['quantity']];$by[$pid]=$i;}
+    $db->beginTransaction();
+    try{
+        originLockCompany($db,$biz);
+        $v=directCommercialCompute($db,$biz,$input,$raw['operation_unit'],directCommercialDiscounts($raw['discounts']??[],['role'=>'cashier'],true));
+        if(!hash_equals(quoteCommercialHash($v),$raw['expected']))fail('Cambió el precio o la UF. Revisa nuevamente los importes antes de solicitar autorización.',409);
+        if(empty($v['discount_total_clp']))fail('No hay descuento comercial que autorizar.',422);
+        $prices=['_commercial_expected'=>$raw['expected']];$rows=[];
+        foreach($v['lines'] as $l){
+            $pid=(int)$l['product_id'];$numbers=array_key_exists('serial_numbers',$by[$pid])?serialNormalizeList($by[$pid]['serial_numbers']):[];
+            $controlled=serialControlled($db,$biz,$pid);
+            if($controlled&&($l['sale_unit']!=='unidad'||(float)$l['quantity']!==(float)count($numbers)||!originId($sale['client_id']??null,'client_id')))fail('Selecciona cliente y una serie por unidad para solicitar el descuento.',422);
+            if(!$controlled&&array_key_exists('serial_numbers',$by[$pid]))fail('El producto no tiene control de series.',422);
+            $list=(int)($l['list_price_clp']??$l['unit_price_clp']);$prices[$pid]=$list;
+            $rows[]=['product_id'=>$pid,'name'=>$l['product_name_snapshot'],'quantity'=>(float)$l['quantity'],'unit'=>$l['sale_unit'],'list_price_clp'=>$list,'unit_price_clp'=>$l['unit_price_clp'],'discount_reason'=>$l['discount_reason']??null,'discount_basis_points'=>$l['discount_basis_points']??null,'list_price_uf'=>$l['list_price_uf']??$l['unit_price_uf'],'unit_price_uf'=>$l['unit_price_uf'],'serial_numbers'=>$numbers];
+        }
+        $summary=['items'=>$rows,'list_total_clp'=>$v['list_total_clp'],'total_clp'=>$v['total_clp'],'discount_clp'=>$v['discount_total_clp'],'warehouse_id'=>$sale['warehouse_id']??null,'commercial'=>['operation_unit'=>$v['operation_unit'],'settlement_date'=>$v['settlement_date'],'clp_per_uf'=>$v['clp_per_uf'],'total_uf'=>$v['total_uf']]];
+        $db->rollBack();
+        return ['fingerprint'=>$fingerprint,'prices'=>$prices,'summary'=>$summary];
+    }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+}
+
 /** Resumen confiable: no acepta nombres, descuentos ni montos inventados por el cliente. */
 function titoRemoteDiscountSnapshot(PDO $db,int $biz,array $sale): array {
+    if(isset($sale['commercial']))return titoCommercialApprovalSnapshot($db,$biz,$sale);
     $fingerprint=titoSaleDiscountFingerprint($sale);
     $st=$db->prepare('SELECT id,name,price_clp,sale_unit,stock_qty FROM products WHERE business_id=? AND id=? AND is_active=1');
     $rows=[];$prices=[];$gross=0;$net=0;$discounted=false;
@@ -40,12 +67,17 @@ function titoConsumeRemoteDiscountApproval(PDO $db,array $user,array $sale,int $
     $id=filter_var($sale['discount_request_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
     if($id===false||$id===null)fail('Solicitud de descuento inválida.',403);
     $fp=titoSaleDiscountFingerprint($sale);
-    $st=$db->prepare('SELECT id,payload_hash,price_snapshot_json,summary_json FROM remote_discount_requests WHERE id=? AND business_id=? AND cashier_id=? AND sale_request_id=? AND status=? AND expires_at>UTC_TIMESTAMP() AND used_sale_id IS NULL FOR UPDATE');
+    $st=$db->prepare('SELECT id,payload_hash,price_snapshot_json,summary_json,decided_by FROM remote_discount_requests WHERE id=? AND business_id=? AND cashier_id=? AND sale_request_id=? AND status=? AND expires_at>UTC_TIMESTAMP() AND used_sale_id IS NULL FOR UPDATE');
     $st->execute([$id,(int)$user['business_id'],(int)$user['id'],strtolower($sale['request_id']),'approved']);
     $row=$st->fetch();$st->closeCursor();
     if(!$row||!hash_equals((string)$row['payload_hash'],$fp))fail('La autorización remota no está aprobada, ya venció o no corresponde a esta venta.',403);
     $snap=json_decode((string)$row['price_snapshot_json'],true,512,JSON_THROW_ON_ERROR);
     if(!is_array($snap)||!$snap)fail('El registro de precios está incompleto.',409);
+    if(isset($sale['commercial'])){
+        if(($snap['_commercial_expected']??null)!==$sale['commercial']['expected'])fail('La autorización no corresponde al cálculo comercial.',403);
+        $s=$db->prepare('SELECT id,business_id,role,is_active FROM users WHERE business_id=? AND id=?');$s->execute([(int)$user['business_id'],(int)$row['decided_by']]);$approver=$s->fetch();$s->closeCursor();
+        if(!$approver||(int)$approver['is_active']!==1||!titoStaffCan($db,$approver,'can_approve_discounts'))fail('El autorizador ya no está habilitado.',403);
+    }
     // Verificar la unidad original también al convertir: pudo cambiar tras la aprobación.
     $summary=json_decode((string)$row['summary_json'],true,512,JSON_THROW_ON_ERROR);
     if(!is_array($summary)||!isset($summary['items'])||!is_array($summary['items'])||!$summary['items'])fail('Resumen de venta incompleto.',409);
@@ -129,7 +161,7 @@ function registerRemoteDiscountRoutes(RouteCollectorProxy $group): void {
         $body=requestBody($request);
         if(array_diff(array_keys($body),['sale'])||!isset($body['sale'])||!is_array($body['sale']))fail('Solicitud inválida.',422);
         $sale=$body['sale'];
-        if(array_diff(array_keys($sale),['request_id','payment_method','items','warehouse_id','client_id','customer_mode']))fail('La solicitud contiene campos no permitidos.',422);
+        if(array_diff(array_keys($sale),['request_id','payment_method','items','warehouse_id','client_id','customer_mode','commercial']))fail('La solicitud contiene campos no permitidos.',422);
         $biz=(int)$user['business_id'];$uid=(int)$user['id'];$db=db();
         titoSaleLocation($db,$user,$sale['warehouse_id']??null,true,$request);
         $snapshot=titoRemoteDiscountSnapshot($db,$biz,$sale);

@@ -85,9 +85,10 @@ export default function RemoteApprovalsPanel({request,notify,onRefresh,loading,c
     setFrom('');setTo('');setStatus('all');setPage(1);
   };
   const details=r=><div className="approval-details">
+    {r.summary?.commercial&&<p className="helper">Unidad: {r.summary.commercial.operation_unit} · UF del {r.summary.commercial.settlement_date}: {Number(r.summary.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})} CLP · Total {Number(r.summary.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF. Si cambia el cálculo, requiere nueva autorización.</p>}
     <div className="remote-request-lines">{(r.summary?.items||[]).map(p=><div key={p.product_id}>
       <strong>{p.name}</strong>
-      <small>{qtyFormat(p.quantity)} {p.unit} · {pesos(p.list_price_clp)} → {pesos(p.unit_price_clp)} por unidad{p.discount_reason?' · '+p.discount_reason:''}</small>
+      <small>{qtyFormat(p.quantity)} {p.unit} · {pesos(p.list_price_clp)} → {pesos(p.unit_price_clp)} por unidad{p.discount_reason?' · '+p.discount_reason:''}{p.discount_basis_points?' · '+p.discount_basis_points/100+'%':''}</small>{p.serial_numbers?.length>0&&<small>Series: {p.serial_numbers.join(', ')}</small>}
     </div>)}</div>
     <div className="remote-request-totals">
       <span>Antes: {pesos(r.summary?.list_total_clp||0)}</span>

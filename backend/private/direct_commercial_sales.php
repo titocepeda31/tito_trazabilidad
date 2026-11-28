@@ -13,9 +13,9 @@ function directCommercialReady(PDO $db):bool{
     $ok=(int)$s->fetchColumn()===2;$s->closeCursor();return $ok;
 }
 // Los puntos base permiten porcentajes con dos decimales, sin operaciones flotantes.
-function directCommercialDiscounts(mixed $raw,array $actor):array{
+function directCommercialDiscounts(mixed $raw,array $actor,bool $proposal=false):array{
     if(!is_array($raw)||!array_is_list($raw)||count($raw)>50)fail('Descuentos comerciales inválidos.',422);
-    if($raw&&($actor['role']??'')!=='admin')fail('Solo el administrador puede aplicar descuentos comerciales.',403);
+    if($raw&&($actor['role']??'')!=='admin'&&!($proposal&&($actor['role']??'')==='cashier'))fail('El descuento comercial requiere autorización.',403);
     $out=[];
     foreach($raw as $d){
         if(!is_array($d)||array_diff(array_keys($d),['product_id','basis_points','reason']))fail('Descuento comercial inválido.',422);
@@ -96,13 +96,13 @@ function directCommercialStore(PDO $db,int $biz,int $sid,int $uid,array $v):void
 function registerDirectCommercialRoutes(RouteCollectorProxy $group):void{
     $group->get('/sales/commercial-settings',static function(Request $request,Response $response):Response{
         $a=$request->getAttribute('currentUser');$biz=(int)$a['business_id'];$db=db();
-        return respond($response,['enabled'=>directCommercialReady($db),'settings'=>titoCurrencySettings($db,$biz),'commercial_discount_allowed'=>($a['role']??'')==='admin']);
+        return respond($response,['enabled'=>directCommercialReady($db),'settings'=>titoCurrencySettings($db,$biz),'commercial_discount_allowed'=>in_array($a['role']??'',['admin','cashier'],true)]);
     });
     $group->post('/sales/commercial-preview',static function(Request $request,Response $response):Response{
         $a=$request->getAttribute('currentUser');$biz=(int)$a['business_id'];$b=requestBody($request);
         if(!is_string($b['operation_unit']??null)||!is_array($b['items']??null)||array_diff(array_keys($b),['operation_unit','items','discounts']))fail('Solicitud comercial inválida.',422);
         $db=db();$db->beginTransaction();try{
-            originLockCompany($db,$biz);$v=directCommercialCompute($db,$biz,$b['items'],$b['operation_unit'],directCommercialDiscounts($b['discounts']??[],$a));
+            originLockCompany($db,$biz);$v=directCommercialCompute($db,$biz,$b['items'],$b['operation_unit'],directCommercialDiscounts($b['discounts']??[],$a,true));
             $db->rollBack();return respond($response,['commercial'=>$v,'expected'=>quoteCommercialHash($v)]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });

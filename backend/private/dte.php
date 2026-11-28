@@ -18,6 +18,7 @@ function dteText(array $b,string $key,int $max,bool $required=true):?string{
     return titoCreditString($b,$key,$max,$required);
 }
 function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):array{
+    if(quoteSaleCommercialTable($db)&&dteOne($db,'SELECT id FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Venta comercial CLP/UF: conciliación tributaria pendiente de integración.',409);
     $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);

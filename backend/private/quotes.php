@@ -48,6 +48,7 @@ function quoteDraftLines(PDO $db,int $biz,array $items,array $old): array {
         $pid=originId($i['product_id']??null,'product_id');
         if($pid===null||isset($rows[$pid]))fail('Producto inválido o repetido.',422);
         $s->execute([$pid,$biz]);$p=$s->fetch();$s->closeCursor();if(!$p)fail('Producto inactivo o inexistente.',422);
+        quoteCommercialLegacyGuard($db,$biz,$pid);
         $prev=$old[$pid]??null;
         if($prev&&$prev['sale_unit']!==$p['sale_unit'])fail('Cambió la unidad de un producto; retíralo del borrador antes de volver a agregarlo.',409);
         $qty=decimalQuantity($i['quantity']??null,false,$p['sale_unit']!=='unidad');
@@ -94,6 +95,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             originLockCompany($db,$biz);$q=quoteLock($db,$biz,$qid);
             $s=$db->prepare('SELECT id,payload_hash FROM quote_advance_movements WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$old=$s->fetch();$s->closeCursor();
             if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada con otros datos.',409);$db->commit();return respond($response,['ok'=>true,'movement_id'=>(int)$old['id'],'already_recorded'=>true]);}
+            quoteCommercialBlockSettlement($db,$biz,$qid);
             if($q['client_id']===null)fail('Se requiere cliente vinculado.',409);
             $sum=quoteAdvanceSummary($db,$biz,$qid);
             if($kind==='receipt'){
@@ -180,13 +182,15 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $admin=accessRequire($request,'quotes.view');
         $st=db()->prepare('SELECT q.id,q.client_id,q.customer_name,q.customer_rut,q.customer_contact,q.valid_until,q.status,q.revision,q.total_clp,q.created_at,q.converted_sale_id,(SELECT r.expires_on FROM serial_reservations r WHERE r.business_id=q.business_id AND r.quote_id=q.id AND r.status=\'pending\' ORDER BY r.id DESC LIMIT 1) AS reservation_expires_on FROM quotes q WHERE q.business_id=? ORDER BY q.id DESC LIMIT 100');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['quotes'=>array_map('quoteEffective',$st->fetchAll())]);
+        $rows=$st->fetchAll();$st->closeCursor();
+        return respond($response,['quotes'=>array_map('quoteEffective',quoteCommercialList(db(),(int)$admin['business_id'],$rows))]);
     });
     $group->get('/quotes/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $admin=accessRequire($request,'quotes.view');$biz=(int)$admin['business_id'];$id=(int)$args['id'];
         $st=db()->prepare('SELECT q.id,q.client_id,q.customer_name,q.customer_rut,q.customer_email,q.customer_contact,q.notes,q.valid_until,q.status,q.revision,q.total_clp,q.created_at,q.converted_sale_id,u.email AS created_by_email FROM quotes q JOIN users u ON u.id=q.created_by WHERE q.business_id=? AND q.id=? LIMIT 1');
         $st->execute([$biz,$id]);$quote=$st->fetch();
         if(!$quote)fail('Cotización no encontrada.',404);
+        $st->closeCursor();$quote['commercial']=quoteCommercialCurrent(db(),$biz,$id);
         $st=db()->prepare('SELECT qi.id,qi.product_id,qi.product_name_snapshot,qi.sale_unit,qi.quantity,qi.list_price_clp,qi.unit_price_clp,qi.discount_reason,qi.subtotal_clp,EXISTS(SELECT 1 FROM serial_product_controls sc WHERE sc.product_id=qi.product_id AND sc.business_id=?) AS serial_control FROM quote_items qi WHERE qi.quote_id=? ORDER BY qi.id');
         $st->execute([$biz,$id]);
         $items=$st->fetchAll();$st->closeCursor();
@@ -218,7 +222,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $admin=quoteCreationActor($request);
         $limited=$admin['role']!=='admin';
         $biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','client_id','customer_name','customer_contact','valid_until','notes','items']))fail('Campos no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','client_id','customer_name','customer_contact','valid_until','notes','items','commercial']))fail('Campos no permitidos.',422);
         $rid=$b['request_id']??null;
         if(!is_string($rid)||!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',$rid))fail('Identificador inválido.',422);
         $clientId=originId($b['client_id']??null,'client_id');
@@ -248,6 +252,8 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         }
         ksort($wanted,SORT_NUMERIC);
         $payload=$clientId===null?['customer'=>$customer,'contact'=>$contact,'notes'=>$notes,'valid_until'=>$date,'items'=>$wanted]:['client_id'=>$clientId,'contact'=>$contact,'notes'=>$notes,'valid_until'=>$date,'items'=>$wanted];
+        $commercialRequested=array_key_exists('commercial',$b);
+        if($commercialRequested)$payload['commercial']=$b['commercial'];
         $hash=hash('sha256',json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
@@ -263,15 +269,21 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT name,rut,billing_email,contact_name,phone FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');
             $st->execute([$biz,$clientId]);$c=$st->fetch();$st->closeCursor();if(!$c)fail('Cliente activo no encontrado en esta empresa.',422);
             $customer=$c['name'];$snapshotContact=$contact??($c['contact_name']?mb_substr($c['contact_name'],0,120):($c['phone']??null));
+            $commercial=$commercialRequested?quoteCommercialValidate($db,$biz,$items,$b['commercial']):null;
             $st=$db->prepare('INSERT INTO quotes(business_id,created_by,request_id,payload_hash,client_id,customer_name,customer_rut,customer_email,customer_contact,notes,valid_until,total_clp) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)');
             $st->execute([$biz,$uid,strtolower($rid),$hash,$clientId,$customer,$c['rut'],$c['billing_email'],$snapshotContact,$notes,$date]);
             $id=(int)$db->lastInsertId();
             $st=$db->prepare('SELECT id,name,price_clp,sale_unit FROM products WHERE id=? AND business_id=? AND is_active=1');
             $line=$db->prepare('INSERT INTO quote_items(quote_id,product_id,product_name_snapshot,sale_unit,quantity,list_price_clp,unit_price_clp,discount_reason,subtotal_clp) VALUES(?,?,?,?,?,?,?,?,?)');
             $total=0;
-            foreach($wanted as $pid=>$item){
+            if($commercial){
+                quoteCommercialStore($db,$biz,$id,1,$uid,$commercial);
+                foreach(quoteCommercialLegacyRows($commercial) as $i)$line->execute([$id,...array_values($i)]);
+                $total=$commercial['total_clp'];
+            }else foreach($wanted as $pid=>$item){
                 $st->execute([$pid,$biz]);$p=$st->fetch();$st->closeCursor();
                 if(!$p)fail('Producto no encontrado: '.$pid,422);
+                quoteCommercialLegacyGuard($db,$biz,(int)$pid);
                 $q=decimalQuantity($item['quantity'],false,$p['sale_unit']!=='unidad');
                 if((float)$q<=0)fail('Cantidad inválida.',422);
                 $list=(int)$p['price_clp'];
@@ -291,7 +303,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $line->execute([$id,$pid,$p['name'],$p['sale_unit'],$q,$list,$price,$reason,$subtotal]);
             }
             $st=$db->prepare('UPDATE quotes SET total_clp=? WHERE id=? AND business_id=?');
-            $st->execute([$total,$id,$biz]);quoteEvent($db,$biz,$id,$uid,'created',null,'draft',null,['total_clp'=>$total]);$db->commit();
+            $st->execute([$total,$id,$biz]);quoteEvent($db,$biz,$id,$uid,'created',null,'draft',null,['total_clp'=>$total,'commercial'=>$commercial]);$db->commit();
             return respond($response,['ok'=>true,'quote_id'=>$id,'total_clp'=>$total],201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
@@ -309,7 +321,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
     });
     $group->post('/quotes/{id:[0-9]+}/edit',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$qid=(int)$args['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','revision','client_id','customer_contact','notes','valid_until','items']))fail('Campos no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','revision','client_id','customer_contact','notes','valid_until','items','commercial']))fail('Campos no permitidos.',422);
         [$rid,$revision,$hash]=quoteCommand($b);
         $cid=originId($b['client_id']??null,'client_id');if($cid===null)fail('Selecciona cliente registrado.',422);
         $contact=$b['customer_contact']??null;$notes=$b['notes']??null;$date=$b['valid_until']??null;
@@ -331,7 +343,17 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $contact=$contact===null?null:(trim($contact)?:null);$notes=$notes===null?null:(trim($notes)?:null);
             $s=$db->prepare('SELECT product_id,product_name_snapshot,sale_unit,quantity,list_price_clp,unit_price_clp,discount_reason,subtotal_clp FROM quote_items WHERE quote_id=? ORDER BY product_id FOR UPDATE');$s->execute([$qid]);$before=$s->fetchAll();$s->closeCursor();
             $old=[];foreach($before as $i)$old[(int)$i['product_id']]=$i;
-            [$rows,$total]=quoteDraftLines($db,$biz,$b['items'],$old);
+            $oldCommercial=quoteCommercialCurrent($db,$biz,$qid);$commercial=null;
+            if($oldCommercial){
+                if(!array_key_exists('commercial',$b))fail('Revisa los precios comerciales antes de editar.',422);
+                $commercial=quoteCommercialValidate($db,$biz,$b['items'],$b['commercial']);
+                if($commercial['operation_unit']!==$oldCommercial['operation_unit'])fail('No se puede cambiar la unidad de un borrador existente.',422);
+                $rows=quoteCommercialLegacyRows($commercial);$total=$commercial['total_clp'];
+                quoteCommercialStore($db,$biz,$qid,$revision+1,$uid,$commercial);
+            }else{
+                if(array_key_exists('commercial',$b))fail('Crea una nueva cotización para cambiar el modo comercial.',422);
+                [$rows,$total]=quoteDraftLines($db,$biz,$b['items'],$old);
+            }
             $previous=array_intersect_key($q,array_flip(['client_id','customer_name','customer_rut','customer_email','customer_contact','notes','valid_until','total_clp']));
             $next=['client_id'=>$cid,'customer_name'=>$name,'customer_rut'=>$rut,'customer_email'=>$email,'customer_contact'=>$contact,'notes'=>$notes,'valid_until'=>$date,'total_clp'=>$total];
             $s=$db->prepare('UPDATE quotes SET client_id=?,customer_name=?,customer_rut=?,customer_email=?,customer_contact=?,notes=?,valid_until=?,total_clp=?,revision=revision+1 WHERE business_id=? AND id=?');
@@ -339,7 +361,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $s=$db->prepare('DELETE FROM quote_items WHERE quote_id=?');$s->execute([$qid]);
             $s=$db->prepare('INSERT INTO quote_items(quote_id,product_id,product_name_snapshot,sale_unit,quantity,list_price_clp,unit_price_clp,discount_reason,subtotal_clp) VALUES(?,?,?,?,?,?,?,?,?)');
             foreach($rows as $i)$s->execute([$qid,...array_values($i)]);
-            quoteEvent($db,$biz,$qid,$uid,'edited','draft','draft',null,['before'=>$previous,'after'=>$next,'items_before'=>$before,'items_after'=>$rows],$rid,$hash);
+            quoteEvent($db,$biz,$qid,$uid,'edited','draft','draft',null,['before'=>$previous,'after'=>$next,'items_before'=>$before,'items_after'=>$rows,'commercial_before'=>$oldCommercial,'commercial_after'=>$commercial],$rid,$hash);
             $db->commit();return respond($response,['ok'=>true,'quote_id'=>$qid,'revision'=>$revision+1]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -380,6 +402,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $s=$db->prepare('SELECT id FROM serial_reservations WHERE business_id=? AND quote_id=? AND request_id=?');$s->execute([$biz,$qid,$rid]);$existing=$s->fetchColumn();$s->closeCursor();if(!$existing)fail('Registro de reserva inconsistente.',409);
                 $db->commit();return respond($response,['ok'=>true,'reservation_id'=>(int)$existing,'quote_id'=>$qid,'already_recorded'=>true]);
             }
+            quoteCommercialBlockSettlement($db,$biz,$qid);
             if($q['status']!=='accepted'||(int)$q['revision']!==$revision||$q['valid_until']<quoteToday())fail('Se requiere cotización aceptada y vigente. Recarga su estado.',409);
             $expiry=reservationDate($b['expires_on']??$q['valid_until']);
             if(reservationExpired($expiry))fail('La fecha límite no puede ser anterior a hoy.',422);
@@ -510,6 +533,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
             $quote=quoteLock($db,$biz,$qid);
+            quoteCommercialBlockSettlement($db,$biz,$qid);
             if($dispatch!==null){
                 $s=$db->prepare('SELECT quote_id,reservation_id,sale_id,actor_id,payload_hash,total_clp FROM quote_dispatches WHERE business_id=? AND request_id=?');
                 $s->execute([$biz,$dispatchRequest]);$old=$s->fetch();$s->closeCursor();

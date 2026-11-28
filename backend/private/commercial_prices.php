@@ -10,8 +10,9 @@ function titoCommercialTableExists(PDO $db):bool{
 }
 function titoCommercialReady(PDO $db):bool{
     if(!titoCommercialTableExists($db))return false;
-    $s=$db->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('tito_uf_catalog_block_sale_item','tito_uf_catalog_block_quote_item','tito_uf_catalog_block_legacy_update')");
-    $ok=(int)$s->fetchColumn()===3;$s->closeCursor();return $ok;
+    $s=$db->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('tito_uf_catalog_block_sale_item','tito_uf_catalog_block_quote_item','tito_uf_catalog_block_legacy_update','tito_uf_quote_require_snapshot','tito_uf_quote_block_settlement')");
+    $names=$s->fetchAll(PDO::FETCH_COLUMN);$s->closeCursor();
+    return in_array('tito_uf_catalog_block_sale_item',$names,true)&&in_array('tito_uf_catalog_block_legacy_update',$names,true)&&(in_array('tito_uf_catalog_block_quote_item',$names,true)||(in_array('tito_uf_quote_require_snapshot',$names,true)&&in_array('tito_uf_quote_block_settlement',$names,true)));
 }
 function titoCommercialLatest(PDO $db,int $biz,int $pid):?array{
     if(!titoCommercialTableExists($db))return null;

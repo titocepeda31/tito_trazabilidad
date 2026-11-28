@@ -1,0 +1,10 @@
+# 043 — venta directa CLP/UF
+## Instalación
+1. Respaldar base y actualizar backend desde main, sin operaciones concurrentes.
+2. Ejecutar 043_direct_commercial_sales.sql. Confirmar nueva_proteccion=1. Comprobar SHOW COLUMNS FROM maderas7_ttrazabilidad.sale_commercial_snapshots: quote_id y quote_version_id deben admitir NULL. Si falla algo, detenerse.
+3. Solo entonces ejecutar 043b_enable_direct_commercial_sales.sql. Confirmar protecciones_instaladas=4.
+4. Recargar el frontend. GET /sales/commercial-settings anuncia enabled=true solo con los dos pasos completos. Mientras no se active, se conserva el flujo anterior.
+## Operación
+En Nueva venta, seleccionar unidad habilitada por empresa; el precio original del producto no se cambia. Si la operación es UF o incluye un producto UF, el servidor calcula automáticamente con tasa registrada de hoy. UF a seis decimales, precio unitario CLP redondeado al peso y subtotal según cantidad. El total efectivo se cobra en CLP. Se guarda snapshot con origen directo, sin cotización, tasa, fecha, precios originales y versión, subtotales y total. La confirmación lleva hash y se recalcula bajo bloqueo; si cambió precio, tasa o fecha, se exige revisar de nuevo. Reintento con mismo request_id y payload conserva idempotencia. Reutiliza flujo de stock por sucursal, series, cliente, caja y garantías. Las ventas CLP tradicionales mantienen su comportamiento, y las cotizaciones mantienen sus snapshots.
+## Alcance y pendientes
+Venta comercial directa solo al contado y a precio de lista. Descuentos, crédito, reservas, DTE y devoluciones comerciales requieren integración/prueba; DTE permanece bloqueado para snapshots comerciales. Probar 043/043b en cPanel, producto UF y CLP, carrito mixto en ambas unidades, tasas ausentes/cambio de fecha o precio, reintentos, permisos de cajero, stock insuficiente, series, caja cerrada, venta tradicional y cotización 042, historial y rollback. Pruebas unitarias de cálculo agregadas; ejecutar antes de declarar aprobadas.

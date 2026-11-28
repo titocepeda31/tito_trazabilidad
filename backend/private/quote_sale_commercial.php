@@ -39,14 +39,18 @@ function quoteSaleCommercialPreview(PDO $db,int $biz,array $q,array $v):array{
     if(!quoteSaleCommercialReady($db))fail('Instala completamente el SQL 042.',503);
     if($q['status']!=='accepted'||$q['valid_until']<quoteToday())fail('Se requiere cotización aceptada y vigente.',409);
     if($q['client_id']===null)fail('Selecciona un cliente registrado.',422);
-    $advance=quoteAdvanceSummary($db,$biz,(int)$q['id'])['available_clp'];
-    if($advance>0&&$v['operation_unit']==='UF')fail('Hay anticipos UF. La liquidación ponderada aún está pendiente de integración; no se recalcularán los pagos ya recibidos.',409);
+    $cash=quoteAdvanceSummary($db,$biz,(int)$q['id']);$advance=$cash['available_clp'];
     $day=quoteToday();
     // No se requiere tasa diaria para una obligación fija en CLP.
     $rate=$v['operation_unit']==='UF'?titoCurrencyRate($db,$biz,$day):null;
     $result=quoteSaleCommercialCalculate($v,$day,$rate);
     $result['quote_id']=(int)$q['id'];$result['quote_revision']=(int)$q['revision'];
-    if($advance>0){if($advance>$result['total_clp'])fail('El anticipo supera el total de venta. Devuelve el excedente antes de liquidar.',409);$result['advance_available_clp']=$advance;$result['balance_after_advance_clp']=$result['total_clp']-$advance;}
+    if($advance>0){
+        if($v['operation_unit']==='UF'){
+            $book=quoteAdvanceUFBook($db,$biz,(int)$q['id'],$v,$cash);
+            $result['uf_advance_review']=quoteAdvanceUFSettlementReview($book,$result['total_clp']);
+        }else{if($advance>$result['total_clp'])fail('El anticipo supera el total de venta. Devuelve el excedente antes de liquidar.',409);$result['advance_available_clp']=$advance;$result['balance_after_advance_clp']=$result['total_clp']-$advance;}
+    }
     return $result;
 }
 function quoteSaleCommercialRows(array $items,array $settlement):array{

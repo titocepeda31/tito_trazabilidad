@@ -50,6 +50,21 @@ function quoteAdvanceUFBook(PDO $db,int $biz,int $qid,array $v,array $cash):arra
     $cents=$rate?titoCurrencyScaled((string)$rate['clp_per_uf'],2,6):0;
     return ['total_uf'=>titoDraftDecimal($total,6),'paid_uf'=>titoDraftDecimal($paid,6),'remaining_uf'=>titoDraftDecimal($remaining,6),'available_clp'=>$receivedClp,'remaining_clp'=>$rate?quoteAdvanceUFClp($remaining,$cents):null,'rate'=>$rate,'date'=>$day,'refundable'=>array_values(array_filter($receipts,static fn($r)=>!isset($reversed[(int)$r['id']]))),'movements'=>$rows];
 }
+/** Conciliación comercial informativa: no modifica venta, caja ni deuda. */
+function quoteAdvanceUFSettlementReview(array $book,int $todayReference):array{
+    $total=quoteAdvanceUFScaled((string)$book['total_uf']);
+    $paid=quoteAdvanceUFScaled((string)$book['paid_uf']);
+    $remaining=quoteAdvanceUFScaled((string)$book['remaining_uf']);
+    $cash=(int)$book['available_clp'];
+    if(!$book['rate']||$book['remaining_clp']===null)fail('No hay UF registrada para liquidar hoy.',409);
+    if($paid>$total||$remaining!==$total-$paid||$cash<0||$cash>1000000000000||$todayReference<0||$todayReference>1000000000000)fail('Conciliación UF inconsistente.',409);
+    $rate=$book['rate'];
+    $cents=titoCurrencyScaled((string)$rate['clp_per_uf'],2,6);
+    $due=quoteAdvanceUFClp($remaining,$cents);
+    if($due!==(int)$book['remaining_clp']||$due<0||$due>1000000000000-$cash)fail('Importe de liquidación inconsistente.',409);
+    $effective=$cash+$due;
+    return ['preview_only'=>true,'total_uf'=>$book['total_uf'],'paid_uf'=>$book['paid_uf'],'remaining_uf'=>$book['remaining_uf'],'paid_clp'=>$cash,'remaining_clp'=>$due,'effective_total_clp'=>$effective,'today_reference_clp'=>$todayReference,'difference_clp'=>$effective-$todayReference,'reference_date'=>$book['date'],'rate_id'=>(int)$rate['id'],'clp_per_uf'=>(string)$rate['clp_per_uf'],'receipts'=>array_map(static fn($r)=>['movement_id'=>(int)$r['id'],'movement_date'=>$r['movement_date'],'amount_clp'=>(int)$r['amount_clp'],'amount_uf'=>$r['amount_uf'],'clp_per_uf'=>$r['clp_per_uf']],$book['refundable'])];
+}
 function quoteAdvanceUFPrepare(PDO $db,int $biz,int $qid,array $v,array $cash,array $body,string $kind,int $amount):array{
     $book=quoteAdvanceUFBook($db,$biz,$qid,$v,$cash);
     if($kind==='receipt'){

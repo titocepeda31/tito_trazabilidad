@@ -568,6 +568,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             }
             if($commercial){
                 $settlement=quoteSaleCommercialPreview($db,$biz,$quote,$commercial);
+                if(isset($settlement['uf_advance_review']))fail('La liquidación UF con anticipos está disponible solo para revisión. Falta conciliación comercial y tributaria antes de registrar la venta.',409);
                 if(!hash_equals(quoteCommercialHash($settlement),$commercialExpected))fail('Cambió el valor UF o la cotización. Vuelve a revisar los importes.',409);
             }
             if($credit&&$due<quoteToday())fail('La fecha de compromiso no puede ser anterior a hoy.',422);

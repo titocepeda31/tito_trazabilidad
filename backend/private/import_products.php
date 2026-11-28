@@ -107,6 +107,7 @@ function importProducts(PDO $db,int $businessId,int $userId,array $input): array
         }else{
             $cfg=dteConfig($db,$businessId);if($cfg&&$cfg['price_basis']==='net')fail('La empresa está configurada con precios netos. Revisa la configuración tributaria y los precios existentes antes de cargar precios finales. No se modificó este lote.',409);
         }
+        if($taxMode===1&&$started===false&&titoCommercialReady($db))titoCommercialAllowed($db,$businessId,'CLP');
         $taxDay=$taxMode!==null?quoteToday():null;$priceAudit=[];
         $rate=null;
         if($taxMode===2){

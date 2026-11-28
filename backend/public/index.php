@@ -40,6 +40,7 @@ require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
 require __DIR__ . '/../private/commercial_prices.php';
 require __DIR__ . '/../private/quote_commercial.php';
+require __DIR__ . '/../private/quote_sale_commercial.php';
 require __DIR__ . '/../private/habitual_credit.php';
 require __DIR__ . '/../private/client_import.php';
 require __DIR__ . '/../private/credit_operations.php';
@@ -395,6 +396,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);
     registerQuoteCommercialRoutes($group);
+    registerQuoteSaleCommercialRoutes($group);
     registerReservationRoutes($group);
     registerCatalogMaintenanceRoutes($group);
     registerLabelRoutes($group);

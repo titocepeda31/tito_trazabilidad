@@ -20,7 +20,10 @@ function directCommercialCompute(PDO $db,int $biz,array $items,string $unit):arr
         $input[]=$i;
     }
     $v=quoteCommercialCompute($db,$biz,$input,$unit,quoteToday());
-    $lines=$v['lines'];$total=0;
+    return directCommercialFinalize($v);
+}
+function directCommercialFinalize(array $v):array{
+    $unit=$v['operation_unit'];$lines=$v['lines'];$total=0;
     foreach($lines as &$l){
         // En UF se fija la unidad comercial a seis decimales y se liquida al peso.
         if($unit==='UF'){

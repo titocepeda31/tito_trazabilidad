@@ -10,9 +10,9 @@ function quoteCommercialTable(PDO $db):bool{
 }
 function quoteCommercialReady(PDO $db):bool{
     if(!quoteCommercialTable($db)||!titoCommercialReady($db))return false;
-    $s=$db->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('tito_uf_catalog_block_quote_item','tito_uf_quote_require_snapshot','tito_uf_quote_block_settlement')");
+    $s=$db->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('tito_uf_catalog_block_quote_item','tito_uf_quote_require_snapshot','tito_uf_quote_block_settlement','tito_uf_quote_require_sale_snapshot')");
     $names=$s->fetchAll(PDO::FETCH_COLUMN);$s->closeCursor();
-    return !in_array('tito_uf_catalog_block_quote_item',$names,true)&&in_array('tito_uf_quote_require_snapshot',$names,true)&&in_array('tito_uf_quote_block_settlement',$names,true);
+    return !in_array('tito_uf_catalog_block_quote_item',$names,true)&&in_array('tito_uf_quote_require_snapshot',$names,true)&&(in_array('tito_uf_quote_block_settlement',$names,true)||in_array('tito_uf_quote_require_sale_snapshot',$names,true));
 }
 function quoteCommercialCurrent(PDO $db,int $biz,int $qid):?array{
     if(!quoteCommercialTable($db))return null;

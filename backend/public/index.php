@@ -267,9 +267,9 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         }elseif(array_key_exists('serial_client_id',$b))fail('Cliente serializado sin series.',422);
         $commercialRaw=$b['commercial']??null;
         if($commercialRaw!==null){
-            if(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected'])||!is_string($commercialRaw['operation_unit']??null)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected']))fail('Confirmación comercial inválida.',422);
+            if(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!is_string($commercialRaw['operation_unit']??null)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected']))fail('Confirmación comercial inválida.',422);
             if($reservationId!==null||array_key_exists('discount_approval_token',$b)||array_key_exists('discount_request_id',$b))fail('La venta comercial directa no admite reservas ni autorizaciones de descuento todavía.',422);
-            foreach($wanted as $spec)if($spec['unit_price_clp']!==null||$spec['discount_reason']!==null)fail('La venta comercial directa utiliza precio de lista.',422);
+            foreach($wanted as $spec)if($spec['unit_price_clp']!==null||$spec['discount_reason']!==null)fail('Envía descuentos comerciales en su propia configuración, no como precio CLP manual.',422);
         }
         $canonical=[$uid,$payment,$b['warehouse_id']??null,$mode,$clientId,$wanted,$reservationId];
         if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw];
@@ -288,7 +288,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             $commercial=null;$commercialLines=[];
             if($commercialRaw!==null){
                 $input=[];foreach($wanted as $pid=>$spec)$input[]=['product_id'=>$pid,'quantity'=>$spec['quantity']];
-                $commercial=directCommercialCompute($db,$biz,$input,$commercialRaw['operation_unit']);
+                $commercial=directCommercialCompute($db,$biz,$input,$commercialRaw['operation_unit'],directCommercialDiscounts($commercialRaw['discounts']??[],$user));
                 if(!hash_equals(quoteCommercialHash($commercial),$commercialRaw['expected']))fail('Cambió el precio o la UF. Revisa nuevamente los importes.',409);
                 foreach($commercial['lines'] as $l)$commercialLines[$l['product_id']]=$l;
             }else{
@@ -318,7 +318,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $remaining=(float)$product['stock_qty']-(float)$qty;
                 if($remaining< -0.00001)fail('Stock insuficiente para '.$product['name'],409);
                 $next=number_format(max(0,$remaining),3,'.','');
-                $listPrice=$commercial?(int)$commercialLines[$id]['unit_price_clp']:(int)$product['price_clp'];
+                $listPrice=$commercial?(int)($commercialLines[$id]['list_price_clp']??$commercialLines[$id]['unit_price_clp']):(int)$product['price_clp'];
                 if($discountApproval!==null){
                     if(!array_key_exists($id,$discountApproval))fail('Producto no autorizado para esta venta.',409);
                     if(array_key_exists('discount_request_id',$b)){
@@ -329,14 +329,14 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                         fail('Cambió el precio del catálogo. Solicita otra autorización.',409);
                     }
                 }
-                $unitPrice=$spec['unit_price_clp']===null ? $listPrice : integerPrice($spec['unit_price_clp']);
+                $unitPrice=$commercial?(int)$commercialLines[$id]['unit_price_clp']:($spec['unit_price_clp']===null ? $listPrice : integerPrice($spec['unit_price_clp']));
                 if($unitPrice>$listPrice)fail('El precio acordado no puede superar el de lista.',422);
                 if($unitPrice===0 && $listPrice>0)fail('El precio acordado debe ser mayor que cero.',422);
                 $reason=null;
                 if($unitPrice<$listPrice){
                     // Solo propietarios/administradores pueden aplicar rebajas.
                     if(($user['role']??'')!=='admin' && $discountApproval===null)fail('El descuento requiere autorización de administrador.',403);
-                    $reason=$spec['discount_reason'];
+                    $reason=$commercial?($commercialLines[$id]['discount_reason']??null):$spec['discount_reason'];
                     if(!is_string($reason)||trim($reason)===''||mb_strlen(trim($reason))>120)fail('Indica el motivo del precio especial.',422);
                     $reason=trim($reason);
                 }

@@ -168,7 +168,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
           <label>Contacto (opcional)<input maxLength="120" disabled={locked} value={contact} onChange={e=>setContact(e.target.value)} placeholder="Teléfono o correo"/></label>
           <label>Válida hasta<input required type="date" disabled={locked} value={valid} onChange={e=>setValid(e.target.value)}/></label>
           {commercialEnabled&&<label>Unidad de la cotización<select disabled={locked||Boolean(editing)} value={operationUnit} onChange={e=>setOperationUnit(e.target.value)}>{[...new Set([...units,operationUnit])].map(u=><option key={u} value={u}>{u==='UF'?'Unidad de Fomento (UF)':'Pesos chilenos (CLP)'}</option>)}</select></label>}
-          {mixed&&<p className="warning-box">Se registrarán el precio original de cada producto y la tasa UF de hoy. El importe principal queda acordado en {operationUnit}; el otro es referencial. Descuentos, reservas, anticipos y conversión a venta aún no están habilitados para este tipo de cotización. {editing?'Revisar importes vuelve a calcular el borrador; se conserva la versión previa.':''}</p>}
+          {mixed&&<p className="warning-box">Se registrarán el precio original de cada producto y la tasa UF de hoy. El importe principal queda acordado en {operationUnit}; el otro es referencial. Descuentos, reservas y anticipos comerciales pendientes. La conversión íntegra al contado requiere SQL 042. {editing?'Revisar importes vuelve a calcular el borrador; se conserva la versión previa.':''}</p>}
           <label>Observaciones<input maxLength="500" disabled={locked} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Plazo, condiciones..."/></label>
         </div>
         <div className="receipt-product-picker">

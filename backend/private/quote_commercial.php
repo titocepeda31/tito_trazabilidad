@@ -58,9 +58,16 @@ function quoteCommercialCompute(PDO $db,int $biz,array $items,string $unit,strin
     return ['operation_unit'=>$unit,'reference_date'=>$day,'uf_rate_id'=>(int)$rate['id'],'clp_per_uf'=>$r,'total_clp'=>$totalClp,'total_uf'=>titoDraftDecimal($totalUf,6),'lines'=>$lines,'settlement_enabled'=>false];
 }
 function quoteCommercialHash(array $v):string{return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));}
-function quoteCommercialValidate(PDO $db,int $biz,array $items,mixed $raw):array{
-    if(!is_array($raw)||array_diff(array_keys($raw),['operation_unit','reference_date','expected'])||!is_string($raw['operation_unit']??null)||!is_string($raw['reference_date']??null)||!is_string($raw['expected']??null))fail('Revisa la cotización comercial antes de guardar.',422);
-    $v=quoteCommercialCompute($db,$biz,$items,$raw['operation_unit'],$raw['reference_date']);
+function quoteCommercialDiscounted(array $v,array $discounts):array{
+    if(!$discounts)return $v;
+    $computed=directCommercialFinalize($v,$discounts);
+    $v['lines']=$computed['lines'];$v['total_clp']=$computed['total_clp'];$v['total_uf']=$computed['total_uf'];
+    $v['list_total_clp']=$computed['list_total_clp'];$v['discount_total_clp']=$computed['discount_total_clp'];
+    return $v;
+}
+function quoteCommercialValidate(PDO $db,int $biz,array $items,mixed $raw,array $actor):array{
+    if(!is_array($raw)||array_diff(array_keys($raw),['operation_unit','reference_date','expected','discounts'])||!is_string($raw['operation_unit']??null)||!is_string($raw['reference_date']??null)||!is_string($raw['expected']??null))fail('Revisa la cotización comercial antes de guardar.',422);
+    $v=quoteCommercialDiscounted(quoteCommercialCompute($db,$biz,$items,$raw['operation_unit'],$raw['reference_date']),directCommercialDiscounts($raw['discounts']??[],$actor));
     if(!hash_equals(quoteCommercialHash($v),$raw['expected']))fail('Cambió la tasa o los precios. Revisa nuevamente la cotización.',409);
     return $v;
 }
@@ -69,7 +76,7 @@ function quoteCommercialStore(PDO $db,int $biz,int $qid,int $rev,int $uid,array 
     $s->execute([$biz,$qid,$rev,$v['operation_unit'],$v['reference_date'],$v['uf_rate_id'],$v['clp_per_uf'],$v['total_clp'],$v['total_uf'],json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$uid]);
 }
 function quoteCommercialLegacyRows(array $v):array{
-    $rows=[];foreach($v['lines'] as $i)$rows[]=['product_id'=>$i['product_id'],'product_name_snapshot'=>$i['product_name_snapshot'],'sale_unit'=>$i['sale_unit'],'quantity'=>$i['quantity'],'list_price_clp'=>$i['unit_price_clp'],'unit_price_clp'=>$i['unit_price_clp'],'discount_reason'=>null,'subtotal_clp'=>$i['subtotal_clp']];
+    $rows=[];foreach($v['lines'] as $i)$rows[]=['product_id'=>$i['product_id'],'product_name_snapshot'=>$i['product_name_snapshot'],'sale_unit'=>$i['sale_unit'],'quantity'=>$i['quantity'],'list_price_clp'=>$i['list_price_clp']??$i['unit_price_clp'],'unit_price_clp'=>$i['unit_price_clp'],'discount_reason'=>$i['discount_reason']??null,'subtotal_clp'=>$i['subtotal_clp']];
     return $rows;
 }
 function quoteCommercialList(PDO $db,int $biz,array $rows):array{
@@ -85,7 +92,7 @@ function registerQuoteCommercialRoutes(RouteCollectorProxy $group):void{
         if(!is_array($b['items']??null)||!is_string($b['operation_unit']??null))fail('Cotización comercial inválida.',422);
         $db=db();$db->beginTransaction();try{
             originLockCompany($db,$biz);
-            $v=quoteCommercialCompute($db,$biz,$b['items'],$b['operation_unit'],quoteToday());
+            $v=quoteCommercialDiscounted(quoteCommercialCompute($db,$biz,$b['items'],$b['operation_unit'],quoteToday()),directCommercialDiscounts($b['discounts']??[],$a));
             $db->rollBack();return respond($response,['commercial'=>$v,'expected'=>quoteCommercialHash($v)]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });

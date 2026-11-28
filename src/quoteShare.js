@@ -2,6 +2,7 @@ import {qtyFormat} from './api.js';
 import {quoteTotalLabel,quoteLineLabel,quoteReferenceLabel} from './quoteCurrency.js';
 
 const safeText=value=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
+const discountLabel=(quote,item)=>{const l=quote.commercial?.lines?.find(x=>Number(x.product_id)===Number(item.product_id));return l?.discount_basis_points?' (incluye '+(l.discount_basis_points/100).toLocaleString('es-CL')+'% de descuento)':'';};
 const quoteLines=({quote,items},businessName)=>[
   safeText(businessName||'Negocio'),
   'COTIZACIÓN #'+quote.id,
@@ -10,7 +11,7 @@ const quoteLines=({quote,items},businessName)=>[
   'Contacto: '+safeText(quote.customer_contact||'No indicado'),
   'Vigencia: '+safeText(quote.valid_until),
   '',
-  ...items.map(i=>safeText(i.product_name_snapshot)+' — '+qtyFormat(i.quantity)+' '+safeText(i.sale_unit)+' x '+quoteLineLabel(quote,i)+' = '+quoteLineLabel(quote,i,true)),
+  ...items.map(i=>safeText(i.product_name_snapshot)+' — '+qtyFormat(i.quantity)+' '+safeText(i.sale_unit)+' x '+quoteLineLabel(quote,i)+' = '+quoteLineLabel(quote,i,true)+discountLabel(quote,i)),
   '',
   'TOTAL: '+quoteTotalLabel(quote),
   quoteReferenceLabel(quote),
@@ -59,7 +60,7 @@ export async function createQuotePdf(data,businessName){
   for(const item of items){
     const label=safeText(item.product_name_snapshot);
     write(label,11,true);
-    write(qtyFormat(item.quantity)+' '+safeText(item.sale_unit)+' x '+quoteLineLabel(quote,item)+' = '+quoteLineLabel(quote,item,true),10);
+    write(qtyFormat(item.quantity)+' '+safeText(item.sale_unit)+' x '+quoteLineLabel(quote,item)+' = '+quoteLineLabel(quote,item,true)+discountLabel(quote,item),10);
     y+=3;
   }
   nextPage(18);

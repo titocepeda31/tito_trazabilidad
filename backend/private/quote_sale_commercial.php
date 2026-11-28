@@ -25,6 +25,12 @@ function quoteSaleCommercialCalculate(array $v,string $day,?array $rate):array{
         if($sub<0||$total>1000000000000-$sub)fail('Total demasiado grande.',422);
         $total+=$sub;
         $lines[]=['product_id'=>(int)$line['product_id'],'quantity'=>$line['quantity'],'sale_unit'=>$line['sale_unit'],'agreed_unit_uf'=>$line['unit_price_uf'],'agreed_subtotal_uf'=>$line['subtotal_uf'],'quoted_unit_clp'=>(int)$line['unit_price_clp'],'quoted_subtotal_clp'=>(int)$line['subtotal_clp'],'unit_price_clp'=>$price,'subtotal_clp'=>$sub];
+        if(isset($line['discount_basis_points'])){
+            $list=$unit==='CLP'?(int)$line['list_price_clp']:titoDraftUFReference((string)$line['list_price_uf'],(string)$rate['clp_per_uf']);
+            if($list<$price)fail('Precio de lista histórico inconsistente.',409);
+            $last=count($lines)-1;
+            $lines[$last]+=['quoted_list_price_clp'=>(int)$line['list_price_clp'],'list_price_clp'=>$list,'list_price_uf'=>$line['list_price_uf'],'discount_basis_points'=>$line['discount_basis_points'],'discount_reason'=>$line['discount_reason']];
+        }
     }
     if(!$lines||($unit==='CLP'&&$total!==(int)$v['total_clp']))fail('Importes históricos inconsistentes.',409);
     return ['quote_version_id'=>(int)$v['version_id'],'operation_unit'=>$unit,'settlement_date'=>$day,'uf_rate_id'=>$rate?(int)$rate['id']:null,'clp_per_uf'=>$rate?(string)$rate['clp_per_uf']:null,'quoted_total_clp'=>(int)$v['total_clp'],'quoted_total_uf'=>$v['total_uf'],'total_clp'=>$total,'lines'=>$lines];
@@ -47,7 +53,8 @@ function quoteSaleCommercialRows(array $items,array $settlement):array{
     foreach($items as &$i){
         $l=$by[(int)$i['product_id']]??null;
         if(!$l||$l['sale_unit']!==$i['sale_unit']||(string)$l['quantity']!==(string)$i['quantity']||(int)$i['unit_price_clp']!==$l['quoted_unit_clp']||(int)$i['subtotal_clp']!==$l['quoted_subtotal_clp'])fail('La cotización no coincide con su versión comercial.',409);
-        $i['unit_price_clp']=$l['unit_price_clp'];$i['list_price_clp']=$l['unit_price_clp'];$i['subtotal_clp']=$l['subtotal_clp'];$i['discount_reason']=null;
+        if(isset($l['discount_basis_points'])&&((int)$i['list_price_clp']!==$l['quoted_list_price_clp']||($i['discount_reason']??null)!==$l['discount_reason']))fail('Descuento histórico inconsistente.',409);
+        $i['unit_price_clp']=$l['unit_price_clp'];$i['list_price_clp']=$l['list_price_clp']??$l['unit_price_clp'];$i['subtotal_clp']=$l['subtotal_clp'];$i['discount_reason']=$l['discount_reason']??null;
     }unset($i);return $items;
 }
 function quoteSaleCommercialStore(PDO $db,int $biz,int $sid,int $qid,int $uid,array $v):void{

@@ -271,7 +271,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT name,rut,billing_email,contact_name,phone FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');
             $st->execute([$biz,$clientId]);$c=$st->fetch();$st->closeCursor();if(!$c)fail('Cliente activo no encontrado en esta empresa.',422);
             $customer=$c['name'];$snapshotContact=$contact??($c['contact_name']?mb_substr($c['contact_name'],0,120):($c['phone']??null));
-            $commercial=$commercialRequested?quoteCommercialValidate($db,$biz,$items,$b['commercial']):null;
+            $commercial=$commercialRequested?quoteCommercialValidate($db,$biz,$items,$b['commercial'],$admin):null;
             $st=$db->prepare('INSERT INTO quotes(business_id,created_by,request_id,payload_hash,client_id,customer_name,customer_rut,customer_email,customer_contact,notes,valid_until,total_clp) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)');
             $st->execute([$biz,$uid,strtolower($rid),$hash,$clientId,$customer,$c['rut'],$c['billing_email'],$snapshotContact,$notes,$date]);
             $id=(int)$db->lastInsertId();
@@ -348,7 +348,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $oldCommercial=quoteCommercialCurrent($db,$biz,$qid);$commercial=null;
             if($oldCommercial){
                 if(!array_key_exists('commercial',$b))fail('Revisa los precios comerciales antes de editar.',422);
-                $commercial=quoteCommercialValidate($db,$biz,$b['items'],$b['commercial']);
+                $commercial=quoteCommercialValidate($db,$biz,$b['items'],$b['commercial'],$a);
                 if($commercial['operation_unit']!==$oldCommercial['operation_unit'])fail('No se puede cambiar la unidad de un borrador existente.',422);
                 $rows=quoteCommercialLegacyRows($commercial);$total=$commercial['total_clp'];
                 quoteCommercialStore($db,$biz,$qid,$revision+1,$uid,$commercial);

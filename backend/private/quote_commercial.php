@@ -20,7 +20,7 @@ function quoteCommercialCurrent(PDO $db,int $biz,int $qid):?array{
     return $v?json_decode($v['snapshot_json'],true,64,JSON_THROW_ON_ERROR)+['version_id'=>(int)$v['id'],'revision'=>(int)$v['revision']]:null;
 }
 function quoteCommercialBlockSettlement(PDO $db,int $biz,int $qid):void{
-    if(quoteCommercialCurrent($db,$biz,$qid))fail('La liquidación, anticipos y reservas de cotizaciones CLP/UF aún no están habilitados.',409);
+    if(quoteCommercialCurrent($db,$biz,$qid))fail('Los anticipos y reservas de cotizaciones CLP/UF aún no están habilitados.',409);
 }
 function quoteCommercialLegacyGuard(PDO $db,int $biz,int $pid):void{
     $v=titoCommercialLatest($db,$biz,$pid);

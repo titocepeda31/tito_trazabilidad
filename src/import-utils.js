@@ -96,7 +96,9 @@ export function validateRows(data, mapping, autoSku=false, fiscal=null) {
       if(!['vat19','exempt','non_taxable'].includes(treatment))problems.push('Indica AFECTO, EXENTO o NO AFECTO');
       if(commercial){
         const rawCurrency=simplify(cell('price_unit'));
-        priceUnit=fiscal.currency==='mixed'?(['clp','peso','pesos','pesoschilenos'].includes(rawCurrency)?'CLP':['uf','unidaddefomento'].includes(rawCurrency)?'UF':null):fiscal.currency;
+        const columnCurrency=['clp','peso','pesos','pesoschilenos'].includes(rawCurrency)?'CLP':['uf','unidaddefomento'].includes(rawCurrency)?'UF':null;
+        priceUnit=fiscal.currency==='mixed'?columnCurrency:fiscal.currency;
+        if(fiscal.currency!=='mixed'&&!empty(cell('price_unit'))&&columnCurrency!==priceUnit)problems.push('La moneda de esta fila no coincide con la moneda elegida. Usa la opción por fila.');
         if(!fiscal.allowedUnits?.includes(priceUnit))problems.push('Moneda no indicada o no habilitada para la empresa');
         try{const p=commercialImportPrice(cell('price_clp'),priceUnit,sourceBasis,treatment,fiscal.rate);sourceAmount=p.source_amount;finalPrice=p.finalPrice;referenceClp=p.referenceClp;}catch(e){problems.push(e.message);}
       }else if(Number.isInteger(price)&&price>=0&&['gross','net'].includes(sourceBasis)&&['vat19','exempt','non_taxable'].includes(treatment)){
@@ -104,6 +106,7 @@ export function validateRows(data, mapping, autoSku=false, fiscal=null) {
         if(finalPrice>1000000000)problems.push('Precio final excede el máximo permitido');
       }
     }
+    if(fiscal&&!commercial&&!empty(cell('price_unit'))&&!['clp','peso','pesos','pesoschilenos'].includes(simplify(cell('price_unit'))))problems.push('Este importador solo admite CLP. Actualiza el sistema para cargar UF.');
     if (!sku && !barcode && !autoSku) problems.push('Falta SKU o código de barras');
     if (!sku && !barcode && autoSku && name) {const key=name.toLocaleLowerCase('es-CL');if(namesWithoutCodes.has(key))problems.push('Nombre sin código repetido (fila '+namesWithoutCodes.get(key)+')');else namesWithoutCodes.set(key,idx+2);}
     if (!name || name.length > 120) problems.push('Nombre obligatorio (máx. 120)');

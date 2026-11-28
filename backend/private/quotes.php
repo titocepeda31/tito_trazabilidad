@@ -540,7 +540,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $quote=quoteLock($db,$biz,$qid);
             $commercial=quoteCommercialCurrent($db,$biz,$qid);$settlement=null;
             if($commercial){
-                if($credit||$resId!==null||$advance>0||$dispatch!==null)fail('Por ahora la cotización comercial solo permite venta completa al contado.',409);
+                if($resId!==null||$advance>0||$dispatch!==null)fail('Las reservas, despachos parciales y anticipos comerciales anteriores aún no están habilitados.',409);
                 if($commercialExpected===null)fail('Revisa y confirma los importes de liquidación.',422);
             }elseif($commercialExpected!==null)fail('Confirmación no corresponde a cotización tradicional.',422);
             if($dispatch!==null){
@@ -633,6 +633,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if($advance>$advanceAvailable)fail('Anticipo disponible insuficiente.',409);
             if($advanceAvailable>0&&$advance!==min($advanceAvailable,$expected))fail('Aplica primero el anticipo disponible a esta entrega para evitar doble cobro.',409);
             if($credit&&($expected<=0||$initial+$advance>$expected||($advance===0&&$initial===$expected)))fail('Importe de liquidación inválido.',422);
+            if($credit&&$commercial)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial);
             // Cada entrega registra una venta independiente; cotización y reserva están bloqueadas.
             $rid=sprintf('%08x-%04x-4%03x-%04x-%012x',random_int(0,0xffffffff),random_int(0,0xffff),random_int(0,0xfff),random_int(0x8000,0xbfff),random_int(0,0xffffffffffff));
             $st=$db->prepare('INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id,client_id,client_name_snapshot,client_rut_snapshot,customer_mode) VALUES(?,?,?,?,0,?,?,?,?,?,?)');
@@ -667,7 +668,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if($st->rowCount()!==1)throw new RuntimeException('No se pudo convertir la cotización.');
             $accountId=null;
             if($credit){
-                // Aprobación explícita por administrador en la cotización; no exigir cupo heredado.
+                // Cotización comercial: cupo comprobado antes de registrar. Cotización tradicional conserva regla anterior.
                 $st=$db->prepare('INSERT INTO credit_accounts(business_id,client_id,sale_id,created_by,request_id,payload_hash,original_total_clp,due_date,notes) VALUES(?,?,?,?,?,?,?,?,?)');
                 $st->execute([$biz,$quote['client_id'],$sid,$uid,$rid,$dispatchHash??$conversionHash,$total,$due,'Venta comercial desde cotización #'.$qid]);
                 $accountId=(int)$db->lastInsertId();

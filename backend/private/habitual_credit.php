@@ -30,23 +30,33 @@ function titoCreditUnsigned(mixed $v,string $label,int $min=0,int $max=100000000
     if(!is_int($v)||$v<$min||$v>$max)fail('Monto no válido en '.$label,422);
     return $v;
 }
-function titoCreditLines(mixed $rows): array {
+function titoCreditLines(mixed $rows,bool $commercial=false): array {
     if(!is_array($rows)||!array_is_list($rows)||count($rows)<1||count($rows)>80)fail('Se requiere entre 1 y 80 productos.',422);
     $normalized=[];
     foreach($rows as $row){
-        if(!is_array($row)||array_diff(array_keys($row),['product_id','quantity','unit_price_clp','discount_reason']))fail('Campos de producto no permitidos.',422);
+        if(!is_array($row)||array_diff(array_keys($row),$commercial?['product_id','quantity','serial_numbers']:['product_id','quantity','unit_price_clp','discount_reason']))fail('Campos de producto no permitidos.',422);
         $pid=filter_var($row['product_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if($pid===false||isset($normalized[$pid]))fail('Producto repetido o inválido.',422);
         $qtyRaw=$row['quantity']??null;
         if(!is_int($qtyRaw)&&!is_float($qtyRaw))fail('Cantidad inválida.',422);
         $qty=(float)$qtyRaw;
         if(!is_finite($qty)||$qty<=0||$qty>1000000000||abs($qty*1000-round($qty*1000))>0.000001)fail('Cantidad fuera de rango.',422);
-        $price=titoCreditUnsigned($row['unit_price_clp']??null,'precio unitario',0,1000000000);
+        $price=$commercial?null:titoCreditUnsigned($row['unit_price_clp']??null,'precio unitario',0,1000000000);
         $reason=titoCreditString($row,'discount_reason',120);
-        $normalized[(int)$pid]=['product_id'=>(int)$pid,'quantity'=>number_format($qty,3,'.',''),'unit_price_clp'=>$price,'discount_reason'=>$reason];
+        $normalized[(int)$pid]=['product_id'=>(int)$pid,'quantity'=>number_format($qty,3,'.',''),'unit_price_clp'=>$price,'discount_reason'=>$reason,...($commercial&&array_key_exists('serial_numbers',$row)?['serial_numbers'=>serialNormalizeList($row['serial_numbers'])]:[])];
     }
     ksort($normalized,SORT_NUMERIC);
     return array_values($normalized);
+}
+/** Debe ejecutarse dentro de la transacción, con la ficha del cliente bloqueada. */
+function titoCommercialCreditLimit(PDO $db,int $biz,int $clientId,int $balance):void{
+    if($balance<0)fail('Saldo a financiar inválido.',422);
+    $s=$db->prepare('SELECT credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE business_id=? AND id=? FOR UPDATE');
+    $s->execute([$biz,$clientId]);$client=$s->fetch();$s->closeCursor();
+    if(!$client||(int)$client['is_active']!==1||(int)$client['credit_enabled']!==1)fail('El cliente no está habilitado para crédito.',409);
+    $s=$db->prepare('SELECT COALESCE(SUM(GREATEST(0,a.original_total_clp-COALESCE(adj.adjusted,0)-COALESCE(p.paid_clp,0))),0) FROM credit_accounts a LEFT JOIN (SELECT account_id,SUM(amount_clp) AS paid_clp FROM credit_payments GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id WHERE a.business_id=? AND a.client_id=?');
+    $s->execute([$biz,$clientId]);$outstanding=(int)$s->fetchColumn();$s->closeCursor();
+    if($outstanding+$balance>(int)$client['credit_limit_clp'])fail('El saldo a financiar supera el cupo disponible del cliente.',409);
 }
 function titoCreditAccountListSql(): string {
     return "SELECT a.id,a.business_id,a.client_id,c.name AS client_name,a.sale_id,a.status,
@@ -237,22 +247,25 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
 
     $group->post('/credit/sales',static function(Request $request,Response $response): Response {
         $admin=titoStaffRequire($request,'can_sell_credit');$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id']))fail('Campos de venta a crédito no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial']))fail('Campos de venta a crédito no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);
         $clientId=filter_var($b['client_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if($clientId===false)fail('Cliente inválido.',422);
         $due=titoCreditDate($b['due_date']??null);
         $notes=titoCreditString($b,'notes',250);
-        $items=titoCreditLines($b['items']??null);
+        $commercialRaw=$b['commercial']??null;
+        if(array_key_exists('commercial',$b)&&(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!in_array($commercialRaw['operation_unit']??null,['CLP','UF'],true)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected'])))fail('Confirmación comercial inválida.',422);
+        $items=titoCreditLines($b['items']??null,$commercialRaw!==null);
         $db=db();
         $saleLocation=titoSaleLocation($db,$admin,$b['warehouse_id']??null,true,$request);
-        $hash=hash('sha256',json_encode([$clientId,$due,$notes,$items,$saleLocation],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];
+        $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         try{
-            $db->beginTransaction();
+            $db->beginTransaction();originLockCompany($db,$biz);
             $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
             // Toda venta para un cliente bloquea su ficha: dos cajas no pueden
             // aprobar simultáneamente límites de crédito incompatibles.
-            $st=$db->prepare('SELECT id,name,credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE id=? AND business_id=? FOR UPDATE');
+            $st=$db->prepare('SELECT id,name,rut,credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$clientId,$biz]);$client=$st->fetch();$st->closeCursor();
             if(!$client)fail('Cliente no encontrado.',404);
             $st=$db->prepare('SELECT id,sale_id,original_total_clp,payload_hash FROM credit_accounts WHERE business_id=? AND request_id=?');
@@ -263,24 +276,44 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
                 return respond($response,['ok'=>true,'sale_id'=>(int)$prior['sale_id'],'account_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['original_total_clp'],'already_recorded'=>true]);
             }
             if((int)$client['is_active']!==1||(int)$client['credit_enabled']!==1)fail('El cliente no está habilitado para comprar a crédito.',409);
+            $commercial=null;$commercialLines=[];$serialItems=[];
+            if($commercialRaw!==null){
+                if($due!==null&&$due<quoteToday())fail('La fecha de compromiso no puede ser anterior a hoy.',422);
+                $discounts=directCommercialDiscounts($commercialRaw['discounts']??[],$admin,true);
+                if($discounts&&!titoStaffCan($db,$admin,'can_approve_discounts'))fail('El crédito comercial con descuento requiere permiso para autorizar descuentos.',403);
+                $input=[];foreach($items as $i)$input[]=['product_id'=>$i['product_id'],'quantity'=>$i['quantity']];
+                $commercial=directCommercialCompute($db,$biz,$input,$commercialRaw['operation_unit'],$discounts);
+                if(!hash_equals(quoteCommercialHash($commercial),$commercialRaw['expected']))fail('Cambió el precio o la UF. Revisa los importes antes de confirmar.',409);
+                foreach($commercial['lines'] as $l)$commercialLines[$l['product_id']]=$l;
+            }elseif(directCommercialReady($db))titoCommercialAllowed($db,$biz,'CLP');
             $stock=$db->prepare('SELECT id,name,stock_qty,price_clp,sale_unit FROM products WHERE id=? AND business_id=? AND is_active=1 FOR UPDATE');
             $validated=[];$total=0;
             foreach($items as $item){
-                $pid=$item['product_id'];$qty=(float)$item['quantity'];$agreed=$item['unit_price_clp'];
+                $pid=$item['product_id'];$qty=(float)$item['quantity'];$agreed=$commercial?(int)$commercialLines[$pid]['unit_price_clp']:$item['unit_price_clp'];
                 $stock->execute([$pid,$biz]);$p=$stock->fetch();$stock->closeCursor();
                 if(!$p)fail('Producto no disponible para venta.',409);
                 if($p['sale_unit']==='unidad'&&floor($qty)!==$qty)fail('El producto exige cantidades enteras.',422);
-                $list=(int)$p['price_clp'];
+                if(!$commercial)quoteCommercialLegacyGuard($db,$biz,$pid);
+                $controlled=serialControlled($db,$biz,$pid);
+                if($controlled){
+                    if(!$commercial||$p['sale_unit']!=='unidad'||$qty!==(float)count($item['serial_numbers']??[]))fail('Selecciona una serie por unidad; el crédito serializado requiere modo comercial.',422);
+                    serialReconcile($db,$biz,$pid,(float)$p['stock_qty']);
+                    serialRequireFree($db,$biz,$pid,$saleLocation,$qty,null);
+                    $serialItems[$pid]=$item['serial_numbers'];
+                }elseif(array_key_exists('serial_numbers',$item))fail('El producto no tiene control de series.',422);
+                $list=$commercial?(int)($commercialLines[$pid]['list_price_clp']??$commercialLines[$pid]['unit_price_clp']):(int)$p['price_clp'];
+                $reason=$commercial?($commercialLines[$pid]['discount_reason']??null):$item['discount_reason'];
                 if($agreed>$list||($list>0&&$agreed===0))fail('El precio acordado debe ser positivo y no superar el catálogo.',422);
-                if($agreed<$list&&!$item['discount_reason'])fail('Indica el motivo del precio negociado.',422);
+                if($agreed<$list&&!$reason)fail('Indica el motivo del precio negociado.',422);
                 if($agreed<$list&&!titoStaffCan($db,$admin,'can_approve_discounts'))fail('No tienes permiso para descuentos en ventas a crédito.',403);
                 if((float)$p['stock_qty']+0.000001<$qty)fail('Stock insuficiente para '.$p['name'],409);
                 // La validación específica se realiza bajo bloqueo al descontar de la sucursal.
-                $subtotal=(int)round($qty*$agreed,0,PHP_ROUND_HALF_UP);
+                $subtotal=$commercial?(int)$commercialLines[$pid]['subtotal_clp']:(int)round($qty*$agreed,0,PHP_ROUND_HALF_UP);
                 $total+=$subtotal;
                 if($total>1000000000000)fail('Venta fuera de rango.',422);
-                $validated[]=['p'=>$p,'pid'=>$pid,'qty'=>$qty,'quantity'=>$item['quantity'],'price'=>$agreed,'list'=>$list,'subtotal'=>$subtotal,'reason'=>$agreed<$list?$item['discount_reason']:null];
+                $validated[]=['p'=>$p,'pid'=>$pid,'qty'=>$qty,'quantity'=>$item['quantity'],'price'=>$agreed,'list'=>$list,'subtotal'=>$subtotal,'reason'=>$agreed<$list?$reason:null];
             }
+            if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
             if($total<=0)fail('Una venta a crédito debe tener importe positivo.',422);
             $st=$db->prepare('SELECT COALESCE(SUM(GREATEST(0,a.original_total_clp-COALESCE(adj.adjusted,0)-COALESCE(p.paid_clp,0))),0) FROM credit_accounts a LEFT JOIN (SELECT account_id,SUM(amount_clp) AS paid_clp FROM credit_payments GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id WHERE a.business_id=? AND a.client_id=?');
             $st->execute([$biz,$clientId]);$outstanding=(int)$st->fetchColumn();$st->closeCursor();
@@ -289,12 +322,22 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             // La fuente de verdad de "pendiente" es credit_accounts, NO sales.payment_method.
             $st=$db->prepare("INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id) VALUES(?,?,?,'otro',?,?,?)");
             $st->execute([$biz,$uid,$rid,$total,$saleLocation,$cashSessionId]);$saleId=(int)$db->lastInsertId();
+            if($commercial){
+                directCommercialStore($db,$biz,$saleId,$uid,$commercial);
+                $s=$db->prepare("UPDATE sales SET client_id=?,client_name_snapshot=?,client_rut_snapshot=?,customer_mode='registered' WHERE business_id=? AND id=?");
+                $s->execute([$clientId,$client['name'],$client['rut'],$biz,$saleId]);
+                if($serialItems){
+                    $s=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');
+                    $s->execute([$saleId,$biz,$clientId,$client['name'],$hash]);
+                }
+            }
             salesPointRecord($db,$admin,$request,$saleId,$saleLocation);
             $saleItem=$db->prepare('INSERT INTO sale_items(sale_id,product_id,product_name_snapshot,quantity,unit_price_clp,list_price_clp,discount_reason,subtotal_clp) VALUES(?,?,?,?,?,?,?,?)');
             foreach($validated as $v){
                 $p=$v['p'];$next=number_format(max(0,(float)$p['stock_qty']-$v['qty']),3,'.','');
-                $next=titoApplyLocationStock($db,$biz,$v['pid'],$saleLocation,-$v['qty']);
+                $next=isset($serialItems[$v['pid']])?titoSellSerialLocationStock($db,$biz,$v['pid'],$saleLocation,$v['qty'],null):titoApplyLocationStock($db,$biz,$v['pid'],$saleLocation,-$v['qty']);
                 $saleItem->execute([$saleId,$v['pid'],$p['name'],$v['quantity'],$v['price'],$v['list'],$v['reason'],$v['subtotal']]);
+                $lineId=(int)$db->lastInsertId();if(isset($serialItems[$v['pid']])){serialSaleRecord($db,$admin,$v['pid'],$saleLocation,$saleId,$lineId,$v['price'],$serialItems[$v['pid']]);serialReconcile($db,$biz,$v['pid'],(float)$next);}
                 move($db,$biz,$v['pid'],$saleId,$uid,'sale',number_format(-$v['qty'],3,'.',''),$next,'Venta a crédito · Cliente #'.$clientId);
             }
             $st=$db->prepare('INSERT INTO credit_accounts(business_id,client_id,sale_id,created_by,request_id,payload_hash,original_total_clp,due_date,notes) VALUES(?,?,?,?,?,?,?,?,?)');

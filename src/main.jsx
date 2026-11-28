@@ -756,7 +756,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   useEffect(()=>{if(newSaleRequest>0)startNextSale();},[newSaleRequest]);
   useEffect(()=>{if(active&&!lastSale)inputRef.current?.focus();},[active,lastSale]);
   const matches=useMemo(()=>{const q=search.trim().toLocaleLowerCase('es-CL');return !q?[]:saleProducts.filter(p=>[p.name,p.sku,p.barcode].some(v=>String(v??'').toLocaleLowerCase('es-CL').includes(q))).slice(0,12);},[saleProducts,search]);
-  const commercialMode=!dispatchReservation&&(operationUnit==='UF'||cart.some(c=>c.product.uf_sale_blocked));
+  const commercialMode=!dispatchReservation&&(operationUnit==='UF'||cart.some(c=>c.product.uf_sale_blocked)||(payment==='credito'&&saleCurrency?.enabled&&cart.some(c=>Number(c.product.serial_control)===1)));
   const commercialDiscountAllowed=saleCurrency?.commercial_discount_allowed===true;
   const commercialDiscounts=cart.filter(c=>String(c.commercialDiscount??'').trim()!=='').map(c=>{
     const raw=String(c.commercialDiscount).trim().replace(',','.');
@@ -859,7 +859,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       }
     }
     if(dispatchReservation&&dispatchReservation.items.some(i=>cart.find(c=>Number(c.product.id)===Number(i.product_id))?.serials.length!==Number(i.quantity))){notify('Selecciona exactamente las unidades reservadas.','error');return;}
-    if(hasSerialCart){if(payment!=='credito'&&!serialClient){notify('Selecciona el cliente de los equipos.','error');return;}if(payment==='credito'&&!commercialMode){notify('Venta a crédito tradicional por serie pendiente; usa modalidad comercial UF.','error');return;}if(!commercialMode&&!canDiscount&&discountTotal>0){notify('Descuento autorizado por terceros pendiente para ventas por serie.','error');return;}if(cart.some(c=>Number(c.product.serial_control)===1&&(c.serials.length!==Number(c.quantity)||c.serials.length>500))){notify('Selecciona una serie por unidad.','error');return;}}
+    if(hasSerialCart){if(payment!=='credito'&&!serialClient){notify('Selecciona el cliente de los equipos.','error');return;}if(payment==='credito'&&!commercialMode){notify('El crédito por serie requiere habilitar la venta comercial (SQL 043 y 043b).','error');return;}if(!commercialMode&&!canDiscount&&discountTotal>0){notify('Descuento autorizado por terceros pendiente para ventas por serie.','error');return;}if(cart.some(c=>Number(c.product.serial_control)===1&&(c.serials.length!==Number(c.quantity)||c.serials.length>500))){notify('Selecciona una serie por unidad.','error');return;}}
     if(payment!=='credito'&&(hasSerialCart||customerMode==='registered')&&!serialClient){notify('Selecciona un cliente registrado.','error');return;}
     if(payment==='credito'){
       if(!canRegisterCredit){notify('No estás habilitado para registrar ventas a crédito.','error');return;}

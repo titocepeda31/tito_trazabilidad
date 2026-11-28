@@ -191,6 +191,8 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $st->execute([$biz,$id]);$quote=$st->fetch();
         if(!$quote)fail('Cotización no encontrada.',404);
         $st->closeCursor();$quote['commercial']=quoteCommercialCurrent(db(),$biz,$id);
+        $quote['commercial_settlement_enabled']=quoteSaleCommercialReady(db());
+        $quote['commercial_sale']=quoteSaleCommercialSaved(db(),$biz,$id);
         $st=db()->prepare('SELECT qi.id,qi.product_id,qi.product_name_snapshot,qi.sale_unit,qi.quantity,qi.list_price_clp,qi.unit_price_clp,qi.discount_reason,qi.subtotal_clp,EXISTS(SELECT 1 FROM serial_product_controls sc WHERE sc.product_id=qi.product_id AND sc.business_id=?) AS serial_control FROM quote_items qi WHERE qi.quote_id=? ORDER BY qi.id');
         $st->execute([$biz,$id]);
         $items=$st->fetchAll();$st->closeCursor();
@@ -480,7 +482,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
     $group->post('/quotes/{id:[0-9]+}/convert',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp']))fail('Campos inesperados.',422);
+        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected']))fail('Campos inesperados.',422);
         $payment=$b['payment_method']??null;
         if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','credito'],true))fail('Medio de pago inválido.',422);
         $advance=titoCreditUnsigned($b['advance_apply_clp']??0,'anticipo a aplicar');
@@ -528,12 +530,19 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $canonical=[$warehouse,$payment,$series];if($resId!==null)$canonical[]=$resId;
         if($credit)$canonical[]=['due_date'=>$due,'initial_payment_clp'=>$initial,'initial_payment_method'=>$initialMethod,'initial_payment_reference'=>$initialRef];
         if($advance>0)$canonical[]=['advance_apply_clp'=>$advance];
+        $commercialExpected=$b['commercial_expected']??null;
+        if($commercialExpected!==null&&(!is_string($commercialExpected)||!preg_match('/^[a-f0-9]{64}$/D',$commercialExpected)))fail('Confirmación comercial inválida.',422);
+        if($commercialExpected!==null)$canonical[]=['commercial_expected'=>$commercialExpected];
         $conversionHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
             $quote=quoteLock($db,$biz,$qid);
-            quoteCommercialBlockSettlement($db,$biz,$qid);
+            $commercial=quoteCommercialCurrent($db,$biz,$qid);$settlement=null;
+            if($commercial){
+                if($credit||$resId!==null||$advance>0||$dispatch!==null)fail('Por ahora la cotización comercial solo permite venta completa al contado.',409);
+                if($commercialExpected===null)fail('Revisa y confirma los importes de liquidación.',422);
+            }elseif($commercialExpected!==null)fail('Confirmación no corresponde a cotización tradicional.',422);
             if($dispatch!==null){
                 $s=$db->prepare('SELECT quote_id,reservation_id,sale_id,actor_id,payload_hash,total_clp FROM quote_dispatches WHERE business_id=? AND request_id=?');
                 $s->execute([$biz,$dispatchRequest]);$old=$s->fetch();$s->closeCursor();
@@ -548,6 +557,10 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $st->execute([$biz,$qid]);$prior=$st->fetchColumn();$st->closeCursor();
                 if(($prior!==false&&$prior!==null&&!hash_equals((string)$prior,$conversionHash))||(($prior===false||$prior===null)&&($series||$resId!==null)))fail('La cotización ya fue convertida con otras condiciones. Consulta la venta #'.$quote['converted_sale_id'].'.',409);
                 $db->commit();return respond($response,['ok'=>true,'quote_id'=>$qid,'sale_id'=>(int)$quote['converted_sale_id'],'already_recorded'=>true]);
+            }
+            if($commercial){
+                $settlement=quoteSaleCommercialPreview($db,$biz,$quote,$commercial);
+                if(!hash_equals(quoteCommercialHash($settlement),$commercialExpected))fail('Cambió el valor UF o la cotización. Vuelve a revisar los importes.',409);
             }
             if($credit&&$due<quoteToday())fail('La fecha de compromiso no puede ser anterior a hoy.',422);
             $from=$resId===null?'accepted':'reserved';
@@ -573,6 +586,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT product_id,product_name_snapshot,sale_unit,quantity,list_price_clp,unit_price_clp,discount_reason,subtotal_clp FROM quote_items WHERE quote_id=? ORDER BY product_id');
             $st->execute([$qid]);$items=$st->fetchAll();$st->closeCursor();
             if(!$items)fail('Cotización sin productos.',409);
+            if($settlement)$items=quoteSaleCommercialRows($items,$settlement);
             $saleLocation=titoSaleLocation($db,$admin,$warehouse,true,$request);
             $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
             // Los productos se bloquean en el orden de la cotización (product_id).
@@ -627,6 +641,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $st=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');
                 $st->execute([$sid,$biz,(int)$quote['client_id'],$quote['customer_name'],$conversionHash]);
             }
+            if($settlement)quoteSaleCommercialStore($db,$biz,$sid,$qid,$uid,$settlement);
             salesPointRecord($db,$admin,$request,$sid,$saleLocation);
              $insert=$db->prepare('INSERT INTO sale_items(sale_id,product_id,product_name_snapshot,quantity,unit_price_clp,list_price_clp,discount_reason,subtotal_clp) VALUES(?,?,?,?,?,?,?,?)');
             $total=0;
@@ -677,7 +692,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if($isFinal)reservationComplete($db,$biz,$resId,$sid,$uid);
             }
             warrantyRecordSale($db,$biz,$sid,$quote['client_id']===null?null:(int)$quote['client_id']);
-            quoteEvent($db,$biz,$qid,$uid,$isFinal?'converted':'partial_dispatch',$from,$to,null,['sale_id'=>$sid,'reservation_id'=>$resId,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'payment_method'=>$payment,'credit_account_id'=>$accountId,'due_date'=>$due,'initial_payment_clp'=>$initial,'advance_applied_clp'=>$advance,'serial_items'=>$series,'items'=>array_map(static fn($i)=>['product_id'=>$i['product_id'],'quantity'=>$i['quantity'],'subtotal_clp'=>$i['subtotal_clp']],$items)],$dispatchRequest,$dispatchHash??$conversionHash);
+            quoteEvent($db,$biz,$qid,$uid,$isFinal?'converted':'partial_dispatch',$from,$to,null,['sale_id'=>$sid,'reservation_id'=>$resId,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'payment_method'=>$payment,'credit_account_id'=>$accountId,'due_date'=>$due,'initial_payment_clp'=>$initial,'advance_applied_clp'=>$advance,'commercial_settlement'=>$settlement,'serial_items'=>$series,'items'=>array_map(static fn($i)=>['product_id'=>$i['product_id'],'quantity'=>$i['quantity'],'subtotal_clp'=>$i['subtotal_clp']],$items)],$dispatchRequest,$dispatchHash??$conversionHash);
             $db->commit();
             return respond($response,['ok'=>true,'quote_id'=>$qid,'sale_id'=>$sid,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'complete'=>$isFinal,'credit_account_id'=>$accountId,'balance_clp'=>$credit?$total-$initial-$advance:0],201);
         }catch(Throwable $e){

@@ -6,10 +6,10 @@ const hints = {
   name: ['name', 'nombre', 'producto', 'descripcion', 'nombreproducto', 'articulo'],
   price_clp: ['priceclp', 'precio', 'precioventa', 'valor', 'preciounitario', 'precioneto', 'preciofinal', 'preciobruto', 'precioconiva', 'preciosiniva','preciouf','precioclp','monto','importe'],
   stock_qty: ['stockqty', 'stock', 'existencia', 'cantidad', 'inventario'],
-  sale_unit: ['saleunit', 'unidad', 'unidadmedida', 'medida'],
-  source_price_basis: ['sourcepricebasis','tipoprecio','basedeprecio','baseprecio','incluyeiva'],
-  tax_treatment: ['taxtreatment','tratamientotributario','impuesto','tipoiva','tributacion'],
-  price_unit: ['priceunit','moneda','unidadcomercial','monedaprecio','unidadprecio','divisa']
+  sale_unit: ['saleunit', 'unidad', 'unidadmedida', 'unidaddemedida','unidaddeventa','medida'],
+  source_price_basis: ['sourcepricebasis','tipoprecio','tipodeprecio','basedeprecio','baseprecio','incluyeiva'],
+  tax_treatment: ['taxtreatment','tratamientotributario','impuesto','tipoiva','tipodeiva','tributacion'],
+  price_unit: ['priceunit','moneda','unidadcomercial','monedaprecio','monedadelprecio','unidadprecio','unidaddelprecio','divisa']
 };
 const simplify = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export function suggestMap(columns) {

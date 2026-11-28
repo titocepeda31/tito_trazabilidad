@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {pesos} from './api.js';
+import MonthlyCollections from './MonthlyCollections.jsx';
 
 const periods=[
   {key:'today',label:'Hoy'},
@@ -105,6 +106,7 @@ export default function FinancialSummary({request,notify,variant='full'}){
         </div>
       </details>
     </div>}
+    {variant!=='compact'&&<MonthlyCollections request={request}/>}
     <p className="finance-footnote">
       {isHistoric
         ? 'Histórico: incluye todas las operaciones registradas desde el inicio.'

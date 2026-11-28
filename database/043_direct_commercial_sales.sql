@@ -24,3 +24,4 @@ DELIMITER ;
 -- IMPORTANTE: comprobar que el nuevo trigger se creó antes de retirar el antiguo.
 -- Ejecutar la segunda parte (043b) por separado.
 SELECT COUNT(*) AS nueva_proteccion FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='maderas7_ttrazabilidad' AND TRIGGER_NAME='tito_uf_sale_require_commercial_snapshot';
+SELECT COUNT(*) AS columnas_habilitadas FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='sale_commercial_snapshots' AND COLUMN_NAME IN ('quote_id','quote_version_id') AND IS_NULLABLE='YES';

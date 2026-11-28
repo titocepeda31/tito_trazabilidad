@@ -34,7 +34,9 @@ function titoCommercialPrepare(PDO $db,int $biz,mixed $raw,?int $pid=null):array
     if($p['price_unit']==='UF'){
         // An open legacy quote must remain convertible at its agreed CLP price.
         if($pid!==null){
-            $open=dteOne($db,"SELECT q.id FROM quotes q JOIN quote_items i ON i.quote_id=q.id WHERE q.business_id=? AND i.product_id=? AND q.status IN ('draft','sent','accepted','reserved') LIMIT 1",[$biz,$pid]);
+            $sql="SELECT q.id FROM quotes q JOIN quote_items i ON i.quote_id=q.id WHERE q.business_id=? AND i.product_id=? AND q.status IN ('draft','sent','accepted','reserved')";
+            if(quoteCommercialTable($db))$sql.=" AND NOT EXISTS(SELECT 1 FROM quote_commercial_versions v WHERE v.business_id=q.business_id AND v.quote_id=q.id)";
+            $open=dteOne($db,$sql." LIMIT 1",[$biz,$pid]);
             if($open)fail('El producto tiene una cotización abierta. Finalízala antes de cambiar su precio a UF.',409);
         }
         $day=quoteToday();$rate=titoCurrencyRate($db,$biz,$day);

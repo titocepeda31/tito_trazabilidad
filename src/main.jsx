@@ -665,7 +665,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   const [saleLocations,setSaleLocations]=useState([]);
   const [legacyStock,setLegacyStock]=useState(false);
   const [saleCurrency,setSaleCurrency]=useState(null),[operationUnit,setOperationUnit]=useState('CLP'),[commercialReview,setCommercialReview]=useState(null),[commercialError,setCommercialError]=useState(''),[commercialLoading,setCommercialLoading]=useState(false),[reviewRevision,setReviewRevision]=useState(0);
-  useEffect(()=>{let alive=true;request('/sales/commercial-settings').then(r=>{if(alive){setSaleCurrency(r);setOperationUnit(old=>r.enabled?(Number(r.settings.allow_both)===1&&['CLP','UF'].includes(old)?old:r.settings.default_unit):'CLP');}}).catch(()=>{if(alive)setSaleCurrency(null);});return()=>{alive=false;};},[active]);
+  useEffect(()=>{let alive=true;request('/sales/commercial-settings').then(r=>{if(alive){setSaleCurrency(r);setOperationUnit(old=>r.enabled?(saleCurrency?.enabled&&Number(r.settings.allow_both)===1&&['CLP','UF'].includes(old)?old:r.settings.default_unit):'CLP');}}).catch(()=>{if(alive)setSaleCurrency(null);});return()=>{alive=false;};},[active]);
   useEffect(()=>{
     let alive=true;
     request('/account/sales-location').then(d=>{

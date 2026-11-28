@@ -75,13 +75,14 @@ function directCommercialFinalize(array $v,array $discounts=[]):array{
     }unset($l);
     if($discounts)fail('Descuento de un producto que no está en el carrito.',422);
     $out=['source'=>'direct','operation_unit'=>$unit,'settlement_date'=>$v['reference_date'],'uf_rate_id'=>$v['uf_rate_id'],'clp_per_uf'=>$v['clp_per_uf'],'total_uf'=>$v['total_uf'],'total_clp'=>$total,'lines'=>$lines];
-    $hasDiscount=false;$listTotal=0;$ufTotal=0;
+    $hasDiscount=false;foreach($lines as $l)if(isset($l['discount_basis_points']))$hasDiscount=true;
+    if(!$hasDiscount)return $out;
+    $listTotal=0;$ufTotal=0;
     foreach($lines as $l){
-        $hasDiscount=$hasDiscount||isset($l['discount_basis_points']);
         $list=$l['list_subtotal_clp']??$l['subtotal_clp'];
         if($listTotal>1000000000000-$list)fail('Total de lista demasiado grande.',422);
         $listTotal+=$list;
-        $u=titoCurrencyScaled((string)$l['subtotal_uf'],6,17);
+        $u=(int)str_replace('.','',(string)$l['subtotal_uf']);
         if($u<0||$ufTotal>PHP_INT_MAX-$u)fail('Total UF demasiado grande.',422);
         $ufTotal+=$u;
     }

@@ -240,6 +240,11 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $st=$db->prepare(titoCreditAccountListSql().' WHERE a.business_id=? AND a.id=? LIMIT 1');
         $st->execute([$biz,$id]);$account=$st->fetch();
         if(!$account)fail('Cuenta por cobrar no encontrada.',404);
+        $account['uf_simulation']=null;
+        if(quoteSaleCommercialTable($db)&&$account['status']==='active'){
+            $v=dteOne($db,"SELECT agreed_total_uf,settlement_date FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=? AND operation_unit='UF'",[$biz,(int)$account['sale_id']]);
+            if($v)$account['uf_simulation']=['original_uf'=>$v['agreed_total_uf'],'origin_date'=>$v['settlement_date'],'as_of'=>quoteToday()];
+        }
         $st=$db->prepare('SELECT p.id,p.amount_clp,p.method,p.reference,p.advance_quote_id,p.created_at,u.email AS received_by_email FROM credit_payments p JOIN users u ON u.id=p.created_by WHERE p.business_id=? AND p.account_id=? ORDER BY p.id DESC');
         $st->execute([$biz,$id]);
         return respond($response,['account'=>$account,'payments'=>$st->fetchAll()]);

@@ -84,27 +84,31 @@ function quoteAdvanceRemainingValue(PDO $db,int $biz,array $q): int {
 function registerQuoteRoutes(RouteCollectorProxy $group): void {
     $group->post('/quotes/{id:[0-9]+}/advances',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$qid=(int)$args['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','kind','amount_clp','method','reference','reason']))fail('Campos inesperados.',422);
+        if(array_diff(array_keys($b),['request_id','kind','amount_clp','method','reference','reason','uf_rate_id','reverses_movement_id']))fail('Campos inesperados.',422);
         $rid=titoCreditUuid($b['request_id']??null);$kind=$b['kind']??null;$method=$b['method']??null;
         if(!in_array($kind,['receipt','refund'],true)||!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Tipo o medio inválido.',422);
         $amount=titoCreditUnsigned($b['amount_clp']??null,'anticipo',1,100000000000);
         $ref=titoCreditString($b,'reference',120);$reason=titoCreditString($b,'reason',250,true);if(mb_strlen($reason)<3)fail('Indica un motivo.',422);
-        $hash=hash('sha256',json_encode([$qid,$uid,$kind,$amount,$method,$ref,$reason],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        $canonical=[$qid,$uid,$kind,$amount,$method,$ref,$reason];if(array_key_exists('uf_rate_id',$b)||array_key_exists('reverses_movement_id',$b))$canonical[]=['uf_rate_id'=>$b['uf_rate_id']??null,'reverses_movement_id'=>$b['reverses_movement_id']??null];
+        $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();$db->beginTransaction();
         try{
             originLockCompany($db,$biz);$q=quoteLock($db,$biz,$qid);
             $s=$db->prepare('SELECT id,payload_hash FROM quote_advance_movements WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$old=$s->fetch();$s->closeCursor();
             if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada con otros datos.',409);$db->commit();return respond($response,['ok'=>true,'movement_id'=>(int)$old['id'],'already_recorded'=>true]);}
-            quoteCommercialBlockSettlement($db,$biz,$qid);
+            $commercial=quoteCommercialCurrent($db,$biz,$qid);$uf=($commercial['operation_unit']??null)==='UF';$ufSnapshot=null;
+            if(!$uf&&(array_key_exists('uf_rate_id',$b)||array_key_exists('reverses_movement_id',$b)))fail('Esta cotización no tiene anticipos UF.',422);
             if($q['client_id']===null)fail('Se requiere cliente vinculado.',409);
             $sum=quoteAdvanceSummary($db,$biz,$qid);
             if($kind==='receipt'){
                 $s=$db->prepare('SELECT id FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$s->execute([$biz,$q['client_id']]);$active=$s->fetchColumn();$s->closeCursor();
-                if(!$active||$amount+$sum['available_clp']>quoteAdvanceRemainingValue($db,$biz,$q))fail('Anticipo superior al valor pendiente de entregar o cotización no vigente.',409);
+                if(!$active||($uf?($q['status']!=='accepted'||$q['valid_until']<quoteToday()):($amount+$sum['available_clp']>quoteAdvanceRemainingValue($db,$biz,$q))))fail('Anticipo superior al valor pendiente de entregar o cotización no vigente.',409);
             }elseif($amount>$sum['available_clp'])fail('El reembolso supera el anticipo no aplicado.',409);
+            if($uf)$ufSnapshot=quoteAdvanceUFPrepare($db,$biz,$qid,$commercial,$sum,$b,$kind,$amount);
             $session=titoCashSessionForReceipt($db,$a,$request);
             $s=$db->prepare('INSERT INTO quote_advance_movements(business_id,quote_id,client_id,actor_id,kind,amount_clp,method,reference,reason,cash_session_id,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$qid,$q['client_id'],$uid,$kind,$amount,$method,$ref,$reason,$session,$rid,$hash]);$id=(int)$db->lastInsertId();
+            if($ufSnapshot)quoteAdvanceUFStore($db,$biz,$qid,$id,$commercial,$ufSnapshot);
             if($method==='efectivo')titoCashRegisterExternal($db,$biz,$uid,$session,$kind==='receipt'?'quote_advance':'quote_advance_refund',$id,$amount);
             $db->commit();return respond($response,['ok'=>true,'movement_id'=>$id],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
@@ -217,6 +221,10 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         if($admin['role']==='admin'){
             $advances=quoteAdvanceSummary(db(),$biz,$id);
             $s=db()->prepare('SELECT id,kind,amount_clp,method,reference,reason,created_at FROM quote_advance_movements WHERE business_id=? AND quote_id=? ORDER BY id DESC LIMIT 100');$s->execute([$biz,$id]);$advances['movements']=$s->fetchAll();$s->closeCursor();
+            if(($quote['commercial']['operation_unit']??null)==='UF'){
+                $advances['uf_enabled']=quoteAdvanceUFReady(db());
+                if($advances['uf_enabled'])$advances['uf']=quoteAdvanceUFBook(db(),$biz,$id,$quote['commercial'],$advances);
+            }
         }
         return respond($response,['quote'=>quoteEffective($quote),'items'=>$items,'events'=>$events,'reservation'=>$reservation?:null,'dispatches'=>$dispatches,'advances'=>$advances]);
     });
@@ -540,7 +548,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $quote=quoteLock($db,$biz,$qid);
             $commercial=quoteCommercialCurrent($db,$biz,$qid);$settlement=null;
             if($commercial){
-                if($resId!==null||$advance>0||$dispatch!==null)fail('Las reservas, despachos parciales y anticipos comerciales anteriores aún no están habilitados.',409);
+                if($resId!==null||$dispatch!==null||($advance>0&&$commercial['operation_unit']==='UF'))fail('Las reservas, despachos parciales y liquidación de anticipos UF aún no están habilitados.',409);
                 if($commercialExpected===null)fail('Revisa y confirma los importes de liquidación.',422);
             }elseif($commercialExpected!==null)fail('Confirmación no corresponde a cotización tradicional.',422);
             if($dispatch!==null){
@@ -633,7 +641,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if($advance>$advanceAvailable)fail('Anticipo disponible insuficiente.',409);
             if($advanceAvailable>0&&$advance!==min($advanceAvailable,$expected))fail('Aplica primero el anticipo disponible a esta entrega para evitar doble cobro.',409);
             if($credit&&($expected<=0||$initial+$advance>$expected||($advance===0&&$initial===$expected)))fail('Importe de liquidación inválido.',422);
-            if($credit&&$commercial)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial);
+            if($credit&&$commercial&&$expected-$initial-$advance>0)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial-$advance);
             // Cada entrega registra una venta independiente; cotización y reserva están bloqueadas.
             $rid=sprintf('%08x-%04x-4%03x-%04x-%012x',random_int(0,0xffffffff),random_int(0,0xffff),random_int(0,0xfff),random_int(0x8000,0xbfff),random_int(0,0xffffffffffff));
             $st=$db->prepare('INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id,client_id,client_name_snapshot,client_rut_snapshot,customer_mode) VALUES(?,?,?,?,0,?,?,?,?,?,?)');

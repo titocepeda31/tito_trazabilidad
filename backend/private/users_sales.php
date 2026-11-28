@@ -97,6 +97,10 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $st=db()->prepare('SELECT si.id,si.product_id,COALESCE(si.product_name_snapshot,p.name) AS product_name,p.sku,si.quantity,si.unit_price_clp,COALESCE(si.list_price_clp,si.unit_price_clp) AS list_price_clp,si.discount_reason,si.subtotal_clp FROM sale_items si JOIN products p ON p.id=si.product_id AND p.business_id=? WHERE si.sale_id=? ORDER BY si.id');
         $st->execute([$biz,$id]);$items=$st->fetchAll();
         $s=db()->prepare('SELECT su.sale_item_id,x.serial_number FROM serial_sale_units su JOIN serial_units x ON x.id=su.unit_id AND x.business_id=su.business_id WHERE su.business_id=? AND su.sale_id=? ORDER BY x.serial_number');$s->execute([$biz,$id]);$map=[];foreach($s->fetchAll() as $r)$map[$r['sale_item_id']][]=$r['serial_number'];foreach($items as &$item)$item['serial_numbers']=$map[$item['id']]??[];unset($item);
+        if(quoteSaleCommercialTable(db())){
+            $v=dteOne(db(),'SELECT quote_id,snapshot_json FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=?',[$biz,$id]);
+            $sale['commercial']=$v?json_decode($v['snapshot_json'],true,64,JSON_THROW_ON_ERROR)+['quote_id'=>(int)$v['quote_id']]:null;
+        }
         return respond($response,['sale'=>$sale,'items'=>$items]);
     });
 }

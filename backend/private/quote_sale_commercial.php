@@ -10,9 +10,9 @@ function quoteSaleCommercialTable(PDO $db):bool{
 }
 function quoteSaleCommercialReady(PDO $db):bool{
     if(!quoteSaleCommercialTable($db)||!quoteCommercialReady($db))return false;
-    $s=$db->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('tito_uf_catalog_block_sale_item','tito_uf_quote_block_settlement','tito_uf_sale_require_snapshot','tito_uf_quote_require_sale_snapshot')");
+    $s=$db->query("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('tito_uf_catalog_block_sale_item','tito_uf_quote_block_settlement','tito_uf_sale_require_snapshot','tito_uf_quote_require_sale_snapshot','tito_uf_sale_require_commercial_snapshot')");
     $names=$s->fetchAll(PDO::FETCH_COLUMN);$s->closeCursor();
-    return in_array('tito_uf_sale_require_snapshot',$names,true)&&in_array('tito_uf_quote_require_sale_snapshot',$names,true)&&!in_array('tito_uf_catalog_block_sale_item',$names,true)&&!in_array('tito_uf_quote_block_settlement',$names,true);
+    return (in_array('tito_uf_sale_require_snapshot',$names,true)||in_array('tito_uf_sale_require_commercial_snapshot',$names,true))&&in_array('tito_uf_quote_require_sale_snapshot',$names,true)&&!in_array('tito_uf_catalog_block_sale_item',$names,true)&&!in_array('tito_uf_quote_block_settlement',$names,true);
 }
 function quoteSaleCommercialCalculate(array $v,string $day,?array $rate):array{
     $unit=$v['operation_unit'];if(!in_array($unit,['CLP','UF'],true))fail('Unidad histórica inválida.',409);

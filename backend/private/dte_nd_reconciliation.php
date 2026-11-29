@@ -33,6 +33,7 @@ function registerDteNdReconciliationRoutes(RouteCollectorProxy $group):void{
             $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_nd_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($old){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$old);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$current['folio']!==$a['folio']||$current['provider_token']!==$a['provider_token'])fail('Intento ND modificado.',409);
+            dteRequireActiveAttempt($db,$biz,'nd',$id);
             dteReviewVerifiedAssociation($db,$biz,'nd',$current,$xmlHash);
             $oid=(int)$a['original_id'];$draft=(int)$a['draft_id'];$vid=(int)$a['verification_id'];
             $r=dteNcOriginal($db,$biz,$oid);

@@ -50,6 +50,7 @@ function dteGuideSource(PDO $db,int $biz,int $dispatch):array{
 }
 function dteGuidePreview(PDO $db,int $biz,int $dispatch,array $inputs):array{
     if(!dteGuideReady($db))fail('Instala SQL 021 y 058.',503);
+    dteGuideAttemptGuard($db,$biz,$dispatch);
     $src=dteGuideSource($db,$biz,$dispatch);
     if(dteOne($db,'SELECT id FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? AND active_slot=1',[$biz,$dispatch]))fail('Ya existe una propuesta activa de guía para esta entrega.',409);
     $c=dteConfig($db,$biz);$profile=dteProfile($db,$biz);
@@ -68,7 +69,7 @@ function registerDteGuideRoutes(RouteCollectorProxy $group):void{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['dispatch'];$db=db();if(!dteGuideReady($db))fail('Instala SQL 058.',503);
         if(!dteOne($db,'SELECT id FROM quote_dispatches WHERE business_id=? AND id=?',[$biz,$id]))fail('Despacho no encontrado.',404);
         $s=$db->prepare('SELECT id,active_slot,snapshot_json,snapshot_sha256,created_at,discarded_by,discarded_at,discard_reason,discard_evidence FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? ORDER BY id DESC LIMIT 101');$s->execute([$biz,$id]);$rows=$s->fetchAll();$s->closeCursor();if(count($rows)>100)fail('Historial excede límite.',409);
-        foreach($rows as &$r){if(!hash_equals($r['snapshot_sha256'],hash('sha256',$r['snapshot_json'])))fail('Huella de guía inconsistente.',409);$r['snapshot']=json_decode($r['snapshot_json'],true,64,JSON_THROW_ON_ERROR);unset($r['snapshot_json']);}unset($r);
+        foreach($rows as &$r){$r['emission_attempt']=dteGuideAttempt($db,$biz,$id);if(!hash_equals($r['snapshot_sha256'],hash('sha256',$r['snapshot_json'])))fail('Huella de guía inconsistente.',409);$r['snapshot']=json_decode($r['snapshot_json'],true,64,JSON_THROW_ON_ERROR);unset($r['snapshot_json']);}unset($r);
         return respond($response,['drafts'=>$rows,'today'=>quoteToday()]);
     });
     $group->post('/dte/dispatch-guides/{dispatch:[0-9]+}/preview',static function(Request $request,Response $response,array $args):Response{
@@ -94,6 +95,7 @@ function registerDteGuideRoutes(RouteCollectorProxy $group):void{
         $reason=dteText($b,'reason',500);$ev=dteText($b,'evidence_reference',250);$hash=dteSandboxHash([$uid,$id,$gid,$sha,$reason,$ev]);$db=db();if(!dteGuideReady($db))fail('Instala SQL 058.',503);
         $db->beginTransaction();try{originLockCompany($db,$biz);
             $old=dteOne($db,'SELECT id,discard_hash FROM dte_dispatch_guide_drafts WHERE business_id=? AND discard_request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['discard_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'draft_id'=>(int)$old['id']]);}
+            dteGuideAttemptGuard($db,$biz,$id);
             $r=dteOne($db,'SELECT active_slot,snapshot_sha256,snapshot_json FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? AND id=? FOR UPDATE',[$biz,$id,$gid]);if(!$r||(string)$r['active_slot']!=='1'||!hash_equals($sha,$r['snapshot_sha256'])||!hash_equals($sha,hash('sha256',$r['snapshot_json'])))fail('Propuesta no activa o inconsistente.',409);
             $s=$db->prepare('UPDATE dte_dispatch_guide_drafts SET active_slot=NULL,discarded_by=?,discarded_at=UTC_TIMESTAMP(),discard_reason=?,discard_evidence=?,discard_request_id=?,discard_hash=? WHERE business_id=? AND dispatch_id=? AND id=? AND active_slot=1');$s->execute([$uid,$reason,$ev,$rid,$hash,$biz,$id,$gid]);if($s->rowCount()!==1)fail('Estado modificado.',409);
             $db->commit();return respond($response,['ok'=>true,'draft_id'=>$gid],201);

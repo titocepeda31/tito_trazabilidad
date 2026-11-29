@@ -20,6 +20,22 @@ function dteCommercialAttempt(PDO $db,int $biz,int $sale):?array{
 function dteCommercialAttemptGuard(PDO $db,int $biz,int $sale):void{
     if(dteCommercialAttempt($db,$biz,$sale))fail('La venta tiene un intento de emisión comercial. Consulta el resultado; no generes otro documento.',409);
 }
+// Called under the same company lock as commercial emission and reconciliation.
+function dteMutationAllowedByEvidence(?array $attempt,?array $original,bool $reconciled,?array $guide):bool{
+    if($attempt!==null&&($attempt['status']!=='provider_confirmed'||!$reconciled||$original===null))return false;
+    if($guide!==null&&($guide['status']!=='provider_confirmed'||empty($guide['reconciliation'])||$original===null))return false;
+    return true;
+}
+function dteSaleMutationGuard(PDO $db,int $biz,int $sale):void{
+    if(!$db->inTransaction())throw new RuntimeException('Se requiere transacción para revisión tributaria de la venta.');
+    $attempt=dteCommercialAttempt($db,$biz,$sale);
+    $guide=dteGuideInvoiceState($db,$biz,$sale);
+    if($attempt===null&&$guide===null)return;
+    $original=dteOriginalReady($db)?dteOne($db,"SELECT id FROM dte_original_documents WHERE business_id=? AND sale_id=? AND environment='production'",[$biz,$sale]):null;
+    $reconciled=$attempt!==null&&$original!==null&&dteCommercialReconciliationReady($db)&&
+        (bool)dteOne($db,'SELECT id FROM dte_commercial_reconciliations WHERE business_id=? AND attempt_id=? AND original_id=?',[$biz,$attempt['id'],$original['id']]);
+    if(!dteMutationAllowedByEvidence($attempt,$original,$reconciled,$guide))fail('La venta tiene un documento tributario pendiente de resolución. Registra la evaluación del cliente y coordina la regularización antes de modificar stock o saldo. No reemitas.',409);
+}
 function dteCommercialEmissionResult(int $http,?string $raw):array{
     $r=['status'=>'uncertain','http_status'=>$http?:null,'provider_token'=>null,'folio'=>null,'provider_code'=>null];
     if($raw===null||strlen($raw)>65536)return $r;

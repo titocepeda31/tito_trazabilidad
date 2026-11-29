@@ -94,9 +94,10 @@ function registerDteCommercialReconciliationRoutes(RouteCollectorProxy $group):v
             $calc=$saved['calculation'];
             $declared=['document_type'=>$type,'folio'=>(int)$a['folio'],'issue_on'=>$a['issue_on'],'issuer_rut'=>$a['issuer_rut'],'recipient_rut'=>$a['recipient_rut'],'net_clp'=>(int)$calc['net_clp'],'exempt_clp'=>(int)$calc['exempt_clp'],'vat_clp'=>(int)$calc['vat_clp'],'total_clp'=>(int)$a['total_clp'],'evidence_reference'=>'OpenFactura: intento #'.$id.' / XML SHA-256 '.$xmlHash];
             // Rebuild the historical payload, never use today's client or prices.
-            $rebuilt=dteProviderPayload($snapshot,$saved,$a['issue_on'],$rate);$rebuilt['response']=['FOLIO'];
+            $built=dteInvoicePayloadForSale($db,$biz,$snapshot,$saved,$a['issue_on'],$rate);$rebuilt=$built['payload'];$rebuilt['response']=['FOLIO'];
             if(!hash_equals($a['payload_sha256'],dteSandboxHash($rebuilt)))fail('La solicitud histórica no puede reconstruirse; requiere revisión.',409);
-            $original=dteOriginalMatch($declared,$snapshot,$saved,$rate);
+            $original=dteOriginalMatch($declared,$snapshot,$saved,$rate,$built['guide']);
+            if($built['guide']!==null)$original['guide_reference']=$built['guide'];
             $original['source']='openfactura';$original['provider_evidence']=['attempt_id'=>$id,'payload_sha256'=>$a['payload_sha256'],'xml_sha256'=>$xmlHash,'identity_and_lines_checked'=>true,'signature_verified'=>false];
             $json=dteSandboxJson($original);
             if(dteOne($db,'SELECT id FROM dte_card_sale_evidence WHERE business_id=? AND document_type=? AND external_folio=? AND sale_id<>? LIMIT 1',[$biz,$type,(string)$a['folio'],$sale]))fail('Folio vinculado a otro comprobante.',409);

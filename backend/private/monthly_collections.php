@@ -77,10 +77,11 @@ function titoMonthlyCollections(PDO $db,int $biz,array $w):array{
 function registerMonthlyCollectionsRoutes(RouteCollectorProxy $group):void{
     $group->get('/reports/monthly-collections',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$q=$request->getQueryParams();
-        if(array_diff(array_keys($q),['month'])||!is_string($q['month']??null))fail('Selecciona un mes.',422);
+        if(array_diff(array_keys($q),['month','closure_id'])||!is_string($q['month']??null))fail('Selecciona un mes.',422);
+        $id=null;if(isset($q['closure_id'])){$id=filter_var($q['closure_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($id===false)fail('Versión inválida.',422);}
         $w=titoMonthlyWindow($q['month']);$db=db();$db->beginTransaction();try{
-            originLockCompany($db,(int)$actor['business_id']);$result=titoMonthlyCollections($db,(int)$actor['business_id'],$w);
-            $db->rollBack();return respond($response,['report'=>$result]);
+            originLockCompany($db,(int)$actor['business_id']);$result=monthlyClosureReport($db,(int)$actor['business_id'],$w,$id);
+            $db->rollBack();return respond($response,$result);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

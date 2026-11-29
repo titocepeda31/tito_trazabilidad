@@ -39,7 +39,7 @@ function registerDteGuideReconciliationRoutes(RouteCollectorProxy $group):void{
         $a=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Intento guía no encontrado.',404);
         $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
         if($old)return respond($response,['ok'=>true,'reused'=>true]+$old);
-        if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio y token confirmados. No reemitir.',409);
+        if($a['status']!=='provider_confirmed'||!$a['folio'] )fail('Falta folio y token confirmados. No reemitir.',409);
         if(!hash_equals($a['payload_sha256'],hash('sha256',$a['payload_json'])))fail('Huella de solicitud guía inconsistente.',409);
         $payload=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);$h=$payload['dte']['Encabezado'];
         $recipient=titoCommercialRut($h['Receptor']['RUTRecep']??null);
@@ -48,12 +48,14 @@ function registerDteGuideReconciliationRoutes(RouteCollectorProxy $group):void{
         $xml=dteCommercialFileFetch($rut,52,(string)$a['folio'],'xml',$key);
         dteReconcileXml($xml,$a+['document_type'=>52,'recipient_rut'=>$recipient],$payload);
         dteGuideReconcileTransport($xml,$payload);$xmlHash=hash('sha256',$xml);
+        $association=dteReviewVerifiedAssociation($db,$biz,'guide',$a,$xmlHash);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $current=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
             $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($old){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$old);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$current['folio']!==$a['folio']||$current['provider_token']!==$a['provider_token'])fail('Intento guía modificado.',409);
+            dteReviewVerifiedAssociation($db,$biz,'guide',$current,$xmlHash);
             $n=dteOne($db,'SELECT * FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? AND id=? FOR UPDATE',[$biz,$a['dispatch_id'],$a['draft_id']]);
             if(!$n||(string)$n['active_slot']!=='1'||!hash_equals($n['snapshot_sha256'],hash('sha256',$n['snapshot_json'])))fail('Propuesta histórica inconsistente.',409);
             $p=json_decode($n['snapshot_json'],true,64,JSON_THROW_ON_ERROR);

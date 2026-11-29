@@ -3,20 +3,24 @@ import {newId} from './api.js';
 const kinds={sale:'Venta',nc:'Nota de crédito',nd:'Nota de débito',guide:'Guía',lab:'Laboratorio',sandbox:'Pruebas anteriores'};
 const decisions={escalated:'Escalado al proveedor',provider_issued:'Proveedor informa emisión',provider_no_issue:'Proveedor informa no emisión',lab_release_approved:'Cierre de prueba aprobado'};
 export default function DteAttemptReviews({request}){
- const [data,setData]=useState(null),[selected,setSelected]=useState(null),[detail,setDetail]=useState(null),[decision,setDecision]=useState('escalated'),[ticket,setTicket]=useState(''),[evidence,setEvidence]=useState(''),[folio,setFolio]=useState(''),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [data,setData]=useState(null),[selected,setSelected]=useState(null),[detail,setDetail]=useState(null),[checks,setChecks]=useState(null),[decision,setDecision]=useState('escalated'),[ticket,setTicket]=useState(''),[evidence,setEvidence]=useState(''),[folio,setFolio]=useState(''),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const running=useRef(false),pending=useRef(null);
  const path=selected?'/dte/reviews/'+selected.kind+'/'+selected.id:null;
  async function load(){setData(await request('/dte/reviews'));}
  async function run(fn){if(running.current)return;running.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e.message||'No se pudo completar la operación.');}finally{running.current=false;setBusy(false);}}
  useEffect(()=>{run(load);},[]);
- async function open(row){setSelected(row);setDetail(null);setDecision('escalated');setTicket('');setEvidence('');setFolio('');setConfirmed(false);pending.current=null;setDetail(await request('/dte/reviews/'+row.kind+'/'+row.id));}
+ async function open(row){setSelected(row);setDetail(null);setChecks(null);setDecision('escalated');setTicket('');setEvidence('');setFolio('');setConfirmed(false);pending.current=null;setDetail(await request('/dte/reviews/'+row.kind+'/'+row.id));}
  const last=detail?.history?.[0];
+ const commercial=selected&&['sale','nc','nd','guide'].includes(selected.kind);
+ async function loadChecks(){setChecks(await request(path+'/folio-checks'));}
+ async function checkFolio(){const r=await request(path+'/folio-checks',{method:'POST',body:{}});if(!r.ok||!r.check_id||r.association_confirmed!==false)throw Error('Cotejo no reconocido.');await loadChecks();}
+
  const approval=detail?.lab_release_eligible&&last?.decision==='provider_no_issue'&&Number(last.actor_id)!==Number(detail.actor_id);
  function choose(v){setDecision(v);setConfirmed(false);setFolio('');setTicket(v==='lab_release_approved'?last.ticket:'');}
  async function save(){if(!confirmed||!ticket.trim()||!evidence.trim())return;
   const body=pending.current||{request_id:newId(),decision,ticket:ticket.trim(),evidence:evidence.trim(),reported_folio:decision==='provider_issued'?Number(folio):null,review_of_id:decision==='lab_release_approved'?Number(last.id):null,confirmed:true};
   pending.current=body;
-  try{const r=await request(path,{method:'POST',body});if(!r.ok||!r.review_id)throw Error('Registro no confirmado.');pending.current=null;setConfirmed(false);setDecision('escalated');setTicket('');setEvidence('');setFolio('');setDetail(await request(path));await load();}catch(e){if(e.status>=400&&e.status<500&&![408,429].includes(e.status))pending.current=null;throw e;}
+  try{const r=await request(path,{method:'POST',body});if(!r.ok||!r.review_id)throw Error('Registro no confirmado.');pending.current=null;setConfirmed(false);setDecision('escalated');setTicket('');setEvidence('');setFolio('');setDetail(await request(path));setChecks(null);await load();}catch(e){if(e.status>=400&&e.status<500&&![408,429].includes(e.status))pending.current=null;throw e;}
  }
  const locked=busy||!!pending.current;
  return <section className="panel pad formstack"><h3>Revisión administrativa de emisiones</h3><p>Conserva el intento original y registra la respuesta de soporte. Una respuesta manual no acredita por sí sola un DTE emitido ni autoriza reemisión comercial.</p>
@@ -36,6 +40,7 @@ export default function DteAttemptReviews({request}){
  <button type="submit" className="primary" disabled={busy||!confirmed||!ticket.trim()||!evidence.trim()}>{pending.current?'Confirmar misma solicitud':'Registrar revisión'}</button>
  {detail.lab_release_eligible&&<p>El cierre sin emisión de una prueba finalizada exige respuesta del proveedor y aprobación de un segundo administrador.</p>}
  </form>}
+ {commercial&&<section className="formstack"><h4>Cotejo de folio informado</h4><p>Recupera el XML directamente desde OpenFactura y compara la solicitud original. Una coincidencia no atribuye el folio al intento de manera definitiva.</p><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>run(loadChecks)}>Ver cotejos registrados</button>{last?.decision==='provider_issued'&&['uncertain','rejected_review'].includes(detail.attempt.status)&&detail.attempt.finished_at&&<button type="button" className="primary" disabled={locked} onClick={()=>run(checkFolio)}>Cotejar folio {last.reported_folio}</button>}</div>{checks?.ready===false&&<p>Instala SQL 074.</p>}{checks?.checks?.map(c=><div key={c.id} className="receipt-item"><strong>Folio {c.folio} · XML cotejado</strong><p>{c.created_at} · Usuario #{c.actor_id}</p><p>SHA-256: {c.xml_sha256}</p><p>Asociación al intento todavía no confirmada.</p></div>)}</section>}
  <p className="warning-box">El expediente no libera emisiones comerciales ni sustituye el cotejo de XML, folio y token.</p>
  </section>}
  </section>;

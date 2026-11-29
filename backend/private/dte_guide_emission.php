@@ -10,7 +10,7 @@ function dteGuideAttemptReady(PDO $db):bool{
 }
 function dteGuideAttempt(PDO $db,int $biz,int $dispatch):?array{
     if(!dteGuideAttemptReady($db))return null;
-    $a=dteOne($db,'SELECT id,dispatch_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_guide_attempts WHERE business_id=? AND dispatch_id=?',[$biz,$dispatch]);
+    $a=dteOne($db,'SELECT id,dispatch_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_guide_attempts WHERE business_id=? AND dispatch_id=?'.dteAttemptActiveSql($db,'guide'),[$biz,$dispatch]);
     if($a)$a['reconciliation']=function_exists('dteGuideReconciliationReady')&&dteGuideReconciliationReady($db)?dteOne($db,'SELECT id,xml_sha256,created_at FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$a['id']]):null;
     return $a;
 }

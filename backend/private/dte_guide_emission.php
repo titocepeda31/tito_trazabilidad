@@ -10,7 +10,9 @@ function dteGuideAttemptReady(PDO $db):bool{
 }
 function dteGuideAttempt(PDO $db,int $biz,int $dispatch):?array{
     if(!dteGuideAttemptReady($db))return null;
-    return dteOne($db,'SELECT id,dispatch_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_guide_attempts WHERE business_id=? AND dispatch_id=?',[$biz,$dispatch]);
+    $a=dteOne($db,'SELECT id,dispatch_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_guide_attempts WHERE business_id=? AND dispatch_id=?',[$biz,$dispatch]);
+    if($a)$a['reconciliation']=function_exists('dteGuideReconciliationReady')&&dteGuideReconciliationReady($db)?dteOne($db,'SELECT id,xml_sha256,created_at FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$a['id']]):null;
+    return $a;
 }
 function dteGuideAttemptGuard(PDO $db,int $biz,int $dispatch):void{
     if(dteGuideAttempt($db,$biz,$dispatch))fail('Hay intento de emisión para esta entrega; no crear ni descartar otra guía.',409);
@@ -36,6 +38,24 @@ function dteGuideLogistics(array $b,array $p,string $day):array{
     $out=[];foreach($p['source']['lines'] as $l){$id=(int)$l['sale_item_id'];if(!isset($map[$id]))fail('Falta descripción de un producto.',422);$out[]=$map[$id];}
     return ['arrival_on'=>$day,'departure_time'=>$hour,'trailer_plate'=>$trailer,'confirmed_single_trip'=>true,'confirmed_no_external_guide'=>true,'confirmed_not_departed'=>true,'confirmed_no_trailer'=>$trailer==='','lines'=>$out];
 }
+function dteGuideProviderPayload(array $snapshot,array $review,array $p,array $log,string $day):array{
+    $src=$p['source'];
+    $payload=dteProviderPayload($snapshot,$review,$review['sale_on']);
+    $h=&$payload['dte']['Encabezado'];$transport=$p['transport'];
+    $h['IdDoc']=['TipoDTE'=>52,'Folio'=>0,'FchEmis'=>$day,'IndTraslado'=>1,'FchSalida'=>$day,'FchLlegada'=>$log['arrival_on']];
+    if($log['departure_time']!=='')$h['IdDoc']['HraSalida']=$log['departure_time'].':00';
+    $h['Emisor']['DirOrigen']=$transport['origin_address'];$h['Emisor']['CmnaOrigen']=$transport['origin_commune'];
+    // Invoice city is not necessarily the origin city; avoid claiming it is.
+    $h['Transporte']=['Patente'=>$transport['vehicle_plate'],'RUTTrans'=>$transport['carrier_rut'],'Chofer'=>['RUTChofer'=>$transport['driver_rut'],'NombreChofer'=>$transport['driver_name']],'DirDest'=>$transport['destination_address'],'CmnaDest'=>$transport['destination_commune']];
+    if($log['trailer_plate']!=='')$h['Transporte']['PatenteCarro']=$log['trailer_plate'];
+    foreach($payload['dte']['Detalle'] as $i=>&$item){
+        $item['UnmdItem']=$log['lines'][$i]['unit'];$desc=$log['lines'][$i]['description'];
+        $serials=array_column($src['lines'][$i]['serial_numbers'],'serial_number');if($serials)$desc.=' | Series: '.implode(', ',$serials);
+        $item['DscItem']=dteProviderText($desc,'descripción y series',1000);
+    }unset($item,$h);
+    $payload['response']=['FOLIO'];
+    return $payload;
+}
 function dteGuideEmissionContext(PDO $db,int $biz,int $dispatch,int $draft,array $raw):array{
     if(!dteGuideReady($db))fail('Instala SQL 058.',503);
     $n=dteOne($db,'SELECT * FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? AND id=? FOR UPDATE',[$biz,$dispatch,$draft]);
@@ -58,20 +78,7 @@ function dteGuideEmissionContext(PDO $db,int $biz,int $dispatch,int $draft,array
     if($review['calculation']['commercial_total_clp']!==$src['commercial_total_clp']||count($review['lines'])!==count($src['lines']))fail('Importes tributarios no coinciden con entrega.',409);
     foreach($src['lines'] as $i=>$l){$x=$review['lines'][$i];if((int)$x['sale_item_id']!==(int)$l['sale_item_id']||(int)$x['product_id']!==(int)$l['product_id']||dteNcQty($x['quantity'])!==dteNcQty($l['quantity'])||(int)$x['commercial_clp']!==$l['commercial_subtotal_clp'])fail('Detalle tributario no coincide con entrega.',409);}
     $snapshot=json_decode($d['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
-    $payload=dteProviderPayload($snapshot,$review,$review['sale_on']);
-    $h=&$payload['dte']['Encabezado'];$transport=$p['transport'];
-    $h['IdDoc']=['TipoDTE'=>52,'Folio'=>0,'FchEmis'=>$day,'IndTraslado'=>1,'FchSalida'=>$day,'FchLlegada'=>$log['arrival_on']];
-    if($log['departure_time']!=='')$h['IdDoc']['HraSalida']=$log['departure_time'].':00';
-    $h['Emisor']['DirOrigen']=$transport['origin_address'];$h['Emisor']['CmnaOrigen']=$transport['origin_commune'];
-    // Invoice city is not necessarily the origin city; avoid claiming it is.
-    $h['Transporte']=['Patente'=>$transport['vehicle_plate'],'RUTTrans'=>$transport['carrier_rut'],'Chofer'=>['RUTChofer'=>$transport['driver_rut'],'NombreChofer'=>$transport['driver_name']],'DirDest'=>$transport['destination_address'],'CmnaDest'=>$transport['destination_commune']];
-    if($log['trailer_plate']!=='')$h['Transporte']['PatenteCarro']=$log['trailer_plate'];
-    foreach($payload['dte']['Detalle'] as $i=>&$item){
-        $item['UnmdItem']=$log['lines'][$i]['unit'];$desc=$log['lines'][$i]['description'];
-        $serials=array_column($src['lines'][$i]['serial_numbers'],'serial_number');if($serials)$desc.=' | Series: '.implode(', ',$serials);
-        $item['DscItem']=dteProviderText($desc,'descripción y series',1000);
-    }unset($item,$h);
-    $payload['response']=['FOLIO'];
+    $payload=dteGuideProviderPayload($snapshot,$review,$p,$log,$day);
     return ['payload'=>$payload,'payload_sha256'=>dteSandboxHash($payload),'draft_sha256'=>$n['snapshot_sha256'],'review_id'=>(int)$saved['id'],'logistics'=>$log];
 }
 function registerDteGuideEmissionRoutes(RouteCollectorProxy $group):void{

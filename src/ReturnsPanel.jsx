@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 import {inChilePeriod,pageSlice} from './historyFilters.js';
+import DteReturnCredit from './DteReturnCredit.jsx';
 
 const pendingKey='tito_pending_customer_return';
 const kindLabels={commercial:'Devolución comercial',warranty:'Garantía por falla de origen'};
@@ -44,6 +45,8 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [loading,setLoading]=useState(true);
   const [backendMissing,setBackendMissing]=useState(false);
   const [refundTarget,setRefundTarget]=useState(null);
+  const [ncTarget,setNcTarget]=useState(null);
+  function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale});setView('creditNote');}
   const [refundMethod,setRefundMethod]=useState('efectivo');
   const [refundReference,setRefundReference]=useState('');
   const [pending,setPending]=useState(()=>{
@@ -243,6 +246,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       <button type="button" className={view==='history'?'primary':'ghost'} onClick={()=>setView('history')}>Historial</button>
       <button type="button" className={view==='assessments'?'primary':'ghost'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</button>
     </div>
+    {view==='creditNote'&&ncTarget&&<DteReturnCredit key={ncTarget.kind+'-'+ncTarget.id} request={request} target={ncTarget} onClose={()=>{setNcTarget(null);setView('history');}} onOpenDte={onOpenDte}/>}
     {view!=='new'&&pending&&<p className="warning-box">Existe un registro pendiente de confirmar. Revisa el historial y vuelve a Nueva devolución para reintentar el mismo registro.</p>}
     {view==='new'&&<section className="panel pad returns-form-panel">
       <div className="panel-heading"><div><h3>1. Localizar venta</h3><p>Escanea un código o busca la venta original.</p></div></div>
@@ -391,7 +395,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
             <td>{r.refund_status==='pending'?
               <button className="ghost mini" type="button" disabled={busy} onClick={()=>{setRefundMethod('efectivo');setRefundReference('');setRefundTarget(r);}}>Confirmar reembolso</button>
               :r.refund_status==='confirmed'?'Confirmado':'No corresponde'}</td>
-            <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(r.sale_id)}>DTE de la venta</button></td>
+            <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(r.sale_id)}>DTE de la venta</button>{r.resolution==='refund'&&Number(r.amount_clp)>0&&<button type="button" className="ghost mini" disabled={locked} onClick={()=>openNc('customer_return',r,r.sale_id)}>Nota de crédito</button>}</td>
           </tr>)}</tbody>
         </table>
         {!filteredHistory.length&&!loading&&<p className="receipt-empty">No hay devoluciones que coincidan con el filtro.</p>}
@@ -407,7 +411,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
           <td><strong>#{a.id}</strong><small className="sub">{dateChile(a.created_at)}</small></td>
           <td>#{a.sale_id}</td><td>{a.client_name}</td>
           <td>{a.kind==='void'?'Anulación total':a.return_kind==='warranty'?'Garantía defectuosa':'Devolución comercial'}</td>
-          <td><strong>{pesos(a.amount_clp)}</strong></td><td>{a.reason}</td><td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(a.sale_id)}>DTE de la venta</button></td>
+          <td><strong>{pesos(a.amount_clp)}</strong></td><td>{a.reason}</td><td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(a.sale_id)}>DTE de la venta</button>{['return','void'].includes(a.kind)&&Number(a.amount_clp)>0&&<button type="button" className="ghost mini" disabled={locked} onClick={()=>openNc('credit_adjustment',a,a.sale_id)}>Nota de crédito</button>}</td>
         </tr>)}</tbody></table>{filteredCreditHistory.length===0&&<p className="receipt-empty">No hay movimientos de crédito para estos filtros.</p>}</div>
       <div className="list-pagination"><span>{creditPageData.total} movimientos · Página {creditPageData.page} de {creditPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={creditPageData.page<=1} onClick={()=>setCreditPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={creditPageData.page>=creditPageData.pages} onClick={()=>setCreditPage(p=>p+1)}>Siguiente →</button></div></div>
       <p className="helper pad">Para ver el saldo actualizado, abonos y posibles reembolsos pendientes, abre Más → Clientes y crédito → Cuentas por cobrar.</p>

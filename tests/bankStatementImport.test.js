@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {bankDate,bankAmount,normalizeBankRows} from '../src/bankStatementImport.js';
+assert.equal(bankDate('29/02/2024'),'2024-02-29');
+assert.throws(()=>bankDate('29/02/2025'));
+assert.equal(bankAmount('$ 1.234,00'),1234);
+assert.equal(bankAmount('(1.234)'),-1234);
+assert.throws(()=>bankAmount('1,25'));
+assert.throws(()=>bankAmount('1e3'));
+let id=0;const makeId=()=>String(++id);
+const m={date:0,reference:1,amount:2,note:3};
+const r=normalizeBankRows([['Fecha','Ref','Monto','Glosa'],['01/11/2026','0001','12.500','A'],['02/11/2026','0002','-300','B'],['03/11/2026','0001','500','C'],['01/12/2026','4','100','D']],0,m,'signed','2026-11',makeId);
+assert.equal(r.rows.length,2);assert.equal(r.errors.length,2);assert.equal(r.rows[0].bank_reference,'0001');assert.equal(r.rows[1].direction,'out');
+const s=normalizeBankRows([['Fecha','Ref','Abono','Cargo'],['01/11/2026','A',500,0],['02/11/2026','B',0,100],['03/11/2026','C',10,20]],0,{date:0,reference:1,deposit:2,withdrawal:3},'split','2026-11',makeId);
+assert.equal(s.rows.length,2);assert.equal(s.errors.length,1);
+console.log('OK: validación de cartola');

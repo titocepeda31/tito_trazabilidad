@@ -46,6 +46,7 @@ require __DIR__ . '/../private/credit_uf.php';
 require __DIR__ . '/../private/monthly_collections.php';
 require __DIR__ . '/../private/monthly_closures.php';
 require __DIR__ . '/../private/bank_reconciliation.php';
+require __DIR__ . '/../private/bank_statement_import.php';
 require __DIR__ . '/../private/direct_commercial_sales.php';
 require __DIR__ . '/../private/habitual_credit.php';
 require __DIR__ . '/../private/client_import.php';
@@ -445,6 +446,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerMonthlyCollectionsRoutes($group);
     registerMonthlyClosureRoutes($group);
     registerBankReconRoutes($group);
+    registerBankImportRoutes($group);
     registerClientImportRoutes($group);
     registerCreditOperationsRoutes($group);
     registerProductCreationAuditRoutes($group);

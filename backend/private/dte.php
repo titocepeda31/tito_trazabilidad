@@ -52,6 +52,7 @@ function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):arr
     $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);
+    $cardEvidence=dteCardDraftGuard($db,$biz,$s,$type);
     if(dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$sale])||dteOne($db,'SELECT ca.id FROM credit_adjustments ca JOIN credit_accounts a ON a.id=ca.account_id AND a.business_id=ca.business_id WHERE a.business_id=? AND a.sale_id=? LIMIT 1',[$biz,$sale]))fail('Venta con ajustes o devoluciones: requiere conciliación tributaria específica.',409);
     $recipient=null;
     if($s['client_id']!==null){
@@ -73,7 +74,7 @@ function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):arr
     }unset($line);
     if($sum!==(int)$s['total_clp'])fail('Detalle de venta no concilia con su total.',409);
     $commercial=dteCommercialReference($db,$biz,$sale,$lines,$sum,$config);
-    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date']],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
+    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'card_evidence'=>$cardEvidence,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date']],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
 }
 function openFacturaDevelopmentProbe(int $biz):array{
     // No user-controlled URL, no production endpoint, no secrets in DB/browser/logs.

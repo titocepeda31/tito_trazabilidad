@@ -1,0 +1,53 @@
+-- 049: configuración de emisión y registro manual de pago con tarjeta.
+-- Después de 048, respaldo previo. No activa emisión ni cobra tarjetas.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_payment_policies (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ effective_on DATE NOT NULL,
+ invoices_enabled TINYINT(1) NOT NULL,
+ receipts_enabled TINYINT(1) NOT NULL,
+ card_provider ENUM('transbank','getnet','sumup','other') NOT NULL,
+ other_provider VARCHAR(80) NULL,
+ sii_receipt_model ENUM('voucher','always_receipt') NOT NULL,
+ card_receipt_issuer ENUM('voucher','external','tito') NOT NULL,
+ evidence_reference VARCHAR(250) NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_dte_payment_policy_request(business_id,request_id),
+ KEY idx_dte_payment_policy_date(business_id,effective_on,id),
+ FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id),
+ CHECK((sii_receipt_model='voucher' AND card_receipt_issuer='voucher') OR (sii_receipt_model='always_receipt' AND card_receipt_issuer IN ('external','tito')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_card_sale_evidence (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ sale_id BIGINT UNSIGNED NOT NULL,
+ policy_id BIGINT UNSIGNED NOT NULL,
+ document_type SMALLINT UNSIGNED NOT NULL,
+ document_route ENUM('tito','voucher','external') NOT NULL,
+ paid_on DATE NOT NULL,
+ amount_clp BIGINT UNSIGNED NOT NULL,
+ terminal_alias VARCHAR(80) NOT NULL,
+ operation_reference VARCHAR(120) NOT NULL,
+ authorization_code VARCHAR(80) NULL,
+ external_folio VARCHAR(30) NULL,
+ evidence_reference VARCHAR(250) NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_dte_card_sale(business_id,sale_id),
+ UNIQUE KEY uq_dte_card_request(business_id,request_id),
+ UNIQUE KEY uq_dte_card_operation(business_id,terminal_alias,paid_on,operation_reference),
+ UNIQUE KEY uq_dte_external_folio(business_id,document_type,external_folio),
+ FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY(sale_id) REFERENCES maderas7_ttrazabilidad.sales(id),
+ FOREIGN KEY(policy_id) REFERENCES maderas7_ttrazabilidad.dte_payment_policies(id),
+ FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id),
+ CHECK(amount_clp>0),
+ CHECK(document_type IN (33,34,39,41))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+SELECT COUNT(*) AS tablas_instaladas FROM information_schema.TABLES WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME IN ('dte_payment_policies','dte_card_sale_evidence');

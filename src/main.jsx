@@ -365,7 +365,7 @@ function App() {
         {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify}/>}
-        {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onChange={()=>refresh(false)} />}
+        {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}

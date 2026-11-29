@@ -57,6 +57,26 @@ function titoMonthlyPortfolio(PDO $db,int $biz,int $cutoff,array $w):array{
     uasort($customers,static fn($a,$b)=>$b['total_clp']<=>$a['total_clp']);
     return ['fixed_clp'=>$fixed,'indexed_uf'=>titoDraftDecimal($uf,6),'indexed_clp'=>$ufClp,'total_clp'=>$fixed+$ufClp,'valuation_date'=>$day,'uf_rate_id'=>$rate?(int)$rate['id']:null,'clp_per_uf'=>$rate?(string)$rate['clp_per_uf']:null,'indexed_received_cumulative_clp'=>$ufPaid,'buckets'=>$buckets,'clients'=>array_values($customers)];
 }
+/** Totales declarados por medio, sin imputar automáticamente un medio a datos históricos faltantes. */
+function titoMonthlyPaymentMethods(PDO $db,int $biz,int $from,int $to):array{
+    $methods=['efectivo','transferencia','tarjeta','otro','sin_identificar'];$result=[];
+    $fields=['immediate_clp','credit_clp','advances_clp','refund_direct_clp','refund_credit_clp','refund_advances_clp'];
+    foreach($methods as $m)$result[$m]=['method'=>$m]+array_fill_keys($fields,0);
+    $window=static fn(string $c)=>"UNIX_TIMESTAMP($c)>=? AND UNIX_TIMESTAMP($c)<?";
+    $collect=static function(string $field,string $sql,array $params)use($db,&$result):void{
+        $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
+        foreach($rows as $r){$m=(string)($r['method']??'');if(!isset($result[$m]))$m='sin_identificar';$v=(int)$r['amount'];if($v<0)fail('Importe de cobro inconsistente.',409);$result[$m][$field]+=$v;}
+    };
+    $p=[$biz,$from,$to];
+    $collect('immediate_clp','SELECT s.payment_method AS method,COALESCE(SUM(s.total_clp),0) amount FROM sales s LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND '.$window('s.created_at').' GROUP BY s.payment_method',$p);
+    $collect('credit_clp','SELECT method,COALESCE(SUM(amount_clp),0) amount FROM credit_payments WHERE business_id=? AND advance_quote_id IS NULL AND '.$window('created_at').' GROUP BY method',$p);
+    $collect('advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='receipt' AND ".$window('created_at').' GROUP BY method',$p);
+    $collect('refund_advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$window('created_at').' GROUP BY method',$p);
+    $collect('refund_credit_clp','SELECT method,COALESCE(SUM(amount_clp),0) amount FROM credit_refunds WHERE business_id=? AND '.$window('created_at').' GROUP BY method',$p);
+    $collect('refund_direct_clp',"SELECT refund_method AS method,COALESCE(SUM(amount_clp),0) amount FROM customer_returns WHERE business_id=? AND resolution='refund' AND refund_status='confirmed' AND refunded_at>=? AND refunded_at<? GROUP BY refund_method",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]);
+    foreach($result as &$r){$r['receipts_clp']=$r['immediate_clp']+$r['credit_clp']+$r['advances_clp'];$r['refunds_clp']=$r['refund_direct_clp']+$r['refund_credit_clp']+$r['refund_advances_clp'];$r['net_clp']=$r['receipts_clp']-$r['refunds_clp'];}unset($r);
+    return array_values($result);
+}
 function titoMonthlyCollections(PDO $db,int $biz,array $w):array{
     $from=$w['from'];$to=$w['to'];
     $sum=static function(string $sql,array $p)use($db):int{$s=$db->prepare($sql);$s->execute($p);$n=(int)$s->fetchColumn();$s->closeCursor();return $n;};
@@ -68,11 +88,13 @@ function titoMonthlyCollections(PDO $db,int $biz,array $w):array{
     $refundAdvances=$sum("SELECT COALESCE(SUM(amount_clp),0) FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$range('created_at'),[$biz,$from,$to]);
     $refundCredit=$sum('SELECT COALESCE(SUM(amount_clp),0) FROM credit_refunds WHERE business_id=? AND '.$range('created_at'),[$biz,$from,$to]);
     $refundDirect=$sum("SELECT COALESCE(SUM(amount_clp),0) FROM customer_returns WHERE business_id=? AND resolution='refund' AND refund_status='confirmed' AND refunded_at>=? AND refunded_at<?",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]);
+    $methods=titoMonthlyPaymentMethods($db,$biz,$from,$to);
+    foreach(['immediate_clp'=>$cash,'credit_clp'=>$payments,'advances_clp'=>$advances,'refund_advances_clp'=>$refundAdvances,'refund_credit_clp'=>$refundCredit,'refund_direct_clp'=>$refundDirect] as $field=>$expected){if(array_sum(array_column($methods,$field))!==$expected)fail('El desglose por medio de pago no coincide con el resumen.',409);}
     $opening=titoMonthlyPortfolio($db,$biz,$from,$w);
     $closing=titoMonthlyPortfolio($db,$biz,$to,$w);
     $indexedReceipts=$closing['indexed_received_cumulative_clp']-$opening['indexed_received_cumulative_clp'];
     if($indexedReceipts<0||$indexedReceipts>$payments)fail('Abonos UF del período inconsistentes.',409);
-    return ['period'=>$w,'sales_original_clp'=>$sales,'immediate_declared_clp'=>$cash,'credit_receipts_clp'=>$payments,'indexed_credit_receipts_clp'=>$indexedReceipts,'fixed_credit_receipts_clp'=>$payments-$indexedReceipts,'advance_receipts_clp'=>$advances,'refunds_confirmed_clp'=>$refundAdvances+$refundCredit+$refundDirect,'net_declared_clp'=>$cash+$payments+$advances-$refundAdvances-$refundCredit-$refundDirect,'receivables_at_cutoff_clp'=>$closing['total_clp'],'opening_portfolio'=>array_diff_key($opening,['clients'=>true,'buckets'=>true]),'closing_portfolio'=>array_diff_key($closing,['clients'=>true,'buckets'=>true]),'buckets'=>$closing['buckets'],'clients'=>$closing['clients'],'preview_only'=>true];
+    return ['period'=>$w,'sales_original_clp'=>$sales,'immediate_declared_clp'=>$cash,'credit_receipts_clp'=>$payments,'indexed_credit_receipts_clp'=>$indexedReceipts,'fixed_credit_receipts_clp'=>$payments-$indexedReceipts,'advance_receipts_clp'=>$advances,'refunds_confirmed_clp'=>$refundAdvances+$refundCredit+$refundDirect,'net_declared_clp'=>$cash+$payments+$advances-$refundAdvances-$refundCredit-$refundDirect,'receivables_at_cutoff_clp'=>$closing['total_clp'],'opening_portfolio'=>array_diff_key($opening,['clients'=>true,'buckets'=>true]),'closing_portfolio'=>array_diff_key($closing,['clients'=>true,'buckets'=>true]),'buckets'=>$closing['buckets'],'clients'=>$closing['clients'],'payment_methods'=>$methods,'preview_only'=>true];
 }
 function registerMonthlyCollectionsRoutes(RouteCollectorProxy $group):void{
     $group->get('/reports/monthly-collections',static function(Request $request,Response $response):Response{

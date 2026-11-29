@@ -18,6 +18,7 @@ function dteReviewAssociation(PDO $db,int $biz,string $kind,int $id):?array{
     return dteOne($db,'SELECT id,check_id,actor_id,attempt_sha256,prior_status,issuer_rut,document_type,folio,xml_sha256,created_at FROM dte_review_associations WHERE business_id=? AND attempt_kind=? AND attempt_id=?',[$biz,$kind,$id]);
 }
 function dteReviewAssociationContext(PDO $db,int $biz,string $kind,int $id):array{
+    dteRequireActiveAttempt($db,$biz,$kind,$id);
     $a=dteReviewAttempt($db,$biz,$kind,$id);
     if($a['provider_token']!==null)fail('Existe token: utiliza recuperación por token.',409);
     $report=dteReviewFolioReport($db,$biz,$kind,$id,$a);

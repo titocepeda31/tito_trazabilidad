@@ -35,6 +35,7 @@ require __DIR__ . '/../private/management_dashboard.php';
 require __DIR__ . '/../private/pilot_setup.php';
 require __DIR__ . '/../private/dte.php';
 require __DIR__ . '/../private/dte_tax.php';
+require __DIR__ . '/../private/dte_provider_preview.php';
 require __DIR__ . '/../private/currency_units.php';
 require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
@@ -426,6 +427,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerPilotSetupRoutes($group);
     registerDteRoutes($group);
     registerDteTaxRoutes($group);
+    registerDteProviderPreviewRoutes($group);
     registerCurrencyUnitRoutes($group);
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);

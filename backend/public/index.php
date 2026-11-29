@@ -42,6 +42,7 @@ require __DIR__ . '/../private/dte_sandbox_recovery.php';
 require __DIR__ . '/../private/dte_originals.php';
 require __DIR__ . '/../private/dte_credit_notes.php';
 require __DIR__ . '/../private/dte_original_verifications.php';
+require __DIR__ . '/../private/dte_external_credit_notes.php';
 require __DIR__ . '/../private/currency_units.php';
 require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
@@ -440,6 +441,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerDteOriginalRoutes($group);
     registerDteCreditNoteRoutes($group);
     registerDteVerificationRoutes($group);
+    registerDteExternalNcRoutes($group);
     registerCurrencyUnitRoutes($group);
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);

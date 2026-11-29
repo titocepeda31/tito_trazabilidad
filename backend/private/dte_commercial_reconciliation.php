@@ -71,19 +71,21 @@ function registerDteCommercialReconciliationRoutes(RouteCollectorProxy $group):v
         $a=dteOne($db,'SELECT * FROM dte_commercial_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Intento no encontrado.',404);
         $existing=dteOne($db,'SELECT original_id,xml_sha256 FROM dte_commercial_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
         if($existing)return respond($response,['ok'=>true,'reused'=>true]+$existing);
-        if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio y token confirmados por el proveedor. No reemitas.',409);
+        if($a['status']!=='provider_confirmed'||!$a['folio'] )fail('Falta folio y token confirmados por el proveedor. No reemitas.',409);
         if(!hash_equals($a['payload_sha256'],hash('sha256',$a['payload_json'])))fail('Huella de solicitud inconsistente.',409);
         $payload=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);$h=$payload['dte']['Encabezado'];
         if(titoCommercialRut($h['Emisor']['RUTEmisor'])!==$a['issuer_rut']||titoCommercialRut($h['Receptor']['RUTRecep'])!==$a['recipient_rut']||(int)$h['IdDoc']['TipoDTE']!==(int)$a['document_type']||$h['IdDoc']['FchEmis']!==$a['issue_on']||(int)$h['Totales']['MntTotal']!==(int)$a['total_clp'])fail('Identidad histórica inconsistente.',409);
         [$rut,$key]=dteLookupIdentity($db,$biz,'production');if($rut!==$a['issuer_rut'])fail('Emisor histórico no coincide con la organización.',409);
         $xml=dteCommercialFileFetch($rut,(int)$a['document_type'],(string)$a['folio'],'xml',$key);
         dteReconcileXml($xml,$a,$payload);$xmlHash=hash('sha256',$xml);
+        $association=dteReviewVerifiedAssociation($db,$biz,'sale',$a,$xmlHash);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $current=dteOne($db,'SELECT * FROM dte_commercial_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
             $existing=dteOne($db,'SELECT original_id,xml_sha256 FROM dte_commercial_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($existing){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$existing);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$a['folio']!==$current['folio']||$a['provider_token']!==$current['provider_token'])fail('El intento cambió durante la consulta.',409);
+            dteReviewVerifiedAssociation($db,$biz,'sale',$current,$xmlHash);
             $sale=(int)$a['sale_id'];$draft=(int)$a['draft_id'];$review=(int)$a['review_id'];
             if(dteOne($db,'SELECT id FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Ya existe un original para esta venta; revisar conflicto.',409);
             $d=dteOne($db,'SELECT snapshot_json,document_type FROM dte_documents WHERE business_id=? AND id=? AND sale_id=?',[$biz,$draft,$sale]);
@@ -98,7 +100,7 @@ function registerDteCommercialReconciliationRoutes(RouteCollectorProxy $group):v
             if(!hash_equals($a['payload_sha256'],dteSandboxHash($rebuilt)))fail('La solicitud histórica no puede reconstruirse; requiere revisión.',409);
             $original=dteOriginalMatch($declared,$snapshot,$saved,$rate,$built['guide']);
             if($built['guide']!==null)$original['guide_reference']=$built['guide'];
-            $original['source']='openfactura';$original['provider_evidence']=['attempt_id'=>$id,'payload_sha256'=>$a['payload_sha256'],'xml_sha256'=>$xmlHash,'identity_and_lines_checked'=>true,'signature_verified'=>false];
+            $original['source']='openfactura';if($association!==null)$original['administrative_association_id']=(int)$association['id'];$original['provider_evidence']=['attempt_id'=>$id,'payload_sha256'=>$a['payload_sha256'],'xml_sha256'=>$xmlHash,'identity_and_lines_checked'=>true,'signature_verified'=>false];
             $json=dteSandboxJson($original);
             if(dteOne($db,'SELECT id FROM dte_card_sale_evidence WHERE business_id=? AND document_type=? AND external_folio=? AND sale_id<>? LIMIT 1',[$biz,$type,(string)$a['folio'],$sale]))fail('Folio vinculado a otro comprobante.',409);
             $st=$db->prepare("INSERT INTO dte_original_documents(business_id,sale_id,draft_id,review_id,source,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,original_json,original_sha256,evidence_reference,actor_id,request_id,payload_hash) VALUES(?,?,?,?,'openfactura',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");

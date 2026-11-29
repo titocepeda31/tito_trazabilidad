@@ -53,7 +53,7 @@ function dteTaxReviewData(PDO $db,int $biz,int $doc):array{
     $profile=dteProfile($db,$biz);if(titoCommercialRut($profile['tax_id']??null)!==$config['issuer']['rut']||($profile['legal_name']??null)!==$config['issuer']['legal_name']||($profile['address']??null)!==$config['issuer']['address']||($profile['city']??null)!==$config['issuer']['city'])fail('La ficha del emisor cambió. Actualiza la configuración y el borrador.',409);
     $current=dteSaleSnapshot($db,$biz,(int)$r['sale_id'],(int)$r['document_type'],$config);
     $fingerprint=static function(array $s):array{
-        return [$s['sale_id'],$s['sale_date'],$s['issuer'],$s['recipient'],$s['payment'],$s['commercial_total_clp'],$s['price_basis'],array_map(static fn($l)=>[(int)$l['sale_item_id'],(int)$l['product_id'],(string)$l['quantity'],(int)$l['unit_price_clp'],(int)$l['subtotal_clp']],$s['lines'])];
+        return [$s['sale_id'],$s['sale_date'],$s['issuer'],$s['recipient'],$s['payment'],$s['commercial_total_clp'],$s['price_basis'],$s['commercial_reference']??null,array_map(static fn($l)=>[(int)$l['sale_item_id'],(int)$l['product_id'],(string)$l['quantity'],(int)$l['unit_price_clp'],(int)$l['subtotal_clp']],$s['lines'])];
     };
     if($fingerprint($current)!==$fingerprint($snapshot))fail('Los datos de la venta o receptor cambiaron. Prepara un nuevo borrador.',409);
     $day=(new DateTimeImmutable($snapshot['sale_date'],new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');

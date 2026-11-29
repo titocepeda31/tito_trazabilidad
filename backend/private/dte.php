@@ -17,8 +17,38 @@ function dteProfile(PDO $db,int $biz):array{
 function dteText(array $b,string $key,int $max,bool $required=true):?string{
     return titoCreditString($b,$key,$max,$required);
 }
+/** Admite borrador interno a partir de la liquidación comercial histórica.
+ * No convierte nuevamente UF, no cambia deuda ni confirma cálculo fiscal por línea. */
+function dteCommercialReference(PDO $db,int $biz,int $sale,array $lines,int $total,array $config):?array{
+    if(!quoteSaleCommercialTable($db))return null;
+    $r=dteOne($db,'SELECT id,quote_id,quote_version_id,operation_unit,settlement_date,uf_rate_id,clp_per_uf,total_clp,agreed_total_uf,snapshot_json FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=?',[$biz,$sale]);
+    if(!$r)return null;
+    // Las versiones comerciales registran importes finales de venta, no sumar IVA nuevamente.
+    if($config['price_basis']!=='gross')fail('Venta comercial: confirma la base de precios finales con impuestos en configuración tributaria.',409);
+    $v=json_decode($r['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    if(!is_array($v)||!in_array($r['operation_unit'],['CLP','UF'],true)||($v['operation_unit']??null)!==$r['operation_unit']||($v['settlement_date']??null)!==$r['settlement_date']||(int)$r['total_clp']!==$total||!isset($v['total_clp'])||(int)$v['total_clp']!==$total||!is_array($v['lines']??null))fail('Liquidación comercial histórica inconsistente.',409);
+    if(($r['quote_id']===null)!==($r['quote_version_id']===null))fail('Origen comercial inconsistente.',409);
+    if($r['quote_id']!==null&&((int)($v['quote_id']??0)!==(int)$r['quote_id']||(int)($v['quote_version_id']??0)!==(int)$r['quote_version_id']))fail('Versión de cotización inconsistente.',409);
+    if(($r['uf_rate_id']===null)!==($r['clp_per_uf']===null)||($r['operation_unit']==='UF'&&$r['uf_rate_id']===null))fail('Falta respaldo histórico de UF.',409);
+    if($r['uf_rate_id']!==null){
+        $rate=dteOne($db,'SELECT rate_on,clp_per_uf FROM business_uf_rates WHERE business_id=? AND id=?',[$biz,(int)$r['uf_rate_id']]);
+        if(!$rate||$rate['rate_on']!==$r['settlement_date']||(int)($v['uf_rate_id']??0)!==(int)$r['uf_rate_id']||titoCurrencyScaled((string)$rate['clp_per_uf'],2,6)!==titoCurrencyScaled((string)$r['clp_per_uf'],2,6)||titoCurrencyScaled((string)($v['clp_per_uf']??''),2,6)!==titoCurrencyScaled((string)$r['clp_per_uf'],2,6))fail('Tasa histórica no coincide con la liquidación.',409);
+    }elseif(isset($v['uf_rate_id'])||isset($v['clp_per_uf']))fail('Tasa comercial inconsistente.',409);
+    $by=[];foreach($v['lines'] as $l){
+        $id=(int)($l['product_id']??0);if(!$id||isset($by[$id])||!isset($l['quantity'],$l['unit_price_clp'],$l['subtotal_clp']))fail('Detalle comercial inconsistente.',409);$by[$id]=$l;
+    }
+    if(count($by)!==count($lines))fail('Detalle comercial no coincide con la venta.',409);
+    foreach($lines as $l){
+        $pid=(int)$l['product_id'];$h=$by[$pid]??null;
+        if(!$h||titoCurrencyScaled((string)$h['quantity'],3,10)!==titoCurrencyScaled((string)$l['quantity'],3,10)||(int)$h['unit_price_clp']!==(int)$l['unit_price_clp']||(int)$h['subtotal_clp']!==(int)$l['subtotal_clp'])fail('Importes o cantidades históricos no coinciden.',409);
+        unset($by[$pid]);
+    }
+    if($by)fail('Productos históricos no conciliados.',409);
+    $uf=(string)$r['agreed_total_uf'];$snapshotUF=$r['quote_id']===null?($v['total_uf']??null):($v['quoted_total_uf']??null);
+    if($snapshotUF===null||quoteAdvanceUFScaled($uf)!==quoteAdvanceUFScaled((string)$snapshotUF))fail('Capital UF de origen inconsistente.',409);
+    return ['snapshot_id'=>(int)$r['id'],'quote_id'=>$r['quote_id']===null?null:(int)$r['quote_id'],'quote_version_id'=>$r['quote_version_id']===null?null:(int)$r['quote_version_id'],'operation_unit'=>$r['operation_unit'],'settlement_date'=>$r['settlement_date'],'uf_rate_id'=>$r['uf_rate_id']===null?null:(int)$r['uf_rate_id'],'clp_per_uf'=>$r['clp_per_uf'],'agreed_total_uf'=>$uf,'total_clp'=>$total,'snapshot_sha256'=>hash('sha256',$r['snapshot_json'])];
+}
 function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):array{
-    if(quoteSaleCommercialTable($db)&&dteOne($db,'SELECT id FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Venta comercial CLP/UF: conciliación tributaria pendiente de integración.',409);
     $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);
@@ -42,7 +72,8 @@ function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):arr
         $sum+=(int)$line['subtotal_clp'];$line['serial_numbers']=serialSaleLineUnits($db,$biz,$sale,(int)$line['sale_item_id']);
     }unset($line);
     if($sum!==(int)$s['total_clp'])fail('Detalle de venta no concilia con su total.',409);
-    return ['version'=>1,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date']],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
+    $commercial=dteCommercialReference($db,$biz,$sale,$lines,$sum,$config);
+    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date']],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
 }
 function openFacturaDevelopmentProbe(int $biz):array{
     // No user-controlled URL, no production endpoint, no secrets in DB/browser/logs.

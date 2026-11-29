@@ -53,7 +53,7 @@ function dteLabPayload(PDO $db,int $biz,int $type,string $case,?int $ref,string 
         if(!in_array($o['type'],[33,34],true)||$a['status']!=='provider_confirmed'||!$a['folio']||!$a['xml_bytes']||!hash_equals((string)$a['xml_sha256'],hash('sha256',$a['xml_bytes']))||$o['issuer']!==$h['Emisor']['RUTEmisor']||$o['recipient']!==$h['Receptor']['RUTRecep']||$o['day']>$day)fail('Factura de prueba no elegible.',409);
         $base=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);
         dteReconcileXml($a['xml_bytes'],$a+['issuer_rut'=>$o['issuer'],'recipient_rut'=>$o['recipient']],$base);
-        $p=$base;unset($h,$item);$h=&$p['dte']['Encabezado'];
+        unset($h,$item);$p=$base;$h=&$p['dte']['Encabezado'];
         $h['IdDoc']=['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$day];
         if($type===56){$p['dte']['Detalle'][0]['PrcItem']=100;$p['dte']['Detalle'][0]['MontoItem']=100;$h['Totales']=$o['type']===34?['MntExe'=>100,'MntTotal'=>100]:['MntNeto'=>100,'TasaIVA'=>19,'IVA'=>19,'MntTotal'=>119];}
         $p['dte']['Referencia']=[['NroLinRef'=>1,'TpoDocRef'=>(string)$o['type'],'FolioRef'=>(string)$a['folio'],'FchRef'=>$o['day'],'CodRef'=>$type===61?1:3,'RazonRef'=>'Prueba tecnica sin efecto comercial']];
@@ -124,7 +124,7 @@ function registerDteLabRoutes(RouteCollectorProxy $group):void{
         $a=dteLabAttempt($db,$biz,$id);$o=dteLabOrigin($a);
         if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio confirmado.',409);
         $bytes=$a[$kind.'_bytes'];$sha=$a[$kind.'_sha256'];
-        if($bytes!==null){if(!is_string($bytes)||!is_string($sha)||!hash_equals($sha,hash('sha256',$bytes)))fail('Archivo almacenado inconsistente.',409);}
+        if($bytes!==null){if(!is_string($bytes)||strlen($bytes)<1||strlen($bytes)>2097152||!is_string($sha)||!hash_equals($sha,hash('sha256',$bytes)))fail('Archivo almacenado inconsistente.',409);}
         else{
             if($kind==='pdf'){if(!$a['xml_bytes']||!hash_equals((string)$a['xml_sha256'],hash('sha256',$a['xml_bytes'])))fail('Recupera primero XML conciliado.',409);dteLabCheckXml($a,$a['xml_bytes']);}
             $key=dteLabKey($biz,$o['issuer']);$bytes=dteLabFetch($a,$kind,$key);
@@ -134,4 +134,33 @@ function registerDteLabRoutes(RouteCollectorProxy $group):void{
         }
         return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','production_enabled'=>false,'document_type'=>$o['type'],'folio'=>(string)$a['folio'],'kind'=>$kind,'sha256'=>$sha,'base64'=>base64_encode($bytes),'byte_size'=>strlen($bytes),'filename'=>'PRUEBA_NO_TRIBUTARIA_'.$id.'_'.$o['type'].'_'.$a['folio'].'.'.$kind]);
     });
+    $group->post('/dte/lab/{id:[0-9]+}/query',static function(Request $request,Response $response,array $args):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];$b=requestBody($request);
+        if(!dteLabReady($db))fail('Instala SQL 072.',503);
+        $page=$b['page']??1;if(array_diff(array_keys($b),['page'])||!is_int($page)||$page<1||$page>1000)fail('Página inválida.',422);
+        $a=dteLabAttempt($db,$biz,$id);$o=dteLabOrigin($a);$key=dteLabKey($biz,$o['issuer']);[$http,$raw]=dteSandboxListRead($key,$o,$page);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);$cur=dteLabAttempt($db,$biz,$id);
+            if(!hash_equals($a['payload_sha256'],$cur['payload_sha256'])||$a['provider_token']!==$cur['provider_token'])fail('Intento modificado.',409);
+            $r=dteCommercialRecoveryResult($http,$raw,$o,$cur,$page);
+            if($r['status']==='token_match'){
+                $match=array_values(array_filter($r['candidates'],static fn($x)=>$x['token_matches']));$folio=$match[0]['folio'];
+                if($cur['status']==='provider_confirmed')$r['status']=(int)$cur['folio']===$folio?'confirmed_match':'conflict';
+                elseif($cur['status']==='uncertain'&&($cur['folio']===null||(int)$cur['folio']===$folio)){
+                    $dup=dteOne($db,'SELECT id FROM dte_lab_attempts WHERE sandbox_rut=? AND document_type=? AND folio=? AND id<>?',[$o['issuer'],$o['type'],$folio,$id]);
+                    if($dup)$r['status']='conflict';
+                    else{$s=$db->prepare("UPDATE dte_lab_attempts SET status='provider_confirmed',folio=?,finished_at=COALESCE(finished_at,UTC_TIMESTAMP()) WHERE business_id=? AND id=? AND status='uncertain'");$s->execute([$folio,$biz,$id]);if($s->rowCount()!==1)fail('Estado modificado.',409);$r['status']='recovered';}
+                }else $r['status']='manual_review';
+            }
+            $s=$db->prepare('INSERT INTO dte_lab_queries(business_id,attempt_id,actor_id,result_json) VALUES(?,?,?,?)');$s->execute([$biz,$id,(int)$u['id'],dteSandboxJson($r)]);$db->commit();
+            return respond($response,['environment'=>'development','production_enabled'=>false,'result'=>$r]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    $group->get('/dte/lab/{id:[0-9]+}/queries',static function(Request $request,Response $response,array $args):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];if(!dteLabReady($db))fail('Instala SQL 072.',503);dteLabAttempt($db,$biz,$id);
+        $s=$db->prepare('SELECT id,result_json,created_at FROM dte_lab_queries WHERE business_id=? AND attempt_id=? ORDER BY id DESC LIMIT 20');$s->execute([$biz,$id]);$rows=$s->fetchAll();$s->closeCursor();
+        foreach($rows as &$row){$row['result']=json_decode($row['result_json'],true,32,JSON_THROW_ON_ERROR);unset($row['result_json']);}unset($row);
+        return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','queries'=>$rows]);
+    });
+
 }

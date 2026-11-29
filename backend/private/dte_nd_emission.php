@@ -10,7 +10,8 @@ function dteNdAttemptReady(PDO $db):bool{
 }
 function dteNdAttempt(PDO $db,int $biz,int $draft):?array{
     if(!dteNdAttemptReady($db))return null;
-    return dteOne($db,'SELECT id,original_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_nd_attempts WHERE business_id=? AND draft_id=?',[$biz,$draft]);
+    $a=dteOne($db,'SELECT id,original_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_nd_attempts WHERE business_id=? AND draft_id=?',[$biz,$draft]);
+    if($a){$a['reconciliation']=function_exists('dteNdReconciliationReady')&&dteNdReconciliationReady($db)?dteOne($db,'SELECT id,xml_sha256,created_at FROM dte_nd_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$a['id']]):null;}return $a;
 }
 function dteNdAttemptGuard(PDO $db,int $biz,int $draft):void{
     if(dteNdAttempt($db,$biz,$draft))fail('Existe un intento de emisión de esta nota. Consulta su resultado; no descartar ni registrar otro folio.',409);

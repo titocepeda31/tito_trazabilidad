@@ -67,7 +67,7 @@ function registerBankReconRoutes(RouteCollectorProxy $group):void{
     $group->get('/reports/bank-reconciliation',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$q=$request->getQueryParams();if(array_diff(array_keys($q),['month','include_previous'])||!is_string($q['month']??null)||!in_array($q['include_previous']??'0',['0','1'],true))fail('Mes o alcance inválido.',422);
         $previous=($q['include_previous']??'0')==='1';
-        $w=titoMonthlyWindow($q['month']);$db=db();$db->beginTransaction();try{originLockCompany($db,(int)$a['business_id']);$r=bankReconLoad($db,(int)$a['business_id'],$w,$previous);$db->rollBack();return respond($response,['month'=>$w['month']]+$r);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        $w=titoMonthlyWindow($q['month']);$db=db();$db->beginTransaction();try{originLockCompany($db,(int)$a['business_id']);$r=bankReconLoad($db,(int)$a['business_id'],$w,$previous);$db->rollBack();return respond($response,['month'=>$w['month'],'business_id'=>(int)$a['business_id'],'consulted_at'=>(new DateTimeImmutable('now',new DateTimeZone('America/Santiago')))->format(DateTimeInterface::ATOM)]+$r);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/reports/bank-reconciliation/entries',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$b=requestBody($request);

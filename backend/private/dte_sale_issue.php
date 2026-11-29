@@ -24,7 +24,9 @@ function registerDteSaleIssueRoutes(RouteCollectorProxy $group):void{
             'original'=>$original?['id'=>(int)$original['id'],'document_type'=>(int)$original['document_type'],'folio'=>$original['folio']]:null,
             'draft'=>$draft?['id'=>(int)$draft['id'],'document_type'=>(int)$draft['document_type']]:null,
             'card'=>$card?['document_route'=>$card['document_route'],'document_type'=>(int)$card['document_type'],'external_folio'=>$card['external_folio']??null]:null,
-            'production_emission_enabled'=>false
+            'emission_attempt'=>dteCommercialAttempt($db,$biz,$sale),
+            'emission_registry_ready'=>dteCommercialAttemptsReady($db),
+            'production_emission_enabled'=>dteCommercialEmissionEnabled($biz)
         ]);
     });
 }

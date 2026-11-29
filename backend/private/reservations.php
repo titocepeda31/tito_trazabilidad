@@ -23,7 +23,17 @@ function reservationEffective(array $r): array {
 // Nombre histórico: ahora suma reservas de cualquier producto.
 function serialReservedQuantity(PDO $db,int $biz,int $pid,int $wid,?int $except=null): float {
     $s=$db->prepare("SELECT (i.quantity-i.dispatched_quantity) AS quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) AND (? IS NULL OR r.id<>?) FOR UPDATE");
-    $s->execute([$biz,$pid,$wid,reservationToday(),$except,$except]);$n=0.0;foreach($s->fetchAll() as $row)$n+=(float)$row['quantity'];$s->closeCursor();return round($n,3);
+    $s->execute([$biz,$pid,$wid,reservationToday(),$except,$except]);$rows=$s->fetchAll();$s->closeCursor();return reservationRemainingTotal($rows);
+}
+function reservationRemainingTotal(array $rows): float {
+    $n=0.0;
+    foreach($rows as $row){
+        $raw=$row['quantity']??null;
+        if(!is_numeric($raw)||!is_finite((float)$raw)||(float)$raw<0||(float)$raw>1000000000)fail('Saldo de reserva inconsistente. Revisa el inventario antes de continuar.',409);
+        $n+=(float)$raw;
+        if($n>1000000000)fail('Saldo reservado fuera de rango.',409);
+    }
+    return round($n,3);
 }
 function serialRequireFree(PDO $db,int $biz,int $pid,int $wid,float $qty,?int $except=null): void {
     $s=$db->prepare('SELECT qty FROM warehouse_stocks WHERE business_id=? AND product_id=? AND warehouse_id=? FOR UPDATE');$s->execute([$biz,$pid,$wid]);$physical=$s->fetchColumn();$s->closeCursor();

@@ -82,11 +82,12 @@ function dteInvoicePayment(array $payment,int $total,string $issueDay):array{
     if(!$due||$due!==($payment['due_date']??null)||$due<=$issueDay||$due>'2050-12-31')fail('Fecha de vencimiento de factura inválida.',422);
     return ['FmaPago'=>2,'FchVenc'=>$due];
 }
-function dteProviderPayload(array $snapshot,array $review,string $issueDay,?array $rate=null):array{
+function dteProviderPayload(array $snapshot,array $review,string $issueDay,?array $rate=null,?array $guide=null):array{
     $type=(int)$review['document_type'];$calc=$review['calculation'];$detail=$review['line_calculation']??null;
     if(!in_array($type,[33,34,39,41],true))fail('Tipo DTE no admitido.',422);
     if($calc['status']!=='reconciled'||!$detail||!$detail['complete']||$calc['issues']||$detail['issues'])fail('Registra una revisión tributaria conciliada con detalle por producto.',409);
-    if($issueDay!==$review['sale_on'])fail('Esta primera versión prepara documentos de ventas del día. Las fechas de emisión posteriores requieren revisión específica.',409);
+    if($guide!==null&&(!in_array($type,[33,34],true)||$guide['sale_on']!==$review['sale_on']||$issueDay<$guide['issue_on']||substr($issueDay,0,7)!==substr($guide['issue_on'],0,7)||$guide['folio']<=0))fail('Referencia de guía inválida.',409);
+    if($issueDay!==$review['sale_on']&&$guide===null)fail('Esta primera versión prepara documentos de ventas del día. Las fechas de emisión posteriores requieren revisión específica.',409);
     if(in_array($type,[39,41],true))return dteProviderReceipt($snapshot,$review,$issueDay,$rate);
     $e=$snapshot['issuer'];$r=$snapshot['recipient']??[];
     if(!titoCommercialRut($e['rut']??null)||!titoCommercialRut($r['rut']??null))fail('RUT de emisor o receptor inválido.',422);
@@ -110,7 +111,9 @@ function dteProviderPayload(array $snapshot,array $review,string $issueDay,?arra
     if($net!==$calc['net_clp']||$free!==$calc['exempt_clp']||$net+$free+$calc['vat_clp']!==$calc['commercial_total_clp'])fail('Detalle fiscal no coincide con la revisión.',409);
     $totals=[];if($type===33){$totals['MntNeto']=$net;if($free)$totals['MntExe']=$free;$totals['TasaIVA']=19;$totals['IVA']=$calc['vat_clp'];}else{$totals['MntExe']=$free;}
     $totals['MntTotal']=$calc['commercial_total_clp'];
-    return ['response'=>['FOLIO','XML','PDF'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$issueDay]+$payment,'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>$totals],'Detalle'=>$items]];
+    $payload=['response'=>['FOLIO','XML','PDF'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$issueDay]+$payment,'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>$totals],'Detalle'=>$items]];
+    if($guide!==null)$payload['dte']['Referencia']=[['NroLinRef'=>1,'TpoDocRef'=>'52','FolioRef'=>(string)$guide['folio'],'FchRef'=>$guide['issue_on']]];
+    return $payload;
 }
 function registerDteProviderPreviewRoutes(RouteCollectorProxy $group):void{
     $group->post('/dte/documents/{id:[0-9]+}/provider-preview',static function(Request $request,Response $response,array $args):Response{
@@ -127,10 +130,10 @@ function registerDteProviderPreviewRoutes(RouteCollectorProxy $group):void{
             $snapshot=json_decode($r['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
             $day=quoteToday();$isReceipt=in_array((int)$fresh['document_type'],[39,41],true);
             $rate=$isReceipt?titoCurrencyRate($db,$biz,$day):null;
-            $payload=dteProviderPayload($snapshot,$fresh,$day,$rate);
+            $built=dteInvoicePayloadForSale($db,$biz,$snapshot,$fresh,$day,$rate);$payload=$built['payload'];
             $hash=hash('sha256',json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
             $db->rollBack();
-            return respond($response,['document_id'=>$id,'review_id'=>(int)$saved['id'],'environment'=>'local_preview','transmission_enabled'=>false,'payload_sha256'=>$hash,'payload'=>$payload,'receipt_uf_reference'=>$rate?['id'=>(int)$rate['id'],'date'=>$rate['rate_on'],'clp_per_uf'=>$rate['clp_per_uf']]:null,'warnings'=>['No es un documento tributario. No se realizó ninguna petición a OpenFactura.','Contiene datos reales de la empresa y cliente; no copiar a servicios externos.','El emisor de sandbox debe ser el autorizado para la clave de desarrollo. No enviar este JSON directamente.','Validar el contrato, descuentos, redondeos y condiciones tributarias antes de activar la emisión.']]);
+            return respond($response,['document_id'=>$id,'review_id'=>(int)$saved['id'],'environment'=>'local_preview','transmission_enabled'=>false,'payload_sha256'=>$hash,'payload'=>$payload,'guide_reference'=>$built['guide'],'receipt_uf_reference'=>$rate?['id'=>(int)$rate['id'],'date'=>$rate['rate_on'],'clp_per_uf'=>$rate['clp_per_uf']]:null,'warnings'=>['No es un documento tributario. No se realizó ninguna petición a OpenFactura.','Contiene datos reales de la empresa y cliente; no copiar a servicios externos.','El emisor de sandbox debe ser el autorizado para la clave de desarrollo. No enviar este JSON directamente.','Validar el contrato, descuentos, redondeos y condiciones tributarias antes de activar la emisión.']]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

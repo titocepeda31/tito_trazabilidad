@@ -87,6 +87,9 @@ function App() {
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('tito_user') || 'null'); } catch { return null; } });
   const [staffPermissions,setStaffPermissions] = useState({can_approve_discounts:false,can_sell_credit:false});
   const [page, setPage] = useState('inicio');
+  const [dteSaleId,setDteSaleId]=useState(null);
+  const [dteIssue,setDteIssue]=useState(false);
+  useEffect(()=>{if(page!=='dte'){setDteSaleId(null);setDteIssue(false);}},[page]);
   const [traceUnitId,setTraceUnitId]=useState(null);
   const [creatingSaleClient,setCreatingSaleClient]=useState(false),[saleClientResult,setSaleClientResult]=useState(null);
   const [newSaleRequest,setNewSaleRequest] = useState(0);
@@ -324,7 +327,7 @@ function App() {
         </>}
         {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} />}
         {page==='auditoria' && isAdmin && <InventoryHistory request={request} notify={notify} products={products} onBack={()=>setPage('inventario')} />}
-        {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage}/>}
+        {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage} initialSale={dteSaleId} initialIssue={dteIssue}/>}
         {page==='currency' && isAdmin && <CurrencyPanel request={request}/>}
         {page==='preparacion' && isAdmin && <PilotSetupPanel request={request} onNavigate={p=>{if(p==='trazabilidad')setTraceUnitId(null);setPage(p);}}/>}
         {page==='apertura' && isAdmin && <SerialOpeningPanel request={request} notify={notify} onChange={()=>refresh(false)}/>}
@@ -351,7 +354,7 @@ function App() {
           <button type="button" className="primary" onClick={()=>setPage('caja')}>Ir a Rendición de caja · Abrir turno</button>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={()=>setPage('caja')} onShowSales={()=>setPage('ventas')} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={()=>setPage('caja')} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}
@@ -360,10 +363,10 @@ function App() {
         {page==='usuarios' && isAdmin && <UsersPanel request={request} notify={notify} ownId={Number(user?.id)} />}
         {page==='roles' && isAdmin && <RolesPanel request={request} />}
         {page==='cuenta' && <AccountPanel user={user} request={request} notify={notify} onPasswordChanged={()=>{endSession();setPage('inicio');notify('Contraseña actualizada. Inicia sesión nuevamente.','success');}} />}
-        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
+        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify}/>}
-        {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onChange={()=>refresh(false)} />}
+        {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}
@@ -680,7 +683,7 @@ function ImportPanel({request,refresh,notify}) {
     {result&&<div className="success-summary"><strong>Importación finalizada</strong><p>Creados: {result.created} · Actualizados: {result.updated} · Sin cambios: {result.unchanged} · Stock ajustado: {result.stock_adjusted}</p></div>}</section>
   </>;
 }
-function SellPanel({ products, request, refresh, notify, canDiscount, canApproveDiscount, canRegisterCredit, isAdmin, terminalStatus, cashStatus, onCashChanged, onOpenCash, onShowSales, businessName, active, newSaleRequest, onCreateClient, createdClient, onClientConsumed }) {
+function SellPanel({ products, request, refresh, notify, canDiscount, canApproveDiscount, canRegisterCredit, isAdmin, terminalStatus, cashStatus, onCashChanged, onOpenCash, onShowSales, onOpenDte, businessName, active, newSaleRequest, onCreateClient, createdClient, onClientConsumed }) {
   const [localById,setLocalById]=useState(null);
   const [reservedById,setReservedById]=useState({}),[dispatchReservation,setDispatchReservation]=useState(null);
   const [saleLocationId,setSaleLocationId]=useState(null);
@@ -947,7 +950,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       <div className="sale-success-heading"><span className="sale-success-check">✓</span><div><h3>{lastSale.is_credit?'¡Venta a crédito registrada!':'¡Venta realizada!'}</h3><p>{lastSale.is_credit?'Pago pendiente; todavía NO se ha cobrado dinero.':'Registrada y confirmada por Tito POS'}</p></div></div>
       <div className="sale-success-details"><div><small>Número de venta</small><strong>#{lastSale.id}</strong></div><div><small>{lastSale.is_credit?'Saldo por cobrar':'Total cobrado'}</small><strong>{pesos(lastSale.total)}</strong></div><div><small>Medio de pago</small><strong className="capitalize">{lastSale.payment}</strong></div></div>
       <p className="sale-success-next">La venta anterior está confirmada. Para atender al siguiente cliente, pulsa el botón verde:</p>
-      <div className="sale-success-actions"><button type="button" className="primary sale-next-button" onClick={startNextSale}>+ Nueva venta · siguiente cliente</button><button type="button" className="ghost" onClick={printLastSale} disabled={busy}>Imprimir voucher</button><button type="button" className="ghost" onClick={onShowSales}>Ver venta en historial</button></div>
+      <div className="sale-success-actions"><button type="button" className="primary sale-next-button" onClick={startNextSale}>+ Nueva venta · siguiente cliente</button><button type="button" className="ghost" onClick={printLastSale} disabled={busy}>Imprimir voucher</button><button type="button" className="ghost" onClick={onShowSales}>Ver venta en historial</button>{isAdmin&&<button type="button" className="ghost" disabled={busy} onClick={()=>onOpenDte(lastSale.id)}>Preparar factura o boleta</button>}</div>
     </section>}
     {saleLocationId&&<ReservationsPanel key={saleLocationId} request={request} notify={notify} warehouseId={saleLocationId} products={reservableProducts} onChanged={loadStoreStock} onDispatch={prepareDispatch} disabled={lock||busy||!!dispatchReservation||cart.length>0}/>}
     {dispatchReservation&&<section className="panel pad"><strong>Preparando reserva #{dispatchReservation.id} · {dispatchReservation.client_name}</strong><p>{dispatchReservation.items.map(i=>i.name+' × '+i.quantity).join(' · ')}</p><button type="button" className="ghost" disabled={lock||busy} onClick={()=>{setDispatchReservation(null);setCart([]);setSerialClient('');}}>Salir de preparación sin cancelar reserva</button></section>}
@@ -1013,7 +1016,7 @@ function timeChile(raw) {
     : String(raw);
 }
 
-function SalesPanel({sales,onRefresh,request,notify,canVoid,onStartReturn,businessName}) {
+function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte,onStartReturn,businessName}) {
   const [detail,setDetail]=useState(null);
   const [discountAuthorization,setDiscountAuthorization]=useState(null);
   const [voidTarget,setVoidTarget]=useState(null);
@@ -1112,6 +1115,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onStartReturn,busine
       {detail.sale.commercial&&<div className="panel pad"><strong>{detail.sale.commercial.quote_id?'Origen: cotización #'+detail.sale.commercial.quote_id:'Venta directa comercial'}</strong><p>Unidad acordada: {detail.sale.commercial.operation_unit} · Fecha de liquidación: {detail.sale.commercial.settlement_date}</p>{detail.sale.commercial.operation_unit==='UF'&&<p>Importe acordado: {Number(detail.sale.commercial.quoted_total_uf??detail.sale.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF · UF aplicada: ${Number(detail.sale.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}</p>}{detail.sale.commercial.quote_id?<p>Equivalente al cotizar: {pesos(detail.sale.commercial.quoted_total_clp)}</p>:detail.sale.commercial.operation_unit==='CLP'&&<p>UF de referencia: ${Number(detail.sale.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})} · {Number(detail.sale.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</p>}</div>}
       <div className="sale-detail-total"><span>Total registrado</span><strong>{pesos(detail.sale.total_clp)}</strong></div>
       <div className="inline-actions sale-voucher-actions">
+        {canVoid&&<button type="button" className="ghost" disabled={busy} onClick={()=>onOpenDte(detail.sale.id)}>Documentos tributarios de esta venta</button>}{canVoid&&detail.sale.status==='completed'&&<button type="button" className="ghost" disabled={busy} onClick={()=>onIssueDte(detail.sale.id)}>Preparar factura o boleta</button>}
         <button type="button" className="primary" disabled={busy} onClick={printExistingSale}>Imprimir voucher · 80 mm</button>
         <p className="helper">Se abrirá un PDF con el detalle de esta venta; podrás imprimirlo o guardarlo desde el navegador.</p>
       </div>

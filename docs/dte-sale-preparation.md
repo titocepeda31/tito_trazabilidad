@@ -1,0 +1,7 @@
+# Preparación DTE desde ventas
+
+La venta terminada y el historial (administradores) ofrecen Preparar factura o boleta. GET /sales/{id}/dte-preparation obtiene venta, configuración, borrador activo, original existente y ruta de tarjeta de la empresa autenticada. No recibe datos tributarios de terceros. El formulario reutiliza POST /dte/documents, tax/preview, tax/review y provider-preview: crea o reutiliza borrador, calcula impuestos, muestra observaciones y detalle, confirma montos con referencia y prepara solicitud local. No duplica venta, stock, pago ni deuda. Si ya existe original o voucher/boleta externa no prepara otro. Facturas 33/34 y boletas 39/41 conforme a las reglas previas de cliente, impuestos, tarjeta y crédito. No hay SQL nuevo.
+
+La transmisión comercial aún NO está implementada ni habilitada en este cambio; no se genera folio real. El siguiente desarrollo es un registro durable de emisión productiva con idempotencia, reserva por venta, tratamiento de respuestas ambiguas y reconciliación por folio/XML con origen provider (actual tabla 052 solo admite external_manual). No habilitar envío mediante una simple bandera antes de implementar estas garantías y las pruebas finales.
+
+Pruebas finales: venta nueva, borrador previo, original existente, tarjeta externa/Tito, crédito, clasificación desconocida, identidad inválida, importes conciliados, solicitudes repetidas, multiempresa, navegación y compilación. No se han ejecutado en esta etapa.

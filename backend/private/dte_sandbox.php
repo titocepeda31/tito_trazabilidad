@@ -14,29 +14,49 @@ function dteSandboxUuid():string{
     $b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);
     return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20);
 }
-function dteSandboxFixture(int $biz,string $day):array{
+function dteSandboxFixture(int $biz,string $day,bool $previewOnly=false):array{
     // Exclusivamente datos de prueba autorizados configurados fuera del navegador.
     // No se consulta sales, clientes reales, borradores o perfiles de producción.
-    if(getenv('TITO_OPENFACTURA_DEV_EMIT_'.$biz)!=='1')fail('Envío de prueba deshabilitado por configuración privada.',503);
+    if(!$previewOnly&&getenv('TITO_OPENFACTURA_DEV_EMIT_'.$biz)!=='1')fail('Envío de prueba deshabilitado por configuración privada.',503);
     $raw=getenv('TITO_OPENFACTURA_DEV_FIXTURE_'.$biz);$key=getenv('TITO_OPENFACTURA_DEV_KEY_'.$biz);
-    if(!is_string($raw)||$raw===''||strlen($raw)>8192||!is_string($key)||trim($key)===''||preg_match('/[\r\n]/',$key))fail('Falta clave o ficha ficticia autorizada en servidor.',503);
+    if(!is_string($raw)||$raw===''||strlen($raw)>8192||(!$previewOnly&&(!is_string($key)||trim($key)===''||preg_match('/[\r\n]/',$key))))fail('Falta clave o ficha ficticia autorizada en servidor.',503);
     try{$f=json_decode($raw,true,16,JSON_THROW_ON_ERROR);}catch(JsonException $e){fail('Ficha de desarrollo JSON inválida.',503);}
     if(!is_array($f)||($f['test_only']??null)!==true||!is_array($f['issuer']??null)||!is_array($f['recipient']??null))fail('Ficha de prueba no confirmada.',503);
+    return dteSandboxFixturePayload($f,$day);
+}
+function dteSandboxFixturePayload(array $f,string $day):array{
+    if(($f['test_only']??null)!==true||!is_array($f['issuer']??null)||!is_array($f['recipient']??null))fail('Ficha de prueba no confirmada.',503);
     $e=$f['issuer'];$r=$f['recipient'];$er=titoCommercialRut($e['rut']??null);$rr=titoCommercialRut($r['rut']??null);
     if(!$er||!$rr||$er===$rr||$rr==='66666666-6'||!preg_match('/^[0-9]{6}$/D',(string)($e['activity_code']??'')))fail('Identidades de prueba o actividad inválidas.',503);
     $issuer=['RUTEmisor'=>$er,'RznSoc'=>dteProviderText($e['name']??null,'emisor de prueba',100),'GiroEmis'=>dteProviderText($e['activity']??null,'giro de prueba',80),'Acteco'=>(int)$e['activity_code'],'DirOrigen'=>dteProviderText($e['address']??null,'dirección de prueba',70),'CmnaOrigen'=>dteProviderText($e['commune']??null,'comuna de prueba',20)];
     $recipient=['RUTRecep'=>$rr,'RznSocRecep'=>dteProviderText($r['name']??null,'receptor de prueba',100),'GiroRecep'=>dteProviderText($r['activity']??null,'giro receptor prueba',40),'DirRecep'=>dteProviderText($r['address']??null,'dirección receptor prueba',70),'CmnaRecep'=>dteProviderText($r['commune']??null,'comuna receptor prueba',20)];
+    if(isset($e['branch_code'])){
+        if(!is_string($e['branch_code'])||!preg_match('/^[0-9]{1,9}$/D',$e['branch_code']))fail('Código de sucursal SII de prueba inválido.',422);
+        $issuer['CdgSIISucur']=$e['branch_code'];
+    }
+    if(isset($r['contact']))$recipient['Contacto']=dteProviderText($r['contact'],'contacto receptor de prueba',80);
     return ['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>33,'Folio'=>0,'FchEmis'=>$day,'FmaPago'=>1],'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>['MntNeto'=>1000,'TasaIVA'=>19,'IVA'=>190,'MntTotal'=>1190]],'Detalle'=>[['NroLinDet'=>1,'NmbItem'=>'PRUEBA TECNICA - NO ES VENTA REAL','QtyItem'=>1,'PrcItem'=>1000,'MontoItem'=>1000]]]];
+}
+// OF-06 may carry the original token. Never choose between conflicting tokens.
+function dteProviderResponseToken(array $v):?string{
+    $tokens=[];
+    foreach([$v['TOKEN']??null,$v['token']??null,$v['error']['token']??null,$v['error']['TOKEN']??null] as $t){
+        if($t===null)continue;
+        if(!is_string($t)||trim($t)===''||strlen($t)>250||preg_match('/[\\x00-\\x1f\\x7f]/',$t))return null;
+        $tokens[]=$t;
+    }
+    $tokens=array_values(array_unique($tokens,SORT_STRING));
+    return count($tokens)===1?$tokens[0]:null;
 }
 function dteSandboxResult(int $http,mixed $raw):array{
     $result=['status'=>'uncertain','http_status'=>$http?:null,'provider_token'=>null,'sandbox_folio'=>null,'provider_code'=>null];
     if(!is_string($raw)||strlen($raw)>65536)return $result;
     try{$v=json_decode($raw,true,16,JSON_THROW_ON_ERROR);}catch(JsonException $e){return $result;}
     if(!is_array($v))return $result;
-    $token=$v['TOKEN']??null;$folio=$v['FOLIO']??null;$code=$v['error']['code']??null;
+    $token=dteProviderResponseToken($v);$folio=$v['FOLIO']??null;$code=$v['error']['code']??null;
     if(is_string($code)&&preg_match('/^OF-[0-9]{2}$/D',$code))$result['provider_code']=$code;
-    if(is_string($token)&&strlen($token)>0&&strlen($token)<=250&&!preg_match('/[\x00-\x1f\x7f]/',$token))$result['provider_token']=$token;
-    if($http>=200&&$http<300&&$result['provider_token']!==null&&is_int($folio)&&$folio>0){
+    if($token!==null)$result['provider_token']=$token;
+    if($http>=200&&$http<300&&!array_key_exists('error',$v)&&$result['provider_token']!==null&&is_int($folio)&&$folio>0&&$folio<=9999999999){
         $result['status']='provider_confirmed';$result['sandbox_folio']=$folio;
     }
     return $result;
@@ -79,7 +99,7 @@ function registerDteSandboxRoutes(RouteCollectorProxy $group):void{
             if($prior){if(!hash_equals($prior['payload_sha256'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'attempt_id'=>(int)$prior['id'],'reused'=>true]);}
             $prior=dteOne($db,'SELECT id FROM dte_sandbox_attempts WHERE business_id=? AND payload_sha256=?',[$biz,$hash]);
             if($prior){$db->commit();return respond($response,['ok'=>true,'attempt_id'=>(int)$prior['id'],'reused'=>true]);}
-            if(dteOne($db,"SELECT id FROM dte_sandbox_attempts WHERE business_id=? AND status IN ('reserved','uncertain') LIMIT 1",[$biz]))fail('Hay una emisión de prueba sin resolver. No se permite otro envío; revisar con proveedor.',409);
+            dteReviewTestGuard($db,$biz);
             $idempotency=dteSandboxUuid();$body=dteSandboxJson($payload);
             $st=$db->prepare('INSERT INTO dte_sandbox_attempts(business_id,actor_id,request_id,idempotency_key,payload_sha256,payload_json,sandbox_rut,issue_on) VALUES(?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$uid,$rid,$idempotency,$hash,$body,$issuer,$day]);$id=(int)$db->lastInsertId();$db->commit();

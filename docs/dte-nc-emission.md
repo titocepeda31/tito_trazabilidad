@@ -1,0 +1,9 @@
+# Emisión NC desde postventa
+
+SQL 064 crea dte_nc_attempts con reserva única por propuesta, UUID idempotente, huella/payload exactos, actor, revisión, estado, HTTP, token privado y folio único por emisor. No emite al instalar.
+
+GET /dte/originals/{id}/credit-notes/{draft}/emission informa disponibilidad e intento. POST provider-preview reconstruye NC 61 desde propuesta activa, devolución/ajuste, original histórico, revisión conforme y aceptación informada. Revalida saldos acumulados, cantidades, historial y huellas. Referencia tipo/folio/fecha del original, código 1 o 3, detalle neto o exento y totales. No inventa datos del receptor. Boletas con receptor genérico o ficha incompleta quedan pendientes de procedimiento específico (SII FAQ https://www.sii.cl/preguntas_frecuentes/bol_electr_vtas_serv/001_380_6571.htm). Contrato https://docsapi-openfactura.haulmer.com/.
+
+POST emit reconstruye payload, verifica huella y organización, reserva antes del envío, usa servicio comercial y resultado compartidos, no reintenta automáticamente. Bloqueo incondicional de emisión NC y emisión comercial sigue cerrado. Guardas impiden descartar o registrar externamente propuesta con intento; estado y folio se muestran desde devolución y registro central. No cambia stock, reembolso ni deuda.
+
+Pendientes obligatorios: cotejar XML con referencia, detalle y montos; guardar original NC de origen proveedor reutilizando balances/registro existente sin contar dos veces; recuperación de intentos inciertos y resolución de rechazos; validar NC de boletas genéricas y requisitos de receptor, plazos fiscales, precios históricos, código de referencia y situación de original; pruebas de contrato, permisos, empresa, concurrencia y build. No se ha ejecutado emisión ni pruebas funcionales, ni integrado rama a main.

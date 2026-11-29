@@ -1,0 +1,7 @@
+# Solicitud de nuevo intento comercial
+
+SQL 076 añade dte_retry_requests y dte_retry_decisions. No modifica las restricciones únicas de las tablas de intentos originales. No transmite, no libera una venta ni crea otra reserva de emisión.
+
+GET/POST /dte/reviews/{kind}/{id}/retry y POST /retry/{retry}/decision. Requiere intento comercial terminado uncertain o rejected_review, sin folio ni token, última evidencia provider_no_issue correspondiente a su huella y sin evidencia contradictoria de emisión, cotejo o asociación. Identificador confirmado por soporte debe coincidir con la clave idempotente histórica. Registra solicitud, respaldo, usuario y ticket. Otro administrador puede aprobar para preparación o rechazar. Aprobación revalida contexto y no puede ser del reportante ni solicitante. Solicitudes y decisiones idempotentes; historial conservado. UI en expediente comercial.
+
+Pendiente: rediseñar los cuatro registros de intentos con historial y una reserva activa por operación, adaptar guardas y registro central, validar correlación y rechazo definitivo con OpenFactura, nueva revisión tributaria y logística vigente antes de transmitir, invalidar autorizaciones si cambia evidencia, manejar empresas con administrador único. Una aprobación de preparación no equivale a autorización de emisión. No se han probado migraciones, PHP, frontend, concurrencia ni integración, ni desplegado la rama. Emisión comercial permanece bloqueada.

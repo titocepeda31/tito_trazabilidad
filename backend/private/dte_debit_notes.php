@@ -53,6 +53,7 @@ function dteNdHistory(PDO $db,int $biz,int $id):array{
     if(count($rows)>100)fail('Historial de ND supera límite de revisión.',409);
     foreach($rows as &$r){
         if(!hash_equals($r['snapshot_sha256'],hash('sha256',$r['snapshot_json']))||($r['active_slot']===null?(!is_string($r['discard_sha'])||!hash_equals($r['snapshot_sha256'],$r['discard_sha'])):((string)$r['active_slot']!=='1'||$r['discard_sha']!==null)))fail('Historial ND inconsistente.',409);
+        $r['emission_attempt']=dteNdAttempt($db,$biz,(int)$r['id']);
         $r['snapshot']=json_decode($r['snapshot_json'],true,64,JSON_THROW_ON_ERROR);unset($r['snapshot_json']);$r['discard']=$r['active_slot']===null?['reason'=>$r['discard_reason'],'evidence_reference'=>$r['discard_evidence'],'actor_id'=>$r['discard_actor'],'created_at'=>$r['discard_at']]:null;
         unset($r['discard_reason'],$r['discard_evidence'],$r['discard_sha'],$r['discard_actor'],$r['discard_at']);
     }unset($r);return $rows;
@@ -101,7 +102,7 @@ function registerDteDebitNoteRoutes(RouteCollectorProxy $group):void{
         $reason=dteText($b,'reason',500);$evidence=dteText($b,'evidence_reference',250);$hash=dteSandboxHash([$uid,$id,$nid,$sha,$reason,$evidence]);$db=db();if(!dteNdReady($db))fail('Instala SQL 057.',503);
         $db->beginTransaction();try{originLockCompany($db,$biz);
             $old=dteOne($db,'SELECT draft_id,payload_hash FROM dte_debit_note_discards WHERE business_id=? AND request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'draft_id'=>(int)$old['draft_id']]);}
-            dteNcOriginal($db,$biz,$id);$n=dteOne($db,'SELECT active_slot,snapshot_sha256,snapshot_json FROM dte_debit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$id,$nid]);
+            dteNcOriginal($db,$biz,$id);dteNdAttemptGuard($db,$biz,$nid);$n=dteOne($db,'SELECT active_slot,snapshot_sha256,snapshot_json FROM dte_debit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$id,$nid]);
             if(!$n||(string)$n['active_slot']!=='1'||!hash_equals($sha,$n['snapshot_sha256'])||!hash_equals($sha,hash('sha256',$n['snapshot_json'])))fail('Propuesta no activa o inconsistente.',409);
             $s=$db->prepare('INSERT INTO dte_debit_note_discards(draft_id,business_id,actor_id,reason,evidence_reference,draft_sha256,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?)');$s->execute([$nid,$biz,$uid,$reason,$evidence,$sha,$rid,$hash]);
             $s=$db->prepare('UPDATE dte_debit_note_drafts SET active_slot=NULL WHERE business_id=? AND original_id=? AND id=? AND active_slot=1');$s->execute([$biz,$id,$nid]);if($s->rowCount()!==1)fail('Estado modificado.',409);

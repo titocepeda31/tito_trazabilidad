@@ -19,6 +19,7 @@ function dteSandboxFileDecode(string $raw,string $kind):string{
     if(!in_array($kind,['pdf','xml'],true)||strlen($raw)>3000000)fail('Respuesta de archivo fuera de alcance.',502);
     try{$v=json_decode($raw,true,8,JSON_THROW_ON_ERROR);}catch(JsonException $e){fail('Respuesta de archivo no reconocida.',502);}
     // Contrato documentado: objeto con clave xml/pdf. Se admite string JSON base64.
+    if(is_array($v)&&array_key_exists('error',$v))fail('Respuesta de archivo contradictoria.',502);
     $b=is_array($v)?($v[$kind]??null):$v;
     if(!is_string($b)||strlen($b)>2796204||!preg_match('/^[A-Za-z0-9+\/]+={0,2}$/D',$b))fail('Archivo base64 inválido.',502);
     $bytes=base64_decode($b,true);

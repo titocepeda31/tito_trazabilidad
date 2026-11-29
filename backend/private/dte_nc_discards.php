@@ -36,6 +36,7 @@ function registerDteNcDiscardRoutes(RouteCollectorProxy $group):void{
             $old=dteOne($db,'SELECT draft_id,payload_hash FROM dte_credit_note_discards WHERE business_id=? AND request_id=?',[$biz,$rid]);
             if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'draft_id'=>(int)$old['draft_id'],'already_recorded'=>true]);}
             $r=dteNcOriginal($db,$biz,$id);
+            dteNcAttemptGuard($db,$biz,$draft);
             $n=dteOne($db,'SELECT id,active_slot,snapshot_json,snapshot_sha256 FROM dte_credit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$id,$draft]);
             if(!$n||!hash_equals($sha,$n['snapshot_sha256'])||!hash_equals($sha,hash('sha256',$n['snapshot_json'])))fail('Propuesta o huella inconsistente.',409);
             if((string)$n['active_slot']!=='1')fail('Propuesta previamente descartada.',409);

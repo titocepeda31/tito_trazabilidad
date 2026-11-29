@@ -5,11 +5,19 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
 // Only the explicit latest sale of an equipment unit may open a service case.
+function serviceLocalSaleDay(string $timestamp):string{
+    $d=DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$timestamp,new DateTimeZone('UTC'));
+    if(!$d||$d->format('Y-m-d H:i:s')!==$timestamp)fail('Fecha histórica de venta inconsistente.',409);
+    return $d->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');
+}
+function serviceValidateChronology(string $earliest,string $completed,string $delivered,string $today):void{
+    if($completed<$earliest||$delivered<$completed||$delivered>$today)fail('Fechas de reparación o entrega incompatibles con el origen del equipo.',422);
+}
 function serviceSold(PDO $db,int $biz,int $unit,int $sale): array {
     $replacement=freeExchangeAssignment($db,$biz,$sale,$unit,true);
     if($replacement){if($replacement['sale_status']!=='completed')fail('Venta original no vigente.',409);return $replacement;}
     $check=$db->prepare('SELECT 1 FROM warranty_free_exchanges WHERE business_id=? AND sale_id=? AND returned_unit_id=? LIMIT 1');$check->execute([$biz,$sale,$unit]);$used=$check->fetchColumn();$check->closeCursor();if($used)fail('Equipo sustituido; selecciona la serie entregada al cliente.',409);
-    $s=$db->prepare("SELECT su.unit_id,su.sale_id,x.serial_number,x.status AS unit_status,s.status AS sale_status,ss.client_id,ss.client_name,p.name AS product_name,m.name AS manufacturer_name,DATE(s.created_at) AS sale_date FROM serial_sale_units su JOIN serial_units x ON x.id=su.unit_id AND x.business_id=su.business_id JOIN serial_sale_snapshots ss ON ss.sale_id=su.sale_id AND ss.business_id=su.business_id JOIN sales s ON s.id=su.sale_id AND s.business_id=su.business_id JOIN products p ON p.id=x.product_id AND p.business_id=x.business_id LEFT JOIN product_origins po ON po.product_id=p.id AND po.business_id=p.business_id LEFT JOIN manufacturers m ON m.id=po.manufacturer_id AND m.business_id=p.business_id WHERE su.business_id=? AND su.unit_id=? AND su.sale_id=? AND NOT EXISTS(SELECT 1 FROM serial_sale_units later WHERE later.unit_id=su.unit_id AND later.sale_id>su.sale_id) FOR UPDATE");
+    $s=$db->prepare("SELECT su.unit_id,su.sale_id,x.serial_number,x.status AS unit_status,s.status AS sale_status,ss.client_id,ss.client_name,p.name AS product_name,m.name AS manufacturer_name,s.created_at AS sold_at,DATE(s.created_at) AS sale_date FROM serial_sale_units su JOIN serial_units x ON x.id=su.unit_id AND x.business_id=su.business_id JOIN serial_sale_snapshots ss ON ss.sale_id=su.sale_id AND ss.business_id=su.business_id JOIN sales s ON s.id=su.sale_id AND s.business_id=su.business_id JOIN products p ON p.id=x.product_id AND p.business_id=x.business_id LEFT JOIN product_origins po ON po.product_id=p.id AND po.business_id=p.business_id LEFT JOIN manufacturers m ON m.id=po.manufacturer_id AND m.business_id=p.business_id WHERE su.business_id=? AND su.unit_id=? AND su.sale_id=? AND NOT EXISTS(SELECT 1 FROM serial_sale_units later WHERE later.unit_id=su.unit_id AND later.sale_id>su.sale_id) FOR UPDATE");
     $s->execute([$biz,$unit,$sale]);$r=$s->fetch();$s->closeCursor();
     if(!$r||$r['sale_status']!=='completed'||!in_array($r['unit_status'],['sold','warranty_hold'],true))fail('La serie no corresponde a una venta vigente o equipo en garantía.',409);
     $r['root_unit_id']=$unit;return $r;
@@ -34,7 +42,9 @@ function repairWarrantyRecord(PDO $db,int $biz,int $uid,array $c,mixed $data): v
     $name=warrantyText($data,'provider_name',150);$tech=warrantyText($data,'technician_name',150);$work=warrantyText($data,'work_description',1000);$parts=warrantyText($data,'components',1000);$terms=warrantyText($data,'terms',1000);$ref=warrantyText($data,'evidence_reference',250);
     $completed=reservationDate($data['completed_on']??null);$delivered=reservationDate($data['delivered_on']??null);
     // Database timestamps are not used to invent a delivery date.
-    if($completed>$delivered||$delivered>quoteToday())fail('Fechas de término o entrega inválidas.',422);
+    $assignment=serviceSold($db,$biz,(int)($c['physical_unit_id']??$c['unit_id']),(int)$c['sale_id']);
+    $earliest=$assignment['delivered_on']??serviceLocalSaleDay($assignment['sold_at']);
+    serviceValidateChronology($earliest,$completed,$delivered,quoteToday());
     $n=$data['commercial_duration']??null;$u=$data['commercial_unit']??null;
     if($n!==null){
         if(!is_int($n)||$n<1||$n>3650||!in_array($u,['days','months','years'],true)||($u==='years'&&$n>20)||($u==='months'&&$n>240))fail('Plazo comercial inválido.',422);
@@ -77,7 +87,7 @@ function freeExchangeOrigin(PDO $db,int $biz,int $sale,int $unit):array {
     $a=replacementSaleUnit($db,$biz,$sale,$unit);
     if($a['sale_status']!=='completed'||$a['unit_status']!=='sold'||$a['reversal_kind']!==null||!$a['client_id'])fail('Se requiere una unidad vendida vigente, no devuelta ni reembolsada.',409);
     $s=$db->prepare('SELECT 1 FROM serial_sale_units WHERE business_id=? AND unit_id=? AND sale_id>? LIMIT 1');$s->execute([$biz,$unit,$sale]);$later=$s->fetchColumn();$s->closeCursor();if($later)fail('La serie tiene una venta posterior.',409);
-    $a['root_unit_id']=$unit;$a['delivered_on']=substr($a['created_at'],0,10);return $a;
+    $a['root_unit_id']=$unit;$a['delivered_on']=serviceLocalSaleDay($a['created_at']);return $a;
 }
 // The most recent retention event identifies the physical hold cycle.
 function holdOrigin(PDO $db,int $biz,int $unit): array {
@@ -223,6 +233,7 @@ function registerServiceRoutes(RouteCollectorProxy $group): void {
         $db=db();$db->beginTransaction();try{originLockCompany($db,$biz);
             $s=$db->prepare('SELECT id,payload_hash FROM warranty_replacements WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$old=$s->fetch();$s->closeCursor();if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'replacement_id'=>(int)$old['id'],'already_recorded'=>true]);}
             $original=replacementSaleUnit($db,$biz,$os,$ou);$new=replacementSaleUnit($db,$biz,$ns,$nu);
+            if($day<serviceLocalSaleDay($new['created_at']))fail('La entrega del sustituto no puede preceder su venta.',422);
             if($original['sale_status']!=='completed'||$new['sale_status']!=='completed'||!$original['client_id']||(int)$original['client_id']!==(int)$new['client_id']||!in_array($original['reversal_kind'],['commercial','warranty'],true)||$new['reversal_kind']!==null||$new['unit_status']!=='sold')fail('Requiere devolución registrada y equipo sustituto vendido al mismo cliente, sin reversa.',409);
             // A normal exchange must be documented as exchange, not a recorded refund.
             if($original['return_id']!==null&&$original['resolution']!=='exchange')fail('La devolución original no está registrada como cambio.',409);
@@ -297,7 +308,7 @@ function registerServiceRoutes(RouteCollectorProxy $group): void {
         [$rid,$revision,$hash]=quoteCommand($b);$hash=hash('sha256',$id.':'.$uid.':'.$hash);
         $to=$b['status']??null;$custody=$b['custody']??null;$note=serviceText($b,'note',1000);$ref=serviceText($b,'evidence_reference',250,false);if(!in_array($custody,['customer','service','manufacturer'],true)||!in_array($to,['received','diagnosis','repair','ready','closed'],true))fail('Estado o custodia inválidos.',422);
         $db=db();$db->beginTransaction();try{
-            originLockCompany($db,$biz);$s=$db->prepare('SELECT id,status,revision FROM service_cases WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$c=$s->fetch();$s->closeCursor();if(!$c)fail('Caso no encontrado.',404);
+            originLockCompany($db,$biz);$s=$db->prepare('SELECT id,status,revision,sale_id,unit_id,physical_unit_id FROM service_cases WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$c=$s->fetch();$s->closeCursor();if(!$c)fail('Caso no encontrado.',404);
             $s=$db->prepare('SELECT case_id,payload_hash FROM service_case_events WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$old=$s->fetch();$s->closeCursor();if($old){if((int)$old['case_id']!==$id||!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'already_recorded'=>true]);}
             $allowed=['received'=>['received','diagnosis','closed'],'diagnosis'=>['diagnosis','repair','ready','closed'],'repair'=>['repair','diagnosis','ready'],'ready'=>['ready','repair','closed'],'closed'=>[]];
             if((int)$c['revision']!==$revision||!in_array($to,$allowed[$c['status']],true))fail('Estado cambió o transición no permitida.',409);

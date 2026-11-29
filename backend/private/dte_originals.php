@@ -13,6 +13,7 @@ function dteOriginalSummary(PDO $db,int $biz,int $sale):?array{
     $r=dteOne($db,'SELECT id,sale_id,draft_id,review_id,environment,source,verification_status,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,evidence_reference,original_sha256,created_at FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]);if($r)$r['latest_verification']=dteVerificationLatest($db,$biz,(int)$r['id']);return $r;
 }
 function dteOriginalGuard(PDO $db,int $biz,int $sale):void{
+    if(function_exists('dteCommercialAttemptGuard'))dteCommercialAttemptGuard($db,$biz,$sale);
     if(!dteOriginalReady($db))fail('Instala SQL 052 antes de continuar con borradores tributarios.',503);
     if(dteOriginalSummary($db,$biz,$sale))fail('Venta con documento tributario original registrado; no preparar otro documento.',409);
 }
@@ -27,8 +28,9 @@ function dteOriginalDeclared(array $b):array{
     if(($b['confirmed_real']??false)!==true||($b['confirmed_lines']??false)!==true)fail('Confirma documento real externo y cotejo de sus líneas.',422);
     return ['document_type'=>$type,'folio'=>$folio,'issue_on'=>$day,'issuer_rut'=>$issuer,'recipient_rut'=>$recipient,'net_clp'=>$net,'exempt_clp'=>$exempt,'vat_clp'=>$vat,'total_clp'=>$total,'evidence_reference'=>dteText($b,'evidence_reference',250)];
 }
-function dteOriginalMatch(array $declared,array $snapshot,array $review,?array $rate):array{
-    if((int)$review['document_type']!==$declared['document_type']||($snapshot['document_type']??null)!==$declared['document_type']||($review['sale_on']??null)!==$declared['issue_on'])fail('Esta etapa solo admite documentos originales emitidos en fecha de venta, con el mismo tipo.',409);
+function dteOriginalMatch(array $declared,array $snapshot,array $review,?array $rate,?array $guide=null):array{
+    if((int)$review['document_type']!==$declared['document_type']||($snapshot['document_type']??null)!==$declared['document_type']||(($review['sale_on']??null)!==$declared['issue_on']&&$guide===null))fail('Esta etapa solo admite documentos originales emitidos en fecha de venta, con el mismo tipo.',409);
+    if($guide!==null&&(!in_array($declared['document_type'],[33,34],true)||$guide['sale_on']!==$review['sale_on']||$declared['issue_on']<$guide['issue_on']||substr($declared['issue_on'],0,7)!==substr($guide['issue_on'],0,7)))fail('Fecha de factura y guía no coinciden con el período admitido.',409);
     $calc=$review['calculation'];$detail=$review['line_calculation']??null;
     if($calc['status']!=='reconciled'||!$detail||!$detail['complete']||$calc['issues']||$detail['issues'])fail('Se requiere revisión tributaria conciliada y vigente.',409);
     $issuer=titoCommercialRut($snapshot['issuer']['rut']??null);
@@ -74,7 +76,7 @@ function registerDteOriginalRoutes(RouteCollectorProxy $group):void{
             originLockCompany($db,$biz);
             $old=dteOne($db,'SELECT id,payload_hash FROM dte_original_documents WHERE business_id=? AND request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'original_id'=>(int)$old['id'],'already_recorded'=>true]);}
             $draft=dteOne($db,'SELECT sale_id,status,snapshot_json FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);if(!$draft||$draft['status']!=='draft')fail('Borrador activo no encontrado.',404);
-            $sale=(int)$draft['sale_id'];dteOriginalGuard($db,$biz,$sale);
+            $sale=(int)$draft['sale_id'];dteOriginalGuard($db,$biz,$sale);dteGuideInvoiceGuard($db,$biz,$sale);
             // Revalidación de venta, clasificación, devolución, evidencia tarjeta y configuración.
             $fresh=dteTaxReviewData($db,$biz,$id);
             $saved=dteOne($db,'SELECT id,result_status,result_json FROM dte_tax_reviews WHERE business_id=? AND document_id=? ORDER BY id DESC LIMIT 1',[$biz,$id]);

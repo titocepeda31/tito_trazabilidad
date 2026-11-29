@@ -4,7 +4,7 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-export default function DtePdfViewer({ bytes, filename, onClose, onDownload }) {
+export default function DtePdfViewer({ bytes, filename, onClose, onDownload, environment = 'development' }) {
   const [doc, setDoc] = useState(null);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1.5);
@@ -64,7 +64,7 @@ export default function DtePdfViewer({ bytes, filename, onClose, onDownload }) {
         canvas.style.display = 'block';
         canvas.style.margin = '0 auto';
         canvas.style.maxWidth = 'none';
-        canvas.setAttribute('aria-label', 'Página ' + page + ' del PDF de prueba');
+        canvas.setAttribute('aria-label', 'Página ' + page + ' del PDF');
         renderTask = pdfPage.render({ canvas, viewport, annotationMode: pdfjs.AnnotationMode.DISABLE });
         await renderTask.promise;
         if (active && host) host.replaceChildren(canvas);
@@ -78,9 +78,9 @@ export default function DtePdfViewer({ bytes, filename, onClose, onDownload }) {
     return () => { active = false; renderTask?.cancel(); host?.replaceChildren(); };
   }, [doc, page, zoom]);
 
-  return <section className="formstack" aria-label="Visor PDF de desarrollo">
+  return <section className="formstack" aria-label={environment==='production'?'Visor PDF comercial':'Visor PDF de desarrollo'}>
     <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',justifyContent:'space-between'}}>
-      <strong>Vista previa PDF · No tributario</strong>
+      <strong>Vista previa PDF · {environment==='production'?'Documento comercial':'No tributario'}</strong>
       <button type="button" className="ghost" onClick={onClose}>Cerrar visor</button>
     </div>
     <p className="helper" style={{overflowWrap:'anywhere'}}>{filename}</p>

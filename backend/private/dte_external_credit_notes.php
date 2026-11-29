@@ -30,7 +30,8 @@ function dteExternalNcMatch(array $d,array $p,array $original):void{
 }
 function dteExternalNcRows(PDO $db,int $biz,int $id):array{
     if(!dteExternalNcReady($db))return [];
-    $s=$db->prepare('SELECT id,draft_id,folio,issue_on,total_clp,net_clp,exempt_clp,vat_clp,evidence_reference,snapshot_sha256,created_at FROM dte_external_credit_notes WHERE business_id=? AND original_id=? ORDER BY id');$s->execute([$biz,$id]);$r=$s->fetchAll();$s->closeCursor();return $r;
+    $source=function_exists('dteNcReconciliationReady')&&dteNcReconciliationReady($db)?'source':"'external_manual' AS source";
+    $s=$db->prepare('SELECT id,draft_id,folio,issue_on,total_clp,net_clp,exempt_clp,vat_clp,evidence_reference,snapshot_sha256,created_at,'.$source.' FROM dte_external_credit_notes WHERE business_id=? AND original_id=? ORDER BY id');$s->execute([$biz,$id]);$r=$s->fetchAll();$s->closeCursor();return $r;
 }
 function dteExternalNcBalances(int $total,array $drafts,array $external):array{
     $used=[];$registered=0;$reserved=0;
@@ -50,7 +51,7 @@ function registerDteExternalNcRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $old=dteOne($db,'SELECT id,payload_hash FROM dte_external_credit_notes WHERE business_id=? AND request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'external_id'=>(int)$old['id'],'already_recorded'=>true]);}
-            $r=dteNcOriginal($db,$biz,$id);if(dteNdActive($db,$biz,$id))fail('Existe una propuesta ND activa. Revisión conjunta pendiente.',409);$v=dteVerificationLatest($db,$biz,$id);
+            $r=dteNcOriginal($db,$biz,$id);dteNcAttemptGuard($db,$biz,$draft);if(dteNdActive($db,$biz,$id))fail('Existe una propuesta ND activa. Revisión conjunta pendiente.',409);$v=dteVerificationLatest($db,$biz,$id);
             if(!$v||(int)$v['id']!==$vid||!hash_equals($r['original_sha256'],$v['original_sha256'])||$v['local_status']!=='matched'||$v['reported_status']!=='accepted')fail('Requiere cotejo conforme y aceptación informada del original, con respaldo vigente.',409);
             $n=dteOne($db,'SELECT * FROM dte_credit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$id,$draft]);
             if(!$n||(string)$n['active_slot']!=='1'||!hash_equals($sha,$n['snapshot_sha256'])||!hash_equals($sha,hash('sha256',$n['snapshot_json'])))fail('Propuesta no encontrada o huella inconsistente.',409);

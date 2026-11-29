@@ -169,6 +169,7 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
                 return respond($response,['ok'=>true,'return_id'=>(int)$previous['id'],'amount_clp'=>(int)$previous['amount_clp'],'already_recorded'=>true],200);
             }
             if($sale['status']!=='completed')fail('Solo se pueden devolver productos de ventas vigentes.',409);
+            dteSaleMutationGuard($db,$biz,$saleId);
             $credit=$db->prepare('SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=? LIMIT 1');$credit->execute([$biz,$saleId]);if($credit->fetchColumn())fail('Usa la devolución de cuentas por cobrar para esta venta a crédito.',409);$credit->closeCursor();
             $saleLocation=$sale['warehouse_id']===null?titoLocalLocationId($db,$biz):(int)$sale['warehouse_id'];
             $st=$db->prepare('SELECT si.id,si.product_id,si.quantity,si.unit_price_clp,si.subtotal_clp,p.sale_unit,p.is_active,p.stock_qty,p.name FROM sale_items si JOIN products p ON p.id=si.product_id AND p.business_id=? WHERE si.sale_id=? ORDER BY si.id');

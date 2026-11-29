@@ -50,6 +50,7 @@ function titoCreditLines(mixed $rows,bool $commercial=false): array {
 }
 /** Debe ejecutarse dentro de la transacción, con la ficha del cliente bloqueada. */
 function titoCommercialCreditLimit(PDO $db,int $biz,int $clientId,int $balance):void{
+    creditUFAssertFixedPortfolio($db,$biz);
     if($balance<0)fail('Saldo a financiar inválido.',422);
     $s=$db->prepare('SELECT credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE business_id=? AND id=? FOR UPDATE');
     $s->execute([$biz,$clientId]);$client=$s->fetch();$s->closeCursor();
@@ -267,6 +268,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
+            creditUFAssertFixedPortfolio($db,$biz);
             $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
             // Toda venta para un cliente bloquea su ficha: dos cajas no pueden
             // aprobar simultáneamente límites de crédito incompatibles.
@@ -378,6 +380,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT id,original_total_clp,status FROM credit_accounts WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$accountId,$biz]);$account=$st->fetch();$st->closeCursor();
             if(!$account)fail('Cuenta no encontrada.',404);
+            creditUFAssertFixed($db,$biz,$accountId);
             $st=$db->prepare('SELECT id,payload_hash FROM credit_payments WHERE business_id=? AND request_id=?');
             $st->execute([$biz,$rid]);$prior=$st->fetch();$st->closeCursor();
             if($prior){

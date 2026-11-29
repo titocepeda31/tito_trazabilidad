@@ -4,6 +4,22 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
+/** Presencia del modelo persistente; no habilita por sí sola crédito indexado. */
+function creditUFLedgerTables(PDO $db):array{
+    $s=$db->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('credit_uf_accounts','credit_uf_payment_snapshots')");
+    $names=$s->fetchAll(PDO::FETCH_COLUMN);$s->closeCursor();return $names;
+}
+function creditUFLedgerReady(PDO $db):bool{return count(creditUFLedgerTables($db))===2;}
+function creditUFAssertFixed(PDO $db,int $biz,int $accountId):void{
+    if(!in_array('credit_uf_accounts',creditUFLedgerTables($db),true))return;
+    $s=$db->prepare('SELECT 1 FROM credit_uf_accounts WHERE business_id=? AND account_id=? LIMIT 1');$s->execute([$biz,$accountId]);$indexed=$s->fetchColumn();$s->closeCursor();
+    if($indexed)fail('Cuenta reajustable UF: operación CLP fija no permitida.',409);
+}
+function creditUFAssertFixedPortfolio(PDO $db,int $biz):void{
+    if(!in_array('credit_uf_accounts',creditUFLedgerTables($db),true))return;
+    $s=$db->prepare('SELECT 1 FROM credit_uf_accounts WHERE business_id=? LIMIT 1');$s->execute([$biz]);$indexed=$s->fetchColumn();$s->closeCursor();
+    if($indexed)fail('La cartera contiene deuda UF; falta habilitar su integración a este cálculo CLP.',409);
+}
 /** Motor de amortización UF. No escribe ventas, cuentas ni caja. */
 function creditUFProject(string $principal,array $payments,array $currentRate,int $originalClp,string $originDate):array{
     $initial=quoteAdvanceUFScaled($principal);$remaining=$initial;$received=0;$history=[];$last=$originDate;
@@ -24,6 +40,17 @@ function creditUFProject(string $principal,array $payments,array $currentRate,in
     return ['preview_only'=>true,'origin_date'=>$originDate,'original_uf'=>titoDraftDecimal($initial,6),'original_reference_clp'=>$originalClp,'paid_uf'=>titoDraftDecimal($initial-$remaining,6),'received_clp'=>$received,'remaining_uf'=>titoDraftDecimal($remaining,6),'remaining_clp_today'=>$current,'as_of'=>$currentRate['rate_on'],'rate_id'=>(int)$currentRate['id'],'clp_per_uf'=>(string)$currentRate['clp_per_uf'],'projected_total_clp'=>$received+$current,'difference_from_origin_clp'=>$received+$current-$originalClp,'payments'=>$history];
 }
 function registerCreditUFPreviewRoutes(RouteCollectorProxy $group):void{
+    $group->get('/credit/uf/status',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$db=db();$biz=(int)$a['business_id'];
+        $tables=creditUFLedgerTables($db);$count=null;$payments=null;
+        if(in_array('credit_uf_accounts',$tables,true)){
+            $s=$db->prepare('SELECT COUNT(*) FROM credit_uf_accounts WHERE business_id=?');$s->execute([$biz]);$count=(int)$s->fetchColumn();$s->closeCursor();
+        }
+        if(in_array('credit_uf_payment_snapshots',$tables,true)){
+            $s=$db->prepare('SELECT COUNT(*) FROM credit_uf_payment_snapshots WHERE business_id=?');$s->execute([$biz]);$payments=(int)$s->fetchColumn();$s->closeCursor();
+        }
+        return respond($response,['ledger_ready'=>count($tables)===2,'tables_installed'=>count($tables),'indexed_accounts'=>$count,'indexed_payments'=>$payments,'operational_enabled'=>false]);
+    });
     $group->post('/credit/accounts/{id:[0-9]+}/uf-simulation',static function(Request $request,Response $response,array $args):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['payments'])||!is_array($b['payments']??null)||!array_is_list($b['payments'])||count($b['payments'])>100)fail('Envía hasta 100 abonos de simulación.',422);

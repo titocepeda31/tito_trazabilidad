@@ -10,6 +10,7 @@ use Slim\Routing\RouteCollectorProxy;
  * junto con el ajuste monetario bajo un único COMMIT InnoDB.
  */
 function titoCreditTotals(PDO $db,int $biz,int $accountId,int $original): array {
+    creditUFAssertFixed($db,$biz,$accountId);
     $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_adjustments WHERE business_id=? AND account_id=?');
     $st->execute([$biz,$accountId]);$adjusted=(int)$st->fetchColumn();$st->closeCursor();
     $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_payments WHERE business_id=? AND account_id=?');
@@ -57,6 +58,7 @@ function titoCreditAccountLock(PDO $db,int $biz,int $id): array {
     $st=$db->prepare('SELECT a.id,a.business_id,a.sale_id,a.client_id,a.status,a.original_total_clp,s.status AS sale_status FROM credit_accounts a JOIN sales s ON s.id=a.sale_id AND s.business_id=a.business_id WHERE a.business_id=? AND a.id=? FOR UPDATE');
     $st->execute([$biz,$id]);$a=$st->fetch();$st->closeCursor();
     if(!$a)fail('Cuenta a crédito no encontrada.',404);
+    creditUFAssertFixed($db,$biz,$id);
     return $a;
 }
 function titoCreditAdjustmentLines(PDO $db,int $biz,int $saleId,array $wanted,string $kind,array $series=[]): array {
@@ -125,6 +127,7 @@ function titoCreditRestore(PDO $db,int $biz,int $uid,int $saleId,int $adjustment
     }
 }
 function titoCreditFinancialSummary(PDO $db,int $biz): array {
+    creditUFAssertFixedPortfolio($db,$biz);
     $one=static function(string $sql,array $params)use($db):int{
         $st=$db->prepare($sql);$st->execute($params);$v=(int)$st->fetchColumn();$st->closeCursor();return $v;
     };

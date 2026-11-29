@@ -33,6 +33,7 @@ require __DIR__ . '/../private/replacement_warranties.php';
 require __DIR__ . '/../private/traceability.php';
 require __DIR__ . '/../private/management_dashboard.php';
 require __DIR__ . '/../private/pilot_setup.php';
+require __DIR__ . '/../private/qa_incidents.php';
 require __DIR__ . '/../private/dte.php';
 require __DIR__ . '/../private/dte_tax.php';
 require __DIR__ . '/../private/dte_provider_preview.php';
@@ -461,6 +462,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerTraceabilityRoutes($group);
     registerDashboardRoutes($group);
     registerPilotSetupRoutes($group);
+    registerQaIncidentRoutes($group);
     registerDteRoutes($group);
     registerDteTaxRoutes($group);
     registerDteProviderPreviewRoutes($group);

@@ -6,7 +6,7 @@ use Slim\Routing\RouteCollectorProxy;
 
 function dteGuideReconciliationReady(PDO $db):bool{
     if(!dteGuideAttemptReady($db))return false;
-    $s=$db->query("SELECT (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() Aguía TABLE_NAME='dte_guide_reconciliations')=1");
+    $s=$db->query("SELECT (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='dte_guide_reconciliations')=1");
     $ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
 }
 function dteGuideReconcileTransport(string $xml,array $payload):void{
@@ -36,8 +36,8 @@ function registerDteGuideReconciliationRoutes(RouteCollectorProxy $group):void{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$actor=(int)$u['id'];$id=(int)$args['id'];$db=db();
         if(requestBody($request)!==[])fail('Conciliación sin parámetros externos.',422);
         if(!dteGuideReconciliationReady($db))fail('Instala SQL 070.',503);
-        $a=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? Aguía id=?',[$biz,$id]);if(!$a)fail('Intento guía no encontrado.',404);
-        $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? Aguía attempt_id=?',[$biz,$id]);
+        $a=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Intento guía no encontrado.',404);
+        $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
         if($old)return respond($response,['ok'=>true,'reused'=>true]+$old);
         if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio y token confirmados. No reemitir.',409);
         if(!hash_equals($a['payload_sha256'],hash('sha256',$a['payload_json'])))fail('Huella de solicitud guía inconsistente.',409);
@@ -50,8 +50,8 @@ function registerDteGuideReconciliationRoutes(RouteCollectorProxy $group):void{
         dteGuideReconcileTransport($xml,$payload);$xmlHash=hash('sha256',$xml);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
-            $current=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? Aguía id=? FOR UPDATE',[$biz,$id]);
-            $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? Aguía attempt_id=?',[$biz,$id]);
+            $current=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
+            $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($old){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$old);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$current['folio']!==$a['folio']||$current['provider_token']!==$a['provider_token'])fail('Intento guía modificado.',409);
             $n=dteOne($db,'SELECT * FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? AND id=? FOR UPDATE',[$biz,$a['dispatch_id'],$a['draft_id']]);

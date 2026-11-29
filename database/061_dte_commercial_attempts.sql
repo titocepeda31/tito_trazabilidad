@@ -1,0 +1,41 @@
+-- 061: intento de emisión comercial, separado del sandbox.
+-- Aplicar después de 060 con respaldo. No habilita emisión ni transmite documentos.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_commercial_attempts (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ sale_id BIGINT UNSIGNED NOT NULL,
+ draft_id BIGINT UNSIGNED NOT NULL,
+ review_id BIGINT UNSIGNED NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ idempotency_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_json MEDIUMTEXT NOT NULL,
+ issuer_rut VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ recipient_rut VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ document_type SMALLINT UNSIGNED NOT NULL,
+ issue_on DATE NOT NULL,
+ total_clp BIGINT UNSIGNED NOT NULL,
+ status ENUM('reserved','provider_confirmed','uncertain','rejected_review') NOT NULL DEFAULT 'reserved',
+ http_status SMALLINT UNSIGNED NULL,
+ provider_token VARCHAR(250) NULL,
+ folio BIGINT UNSIGNED NULL,
+ provider_code VARCHAR(30) NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ finished_at DATETIME NULL,
+ UNIQUE KEY uq_commercial_sale(business_id,sale_id),
+ UNIQUE KEY uq_commercial_draft(business_id,draft_id),
+ UNIQUE KEY uq_commercial_request(business_id,request_id),
+ UNIQUE KEY uq_commercial_idempotency(idempotency_key),
+ UNIQUE KEY uq_commercial_folio(issuer_rut,document_type,folio),
+ KEY idx_commercial_history(business_id,id),
+ FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY(sale_id) REFERENCES maderas7_ttrazabilidad.sales(id),
+ FOREIGN KEY(draft_id) REFERENCES maderas7_ttrazabilidad.dte_documents(id),
+ FOREIGN KEY(review_id) REFERENCES maderas7_ttrazabilidad.dte_tax_reviews(id),
+ FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id),
+ CHECK(document_type IN (33,34,39,41)),
+ CHECK(total_clp>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+SELECT COUNT(*) AS tablas_instaladas FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='dte_commercial_attempts';

@@ -1,0 +1,7 @@
+# Emisión de notas de débito (DTE 56)
+
+SQL 067 crea dte_nd_attempts con reserva única por propuesta, clave de idempotencia, solicitud histórica y huella, verificación, actor, estado, token privado y folio único por emisor. No transmite al instalar.
+
+GET emission y POST provider-preview/emit bajo /dte/originals/{id}/debit-notes/{draft}. Se conserva alcance SQL 057: aumento de importes sobre facturas 33/34 con original cotejado y aceptación informada, código de referencia 3, sin NC activa ni devoluciones o ajustes. Se reconstruye la propuesta y valida la huella y organización. Una línea de ajuste por línea original (cantidad técnica 1; no representa otra unidad vendida). Reutiliza construcción de encabezado, detalle neto/exento y transporte comercial. No crea stock, cobro, deuda ni otra venta. Reserva durable antes de transmitir; no reintenta automáticamente. No permite descartar propuesta con intento. Panel muestra estado y folio; emisión real bloqueada tanto en ND como en servicio comercial.
+
+Contrato general OpenFactura: https://docsapi-openfactura.haulmer.com/. Pendiente validar contrato específico ND (detalle de ajuste, referencias, fecha y requisitos fiscales), conciliación XML y almacenamiento, recuperación de intentos inciertos, tratamiento de otras causales y originales distintos, convivencia NC/ND y efecto en cobranza si se requiere. Pruebas diferidas: migración, IVA/redondeos, aislamiento, concurrencia, huellas, errores de red, navegación y compilación. No se ha probado ni desplegado esta rama; no se ha emitido ningún DTE.

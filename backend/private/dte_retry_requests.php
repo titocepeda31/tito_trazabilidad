@@ -11,6 +11,7 @@ function dteRetryReady(PDO $db):bool{
 }
 function dteRetryContext(PDO $db,int $biz,string $kind,int $id):array{
     if(!in_array($kind,['sale','nc','nd','guide'],true))fail('Solo expedientes comerciales.',422);
+    dteRequireActiveAttempt($db,$biz,$kind,$id);
     $a=dteReviewAttempt($db,$biz,$kind,$id);
     if(!in_array($a['status'],['uncertain','rejected_review'],true)||$a['finished_at']===null||$a['provider_token']!==null||$a['folio']!==null)fail('Requiere intento terminado sin folio ni token.',409);
     $r=dteOne($db,'SELECT id,actor_id,decision,ticket,attempt_sha256 FROM dte_attempt_reviews WHERE business_id=? AND attempt_kind=? AND attempt_id=? ORDER BY id DESC LIMIT 1',[$biz,$kind,$id]);

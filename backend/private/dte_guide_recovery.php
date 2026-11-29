@@ -6,7 +6,7 @@ use Slim\Routing\RouteCollectorProxy;
 
 function dteGuideQueriesReady(PDO $db):bool{
     if(!dteGuideAttemptReady($db))return false;
-    $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() Aguía TABLE_NAME='dte_guide_queries'");
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='dte_guide_queries'");
     $ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
 }
 function dteGuideRecoveryOrigin(array $a):array{
@@ -23,8 +23,8 @@ function registerDteGuideRecoveryRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/guide-attempts/{id:[0-9]+}/queries',static function(Request $request,Response $response,array $args):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$id=(int)$args['id'];$db=db();
         if(!dteGuideQueriesReady($db))return respond($response,['enabled'=>false,'queries'=>[]]);
-        if(!dteOne($db,'SELECT id FROM dte_guide_attempts WHERE business_id=? Aguía id=?',[$biz,$id]))fail('Intento no encontrado.',404);
-        $s=$db->prepare('SELECT id,result_status,result_json,created_at FROM dte_guide_queries WHERE business_id=? Aguía attempt_id=? ORDER BY id DESC LIMIT 20');$s->execute([$biz,$id]);$rows=$s->fetchAll();$s->closeCursor();
+        if(!dteOne($db,'SELECT id FROM dte_guide_attempts WHERE business_id=? AND id=?',[$biz,$id]))fail('Intento no encontrado.',404);
+        $s=$db->prepare('SELECT id,result_status,result_json,created_at FROM dte_guide_queries WHERE business_id=? AND attempt_id=? ORDER BY id DESC LIMIT 20');$s->execute([$biz,$id]);$rows=$s->fetchAll();$s->closeCursor();
         foreach($rows as &$r){$r['result']=json_decode($r['result_json'],true,32,JSON_THROW_ON_ERROR);unset($r['result_json']);}unset($r);
         return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>true,'queries'=>$rows]);
     });
@@ -33,23 +33,23 @@ function registerDteGuideRecoveryRoutes(RouteCollectorProxy $group):void{
         if(array_diff(array_keys($b),['page']))fail('Campos no permitidos.',422);
         $page=$b['page']??1;if(!is_int($page)||$page<1||$page>1000)fail('Página inválida.',422);
         $db=db();if(!dteGuideQueriesReady($db))fail('Instala SQL 070.',503);
-        $a=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? Aguía id=?',[$biz,$id]);if(!$a)fail('Intento no encontrado.',404);
+        $a=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Intento no encontrado.',404);
         $origin=dteGuideRecoveryOrigin($a);[$rut,$key]=dteLookupIdentity($db,$biz,'production');
         if($rut!==$origin['issuer'])fail('Organización no coincide con emisor histórico.',409);
         [$http,$raw]=dteCommercialRecoveryRead($key,$origin,$page);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
-            $current=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? Aguía id=? FOR UPDATE',[$biz,$id]);
+            $current=dteOne($db,'SELECT * FROM dte_guide_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
             if(!$current||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$a['provider_token']!==$current['provider_token'])fail('Intento modificado.',409);
             $result=dteCommercialRecoveryResult($http,$raw,$origin,$current,$page);
             if($result['status']==='token_match'){
                 $matches=array_values(array_filter($result['candidates'],static fn($x)=>$x['token_matches']));$folio=$matches[0]['folio'];
                 if($current['status']==='provider_confirmed')$result['status']=(int)$current['folio']===$folio?'confirmed_match':'conflict';
                 elseif($current['status']==='uncertain'){
-                    $dup=dteOne($db,'SELECT id FROM dte_guide_attempts WHERE issuer_rut=? Aguía folio=? Aguía id<>?',[$origin['issuer'],$folio,$id]);
+                    $dup=dteOne($db,'SELECT id FROM dte_guide_attempts WHERE issuer_rut=? AND folio=? AND id<>?',[$origin['issuer'],$folio,$id]);
                     if($dup||($current['folio']!==null&&(int)$current['folio']!==$folio))$result['status']='conflict';
                     else{
-                        $st=$db->prepare("UPDATE dte_guide_attempts SET status='provider_confirmed',folio=?,finished_at=COALESCE(finished_at,UTC_TIMESTAMP()) WHERE business_id=? Aguía id=? Aguía status='uncertain'");
+                        $st=$db->prepare("UPDATE dte_guide_attempts SET status='provider_confirmed',folio=?,finished_at=COALESCE(finished_at,UTC_TIMESTAMP()) WHERE business_id=? AND id=? AND status='uncertain'");
                         $st->execute([$folio,$biz,$id]);if($st->rowCount()!==1)fail('Estado modificado.',409);$result['status']='recovered';
                     }
                 }else $result['status']='manual_review';

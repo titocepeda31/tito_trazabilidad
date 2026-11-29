@@ -14,6 +14,11 @@ function dteAttemptActiveSql(PDO $db,string $kind,string $alias=''):string{
     if($alias!==''&&$alias!=='a')fail('Alias interno inválido.',500);
     return dteAttemptHistoryReady($db,$kind)?' AND '.($alias!==''?$alias.'.':'').'active_slot=1':'';
 }
+function dteRequireActiveAttempt(PDO $db,int $biz,string $kind,int $id):void{
+    if(!dteAttemptHistoryReady($db,$kind))return;
+    [$table]=dteReviewKind($db,$kind);
+    if(!dteOne($db,"SELECT id FROM {$table} WHERE business_id=? AND id=? AND active_slot=1",[$biz,$id]))fail('Intento histórico: no modificar su estado ni asociar otro folio.',409);
+}
 function dteRetryAttemptHistory(PDO $db,int $biz,string $kind,int $id):array{
     [$table]=dteReviewKind($db,$kind);
     $op=['sale'=>'sale_id','nc'=>'draft_id','nd'=>'draft_id','guide'=>'dispatch_id'][$kind]??null;

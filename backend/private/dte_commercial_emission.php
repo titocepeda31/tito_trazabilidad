@@ -43,12 +43,12 @@ function dteCommercialEmissionResult(int $http,?string $raw):array{
     if(!is_array($v))return $r;
     $code=$v['error']['code']??null;
     if(is_string($code)&&preg_match('/^OF-[0-9]{2}$/D',$code))$r['provider_code']=$code;
-    $token=$v['TOKEN']??$v['token']??$v['error']['token']??null;
+    $token=dteProviderResponseToken($v);
     if(is_string($token)&&strlen($token)>0&&strlen($token)<=250&&!preg_match('/[\x00-\x1f\x7f]/',$token))$r['provider_token']=$token;
     $folio=$v['FOLIO']??null;
-    if($http>=200&&$http<300&&!isset($v['error'])&&$r['provider_token']!==null&&(is_int($folio)||is_string($folio))&&preg_match('/^[1-9][0-9]{0,9}$/D',(string)$folio)){
+    if($http>=200&&$http<300&&!array_key_exists('error',$v)&&$r['provider_token']!==null&&(is_int($folio)||is_string($folio))&&preg_match('/^[1-9][0-9]{0,9}$/D',(string)$folio)){
         $r['status']='provider_confirmed';$r['folio']=(string)$folio;
-    }elseif(in_array($http,[400,422],true)&&$r['provider_token']===null&&$folio===null&&in_array($r['provider_code'],['OF-01','OF-02','OF-05','OF-08','OF-09','OF-10','OF-20'],true)){
+    }elseif(in_array($http,[400,422],true)&&$r['provider_token']===null&&!isset($v['TOKEN'],$v['token'])&& !array_key_exists('TOKEN',$v)&&!array_key_exists('token',$v)&&!array_key_exists('token',is_array($v['error']??null)?$v['error']:[])&&!array_key_exists('TOKEN',is_array($v['error']??null)?$v['error']:[])&&$folio===null&&in_array($r['provider_code'],['OF-01','OF-02','OF-05','OF-08','OF-09','OF-10','OF-20'],true)){
         // Validation rejection requires review, not automatic release or retry.
         $r['status']='rejected_review';
     }

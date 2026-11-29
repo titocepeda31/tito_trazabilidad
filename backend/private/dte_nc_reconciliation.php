@@ -17,7 +17,7 @@ function registerDteNcReconciliationRoutes(RouteCollectorProxy $group):void{
         $a=dteOne($db,'SELECT * FROM dte_nc_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Intento NC no encontrado.',404);
         $old=dteOne($db,'SELECT external_id,xml_sha256 FROM dte_nc_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
         if($old)return respond($response,['ok'=>true,'reused'=>true]+$old);
-        if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio y token confirmados. No reemitir.',409);
+        if($a['status']!=='provider_confirmed'||!$a['folio'] )fail('Falta folio y token confirmados. No reemitir.',409);
         if(!hash_equals($a['payload_sha256'],hash('sha256',$a['payload_json'])))fail('Huella de solicitud NC inconsistente.',409);
         $payload=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);$h=$payload['dte']['Encabezado'];
         $recipient=titoCommercialRut($h['Receptor']['RUTRecep']??null);
@@ -26,12 +26,14 @@ function registerDteNcReconciliationRoutes(RouteCollectorProxy $group):void{
         $xml=dteCommercialFileFetch($rut,61,(string)$a['folio'],'xml',$key);
         dteReconcileXml($xml,$a+['document_type'=>61,'recipient_rut'=>$recipient],$payload);
         $xmlHash=hash('sha256',$xml);
+        $association=dteReviewVerifiedAssociation($db,$biz,'nc',$a,$xmlHash);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $current=dteOne($db,'SELECT * FROM dte_nc_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
             $old=dteOne($db,'SELECT external_id,xml_sha256 FROM dte_nc_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($old){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$old);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$current['folio']!==$a['folio']||$current['provider_token']!==$a['provider_token'])fail('Intento NC modificado.',409);
+            dteReviewVerifiedAssociation($db,$biz,'nc',$current,$xmlHash);
             $oid=(int)$a['original_id'];$draft=(int)$a['draft_id'];$vid=(int)$a['verification_id'];
             $r=dteNcOriginal($db,$biz,$oid);
             $n=dteOne($db,'SELECT * FROM dte_credit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$oid,$draft]);
@@ -48,7 +50,7 @@ function registerDteNcReconciliationRoutes(RouteCollectorProxy $group):void{
             $d=['folio'=>(int)$a['folio'],'issue_on'=>$a['issue_on'],'issuer_rut'=>$rut,'recipient_rut'=>$recipient,'reference_type'=>(int)$ref['document_type'],'reference_folio'=>(int)$ref['folio'],'reference_on'=>$ref['issue_on'],'reference_code'=>(int)$p['reference_code'],'net_clp'=>(int)$t['net_clp'],'exempt_clp'=>(int)$t['exempt_clp']+(int)$t['non_taxable_clp'],'vat_clp'=>(int)$t['vat_clp'],'total_clp'=>(int)$t['total_clp'],'evidence_reference'=>'OpenFactura NC #'.$id.' / XML SHA-256 '.$xmlHash];
             dteExternalNcMatch($d,$p,$r['original']);
             $snapshot=['version'=>1,'environment'=>'production','document_type'=>61,'source'=>'openfactura','verification_status'=>'pending_verification','declared'=>$d,'original_id'=>$oid,'original_sha256'=>$r['original_sha256'],'draft_id'=>$draft,'draft_sha256'=>$n['snapshot_sha256'],'verification_id'=>$vid,'proposal'=>$p,'provider_evidence'=>['attempt_id'=>$id,'payload_sha256'=>$a['payload_sha256'],'xml_sha256'=>$xmlHash,'signature_verified'=>false]];
-            $json=dteSandboxJson($snapshot);
+            if($association!==null)$snapshot['administrative_association_id']=(int)$association['id'];$json=dteSandboxJson($snapshot);
             $s=$db->prepare("INSERT INTO dte_external_credit_notes(business_id,original_id,draft_id,verification_id,source,issuer_rut,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,snapshot_json,snapshot_sha256,evidence_reference,actor_id,request_id,payload_hash) VALUES(?,?,?,?,'openfactura',?,?,?,?,?,?,?,?,?,?,?,?,?)");
             $s->execute([$biz,$oid,$draft,$vid,$rut,$d['folio'],$d['issue_on'],$d['net_clp'],$d['exempt_clp'],$d['vat_clp'],$d['total_clp'],$json,hash('sha256',$json),$d['evidence_reference'],$actor,dteSandboxUuid(),dteSandboxHash([$id,$xmlHash])]);$eid=(int)$db->lastInsertId();
             $s=$db->prepare('INSERT INTO dte_nc_reconciliations(business_id,attempt_id,external_id,actor_id,xml_sha256,xml_bytes,byte_size) VALUES(?,?,?,?,?,?,?)');

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {buildMonthlyExport} from '../src/monthlyCollectionsExport.js';
+const p={fixed_clp:200000,indexed_uf:'10.123456',indexed_clp:425185,total_clp:625185,valuation_date:'2026-10-31',clp_per_uf:'42000.00',uf_rate_id:1};
+const report={period:{month:'2026-10',provisional:false,cutoff_local:'2026-11-01T00:00:00-03:00'},opening_portfolio:p,closing_portfolio:p,sales_original_clp:200000,immediate_declared_clp:0,credit_receipts_clp:50000,fixed_credit_receipts_clp:20000,indexed_credit_receipts_clp:30000,advance_receipts_clp:0,refunds_confirmed_clp:1000,net_declared_clp:49000,receivables_at_cutoff_clp:625185,buckets:{overdue_previous_clp:0,due_this_month_clp:625185,future_clp:0,undated_clp:0},clients:[{client_id:'0005',name:'=SUM(1,2)',fixed_clp:200000,indexed_uf:'10.123456',indexed_clp:425185,overdue_previous_clp:0,due_this_month_clp:625185,future_clp:0,undated_clp:0,total_clp:625185}]};
+const c={selected_id:7,history:[{id:7,revision:2,report_sha256:'a'.repeat(64),reopened_at:'2026-11-02'}]};
+const r=buildMonthlyExport({report,closure:c,businessId:3});
+assert.equal(r.filename,'Tito-cobranza-empresa-3-2026-10-v2.xlsx');
+assert.equal(r.clients[0][0],'0005');assert.equal(r.clients[0][1],'=SUM(1,2)');assert.equal(r.clients[0][3],10.123456);
+assert.equal(r.portfolio[5][1],42000);assert.equal(r.summary[6][1],-1000);
+assert.equal(r.audit.find(x=>x[0]==='Huella SHA-256 del JSON almacenado')[1],'a'.repeat(64));
+assert.throws(()=>buildMonthlyExport({report,closure:{selected_id:9,history:[]},businessId:3}));
+assert.throws(()=>buildMonthlyExport({report,closure:c,businessId:null}));
+assert.throws(()=>buildMonthlyExport({report:{...report,net_declared_clp:null},businessId:3}));
+assert.throws(()=>buildMonthlyExport({report:{...report,closing_portfolio:{...p,indexed_uf:'1234567890.123456'}},businessId:3}));
+assert.match(buildMonthlyExport({report,closure:null,businessId:3}).filename,/-consulta\.xlsx$/);
+console.log('OK: exportación mensual, 12 verificaciones de datos');

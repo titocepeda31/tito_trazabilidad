@@ -27,7 +27,7 @@ function monthlyClosureReport(PDO $db,int $biz,array $w,?int $id=null):array{
     $selected=$id;
     if($selected===null&&$latest&&$latest['reopened_at']===null)$selected=(int)$latest['id'];
     $report=$selected!==null?monthlyClosureSaved($db,$biz,$w['month'],$selected):titoMonthlyCollections($db,$biz,$w);
-    return ['report'=>$report,'closure'=>['enabled'=>$ready,'state'=>$latest&&$latest['reopened_at']===null?'closed':'open','history'=>$history,'selected_id'=>$selected,'expected'=>$selected===null&&!$w['provisional']?monthlyClosureHash($report):null,'can_close'=>$ready&&$selected===null&&!$w['provisional']&&(!$latest||$latest['reopened_at']!==null),'can_reopen'=>$ready&&$selected!==null&&$latest&&(int)$latest['id']===$selected&&$latest['reopened_at']===null]];
+    return ['report'=>$report,'business_id'=>$biz,'closure'=>['enabled'=>$ready,'state'=>$latest&&$latest['reopened_at']===null?'closed':'open','history'=>$history,'selected_id'=>$selected,'expected'=>$selected===null&&!$w['provisional']?monthlyClosureHash($report):null,'can_close'=>$ready&&$selected===null&&!$w['provisional']&&(!$latest||$latest['reopened_at']!==null),'can_reopen'=>$ready&&$selected!==null&&$latest&&(int)$latest['id']===$selected&&$latest['reopened_at']===null]];
 }
 function registerMonthlyClosureRoutes(RouteCollectorProxy $group):void{
     $group->post('/reports/monthly-collections/close',static function(Request $request,Response $response):Response{

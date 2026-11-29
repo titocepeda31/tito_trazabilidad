@@ -38,6 +38,7 @@ require __DIR__ . '/../private/dte_tax.php';
 require __DIR__ . '/../private/dte_provider_preview.php';
 require __DIR__ . '/../private/dte_card_policy.php';
 require __DIR__ . '/../private/dte_sandbox.php';
+require __DIR__ . '/../private/dte_sandbox_recovery.php';
 require __DIR__ . '/../private/currency_units.php';
 require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
@@ -432,6 +433,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerDteProviderPreviewRoutes($group);
     registerDteCardPolicyRoutes($group);
     registerDteSandboxRoutes($group);
+    registerDteSandboxRecoveryRoutes($group);
     registerCurrencyUnitRoutes($group);
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);

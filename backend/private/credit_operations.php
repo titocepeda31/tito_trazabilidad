@@ -127,7 +127,6 @@ function titoCreditRestore(PDO $db,int $biz,int $uid,int $saleId,int $adjustment
     }
 }
 function titoCreditFinancialSummary(PDO $db,int $biz): array {
-    creditUFAssertFixedPortfolio($db,$biz);
     $one=static function(string $sql,array $params)use($db):int{
         $st=$db->prepare($sql);$st->execute($params);$v=(int)$st->fetchColumn();$st->closeCursor();return $v;
     };
@@ -144,15 +143,8 @@ function titoCreditFinancialSummary(PDO $db,int $biz): array {
     $advanceApplied=$one('SELECT COALESCE(SUM(amount_clp),0) FROM credit_payments WHERE business_id=? AND advance_quote_id IS NOT NULL',[$biz]);
     $refundsImmediate=$one("SELECT COALESCE(SUM(amount_clp),0) FROM customer_returns WHERE business_id=? AND refund_status='confirmed' AND resolution='refund'",[$biz]);
     $refundsCredit=$one('SELECT COALESCE(SUM(amount_clp),0) FROM credit_refunds WHERE business_id=?',[$biz]);
-    $st=$db->prepare(
-        'SELECT COALESCE(SUM(GREATEST(0,a.original_total_clp-COALESCE(adj.adjusted,0)-COALESCE(p.paid,0))),0) AS outstanding,
-        COALESCE(SUM(GREATEST(0,COALESCE(p.paid,0)-(a.original_total_clp-COALESCE(adj.adjusted,0))-COALESCE(r.refunded,0))),0) AS refund_due
-        FROM credit_accounts a
-        LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id
-        LEFT JOIN (SELECT account_id,SUM(amount_clp) paid FROM credit_payments GROUP BY account_id) p ON p.account_id=a.id
-        LEFT JOIN (SELECT account_id,SUM(amount_clp) refunded FROM credit_refunds GROUP BY account_id) r ON r.account_id=a.id
-        WHERE a.business_id=?');
-    $st->execute([$biz]);$totals=$st->fetch();$st->closeCursor();
+    $portfolio=creditPortfolioSummarize(creditPortfolioRows($db,$biz));
+    if(!$portfolio['valuation_complete'])fail('Falta UF de hoy para valorizar el saldo de la cartera.',409);
     return [
         'scope'=>'all_time',
         'gross_active_sales_clp'=>$gross,
@@ -164,8 +156,9 @@ function titoCreditFinancialSummary(PDO $db,int $biz): array {
         'advances_received_clp'=>$advanceReceived,'advances_refunded_clp'=>$advanceRefund,'advances_available_clp'=>$advanceReceived-$advanceRefund-$advanceApplied,
         'refunds_confirmed_clp'=>$refundsImmediate+$refundsCredit+$advanceRefund,
         'net_collections_declared_clp'=>$immediate+$creditPaid+$advanceReceived-$refundsImmediate-$refundsCredit-$advanceRefund,
-        'receivables_clp'=>(int)$totals['outstanding'],
-        'credit_refund_due_clp'=>(int)$totals['refund_due']
+        'receivables_clp'=>$portfolio['outstanding_clp'],
+        'credit_portfolio'=>$portfolio,
+        'credit_refund_due_clp'=>$portfolio['refund_due_clp']
     ];
 }
 
@@ -232,6 +225,7 @@ function titoCreditFinancialPeriod(PDO $db,int $biz,string $period,?DateTimeImmu
         'refunds_confirmed_clp'=>$immediateRefund+$creditRefund+$advanceRefund,
         'net_collections_declared_clp'=>$immediate+$creditPaid+$advanceReceived-$immediateRefund-$creditRefund-$advanceRefund,
         'receivables_clp'=>$all['receivables_clp'],
+        'credit_portfolio'=>$all['credit_portfolio'],
         'credit_refund_due_clp'=>$all['credit_refund_due_clp']
     ];
 }

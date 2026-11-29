@@ -82,7 +82,7 @@ export default function FinancialSummary({request,notify,variant='full'}){
         <article className="finance-secondary-card">
           <span>Clientes que deben · ahora</span>
           <strong>{pesos(owed)}</strong>
-          <small>Deuda a crédito pendiente de todos los períodos.</small>
+          <small>Deuda a crédito pendiente de todos los períodos.</small>{summary.credit_portfolio&&Number(summary.credit_portfolio.indexed_uf)>0&&<small>CLP fijo: {pesos(summary.credit_portfolio.fixed_clp)} · UF: {summary.credit_portfolio.indexed_uf} ({pesos(summary.credit_portfolio.indexed_clp)} al día)</small>}
         </article>
       </div>
       {refundDue>0&&<div className="finance-refund-alert" role="note">

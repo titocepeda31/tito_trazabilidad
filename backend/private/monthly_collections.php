@@ -16,11 +16,48 @@ function titoMonthlyCreditBalance(int $principal,int $adjusted,int $paid):int{
     if($principal<0||$adjusted<0||$paid<0||$adjusted>$principal)fail('Cuenta por cobrar inconsistente en el período.',409);
     return max(0,$principal-$adjusted-$paid);
 }
+/** Capital y movimientos al corte exclusivo. La tasa pertenece al último día incluido,
+ * no a la fecha de consulta. La consulta retrospectiva aún no congela versiones. */
+function titoMonthlyPortfolio(PDO $db,int $biz,int $cutoff,array $w):array{
+    $day=(new DateTimeImmutable('@'.($cutoff-1)))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');
+    $tables=creditUFLedgerTables($db);$indexed=[];
+    if(in_array('credit_uf_accounts',$tables,true)){
+        if(count($tables)!==2)fail('Instalación del libro UF incompleta.',503);
+        $s=$db->prepare('SELECT account_id,principal_uf,origin_date,origin_reference_clp FROM credit_uf_accounts WHERE business_id=? AND UNIX_TIMESTAMP(created_at)<?');
+        $s->execute([$biz,$cutoff]);foreach($s->fetchAll() as $r)$indexed[(int)$r['account_id']]=$r;$s->closeCursor();
+    }
+    $s=$db->prepare("SELECT a.id,a.client_id,a.due_date,a.original_total_clp,c.name AS client_name,COALESCE(p.paid,0) paid,COALESCE(j.adjusted,0) adjusted,COALESCE(f.refunded,0) refunded FROM credit_accounts a JOIN habitual_clients c ON c.id=a.client_id AND c.business_id=a.business_id LEFT JOIN (SELECT account_id,SUM(amount_clp) paid FROM credit_payments WHERE business_id=? AND UNIX_TIMESTAMP(created_at)<? GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments WHERE business_id=? AND UNIX_TIMESTAMP(created_at)<? GROUP BY account_id) j ON j.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) refunded FROM credit_refunds WHERE business_id=? AND UNIX_TIMESTAMP(created_at)<? GROUP BY account_id) f ON f.account_id=a.id WHERE a.business_id=? AND UNIX_TIMESTAMP(a.created_at)<? ORDER BY a.id");
+    $s->execute([$biz,$cutoff,$biz,$cutoff,$biz,$cutoff,$biz,$cutoff]);$rows=$s->fetchAll();$s->closeCursor();
+    $buckets=['overdue_previous_clp'=>0,'due_this_month_clp'=>0,'future_clp'=>0,'undated_clp'=>0];$customers=[];$rate=null;$fixed=0;$ufClp=0;$uf=0;$ufPaid=0;
+    foreach($rows as $a){
+        $u=$indexed[(int)$a['id']]??null;$micros=0;$fixedBalance=0;$ufBalance=0;
+        if($u){
+            if((int)$a['adjusted']!==0||(int)$a['refunded']!==0)fail('Ajustes de crédito UF aún no soportados en el informe.',409);
+            $book=creditUFBook($db,$biz,(int)$a['id'],$u,$cutoff);
+            if($book['received_clp']!==(int)$a['paid'])fail('Cobros UF inconsistentes al corte.',409);
+            $micros=$book['remaining_micros'];$ufPaid+=$book['received_clp'];
+            if($micros>0){
+                $rate??=titoCurrencyRate($db,$biz,$day);
+                if(!$rate)fail('Falta UF del '.$day.' para valorizar la cartera al corte. Sincroniza esa fecha.',409);
+                $ufBalance=quoteAdvanceUFClp($micros,titoCurrencyScaled((string)$rate['clp_per_uf'],2,6));
+            }
+            if($micros<0||$uf>PHP_INT_MAX-$micros)fail('Cartera UF fuera de rango.',409);
+            $uf+=$micros;$ufClp+=$ufBalance;
+        }else{
+            $fixedBalance=titoMonthlyCreditBalance((int)$a['original_total_clp'],(int)$a['adjusted'],(int)$a['paid']);$fixed+=$fixedBalance;
+        }
+        $balance=$fixedBalance+$ufBalance;
+        if(!$balance&&!$micros)continue;
+        $date=$a['due_date'];$key=$date===null?'undated_clp':($date<$w['from_day']?'overdue_previous_clp':($date<$w['next_month_day']?'due_this_month_clp':'future_clp'));
+        $buckets[$key]+=$balance;$id=(int)$a['client_id'];
+        if(!isset($customers[$id]))$customers[$id]=['client_id'=>$id,'name'=>$a['client_name'],'total_clp'=>0,'fixed_clp'=>0,'indexed_clp'=>0,'uf_micros'=>0,'overdue_previous_clp'=>0,'due_this_month_clp'=>0,'future_clp'=>0,'undated_clp'=>0];
+        $customers[$id][$key]+=$balance;$customers[$id]['total_clp']+=$balance;$customers[$id]['fixed_clp']+=$fixedBalance;$customers[$id]['indexed_clp']+=$ufBalance;$customers[$id]['uf_micros']+=$micros;
+    }
+    foreach($customers as &$c){$c['indexed_uf']=titoDraftDecimal($c['uf_micros'],6);unset($c['uf_micros']);}unset($c);
+    uasort($customers,static fn($a,$b)=>$b['total_clp']<=>$a['total_clp']);
+    return ['fixed_clp'=>$fixed,'indexed_uf'=>titoDraftDecimal($uf,6),'indexed_clp'=>$ufClp,'total_clp'=>$fixed+$ufClp,'valuation_date'=>$day,'uf_rate_id'=>$rate?(int)$rate['id']:null,'clp_per_uf'=>$rate?(string)$rate['clp_per_uf']:null,'indexed_received_cumulative_clp'=>$ufPaid,'buckets'=>$buckets,'clients'=>array_values($customers)];
+}
 function titoMonthlyCollections(PDO $db,int $biz,array $w):array{
-    // Hasta habilitar integración UF real, no presentar un saldo UF como CLP fijo.
-    $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='credit_uf_accounts'");
-    $exists=(int)$s->fetchColumn()===1;$s->closeCursor();
-    if($exists){$s=$db->prepare('SELECT COUNT(*) FROM credit_uf_accounts WHERE business_id=?');$s->execute([$biz]);$n=(int)$s->fetchColumn();$s->closeCursor();if($n)fail('Hay cuentas reajustables: falta integrar su valorización al informe mensual.',409);}
     $from=$w['from'];$to=$w['to'];
     $sum=static function(string $sql,array $p)use($db):int{$s=$db->prepare($sql);$s->execute($p);$n=(int)$s->fetchColumn();$s->closeCursor();return $n;};
     $range=static fn(string $c)=>"UNIX_TIMESTAMP($c)>=? AND UNIX_TIMESTAMP($c)<?";
@@ -31,20 +68,11 @@ function titoMonthlyCollections(PDO $db,int $biz,array $w):array{
     $refundAdvances=$sum("SELECT COALESCE(SUM(amount_clp),0) FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$range('created_at'),[$biz,$from,$to]);
     $refundCredit=$sum('SELECT COALESCE(SUM(amount_clp),0) FROM credit_refunds WHERE business_id=? AND '.$range('created_at'),[$biz,$from,$to]);
     $refundDirect=$sum("SELECT COALESCE(SUM(amount_clp),0) FROM customer_returns WHERE business_id=? AND resolution='refund' AND refund_status='confirmed' AND refunded_at>=? AND refunded_at<?",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]);
-    // Deuda al corte reconstruida con movimientos registrados antes del corte, sin usar saldo actual.
-    $s=$db->prepare("SELECT a.id,a.client_id,a.due_date,a.original_total_clp,a.created_at,c.name AS client_name,COALESCE(p.paid,0) paid,COALESCE(j.adjusted,0) adjusted FROM credit_accounts a JOIN habitual_clients c ON c.id=a.client_id AND c.business_id=a.business_id LEFT JOIN (SELECT account_id,SUM(amount_clp) paid FROM credit_payments WHERE business_id=? AND UNIX_TIMESTAMP(created_at)<? GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments WHERE business_id=? AND UNIX_TIMESTAMP(created_at)<? GROUP BY account_id) j ON j.account_id=a.id WHERE a.business_id=? AND UNIX_TIMESTAMP(a.created_at)<? ORDER BY a.id");
-    $s->execute([$biz,$to,$biz,$to,$biz,$to]);
-    $buckets=['overdue_previous_clp'=>0,'due_this_month_clp'=>0,'future_clp'=>0,'undated_clp'=>0];$customers=[];
-    while($a=$s->fetch()){
-        $balance=titoMonthlyCreditBalance((int)$a['original_total_clp'],(int)$a['adjusted'],(int)$a['paid']);
-        if(!$balance)continue;$date=$a['due_date'];
-        $key=$date===null?'undated_clp':($date<$w['from_day']?'overdue_previous_clp':($date<$w['next_month_day']?'due_this_month_clp':'future_clp'));
-        $buckets[$key]+=$balance;$id=(int)$a['client_id'];
-        if(!isset($customers[$id]))$customers[$id]=['client_id'=>$id,'name'=>$a['client_name'],'total_clp'=>0,'overdue_previous_clp'=>0,'due_this_month_clp'=>0,'future_clp'=>0,'undated_clp'=>0];
-        $customers[$id][$key]+=$balance;$customers[$id]['total_clp']+=$balance;
-    }$s->closeCursor();
-    uasort($customers,static fn($a,$b)=>$b['total_clp']<=>$a['total_clp']);
-    return ['period'=>$w,'sales_original_clp'=>$sales,'immediate_declared_clp'=>$cash,'credit_receipts_clp'=>$payments,'advance_receipts_clp'=>$advances,'refunds_confirmed_clp'=>$refundAdvances+$refundCredit+$refundDirect,'net_declared_clp'=>$cash+$payments+$advances-$refundAdvances-$refundCredit-$refundDirect,'receivables_at_cutoff_clp'=>array_sum($buckets),'buckets'=>$buckets,'clients'=>array_values($customers),'preview_only'=>true];
+    $opening=titoMonthlyPortfolio($db,$biz,$from,$w);
+    $closing=titoMonthlyPortfolio($db,$biz,$to,$w);
+    $indexedReceipts=$closing['indexed_received_cumulative_clp']-$opening['indexed_received_cumulative_clp'];
+    if($indexedReceipts<0||$indexedReceipts>$payments)fail('Abonos UF del período inconsistentes.',409);
+    return ['period'=>$w,'sales_original_clp'=>$sales,'immediate_declared_clp'=>$cash,'credit_receipts_clp'=>$payments,'indexed_credit_receipts_clp'=>$indexedReceipts,'fixed_credit_receipts_clp'=>$payments-$indexedReceipts,'advance_receipts_clp'=>$advances,'refunds_confirmed_clp'=>$refundAdvances+$refundCredit+$refundDirect,'net_declared_clp'=>$cash+$payments+$advances-$refundAdvances-$refundCredit-$refundDirect,'receivables_at_cutoff_clp'=>$closing['total_clp'],'opening_portfolio'=>array_diff_key($opening,['clients'=>true,'buckets'=>true]),'closing_portfolio'=>array_diff_key($closing,['clients'=>true,'buckets'=>true]),'buckets'=>$closing['buckets'],'clients'=>$closing['clients'],'preview_only'=>true];
 }
 function registerMonthlyCollectionsRoutes(RouteCollectorProxy $group):void{
     $group->get('/reports/monthly-collections',static function(Request $request,Response $response):Response{

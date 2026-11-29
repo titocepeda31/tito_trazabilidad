@@ -51,6 +51,7 @@ require __DIR__ . '/../private/dte_sandbox_mail.php';
 require __DIR__ . '/../private/dte_registry.php';
 require __DIR__ . '/../private/dte_lookup.php';
 require __DIR__ . '/../private/dte_commercial_files.php';
+require __DIR__ . '/../private/dte_sale_issue.php';
 require __DIR__ . '/../private/currency_units.php';
 require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
@@ -458,6 +459,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerDteRegistryRoutes($group);
     registerDteLookupRoutes($group);
     registerDteCommercialFileRoutes($group);
+    registerDteSaleIssueRoutes($group);
     registerCurrencyUnitRoutes($group);
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);

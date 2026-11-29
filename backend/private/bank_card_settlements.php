@@ -8,12 +8,12 @@ function bankCardReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('bank_card_settlements','bank_card_settlement_lines')");
     $n=(int)$s->fetchColumn();$s->closeCursor();if($n===1)fail('Instalación parcial de SQL 048; completa ambas tablas.',503);return $n===2;
 }
-function bankCardHistory(PDO $db,int $biz,string $month):array{
+function bankCardHistory(PDO $db,int $biz,string $month,string $sourceFrom,string $sourceTo):array{
     if(!bankCardReady($db))return [];
-    $s=$db->prepare('SELECT g.id,g.bank_entry_id,g.period_month,g.gross_clp,g.fee_clp,g.net_clp,g.provider_reference,g.reason,g.created_by,g.created_at,g.active_slot,g.reversed_by,g.reversed_at,g.reverse_reason,b.booked_on,b.account_label,b.bank_reference FROM bank_card_settlements g JOIN bank_statement_entries b ON b.id=g.bank_entry_id AND b.business_id=g.business_id WHERE g.business_id=? AND g.period_month=? ORDER BY g.id DESC LIMIT 4001');
-    $s->execute([$biz,$month]);$groups=$s->fetchAll();$s->closeCursor();if(count($groups)>4000)fail('Historial de liquidaciones demasiado grande.',409);
-    $s=$db->prepare('SELECT l.settlement_id,l.source_kind,l.source_id,l.source_on,l.amount_clp,l.active_slot FROM bank_card_settlement_lines l JOIN bank_card_settlements g ON g.id=l.settlement_id AND g.business_id=l.business_id WHERE l.business_id=? AND g.period_month=? ORDER BY l.id LIMIT 20001');
-    $s->execute([$biz,$month]);$rows=$s->fetchAll();$s->closeCursor();if(count($rows)>20000)fail('Historial de líneas demasiado grande.',409);$lines=[];
+    $s=$db->prepare('SELECT g.id,g.bank_entry_id,g.period_month,g.gross_clp,g.fee_clp,g.net_clp,g.provider_reference,g.reason,g.created_by,g.created_at,g.active_slot,g.reversed_by,g.reversed_at,g.reverse_reason,b.booked_on,b.account_label,b.bank_reference FROM bank_card_settlements g JOIN bank_statement_entries b ON b.id=g.bank_entry_id AND b.business_id=g.business_id WHERE g.business_id=? AND (g.period_month=? OR EXISTS(SELECT 1 FROM bank_card_settlement_lines x WHERE x.business_id=g.business_id AND x.settlement_id=g.id AND x.source_on>=? AND x.source_on<?)) ORDER BY g.id DESC LIMIT 4001');
+    $s->execute([$biz,$month,$sourceFrom,$sourceTo]);$groups=$s->fetchAll();$s->closeCursor();if(count($groups)>4000)fail('Historial de liquidaciones demasiado grande.',409);
+    $s=$db->prepare('SELECT l.settlement_id,l.source_kind,l.source_id,l.source_on,l.amount_clp,l.active_slot FROM bank_card_settlement_lines l JOIN bank_card_settlements g ON g.id=l.settlement_id AND g.business_id=l.business_id WHERE l.business_id=? AND (g.period_month=? OR EXISTS(SELECT 1 FROM bank_card_settlement_lines x WHERE x.business_id=g.business_id AND x.settlement_id=g.id AND x.source_on>=? AND x.source_on<?)) ORDER BY l.id LIMIT 20001');
+    $s->execute([$biz,$month,$sourceFrom,$sourceTo]);$rows=$s->fetchAll();$s->closeCursor();if(count($rows)>20000)fail('Historial de líneas demasiado grande.',409);$lines=[];
     foreach($rows as $r)$lines[(int)$r['settlement_id']][]=$r;
     foreach($groups as &$g){
         $g['lines']=$lines[(int)$g['id']]??[];
@@ -33,16 +33,16 @@ function bankCardAmounts(array $sources,int $fee,int $bankAmount,string $bankDat
 function registerBankCardRoutes(RouteCollectorProxy $group):void{
     $group->post('/reports/bank-reconciliation/card-settlement',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','month','bank_entry_id','sources','fee_clp','provider_reference','reason'])||!is_string($b['month']??null)||!is_array($b['sources']??null)||!array_is_list($b['sources'])||count($b['sources'])<2||count($b['sources'])>100)fail('Solicitud de liquidación inválida.',422);
+        if(array_diff(array_keys($b),['request_id','month','bank_entry_id','sources','fee_clp','provider_reference','reason','include_previous'])||!is_string($b['month']??null)||!is_array($b['sources']??null)||!array_is_list($b['sources'])||count($b['sources'])<2||count($b['sources'])>100)fail('Solicitud de liquidación inválida.',422);
         $w=titoMonthlyWindow($b['month']);$bid=titoCreditUnsigned($b['bank_entry_id']??null,'cartola',1);$fee=titoCreditUnsigned($b['fee_clp']??null,'comisión');$ref=titoCreditString($b,'provider_reference',120,true);$reason=titoCreditString($b,'reason',250,true);$rid=titoCreditUuid($b['request_id']??null);
         $keys=[];foreach($b['sources'] as $s){
             if(!is_array($s)||array_diff(array_keys($s),['kind','id'])||!in_array($s['kind']??null,['sale','credit_payment','advance_receipt'],true))fail('Origen inválido.',422);
             $id=titoCreditUnsigned($s['id']??null,'origen',1);$k=$s['kind'].':'.$id;if(isset($keys[$k]))fail('Origen repetido.',422);$keys[$k]=true;
         }ksort($keys,SORT_STRING);
-        $hash=hash('sha256',monthlyClosureJson([$uid,$w['month'],$bid,array_keys($keys),$fee,$ref,$reason]));$db=db();$db->beginTransaction();try{
+        $previous=bankReconPrevious($b['include_previous']??false);$canonical=[$uid,$w['month'],$bid,array_keys($keys),$fee,$ref,$reason];if($previous)$canonical[]=['include_previous'=>true];$hash=hash('sha256',monthlyClosureJson($canonical));$db=db();$db->beginTransaction();try{
             originLockCompany($db,$biz);if(!bankReconReady($db)||!bankCardReady($db))fail('Instala SQL 047 y 048.',503);
             $s=$db->prepare('SELECT id,payload_hash FROM bank_card_settlements WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$prior=$s->fetch();$s->closeCursor();if($prior){if(!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'settlement_id'=>(int)$prior['id']]);}
-            $data=bankReconLoad($db,$biz,$w);$bank=null;$sources=[];foreach($data['entries'] as $r)if((int)$r['id']===$bid)$bank=$r;foreach($data['sources'] as $r)if(isset($keys[$r['kind'].':'.$r['id']]))$sources[]=$r;
+            $data=bankReconLoad($db,$biz,$w,$previous);$bank=null;$sources=[];foreach($data['entries'] as $r)if((int)$r['id']===$bid)$bank=$r;foreach($data['sources'] as $r)if(isset($keys[$r['kind'].':'.$r['id']]))$sources[]=$r;
             if(!$bank||$bank['match_id']||$bank['direction']!=='in'||count($sources)!==count($keys))fail('Depósito o cobros no disponibles.',409);
             $v=bankCardAmounts($sources,$fee,(int)$bank['amount_clp'],$bank['booked_on']);
             $s=$db->prepare('INSERT INTO bank_card_settlements(business_id,bank_entry_id,period_month,gross_clp,fee_clp,net_clp,provider_reference,reason,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)');

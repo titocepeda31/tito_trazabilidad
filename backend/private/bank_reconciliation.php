@@ -34,27 +34,40 @@ function bankReconExpected(array $source,int $fee):int{
     if($fee<0||$fee>=$source['amount_clp']||($fee>0&&($source['method']!=='tarjeta'||$source['direction']!=='in')))fail('Comisión inválida: solo cobro de tarjeta, menor al importe.',422);
     return $source['amount_clp']-$fee;
 }
-function bankReconLoad(PDO $db,int $biz,array $w):array{
+/** El mes seleccionado identifica la cartola; opcionalmente incluye orígenes
+ * del mes inmediatamente anterior. No modifica fechas ni movimientos de origen. */
+function bankReconSourceWindow(array $w,bool $previous):array{
+    if(!$previous)return $w;
+    $tz=new DateTimeZone('America/Santiago');
+    $start=(new DateTimeImmutable($w['from_day'].' 00:00:00',$tz))->modify('-1 month');
+    return array_replace($w,['from'=>$start->getTimestamp(),'from_day'=>$start->format('Y-m-d')]);
+}
+function bankReconPrevious(mixed $raw):bool{
+    if(!is_bool($raw))fail('Indicador de mes anterior inválido.',422);return $raw;
+}
+function bankReconLoad(PDO $db,int $biz,array $w,bool $previous=false):array{
     if(!bankReconReady($db))return ['enabled'=>false,'sources'=>[],'entries'=>[],'matches'=>[]];
-    $sources=bankReconSources($db,$biz,$w);
+    $sourceWindow=bankReconSourceWindow($w,$previous);
+    $sources=bankReconSources($db,$biz,$sourceWindow);
     $s=$db->prepare('SELECT id,account_label,bank_reference,booked_on,direction,amount_clp,note FROM bank_statement_entries WHERE business_id=? AND booked_on>=? AND booked_on<? ORDER BY booked_on,id LIMIT 2001');
     $s->execute([$biz,$w['from_day'],$w['next_month_day']]);$entries=$s->fetchAll();$s->closeCursor();if(count($entries)>2000)fail('Más de 2000 movimientos de cartola; requiere paginación.',409);
     $s=$db->prepare('SELECT m.*,b.booked_on,b.bank_reference,b.account_label,b.amount_clp AS bank_amount_clp FROM bank_reconciliation_matches m JOIN bank_statement_entries b ON b.id=m.bank_entry_id AND b.business_id=m.business_id WHERE m.business_id=? AND ((m.source_on>=? AND m.source_on<?) OR (b.booked_on>=? AND b.booked_on<?)) ORDER BY m.id DESC LIMIT 4001');
-    $s->execute([$biz,$w['from_day'],$w['next_month_day'],$w['from_day'],$w['next_month_day']]);$matches=$s->fetchAll();$s->closeCursor();if(count($matches)>4000)fail('Historial demasiado grande; requiere paginación.',409);
+    $s->execute([$biz,$sourceWindow['from_day'],$w['next_month_day'],$w['from_day'],$w['next_month_day']]);$matches=$s->fetchAll();$s->closeCursor();if(count($matches)>4000)fail('Historial demasiado grande; requiere paginación.',409);
     $bySource=[];$byBank=[];foreach($matches as $m)if($m['active_slot']!==null){$bySource[$m['source_kind'].':'.$m['source_id']]=(int)$m['id'];$byBank[(int)$m['bank_entry_id']]=(int)$m['id'];}
-    $cardReady=bankCardReady($db);$settlements=bankCardHistory($db,$biz,$w['month']);
+    $cardReady=bankCardReady($db);$settlements=bankCardHistory($db,$biz,$w['month'],$sourceWindow['from_day'],$w['next_month_day']);
     foreach($settlements as $g)if($g['active_slot']!==null){
         $bid=(int)$g['bank_entry_id'];if(isset($byBank[$bid]))fail('Depósito conciliado dos veces.',409);$byBank[$bid]='card:'.$g['id'];
         foreach($g['lines'] as $l){$k=$l['source_kind'].':'.$l['source_id'];if(isset($bySource[$k]))fail('Cobro conciliado dos veces.',409);$bySource[$k]='card:'.$g['id'];}
     }
     foreach($sources as &$r)$r['match_id']=$bySource[$r['kind'].':'.$r['id']]??null;unset($r);
     foreach($entries as &$r)$r['match_id']=$byBank[(int)$r['id']]??null;unset($r);
-    return ['enabled'=>true,'sources'=>$sources,'entries'=>$entries,'matches'=>$matches,'card_enabled'=>$cardReady,'card_settlements'=>$settlements];
+    return ['enabled'=>true,'sources'=>$sources,'entries'=>$entries,'matches'=>$matches,'card_enabled'=>$cardReady,'card_settlements'=>$settlements,'include_previous'=>$previous,'source_from_day'=>$sourceWindow['from_day']];
 }
 function registerBankReconRoutes(RouteCollectorProxy $group):void{
     $group->get('/reports/bank-reconciliation',static function(Request $request,Response $response):Response{
-        $a=adminOnly($request);$q=$request->getQueryParams();if(array_diff(array_keys($q),['month'])||!is_string($q['month']??null))fail('Mes inválido.',422);
-        $w=titoMonthlyWindow($q['month']);$db=db();$db->beginTransaction();try{originLockCompany($db,(int)$a['business_id']);$r=bankReconLoad($db,(int)$a['business_id'],$w);$db->rollBack();return respond($response,['month'=>$w['month']]+$r);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        $a=adminOnly($request);$q=$request->getQueryParams();if(array_diff(array_keys($q),['month','include_previous'])||!is_string($q['month']??null)||!in_array($q['include_previous']??'0',['0','1'],true))fail('Mes o alcance inválido.',422);
+        $previous=($q['include_previous']??'0')==='1';
+        $w=titoMonthlyWindow($q['month']);$db=db();$db->beginTransaction();try{originLockCompany($db,(int)$a['business_id']);$r=bankReconLoad($db,(int)$a['business_id'],$w,$previous);$db->rollBack();return respond($response,['month'=>$w['month']]+$r);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/reports/bank-reconciliation/entries',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$b=requestBody($request);
@@ -71,12 +84,12 @@ function registerBankReconRoutes(RouteCollectorProxy $group):void{
     });
     $group->post('/reports/bank-reconciliation/match',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','month','source_kind','source_id','bank_entry_id','fee_clp','reason'])||!is_string($b['month']??null)||!in_array($b['source_kind']??null,['sale','credit_payment','advance_receipt','advance_refund','credit_refund','customer_refund'],true))fail('Vínculo inválido.',422);
+        if(array_diff(array_keys($b),['request_id','month','source_kind','source_id','bank_entry_id','fee_clp','reason','include_previous'])||!is_string($b['month']??null)||!in_array($b['source_kind']??null,['sale','credit_payment','advance_receipt','advance_refund','credit_refund','customer_refund'],true))fail('Vínculo inválido.',422);
         $w=titoMonthlyWindow($b['month']);$sid=titoCreditUnsigned($b['source_id']??null,'origen',1);$bid=titoCreditUnsigned($b['bank_entry_id']??null,'cartola',1);$kind=$b['source_kind'];$fee=titoCreditUnsigned($b['fee_clp']??0,'comisión');$reason=titoCreditString($b,'reason',250,true);$rid=titoCreditUuid($b['request_id']??null);
-        $hash=hash('sha256',monthlyClosureJson([$uid,$w['month'],$kind,$sid,$bid,$fee,$reason]));$db=db();$db->beginTransaction();try{
+        $previous=bankReconPrevious($b['include_previous']??false);$canonical=[$uid,$w['month'],$kind,$sid,$bid,$fee,$reason];if($previous)$canonical[]=['include_previous'=>true];$hash=hash('sha256',monthlyClosureJson($canonical));$db=db();$db->beginTransaction();try{
             originLockCompany($db,$biz);if(!bankReconReady($db))fail('Instala SQL 047.',503);
             $s=$db->prepare('SELECT id,payload_hash FROM bank_reconciliation_matches WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$prior=$s->fetch();$s->closeCursor();if($prior){if(!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'match_id'=>(int)$prior['id']]);}
-            $data=bankReconLoad($db,$biz,$w);$source=null;$bank=null;foreach($data['sources'] as $r)if($r['kind']===$kind&&$r['id']===$sid)$source=$r;foreach($data['entries'] as $r)if((int)$r['id']===$bid)$bank=$r;
+            $data=bankReconLoad($db,$biz,$w,$previous);$source=null;$bank=null;foreach($data['sources'] as $r)if($r['kind']===$kind&&$r['id']===$sid)$source=$r;foreach($data['entries'] as $r)if((int)$r['id']===$bid)$bank=$r;
             if(!$source||!$bank||$source['match_id']||$bank['match_id'])fail('Movimiento no disponible o ya conciliado.',409);
             if($source['direction']!==$bank['direction']||bankReconExpected($source,$fee)!==(int)$bank['amount_clp'])fail('Diferencia de monto o sentido; no se concilió.',409);
             $s=$db->prepare('INSERT INTO bank_reconciliation_matches(business_id,bank_entry_id,source_kind,source_id,source_amount_clp,source_method,source_direction,source_on,fee_clp,reason,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');$s->execute([$biz,$bid,$kind,$sid,$source['amount_clp'],$source['method'],$source['direction'],$source['date'],$fee,$reason,$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$db->commit();return respond($response,['ok'=>true,'match_id'=>$id],201);

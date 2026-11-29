@@ -30,7 +30,8 @@ function dteExternalNcMatch(array $d,array $p,array $original):void{
 }
 function dteExternalNcRows(PDO $db,int $biz,int $id):array{
     if(!dteExternalNcReady($db))return [];
-    $s=$db->prepare('SELECT id,draft_id,folio,issue_on,total_clp,net_clp,exempt_clp,vat_clp,evidence_reference,snapshot_sha256,created_at FROM dte_external_credit_notes WHERE business_id=? AND original_id=? ORDER BY id');$s->execute([$biz,$id]);$r=$s->fetchAll();$s->closeCursor();return $r;
+    $source=function_exists('dteNcReconciliationReady')&&dteNcReconciliationReady($db)?'source':"'external_manual' AS source";
+    $s=$db->prepare('SELECT id,draft_id,folio,issue_on,total_clp,net_clp,exempt_clp,vat_clp,evidence_reference,snapshot_sha256,created_at,'.$source.' FROM dte_external_credit_notes WHERE business_id=? AND original_id=? ORDER BY id');$s->execute([$biz,$id]);$r=$s->fetchAll();$s->closeCursor();return $r;
 }
 function dteExternalNcBalances(int $total,array $drafts,array $external):array{
     $used=[];$registered=0;$reserved=0;

@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {pesos} from './api.js';
 const types={33:'Factura electrónica',34:'Factura exenta',39:'Boleta electrónica',41:'Boleta exenta',61:'Nota de crédito',56:'Nota de débito',52:'Guía de despacho'};
 const groups=[['all','Todos'],['invoice','Facturas'],['receipt','Boletas'],['credit','Notas de crédito'],['debit','Notas de débito'],['guide','Guías de despacho']];
-const states={pending:'Sin emisión',declared:'Declarado externo',discarded:'Descartado'};
+const states={pending:'Sin emisión',declared:'Declarado externo',discarded:'Descartado',reserved:'Reservado',provider_confirmed:'Folio confirmado · por cotejar',uncertain:'Resultado incierto',rejected_review:'Rechazo por revisar'};
 const sii={not_checked:'Sin consultar',accepted:'Aceptado (informado)',accepted_with_observations:'Con observaciones (informado)',rejected:'Rechazado (informado)',other:'Otro (informado)'};
 const defaults={kind:'all',state:'all',folio:'',sale_id:'',rut:'',from:'',to:''};
 export default function DteRegistry({request,onOpen,onLookup,initialSale=''}){
@@ -27,7 +27,7 @@ export default function DteRegistry({request,onOpen,onLookup,initialSale=''}){
  <label>RUT receptor<input value={form.rut} maxLength={16} onChange={e=>change('rut',e.target.value)} disabled={busy}/></label>
  <label>Desde<input type="date" value={form.from} onChange={e=>change('from',e.target.value)} disabled={busy}/></label>
  <label>Hasta<input type="date" value={form.to} onChange={e=>change('to',e.target.value)} disabled={busy}/></label>
- <label>Emisión<select value={form.state} onChange={e=>change('state',e.target.value)} disabled={busy}><option value="all">Todos</option><option value="pending">Sin emisión</option><option value="declared">Declarado externo</option><option value="discarded">Descartado</option></select></label>
+ <label>Emisión<select value={form.state} onChange={e=>change('state',e.target.value)} disabled={busy}><option value="all">Todos</option><option value="pending">Sin emisión</option><option value="declared">Declarado externo</option><option value="discarded">Descartado</option><option value="reserved">Reservado</option><option value="provider_confirmed">Folio confirmado</option><option value="uncertain">Resultado incierto</option><option value="rejected_review">Rechazo por revisar</option></select></label>
  </div><div className="inline-actions"><button className="primary" disabled={busy}>Buscar</button><button type="button" className="ghost" disabled={busy} onClick={()=>{setForm({...defaults});load({...defaults});}}>Limpiar filtros</button></div>
  </form>
  {busy&&<p role="status">Consultando documentos…</p>}

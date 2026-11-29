@@ -17,6 +17,7 @@ import ManagementDashboard from './ManagementDashboard.jsx';
 import LabelsPanel from './LabelsPanel.jsx';
 import SerialOpeningPanel from './SerialOpeningPanel.jsx';
 import PilotSetupPanel from './PilotSetupPanel.jsx';
+import IncidentsPanel from './IncidentsPanel.jsx';
 import DtePanel from './DtePanel.jsx';
 import CurrencyPanel from './CurrencyPanel.jsx';
 import {ProductPriceDraftEntry} from './ProductPriceDraftPanel.jsx';
@@ -53,6 +54,7 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
 
 const menu = [
   { key: 'inicio', label: 'Inicio', ico: '▦' },
+  { key: 'incidencias', label: 'Incidencias', ico: '!' },
   { key: 'preparacion', label: 'Puesta en marcha', ico: '✓' },
   { key: 'inventario', label: 'Inventario', ico: '▤' },
   { key: 'importar', label: 'Importar', ico: '⇧' },
@@ -290,7 +292,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','cotizaciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','cotizaciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -328,7 +330,8 @@ function App() {
         {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} />}
         {page==='auditoria' && isAdmin && <InventoryHistory request={request} notify={notify} products={products} onBack={()=>setPage('inventario')} />}
         {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage} initialSale={dteSaleId} initialIssue={dteIssue}/>}
-        {page==='currency' && isAdmin && <CurrencyPanel request={request}/>}
+        {page==='incidencias' && isAdmin && <IncidentsPanel request={request}/>}
+         {page==='currency' && isAdmin && <CurrencyPanel request={request}/>}
         {page==='preparacion' && isAdmin && <PilotSetupPanel request={request} onNavigate={p=>{if(p==='trazabilidad')setTraceUnitId(null);setPage(p);}}/>}
         {page==='apertura' && isAdmin && <SerialOpeningPanel request={request} notify={notify} onChange={()=>refresh(false)}/>}
         {page==='etiquetas' && isAdmin && <LabelsPanel request={request}/>}

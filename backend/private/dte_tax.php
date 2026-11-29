@@ -12,7 +12,7 @@ function dteTaxDay(mixed $v):string{
 function dteTaxPolicy(PDO $db,int $biz,int $pid,string $day):?array{
     return dteOne($db,'SELECT id,product_id,treatment,effective_on,evidence_reference FROM product_tax_versions WHERE business_id=? AND product_id=? AND effective_on<=? ORDER BY effective_on DESC,id DESC LIMIT 1',[$biz,$pid,$day]);
 }
-// Positive integer arithmetic, CLP, half-up rounding. No per-line fiscal unit prices yet.
+// Positive integer arithmetic, CLP, half-up rounding. Internal breakdown, not provider payload.
 function dteTaxRound(int $num,int $den):int{
     if($num<0||$den<1)throw new RuntimeException('Monto tributario inválido.');
     return intdiv($num+intdiv($den,2),$den);
@@ -45,6 +45,34 @@ function dteTaxCalculate(array $lines,string $basis,int $type,int $commercial):a
     }
     return ['rate_percent'=>19,'basis'=>$basis,'commercial_total_clp'=>$commercial,'taxable_commercial_clp'=>$taxable,'exempt_clp'=>$exempt,'unknown_clp'=>$unknown,'net_clp'=>$net,'vat_clp'=>$vat,'total_clp'=>$total,'difference_clp'=>$difference,'issues'=>$issues,'status'=>$issues?'observed':'reconciled','method'=>'aggregate_clp_half_up_v1'];
 }
+/** Independent line calculation. Do not distribute a rounding difference silently. */
+function dteTaxDetail(array $lines,array $aggregate):array{
+    $basis=$aggregate['basis'];$known=in_array($basis,['gross','net'],true);
+    $totals=['net_clp'=>0,'vat_clp'=>0,'exempt_clp'=>0,'non_taxable_clp'=>0,'total_clp'=>0];
+    $complete=$known;$out=[];$issues=[];
+    foreach($lines as $l){
+        $amount=(int)$l['commercial_clp'];$t=$l['treatment'];
+        if($amount<0||$amount>1000000000000)fail('Monto de detalle fuera de rango.',422);
+        $d=['net_clp'=>null,'vat_clp'=>null,'exempt_clp'=>null,'non_taxable_clp'=>null,'total_clp'=>null];
+        if($known&&in_array($t,['vat19','exempt','non_taxable'],true)){
+            $net=$t==='vat19'?($basis==='gross'?dteTaxRound($amount*100,119):$amount):0;
+            $vat=$t==='vat19'?($basis==='gross'?$amount-$net:dteTaxRound($net*19,100)):0;
+            $exempt=$t==='exempt'?$amount:0;$non=$t==='non_taxable'?$amount:0;
+            $d=['net_clp'=>$net,'vat_clp'=>$vat,'exempt_clp'=>$exempt,'non_taxable_clp'=>$non,'total_clp'=>$net+$vat+$exempt+$non];
+            foreach($d as $key=>$value)$totals[$key]+=$value;
+        }else{$complete=false;}
+        $out[]=$l+['tax_detail'=>$d];
+    }
+    $delta=['net_clp'=>null,'vat_clp'=>null,'exempt_non_taxable_clp'=>null,'total_clp'=>null,'commercial_clp'=>null];
+    if($complete&&$aggregate['total_clp']!==null){
+        $delta=['net_clp'=>$totals['net_clp']-$aggregate['net_clp'],'vat_clp'=>$totals['vat_clp']-$aggregate['vat_clp'],'exempt_non_taxable_clp'=>$totals['exempt_clp']+$totals['non_taxable_clp']-$aggregate['exempt_clp'],'total_clp'=>$totals['total_clp']-$aggregate['total_clp'],'commercial_clp'=>$totals['total_clp']-$aggregate['commercial_total_clp']];
+        if(array_filter($delta,static fn($n)=>$n!==0))$issues[]='El cálculo por línea no coincide con el total agregado o la venta. Revisar diferencias de redondeo antes de preparar emisión.';
+    }else{
+        $totals=array_fill_keys(array_keys($totals),null);
+        $issues[]='Detalle incompleto: falta confirmar la base de precios o la clasificación de algún producto.';
+    }
+    return ['lines'=>$out,'totals'=>$totals,'difference'=>$delta,'complete'=>$complete,'issues'=>$issues,'method'=>'independent_line_clp_half_up_v1','provider_ready'=>false];
+}
 function dteTaxReviewData(PDO $db,int $biz,int $doc):array{
     $r=dteOne($db,'SELECT id,sale_id,config_id,document_type,status,snapshot_json FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$doc]);if(!$r)fail('Borrador no encontrado.',404);
     if($r['status']!=='draft')fail('El borrador no está activo.',409);
@@ -59,11 +87,13 @@ function dteTaxReviewData(PDO $db,int $biz,int $doc):array{
     $day=(new DateTimeImmutable($snapshot['sale_date'],new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');
     $lines=[];foreach($snapshot['lines'] as $l){
         $policy=dteTaxPolicy($db,$biz,(int)$l['product_id'],$day);
-        $lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'product_name'=>$l['product_name'],'commercial_clp'=>(int)$l['subtotal_clp'],'treatment'=>$policy['treatment']??'unknown','policy_id'=>$policy?(int)$policy['id']:null,'effective_on'=>$policy['effective_on']??null,'evidence_reference'=>$policy['evidence_reference']??null];
+        $lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'product_name'=>$l['product_name'],'quantity'=>(string)$l['quantity'],'commercial_unit_price_clp'=>(int)$l['unit_price_clp'],'commercial_clp'=>(int)$l['subtotal_clp'],'treatment'=>$policy['treatment']??'unknown','policy_id'=>$policy?(int)$policy['id']:null,'effective_on'=>$policy['effective_on']??null,'evidence_reference'=>$policy['evidence_reference']??null];
     }
     $calc=dteTaxCalculate($lines,$snapshot['price_basis'],(int)$r['document_type'],(int)$snapshot['commercial_total_clp']);
+    $detail=dteTaxDetail($lines,$calc);$lines=$detail['lines'];unset($detail['lines']);
+    $calc['issues']=array_values(array_unique(array_merge($calc['issues'],$detail['issues'])));$calc['status']=$calc['issues']?'observed':'reconciled';
     $last=dteOne($db,'SELECT id FROM dte_tax_reviews WHERE business_id=? AND document_id=? ORDER BY id DESC LIMIT 1',[$biz,$doc]);
-    $data=['document_id'=>$doc,'document_type'=>(int)$r['document_type'],'sale_id'=>(int)$r['sale_id'],'sale_on'=>$day,'config_id'=>(int)$r['config_id'],'lines'=>$lines,'calculation'=>$calc,'expected_review_id'=>$last?(int)$last['id']:null];
+    $data=['document_id'=>$doc,'document_type'=>(int)$r['document_type'],'sale_id'=>(int)$r['sale_id'],'sale_on'=>$day,'config_id'=>(int)$r['config_id'],'lines'=>$lines,'calculation'=>$calc,'line_calculation'=>$detail,'expected_review_id'=>$last?(int)$last['id']:null];
     $data['preview_hash']=hash('sha256',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));return $data;
 }
 function registerDteTaxRoutes(RouteCollectorProxy $group):void{

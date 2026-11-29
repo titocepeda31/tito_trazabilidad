@@ -59,6 +59,7 @@ require __DIR__ . '/../private/dte_return_credit.php';
 require __DIR__ . '/../private/dte_nc_emission.php';
 require __DIR__ . '/../private/dte_nc_reconciliation.php';
 require __DIR__ . '/../private/dte_nc_recovery.php';
+require __DIR__ . '/../private/dte_nd_emission.php';
 require __DIR__ . '/../private/currency_units.php';
 require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
@@ -474,6 +475,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerDteNcEmissionRoutes($group);
     registerDteNcReconciliationRoutes($group);
     registerDteNcRecoveryRoutes($group);
+    registerDteNdEmissionRoutes($group);
     registerCurrencyUnitRoutes($group);
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);

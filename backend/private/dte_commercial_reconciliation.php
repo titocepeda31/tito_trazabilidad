@@ -38,9 +38,17 @@ function dteReconcileXml(string $xml,array $a,array $payload):void{
     foreach(['FmaPago','FchVenc','IndServicio','MedioPago'] as $k){
         if(isset($h['IdDoc'][$k])&&$get($node,$base.'IdDoc/'.$k)!==(string)$h['IdDoc'][$k])fail('Condición de pago o servicio XML no coincide: '.$k,409);
     }
-    // The current payload has no global discounts/surcharges, extra taxes or references.
-    $extra=$xp->query('./*[local-name()="DscRcgGlobal" or local-name()="Referencia"] | ./*[local-name()="Encabezado"]/*[local-name()="Totales"]/*[local-name()="ImptoReten"]',$node);
+    // Global discounts and extra taxes are unsupported; references must match exactly.
+    $extra=$xp->query('./*[local-name()="DscRcgGlobal"] | ./*[local-name()="Encabezado"]/*[local-name()="Totales"]/*[local-name()="ImptoReten"]',$node);
     if(!$extra||$extra->length)fail('XML contiene ajustes o referencias no previstos.',409);
+    $refs=$xp->query('./*[local-name()="Referencia"]',$node);$expectedRefs=$payload['dte']['Referencia']??[];
+    if(!$refs||$refs->length!==count($expectedRefs))fail('Referencias XML no coinciden.',409);
+    foreach($expectedRefs as $i=>$ref){
+        $n=$refs->item($i);
+        foreach(['NroLinRef','TpoDocRef','FolioRef','FchRef','CodRef','RazonRef'] as $k){
+            if($get($n,$k,isset($ref[$k]))!== (isset($ref[$k])?(string)$ref[$k]:null))fail('Referencia XML no coincide: '.$k,409);
+        }
+    }
     $lines=$xp->query('./*[local-name()="Detalle"]',$node);$items=$payload['dte']['Detalle'];
     if(!$lines||$lines->length!==count($items))fail('Cantidad de líneas XML no coincide.',409);
     foreach($items as $i=>$item){

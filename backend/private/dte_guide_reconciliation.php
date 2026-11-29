@@ -77,3 +77,40 @@ function dteGuideInvoiceGuard(PDO $db,int $biz,int $sale):void{
     $a=dteOne($db,'SELECT a.id,a.folio FROM dte_guide_attempts a JOIN dte_dispatch_guide_drafts g ON g.business_id=a.business_id AND g.id=a.draft_id WHERE a.business_id=? AND g.sale_id=? LIMIT 1',[$biz,$sale]);
     if($a)fail('Venta con intento de guía: concilia y prepara la facturación con su referencia tributaria. Emisión sin referencia bloqueada.',409);
 }
+
+/** Read the guide linked to this sale; never accept a folio supplied by the browser. */
+function dteGuideInvoiceState(PDO $db,int $biz,int $sale):?array{
+    if(!dteGuideAttemptReady($db))return null;
+    $a=dteOne($db,'SELECT a.id,a.dispatch_id,a.draft_id,a.status,a.folio,a.issue_on FROM dte_guide_attempts a JOIN dte_dispatch_guide_drafts g ON g.business_id=a.business_id AND g.id=a.draft_id AND g.dispatch_id=a.dispatch_id WHERE a.business_id=? AND g.sale_id=?',[$biz,$sale]);
+    if(!$a)return null;
+    $a['reconciliation']=dteGuideReconciliationReady($db)?dteOne($db,'SELECT id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$a['id']]):null;
+    return $a;
+}
+function dteGuideInvoiceEvidence(PDO $db,int $biz,int $sale,array $snapshot,array $review,string $day):?array{
+    $state=dteGuideInvoiceState($db,$biz,$sale);if(!$state)return null;
+    if(!in_array((int)$review['document_type'],[33,34],true))fail('La guía requiere factura, no boleta.',409);
+    if($state['status']!=='provider_confirmed'||!$state['folio']||!$state['reconciliation'])fail('Primero recupera y concilia la guía de despacho.',409);
+    $a=dteOne($db,'SELECT a.*,r.xml_sha256,r.xml_bytes,r.byte_size FROM dte_guide_attempts a JOIN dte_guide_reconciliations r ON r.business_id=a.business_id AND r.attempt_id=a.id WHERE a.business_id=? AND a.id=?',[$biz,$state['id']]);
+    if(!$a||!hash_equals($a['payload_sha256'],hash('sha256',$a['payload_json']))||strlen($a['xml_bytes'])!==(int)$a['byte_size']||!hash_equals($a['xml_sha256'],hash('sha256',$a['xml_bytes'])))fail('Evidencia histórica de guía inconsistente.',409);
+    $g=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);$h=$g['dte']['Encabezado'];
+    $saleDay=$review['sale_on'];$guideDay=$a['issue_on'];
+    if(!titoCreditDate($day)||!titoCreditDate($saleDay)||!titoCreditDate($guideDay)||$guideDay<$saleDay||$day<$guideDay||substr($day,0,7)!==substr($guideDay,0,7)||substr($saleDay,0,7)!==substr($guideDay,0,7))fail('Primera versión: venta, guía y factura dentro del mismo período mensual; facturación de mes anterior requiere revisión.',409);
+    if(($h['IdDoc']['TipoDTE']??null)!==52||($h['IdDoc']['IndTraslado']??null)!==1||($h['IdDoc']['FchEmis']??null)!==$guideDay)fail('Guía no corresponde a traslado por venta.',409);
+    $base=dteProviderPayload($snapshot,$review,$saleDay);
+    $bh=$base['dte']['Encabezado'];
+    if(titoCommercialRut($h['Emisor']['RUTEmisor'])!==$a['issuer_rut']||$bh['Emisor']['RUTEmisor']!==$a['issuer_rut']||$bh['Receptor']['RUTRecep']!==$h['Receptor']['RUTRecep']||$bh['Totales']!==$h['Totales'])fail('Emisor, receptor o totales de guía no coinciden con factura.',409);
+    $lines=$g['dte']['Detalle'];foreach($lines as &$l){unset($l['UnmdItem'],$l['DscItem']);}unset($l);
+    if($lines!==$base['dte']['Detalle'])fail('Productos, cantidades o importes no coinciden con la guía.',409);
+    $draft=dteOne($db,'SELECT snapshot_json,snapshot_sha256,sale_id FROM dte_dispatch_guide_drafts WHERE business_id=? AND id=? AND dispatch_id=?',[$biz,$a['draft_id'],$a['dispatch_id']]);
+    if(!$draft||(int)$draft['sale_id']!==$sale||!hash_equals($draft['snapshot_sha256'],hash('sha256',$draft['snapshot_json'])))fail('Despacho de guía inconsistente.',409);
+    $p=json_decode($draft['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    if((int)$p['source']['sale_id']!==$sale||(int)$p['source']['dispatch_id']!==(int)$a['dispatch_id'])fail('Origen comercial no coincide.',409);
+    $units=[];foreach($snapshot['lines'] as $l){$serials=[];foreach($l['serial_numbers'] as $u)$serials[]=[(int)$u['unit_id'],(string)$u['serial_number']];sort($serials);$units[(int)$l['sale_item_id']]=$serials;}
+    foreach($p['source']['lines'] as $l){$serials=[];foreach($l['serial_numbers'] as $u)$serials[]=[(int)$u['unit_id'],(string)$u['serial_number']];sort($serials);$k=(int)$l['sale_item_id'];if(!array_key_exists($k,$units)||$units[$k]!==$serials)fail('Series de guía no coinciden con factura.',409);unset($units[$k]);}
+    if($units)fail('Detalle histórico de guía incompleto.',409);
+    return ['attempt_id'=>(int)$a['id'],'dispatch_id'=>(int)$a['dispatch_id'],'folio'=>(int)$a['folio'],'issue_on'=>$guideDay,'xml_sha256'=>$a['xml_sha256'],'sale_on'=>$saleDay];
+}
+function dteInvoicePayloadForSale(PDO $db,int $biz,array $snapshot,array $review,string $day,?array $rate=null):array{
+    $guide=dteGuideInvoiceEvidence($db,$biz,(int)$snapshot['sale_id'],$snapshot,$review,$day);
+    return ['payload'=>dteProviderPayload($snapshot,$review,$day,$rate,$guide),'guide'=>$guide];
+}

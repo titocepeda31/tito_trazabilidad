@@ -18,7 +18,13 @@ function accessIdentity(PDO $db,array $user): array {
     $user['custom_role']=null;$user['permissions']=[];$user['branch_scope']='all';$user['branches']=[];
     $s=$db->prepare('SELECT a.business_id,r.id,r.name,r.is_active FROM access_user_roles a LEFT JOIN access_roles r ON r.id=a.role_id AND r.business_id=a.business_id WHERE a.user_id=?');
     $s->execute([(int)$user['id']]);$row=$s->fetch();
-    if(!$row)return $user;
+    if(!$row){
+        // A residual branch restriction must never expand a cashier's privileges.
+        $scope=$db->prepare('SELECT business_id FROM access_user_branch_scopes WHERE user_id=?');
+        $scope->execute([(int)$user['id']]);$owner=$scope->fetchColumn();$scope->closeCursor();
+        if($owner!==false)fail('Alcance de sucursal sin rol personalizado. Contacta al administrador.',403);
+        return $user;
+    }
     if((int)$row['business_id']!==(int)$user['business_id']||!$row['id']||(int)$row['is_active']!==1||$user['role']!=='cashier')fail('Asignación de rol inválida. Contacta al administrador.',403);
     $s=$db->prepare('SELECT permission_code FROM access_role_permissions WHERE business_id=? AND role_id=? ORDER BY permission_code');
     $s->execute([(int)$user['business_id'],(int)$row['id']]);
@@ -163,7 +169,10 @@ function registerAccessRoleRoutes(RouteCollectorProxy $group): void {
             if(!$u||$u['role']!=='cashier')fail('Solo puedes asignar roles personalizados a usuarios no administradores de tu empresa.',422);
             $s=$db->prepare('SELECT role_id,business_id FROM access_user_roles WHERE user_id=? FOR UPDATE');$s->execute([$uid]);$old=$s->fetch();
             if($old&&(int)$old['business_id']!==$biz)fail('Asignación inconsistente.',409);
-            if($rid===null){$s=$db->prepare('DELETE FROM access_user_roles WHERE user_id=? AND business_id=?');$s->execute([$uid,$biz]);}
+            if($rid===null){
+                $s=$db->prepare('SELECT business_id FROM access_user_branch_scopes WHERE user_id=? FOR UPDATE');$s->execute([$uid]);$scope=$s->fetchColumn();$s->closeCursor();
+                if($scope!==false)fail('Quita explícitamente la restricción de sucursales antes de retirar el rol personalizado.',409);
+                $s=$db->prepare('DELETE FROM access_user_roles WHERE user_id=? AND business_id=?');$s->execute([$uid,$biz]);}
             else{$s=$db->prepare('INSERT INTO access_user_roles(user_id,business_id,role_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE role_id=VALUES(role_id)');$s->execute([$uid,$biz,$rid]);}
             $s=$db->prepare('DELETE FROM sessions WHERE user_id=?');$s->execute([$uid]);
             accessEvent($db,$a,'user_role_changed',$rid,$uid,['previous_role_id'=>$old['role_id']??null,'new_role_id'=>$rid]);

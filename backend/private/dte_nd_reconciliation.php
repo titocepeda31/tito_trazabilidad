@@ -17,7 +17,7 @@ function registerDteNdReconciliationRoutes(RouteCollectorProxy $group):void{
         $a=dteOne($db,'SELECT * FROM dte_nd_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Intento ND no encontrado.',404);
         $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_nd_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
         if($old)return respond($response,['ok'=>true,'reused'=>true]+$old);
-        if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio y token confirmados. No reemitir.',409);
+        if($a['status']!=='provider_confirmed'||!$a['folio'] )fail('Falta folio y token confirmados. No reemitir.',409);
         if(!hash_equals($a['payload_sha256'],hash('sha256',$a['payload_json'])))fail('Huella de solicitud ND inconsistente.',409);
         $payload=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);$h=$payload['dte']['Encabezado'];
         $recipient=titoCommercialRut($h['Receptor']['RUTRecep']??null);
@@ -26,12 +26,14 @@ function registerDteNdReconciliationRoutes(RouteCollectorProxy $group):void{
         $xml=dteCommercialFileFetch($rut,56,(string)$a['folio'],'xml',$key);
         dteReconcileXml($xml,$a+['document_type'=>56,'recipient_rut'=>$recipient],$payload);
         $xmlHash=hash('sha256',$xml);
+        $association=dteReviewVerifiedAssociation($db,$biz,'nd',$a,$xmlHash);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $current=dteOne($db,'SELECT * FROM dte_nd_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
             $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_nd_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($old){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$old);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$current['folio']!==$a['folio']||$current['provider_token']!==$a['provider_token'])fail('Intento ND modificado.',409);
+            dteReviewVerifiedAssociation($db,$biz,'nd',$current,$xmlHash);
             $oid=(int)$a['original_id'];$draft=(int)$a['draft_id'];$vid=(int)$a['verification_id'];
             $r=dteNcOriginal($db,$biz,$oid);
             $n=dteOne($db,'SELECT * FROM dte_debit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$oid,$draft]);

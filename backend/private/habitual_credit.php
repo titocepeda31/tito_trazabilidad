@@ -329,10 +329,11 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             // La fuente de verdad de "pendiente" es credit_accounts, NO sales.payment_method.
             $st=$db->prepare("INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id) VALUES(?,?,?,'otro',?,?,?)");
             $st->execute([$biz,$uid,$rid,$total,$saleLocation,$cashSessionId]);$saleId=(int)$db->lastInsertId();
+            // Toda venta a crédito conserva la identidad histórica, incluso sin precios comerciales.
+            $s=$db->prepare("UPDATE sales SET client_id=?,client_name_snapshot=?,client_rut_snapshot=?,customer_mode='registered' WHERE business_id=? AND id=?");
+            $s->execute([$clientId,$client['name'],$client['rut'],$biz,$saleId]);
             if($commercial){
                 directCommercialStore($db,$biz,$saleId,$uid,$commercial);
-                $s=$db->prepare("UPDATE sales SET client_id=?,client_name_snapshot=?,client_rut_snapshot=?,customer_mode='registered' WHERE business_id=? AND id=?");
-                $s->execute([$clientId,$client['name'],$client['rut'],$biz,$saleId]);
                 if($serialItems){
                     $s=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');
                     $s->execute([$saleId,$biz,$clientId,$client['name'],$hash]);

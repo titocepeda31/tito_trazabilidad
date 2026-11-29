@@ -70,6 +70,18 @@ function dteProviderReceipt(array $snapshot,array $review,string $issueDay,?arra
     $totals['MntTotal']=$calc['commercial_total_clp'];
     return ['response'=>['FOLIO','XML','PDF'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$issueDay,'IndServicio'=>3,'MedioPago'=>$paymentCodes[$method]],'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>$totals],'Detalle'=>$items]];
 }
+function dteInvoicePayment(array $payment,int $total,string $issueDay):array{
+    $account=$payment['credit_account_id']??null;$method=$payment['commercial_method']??null;
+    if($account===null){
+        if(!in_array($method,['efectivo','transferencia','tarjeta'],true))fail('Forma de pago al contado no admitida.',409);
+        return ['FmaPago'=>1];
+    }
+    $ref=$payment['credit_reference']??null;
+    if(!$ref||$method!=='otro'||(int)$ref['account_id']!==(int)$account||$ref['mode']!=='CLP_FIXED'||$ref['unpaid_at_preview']!==true||(int)$ref['original_total_clp']!==$total)fail('Factura a crédito sin respaldo de cuenta fija e íntegramente pendiente.',409);
+    $due=titoCreditDate($ref['due_date']??null);
+    if(!$due||$due!==($payment['due_date']??null)||$due<=$issueDay||$due>'2050-12-31')fail('Fecha de vencimiento de factura inválida.',422);
+    return ['FmaPago'=>2,'FchVenc'=>$due];
+}
 function dteProviderPayload(array $snapshot,array $review,string $issueDay,?array $rate=null):array{
     $type=(int)$review['document_type'];$calc=$review['calculation'];$detail=$review['line_calculation']??null;
     if(!in_array($type,[33,34,39,41],true))fail('Tipo DTE no admitido.',422);
@@ -83,8 +95,7 @@ function dteProviderPayload(array $snapshot,array $review,string $issueDay,?arra
     $contact=dteProviderText($r['billing_email']??null,'correo de facturación del receptor',80);
     if(!filter_var($contact,FILTER_VALIDATE_EMAIL))fail('Correo de facturación del receptor inválido.',422);
     $recipient=['RUTRecep'=>$r['rut'],'RznSocRecep'=>dteProviderText($r['name']??null,'razón social receptor',100),'GiroRecep'=>dteProviderText($r['business_activity']??null,'giro receptor',40),'Contacto'=>$contact,'DirRecep'=>dteProviderText($r['address']??null,'dirección receptor',70),'CmnaRecep'=>dteProviderText($r['commune']??null,'comuna receptor',20)];
-    // Por ahora solo ventas al contado: crédito, anticipos y vencimientos requieren su propio contrato.
-    if(($snapshot['payment']['credit_account_id']??null)!==null||!in_array($snapshot['payment']['commercial_method']??null,['efectivo','transferencia','tarjeta'],true))fail('Vista previa inicial solo para ventas al contado; crédito/anticipos pendientes.',409);
+    $payment=dteInvoicePayment($snapshot['payment'],$calc['commercial_total_clp'],$issueDay);
     $items=[];$net=0;$free=0;
     if(!$review['lines']||count($review['lines'])>80)fail('Cantidad de líneas no admitida.',422);
     foreach($review['lines'] as $l){
@@ -99,7 +110,7 @@ function dteProviderPayload(array $snapshot,array $review,string $issueDay,?arra
     if($net!==$calc['net_clp']||$free!==$calc['exempt_clp']||$net+$free+$calc['vat_clp']!==$calc['commercial_total_clp'])fail('Detalle fiscal no coincide con la revisión.',409);
     $totals=[];if($type===33){$totals['MntNeto']=$net;if($free)$totals['MntExe']=$free;$totals['TasaIVA']=19;$totals['IVA']=$calc['vat_clp'];}else{$totals['MntExe']=$free;}
     $totals['MntTotal']=$calc['commercial_total_clp'];
-    return ['response'=>['FOLIO','XML','PDF'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$issueDay,'FmaPago'=>1],'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>$totals],'Detalle'=>$items]];
+    return ['response'=>['FOLIO','XML','PDF'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$issueDay]+$payment,'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>$totals],'Detalle'=>$items]];
 }
 function registerDteProviderPreviewRoutes(RouteCollectorProxy $group):void{
     $group->post('/dte/documents/{id:[0-9]+}/provider-preview',static function(Request $request,Response $response,array $args):Response{

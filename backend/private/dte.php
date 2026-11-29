@@ -49,10 +49,22 @@ function dteCommercialReference(PDO $db,int $biz,int $sale,array $lines,int $tot
     return ['snapshot_id'=>(int)$r['id'],'quote_id'=>$r['quote_id']===null?null:(int)$r['quote_id'],'quote_version_id'=>$r['quote_version_id']===null?null:(int)$r['quote_version_id'],'operation_unit'=>$r['operation_unit'],'settlement_date'=>$r['settlement_date'],'uf_rate_id'=>$r['uf_rate_id']===null?null:(int)$r['uf_rate_id'],'clp_per_uf'=>$r['clp_per_uf'],'agreed_total_uf'=>$uf,'total_clp'=>$total,'snapshot_sha256'=>hash('sha256',$r['snapshot_json'])];
 }
 function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):array{
-    $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
+    $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.client_id AS credit_client_id,a.status AS credit_status,a.original_total_clp AS credit_original_total_clp,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);
     $cardEvidence=dteCardDraftGuard($db,$biz,$s,$type);
+    $creditReference=null;
+    if($s['credit_account_id']!==null){
+        if(!in_array($type,[33,34],true))fail('En esta etapa la venta a crédito requiere factura.',409);
+        if($s['credit_status']!=='active'||$s['client_id']===null||(int)$s['credit_client_id']!==(int)$s['client_id']||(int)$s['credit_original_total_clp']!==(int)$s['total_clp']||$s['payment_method']!=='otro')fail('Cuenta a crédito no coincide con la venta y cliente originales.',409);
+        $account=(int)$s['credit_account_id'];
+        $ufTables=creditUFLedgerTables($db);if(count($ufTables)===1)fail('Instalación parcial de libro UF.',503);
+        if(creditUFAccount($db,$biz,$account))fail('Crédito reajustable en UF: tratamiento tributario pendiente.',409);
+        $due=titoCreditDate($s['due_date']);$saleDay=dteCardSaleDay($s['created_at']);
+        if(!$due||$due<=$saleDay||$due>'2050-12-31')fail('Factura a crédito: registra una fecha de vencimiento válida posterior a la venta.',422);
+        if(dteOne($db,'SELECT id FROM credit_payments WHERE business_id=? AND account_id=? LIMIT 1',[$biz,$account])||dteOne($db,'SELECT id FROM credit_refunds WHERE business_id=? AND account_id=? LIMIT 1',[$biz,$account]))fail('Cuenta con abonos, anticipos aplicados o reembolsos: revisión tributaria específica pendiente.',409);
+        $creditReference=['account_id'=>$account,'mode'=>'CLP_FIXED','original_total_clp'=>(int)$s['credit_original_total_clp'],'due_date'=>$due,'unpaid_at_preview'=>true];
+    }
     if(dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$sale])||dteOne($db,'SELECT ca.id FROM credit_adjustments ca JOIN credit_accounts a ON a.id=ca.account_id AND a.business_id=ca.business_id WHERE a.business_id=? AND a.sale_id=? LIMIT 1',[$biz,$sale]))fail('Venta con ajustes o devoluciones: requiere conciliación tributaria específica.',409);
     $recipient=null;
     if($s['client_id']!==null){
@@ -74,7 +86,7 @@ function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):arr
     }unset($line);
     if($sum!==(int)$s['total_clp'])fail('Detalle de venta no concilia con su total.',409);
     $commercial=dteCommercialReference($db,$biz,$sale,$lines,$sum,$config);
-    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'card_evidence'=>$cardEvidence,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date']],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
+    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'card_evidence'=>$cardEvidence,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date'],'credit_reference'=>$creditReference],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
 }
 function openFacturaDevelopmentProbe(int $biz):array{
     // No user-controlled URL, no production endpoint, no secrets in DB/browser/logs.

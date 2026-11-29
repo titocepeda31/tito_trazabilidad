@@ -14,6 +14,9 @@ function accessCatalog(): array {
         'quotes.create'=>['module'=>'Cotizaciones','action'=>'Crear','description'=>'Crear a precio de lista; requiere Ver cotizaciones y Ver inventario. Solo alcance general de empresa.'],
     ];
 }
+function accessAssertNoResidualScope(mixed $owner):void {
+    if($owner!==false)fail('Alcance de sucursal sin rol personalizado. Contacta al administrador.',403);
+}
 function accessIdentity(PDO $db,array $user): array {
     $user['custom_role']=null;$user['permissions']=[];$user['branch_scope']='all';$user['branches']=[];
     $s=$db->prepare('SELECT a.business_id,r.id,r.name,r.is_active FROM access_user_roles a LEFT JOIN access_roles r ON r.id=a.role_id AND r.business_id=a.business_id WHERE a.user_id=?');
@@ -22,7 +25,7 @@ function accessIdentity(PDO $db,array $user): array {
         // A residual branch restriction must never expand a cashier's privileges.
         $scope=$db->prepare('SELECT business_id FROM access_user_branch_scopes WHERE user_id=?');
         $scope->execute([(int)$user['id']]);$owner=$scope->fetchColumn();$scope->closeCursor();
-        if($owner!==false)fail('Alcance de sucursal sin rol personalizado. Contacta al administrador.',403);
+        accessAssertNoResidualScope($owner);
         return $user;
     }
     if((int)$row['business_id']!==(int)$user['business_id']||!$row['id']||(int)$row['is_active']!==1||$user['role']!=='cashier')fail('Asignación de rol inválida. Contacta al administrador.',403);

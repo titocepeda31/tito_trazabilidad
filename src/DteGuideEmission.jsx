@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,pesos} from './api.js';
+import DteCommercialRecovery from './DteCommercialRecovery.jsx';
 const labels={reserved:'Reservado',provider_confirmed:'Folio confirmado · pendiente conciliación',uncertain:'Resultado incierto',rejected_review:'Rechazo por revisar'};
 export default function DteGuideEmission({request,dispatchId,draft,onAttemptChange}){
  const p=draft.snapshot;
@@ -14,11 +15,12 @@ export default function DteGuideEmission({request,dispatchId,draft,onAttemptChan
  function line(i,k,v){setPreview(null);setForm(f=>({...f,lines:f.lines.map((l,j)=>i===j?{...l,[k]:v}:l)}));}
  async function prepare(){setPreview(null);const r=await request(path+'/provider-preview',{method:'POST',body:form});if(r.environment!=='local_preview'||r.transmission_enabled!==false||r.transport_authorized!==false||r.draft_sha256!==draft.snapshot_sha256||r.payload?.dte?.Encabezado?.IdDoc?.TipoDTE!==52)throw Error('Solicitud no reconocida.');setPreview(r);}
  async function emit(){if(!data?.enabled||!data.ready||!preview||data.attempt)return;if(!pending.current){if(!window.confirm('¿Emitir guía oficial para esta única entrega?'))return;pending.current={request_id:newId(),payload_sha256:preview.payload_sha256,logistics:preview.logistics,confirmed:true};}try{const r=await request(path+'/emit',{method:'POST',body:pending.current});if(!r.ok||!r.attempt)throw Error('Resultado no confirmado. No reemitir.');pending.current=null;setPreview(null);await load();await onAttemptChange?.();}catch(e){await load().catch(()=>{});throw e;}}
+ async function reconcile(){if(data?.attempt?.status!=='provider_confirmed')return;const r=await request('/dte/guide-attempts/'+data.attempt.id+'/reconcile',{method:'POST',body:{}});if(!r.ok||!r.reconciliation_id)throw Error('Conciliación no confirmada. No reemitir.');await load();await onAttemptChange?.();}
  const locked=busy||!!pending.current;
  return <section className="formstack"><h4>Preparación electrónica · DTE 52</h4>
  {error&&<p className="warning-box" role="alert">{error}</p>}
  {data?.ready===false&&<p>Instala SQL 069 para registrar intentos.</p>}
- {data?.attempt?<div className="receipt-item"><strong>{labels[data.attempt.status]||data.attempt.status}</strong><p>Intento #{data.attempt.id}{data.attempt.folio?' · Folio '+data.attempt.folio:''}. No reemitir ni iniciar traslado a partir de esta pantalla.</p></div>:<>
+ {data?.attempt?<div className="receipt-item"><strong>{data.attempt.reconciliation?'Guía emitida · XML conciliado':labels[data.attempt.status]||data.attempt.status}</strong><p>Intento #{data.attempt.id}{data.attempt.folio?' · Folio '+data.attempt.folio:''}. No reemitir ni iniciar traslado a partir de esta pantalla.</p>{data.attempt.reconciliation?<p>XML conciliado. Aceptación SII y autorización de salida no comprobadas.</p>:data.attempt.status==='provider_confirmed'?<button type="button" className="primary" disabled={busy} onClick={()=>run(reconcile)}>Conciliar XML y vincular guía</button>:<DteCommercialRecovery request={request} attempt={data.attempt} kind="guide" onRecovered={load}/>}</div>:<>
  <p>Solo entrega por venta, un receptor, un vehículo y salida/llegada el mismo día. Requiere factura pendiente con revisión tributaria conciliada.</p>
  <form className="formstack" onSubmit={e=>{e.preventDefault();run(prepare);}}>
  <label>Fecha prevista de llegada<input type="date" required value={form.arrival_on} disabled={locked} onChange={e=>change('arrival_on',e.target.value)}/></label>

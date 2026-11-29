@@ -35,7 +35,7 @@ function dteRegistryRead(PDO $db,int $biz,array $f):array{
     $add=static function(string $sql)use(&$parts,&$args,$biz){$parts[]=$sql;$args[]=$biz;};
     if($has('dte_documents')){
         $exclude=$has('dte_original_documents')?" AND NOT EXISTS (SELECT 1 FROM dte_original_documents o WHERE o.business_id=d.business_id AND o.draft_id=d.id AND o.environment='production')":'';
-        $join=$has('dte_commercial_attempts')?' LEFT JOIN dte_commercial_attempts a ON a.business_id=d.business_id AND a.draft_id=d.id':'';
+        $join=$has('dte_commercial_attempts')?' LEFT JOIN dte_commercial_attempts a ON a.business_id=d.business_id AND a.draft_id=d.id'.dteAttemptActiveSql($db,'sale','a'):'';
         $folio=$join?'a.folio':'NULL';$state=$join?"COALESCE(a.status,CASE WHEN d.status='discarded' THEN 'discarded' ELSE 'pending' END)":"CASE WHEN d.status='discarded' THEN 'discarded' ELSE 'pending' END";
         $add("SELECT 'sale_draft' AS origin,d.id,d.id AS target_id,d.document_type,d.sale_id,".$folio." AS folio,s.client_rut_snapshot AS recipient_rut,d.commercial_total_clp AS total_clp,DATE(d.created_at) AS record_on,d.created_at,".$state." AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,NULL AS reference_folio FROM dte_documents d JOIN sales s ON s.business_id=d.business_id AND s.id=d.sale_id".$join." WHERE d.business_id=?".$exclude);
     }
@@ -44,7 +44,7 @@ function dteRegistryRead(PDO $db,int $biz,array $f):array{
         $add("SELECT 'original' AS origin,o.id,o.id AS target_id,o.document_type,o.sale_id,o.folio,o.recipient_rut,o.total_clp,o.issue_on AS record_on,o.created_at,CASE WHEN o.source='openfactura' THEN 'issued' ELSE 'declared' END AS emission_status,".$status." AS sii_status,s.status AS sale_status,NULL AS reference_folio FROM dte_original_documents o JOIN sales s ON s.business_id=o.business_id AND s.id=o.sale_id WHERE o.business_id=? AND o.environment='production'");
         if($has('dte_credit_note_drafts')){
             $exclude=$has('dte_external_credit_notes')?' AND NOT EXISTS (SELECT 1 FROM dte_external_credit_notes e WHERE e.business_id=n.business_id AND e.draft_id=n.id)':'';
-            $join=$has('dte_nc_attempts')?' LEFT JOIN dte_nc_attempts a ON a.business_id=n.business_id AND a.draft_id=n.id':'';
+            $join=$has('dte_nc_attempts')?' LEFT JOIN dte_nc_attempts a ON a.business_id=n.business_id AND a.draft_id=n.id'.dteAttemptActiveSql($db,'nc','a'):'';
             $folio=$join?'a.folio':'NULL';$state=$join?"COALESCE(a.status,CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END)":"CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END";
             $add("SELECT 'credit_draft' AS origin,n.id,o.id AS target_id,61 AS document_type,o.sale_id,".$folio." AS folio,o.recipient_rut,n.total_clp,DATE(n.created_at) AS record_on,n.created_at,".$state." AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,o.folio AS reference_folio FROM dte_credit_note_drafts n JOIN dte_original_documents o ON o.business_id=n.business_id AND o.id=n.original_id JOIN sales s ON s.business_id=o.business_id AND s.id=o.sale_id".$join." WHERE n.business_id=? AND o.environment='production'".$exclude);
         }
@@ -53,7 +53,7 @@ function dteRegistryRead(PDO $db,int $biz,array $f):array{
             $add("SELECT 'credit_external' AS origin,n.id,o.id AS target_id,61 AS document_type,o.sale_id,n.folio,o.recipient_rut,n.total_clp,n.issue_on AS record_on,n.created_at,".$ncState." AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,o.folio AS reference_folio FROM dte_external_credit_notes n JOIN dte_original_documents o ON o.business_id=n.business_id AND o.id=n.original_id JOIN sales s ON s.business_id=o.business_id AND s.id=o.sale_id WHERE n.business_id=? AND o.environment='production'");
         }
         if($has('dte_debit_note_drafts')){
-            $join=$has('dte_nd_attempts')?' LEFT JOIN dte_nd_attempts a ON a.business_id=n.business_id AND a.draft_id=n.id':'';
+            $join=$has('dte_nd_attempts')?' LEFT JOIN dte_nd_attempts a ON a.business_id=n.business_id AND a.draft_id=n.id'.dteAttemptActiveSql($db,'nd','a'):'';
             $reconciled=$join&&$has('dte_nd_reconciliations');
             if($reconciled)$join.=" LEFT JOIN dte_nd_reconciliations rc ON rc.business_id=a.business_id AND rc.attempt_id=a.id";
             $folio=$join?'a.folio':'NULL';$state=$join?"COALESCE(a.status,CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END)":"CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END";
@@ -62,7 +62,7 @@ function dteRegistryRead(PDO $db,int $biz,array $f):array{
         }
     }
     if($has('dte_dispatch_guide_drafts')&&$has('quote_dispatches')){
-        $join=$has('dte_guide_attempts')?' LEFT JOIN dte_guide_attempts a ON a.business_id=g.business_id AND a.draft_id=g.id':'';
+        $join=$has('dte_guide_attempts')?' LEFT JOIN dte_guide_attempts a ON a.business_id=g.business_id AND a.draft_id=g.id'.dteAttemptActiveSql($db,'guide','a'):'';
         $reconciled=$join&&$has('dte_guide_reconciliations');
         if($reconciled)$join.=" LEFT JOIN dte_guide_reconciliations rc ON rc.business_id=a.business_id AND rc.attempt_id=a.id";
         $folio=$join?'a.folio':'NULL';$state=$join?"COALESCE(a.status,CASE WHEN g.active_slot IS NULL THEN 'discarded' ELSE 'pending' END)":"CASE WHEN g.active_slot IS NULL THEN 'discarded' ELSE 'pending' END";

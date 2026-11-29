@@ -85,6 +85,7 @@ function registerDteCommercialReconciliationRoutes(RouteCollectorProxy $group):v
             $existing=dteOne($db,'SELECT original_id,xml_sha256 FROM dte_commercial_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($existing){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$existing);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$a['folio']!==$current['folio']||$a['provider_token']!==$current['provider_token'])fail('El intento cambió durante la consulta.',409);
+            dteRequireActiveAttempt($db,$biz,'sale',$id);
             dteReviewVerifiedAssociation($db,$biz,'sale',$current,$xmlHash);
             $sale=(int)$a['sale_id'];$draft=(int)$a['draft_id'];$review=(int)$a['review_id'];
             if(dteOne($db,'SELECT id FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Ya existe un original para esta venta; revisar conflicto.',409);

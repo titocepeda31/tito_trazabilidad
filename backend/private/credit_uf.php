@@ -56,6 +56,53 @@ function creditUFStorePayment(PDO $db,int $biz,int $id,int $paymentId,array $v):
     $s=$db->prepare('INSERT INTO credit_uf_payment_snapshots(payment_id,account_id,business_id,paid_on,uf_rate_id,clp_per_uf,amount_clp,before_uf,paid_uf,remaining_uf) VALUES(?,?,?,?,?,?,?,?,?,?)');
     $s->execute([$paymentId,$id,$biz,$v['paid_on'],$v['uf_rate_id'],$v['clp_per_uf'],$v['amount_clp'],$v['before_uf'],$v['paid_uf'],$v['remaining_uf']]);
 }
+/** Lectura compartida por cupo, cartera, detalle y resumen. Sin revalorizar pagos anteriores. */
+function creditUFEnrichAccounts(PDO $db,int $biz,array $rows):array{
+    if(!$rows)return [];
+    $tables=creditUFLedgerTables($db);
+    $indexed=[];
+    if(in_array('credit_uf_accounts',$tables,true)){
+        if(count($tables)!==2)fail('Instalación del libro UF incompleta.',503);
+        $s=$db->prepare('SELECT account_id,principal_uf,origin_date,origin_reference_clp FROM credit_uf_accounts WHERE business_id=?');$s->execute([$biz]);
+        foreach($s->fetchAll() as $a)$indexed[(int)$a['account_id']]=$a;$s->closeCursor();
+    }
+    $day=quoteToday();$rate=null;$rateLoaded=false;
+    foreach($rows as &$r){
+        if((int)$r['business_id']!==$biz)throw new RuntimeException('Cartera de empresa incorrecta.');
+        $r['credit_mode']='CLP_FIXED';$r['uf_balance']=null;
+        $a=$indexed[(int)$r['id']]??null;if(!$a)continue;
+        if($r['status']!=='active'||(int)$r['adjusted_clp']!==0||(int)$r['refunded_clp']!==0)fail('Cuenta UF con ajustes aún no soportados.',409);
+        $book=creditUFBook($db,$biz,(int)$r['id'],$a);
+        if($book['received_clp']!==(int)$r['paid_clp'])fail('Libro UF y cobros inconsistentes.',409);
+        if(!$rateLoaded){$rate=titoCurrencyRate($db,$biz,$day);$rateLoaded=true;}
+        $micros=$book['remaining_micros'];
+        $value=$micros===0?0:($rate?quoteAdvanceUFClp($micros,titoCurrencyScaled((string)$rate['clp_per_uf'],2,6)):null);
+        $r['credit_mode']='UF_INDEXED';$r['balance_clp']=$value;$r['refund_due_clp']=0;
+        $r['uf_balance']=['principal_uf'=>$a['principal_uf'],'remaining_uf'=>$book['remaining_uf'],'remaining_micros'=>$micros,'paid_clp'=>$book['received_clp'],'as_of'=>$day,'rate_id'=>$rate?(int)$rate['id']:null,'clp_per_uf'=>$rate?(string)$rate['clp_per_uf']:null,'operational_enabled'=>creditUFOperationalEnabled($db),'payments'=>$book['payments']];
+    }unset($r);
+    return $rows;
+}
+function creditPortfolioSummarize(array $rows):array{
+    $fixed=0;$ufClp=0;$uf=0;$refunds=0;$complete=true;
+    foreach($rows as $r){
+        if(($r['credit_mode']??'CLP_FIXED')==='UF_INDEXED'){
+            $m=(int)$r['uf_balance']['remaining_micros'];if($m<0||$uf>PHP_INT_MAX-$m)fail('Cartera UF fuera de rango.',409);$uf+=$m;
+            if($r['balance_clp']===null)$complete=false;else $ufClp+=(int)$r['balance_clp'];
+        }else{$fixed+=(int)$r['balance_clp'];$refunds+=(int)$r['refund_due_clp'];}
+    }
+    return ['fixed_clp'=>$fixed,'indexed_uf'=>titoDraftDecimal($uf,6),'indexed_clp'=>$complete?$ufClp:null,'outstanding_clp'=>$complete?$fixed+$ufClp:null,'refund_due_clp'=>$refunds,'valuation_complete'=>$complete];
+}
+function creditPortfolioRows(PDO $db,int $biz,?int $clientId=null):array{
+    $sql=titoCreditAccountListSql().' WHERE a.business_id=?';$params=[$biz];
+    if($clientId!==null){$sql.=' AND a.client_id=?';$params[]=$clientId;}
+    $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
+    return creditUFEnrichAccounts($db,$biz,$rows);
+}
+function creditPortfolioOutstanding(PDO $db,int $biz,int $clientId):int{
+    $summary=creditPortfolioSummarize(creditPortfolioRows($db,$biz,$clientId));
+    if(!$summary['valuation_complete'])fail('Falta UF de hoy para calcular el cupo disponible.',409);
+    return $summary['outstanding_clp'];
+}
 function creditUFAssertFixed(PDO $db,int $biz,int $accountId):void{
     if(!in_array('credit_uf_accounts',creditUFLedgerTables($db),true))return;
     $s=$db->prepare('SELECT 1 FROM credit_uf_accounts WHERE business_id=? AND account_id=? LIMIT 1');$s->execute([$biz,$accountId]);$indexed=$s->fetchColumn();$s->closeCursor();

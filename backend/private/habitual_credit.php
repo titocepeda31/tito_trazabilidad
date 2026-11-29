@@ -50,13 +50,11 @@ function titoCreditLines(mixed $rows,bool $commercial=false): array {
 }
 /** Debe ejecutarse dentro de la transacción, con la ficha del cliente bloqueada. */
 function titoCommercialCreditLimit(PDO $db,int $biz,int $clientId,int $balance):void{
-    creditUFAssertFixedPortfolio($db,$biz);
     if($balance<0)fail('Saldo a financiar inválido.',422);
     $s=$db->prepare('SELECT credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE business_id=? AND id=? FOR UPDATE');
     $s->execute([$biz,$clientId]);$client=$s->fetch();$s->closeCursor();
     if(!$client||(int)$client['is_active']!==1||(int)$client['credit_enabled']!==1)fail('El cliente no está habilitado para crédito.',409);
-    $s=$db->prepare('SELECT COALESCE(SUM(GREATEST(0,a.original_total_clp-COALESCE(adj.adjusted,0)-COALESCE(p.paid_clp,0))),0) FROM credit_accounts a LEFT JOIN (SELECT account_id,SUM(amount_clp) AS paid_clp FROM credit_payments GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id WHERE a.business_id=? AND a.client_id=?');
-    $s->execute([$biz,$clientId]);$outstanding=(int)$s->fetchColumn();$s->closeCursor();
+    $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
     if($outstanding+$balance>(int)$client['credit_limit_clp'])fail('El saldo a financiar supera el cupo disponible del cliente.',409);
 }
 function titoCreditAccountListSql(): string {
@@ -169,6 +167,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
                 break;
         }
         $s=$db->prepare($sql.' LIMIT 26 OFFSET '.$offset);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();$more=count($rows)>25;$rows=array_slice($rows,0,25);
+        if($tab==='receivables')$rows=creditUFEnrichAccounts($db,$biz,$rows);
         if($tab==='quotes')$rows=array_map('quoteEffective',$rows);
         if($tab==='reservations')$rows=array_map('reservationEffective',$rows);
         return respond($response,['client'=>$client,'tab'=>$tab,'rows'=>$rows,'page'=>$page,'more'=>$more]);
@@ -196,10 +195,8 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $st=db()->prepare('SELECT id,name,phone,notes,credit_enabled,credit_limit_clp,is_active,created_at FROM habitual_clients WHERE business_id=? ORDER BY name,id LIMIT 500');
         $st->execute([$biz]);$clients=$st->fetchAll();
         $db=db();
-        $accounts=$db->prepare('SELECT a.client_id,COALESCE(SUM(GREATEST(0,a.original_total_clp-COALESCE(adj.adjusted,0)-COALESCE(p.paid_clp,0))),0) AS outstanding_clp FROM credit_accounts a LEFT JOIN (SELECT account_id,SUM(amount_clp) paid_clp FROM credit_payments GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id WHERE a.business_id=? GROUP BY a.client_id');
-        $accounts->execute([$biz]);$owed=[];
-        foreach($accounts->fetchAll() as $row)$owed[(int)$row['client_id']]=(int)$row['outstanding_clp'];
-        foreach($clients as &$c)$c['outstanding_clp']=$owed[(int)$c['id']]??0;
+        $byClient=[];foreach(creditPortfolioRows($db,$biz) as $row)$byClient[(int)$row['client_id']][]=$row;
+        foreach($clients as &$c){$p=creditPortfolioSummarize($byClient[(int)$c['id']]??[]);$c['outstanding_clp']=$p['outstanding_clp'];$c['credit_portfolio']=$p;$c['available_credit_clp']=$p['valuation_complete']?max(0,(int)$c['credit_limit_clp']-$p['outstanding_clp']):null;}
         unset($c);
         return respond($response,['clients'=>$clients]);
     });
@@ -234,15 +231,17 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];
         $st=db()->prepare(titoCreditAccountListSql().' WHERE a.business_id=? ORDER BY a.id DESC LIMIT 200');
         $st->execute([$biz]);
-        return respond($response,['accounts'=>$st->fetchAll()]);
+        $rows=$st->fetchAll();$st->closeCursor();
+        return respond($response,['accounts'=>creditUFEnrichAccounts(db(),$biz,$rows)]);
     });
     $group->get('/credit/accounts/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$db=db();
         $st=$db->prepare(titoCreditAccountListSql().' WHERE a.business_id=? AND a.id=? LIMIT 1');
         $st->execute([$biz,$id]);$account=$st->fetch();
         if(!$account)fail('Cuenta por cobrar no encontrada.',404);
+        $st->closeCursor();$account=creditUFEnrichAccounts($db,$biz,[$account])[0];
         $account['uf_simulation']=null;
-        if(quoteSaleCommercialTable($db)&&$account['status']==='active'){
+        if($account['credit_mode']==='CLP_FIXED'&&quoteSaleCommercialTable($db)&&$account['status']==='active'){
             $v=dteOne($db,"SELECT agreed_total_uf,settlement_date FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=? AND operation_unit='UF'",[$biz,(int)$account['sale_id']]);
             if($v)$account['uf_simulation']=['original_uf'=>$v['agreed_total_uf'],'origin_date'=>$v['settlement_date'],'as_of'=>quoteToday()];
         }
@@ -271,7 +270,6 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
             if($creditMode==='UF_INDEXED'&&(!creditUFLedgerReady($db)||!creditUFOperationalEnabled($db)))fail('Crédito reajustable aún no habilitado; usa deuda fija en pesos.',409);
-            creditUFAssertFixedPortfolio($db,$biz);
             $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
             // Toda venta para un cliente bloquea su ficha: dos cajas no pueden
             // aprobar simultáneamente límites de crédito incompatibles.
@@ -325,8 +323,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             }
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
             if($total<=0)fail('Una venta a crédito debe tener importe positivo.',422);
-            $st=$db->prepare('SELECT COALESCE(SUM(GREATEST(0,a.original_total_clp-COALESCE(adj.adjusted,0)-COALESCE(p.paid_clp,0))),0) FROM credit_accounts a LEFT JOIN (SELECT account_id,SUM(amount_clp) AS paid_clp FROM credit_payments GROUP BY account_id) p ON p.account_id=a.id LEFT JOIN (SELECT account_id,SUM(amount_clp) adjusted FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id WHERE a.business_id=? AND a.client_id=?');
-            $st->execute([$biz,$clientId]);$outstanding=(int)$st->fetchColumn();$st->closeCursor();
+            $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
             if($outstanding+$total>(int)$client['credit_limit_clp'])fail('El crédito supera el límite autorizado. Revisa abonos o actualiza el límite del cliente.',409);
             // payment_method='otro' para compatibilidad con el esquema actual.
             // La fuente de verdad de "pendiente" es credit_accounts, NO sales.payment_method.

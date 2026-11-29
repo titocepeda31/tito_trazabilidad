@@ -15,7 +15,7 @@ function dteCommercialAttemptsReady(PDO $db):bool{
 }
 function dteCommercialAttempt(PDO $db,int $biz,int $sale):?array{
     if(!dteCommercialAttemptsReady($db))return null;
-    return dteOne($db,'SELECT id,sale_id,draft_id,review_id,document_type,folio,issue_on,total_clp,status,http_status,provider_code,created_at,finished_at FROM dte_commercial_attempts WHERE business_id=? AND sale_id=?',[$biz,$sale]);
+    return dteOne($db,'SELECT id,sale_id,draft_id,review_id,document_type,folio,issue_on,total_clp,status,http_status,provider_code,created_at,finished_at FROM dte_commercial_attempts WHERE business_id=? AND sale_id=?'.dteAttemptActiveSql($db,'sale'),[$biz,$sale]);
 }
 function dteCommercialAttemptGuard(PDO $db,int $biz,int $sale):void{
     if(dteCommercialAttempt($db,$biz,$sale))fail('La venta tiene un intento de emisión comercial. Consulta el resultado; no generes otro documento.',409);

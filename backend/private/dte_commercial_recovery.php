@@ -71,11 +71,12 @@ function registerDteCommercialRecoveryRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $current=dteOne($db,'SELECT * FROM dte_commercial_attempts WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
-            if(!$current||!hash_equals($a['payload_sha256'],$current['payload_sha256']))fail('Intento modificado.',409);
+            if(!$current||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$a['provider_token']!==$current['provider_token'])fail('Intento modificado.',409);
             $result=dteCommercialRecoveryResult($http,$raw,$origin,$current,$page);
             if($result['status']==='token_match'){
                 $matches=array_values(array_filter($result['candidates'],static fn($x)=>$x['token_matches']));$folio=$matches[0]['folio'];
                 if($current['status']==='provider_confirmed')$result['status']=(int)$current['folio']===$folio?'confirmed_match':'conflict';
+                elseif(dteAttemptHistoryReady($db,'sale')&&(string)$current['active_slot']!=='1'){$result['status']='conflict';}
                 elseif($current['status']==='uncertain'){
                     $dup=dteOne($db,'SELECT id FROM dte_commercial_attempts WHERE issuer_rut=? AND document_type=? AND folio=? AND id<>?',[$origin['issuer'],$origin['type'],$folio,$id]);
                     $existing=dteOne($db,"SELECT id FROM dte_original_documents WHERE environment='production' AND issuer_rut=? AND document_type=? AND folio=?",[$origin['issuer'],$origin['type'],$folio]);

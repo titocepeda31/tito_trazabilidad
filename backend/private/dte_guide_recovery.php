@@ -45,6 +45,7 @@ function registerDteGuideRecoveryRoutes(RouteCollectorProxy $group):void{
             if($result['status']==='token_match'){
                 $matches=array_values(array_filter($result['candidates'],static fn($x)=>$x['token_matches']));$folio=$matches[0]['folio'];
                 if($current['status']==='provider_confirmed')$result['status']=(int)$current['folio']===$folio?'confirmed_match':'conflict';
+                elseif(dteAttemptHistoryReady($db,'guide')&&(string)$current['active_slot']!=='1'){$result['status']='conflict';}
                 elseif($current['status']==='uncertain'){
                     $dup=dteOne($db,'SELECT id FROM dte_guide_attempts WHERE issuer_rut=? AND folio=? AND id<>?',[$origin['issuer'],$folio,$id]);
                     if($dup||($current['folio']!==null&&(int)$current['folio']!==$folio))$result['status']='conflict';

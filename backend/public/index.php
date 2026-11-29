@@ -71,6 +71,7 @@ require __DIR__ . '/../private/dte_attempt_reviews.php';
 require __DIR__ . '/../private/dte_review_folio_checks.php';
 require __DIR__ . '/../private/dte_review_associations.php';
 require __DIR__ . '/../private/dte_retry_requests.php';
+require __DIR__ . '/../private/dte_attempt_history.php';
 require __DIR__ . '/../private/currency_units.php';
 require __DIR__ . '/../private/uf_official.php';
 require __DIR__ . '/../private/product_price_drafts.php';
@@ -498,6 +499,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerDteReviewFolioRoutes($group);
     registerDteReviewAssociationRoutes($group);
     registerDteRetryRoutes($group);
+    registerDteAttemptHistoryRoutes($group);
     registerCurrencyUnitRoutes($group);
     registerProductPriceDraftRoutes($group);
     registerCommercialPriceRoutes($group);

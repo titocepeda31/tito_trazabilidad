@@ -65,6 +65,7 @@ function registerDteCommercialEmissionRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             if($prior=dteCommercialAttempt($db,$biz,$sale)){$db->commit();return respond($response,['ok'=>true,'reused'=>true,'attempt'=>$prior]);}
+            dteGuideInvoiceGuard($db,$biz,$sale);
             $fresh=dteTaxReviewData($db,$biz,$id);
             $saved=dteOne($db,'SELECT id,result_status,result_json FROM dte_tax_reviews WHERE business_id=? AND document_id=? ORDER BY id DESC LIMIT 1',[$biz,$id]);
             if(!$saved||$saved['result_status']!=='reconciled'||dteProviderReviewContent($fresh)!==dteProviderReviewContent(json_decode($saved['result_json'],true,64,JSON_THROW_ON_ERROR)))fail('Revisión tributaria no vigente.',409);

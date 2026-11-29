@@ -69,3 +69,11 @@ function registerDteGuideReconciliationRoutes(RouteCollectorProxy $group):void{
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('Folio o propuesta duplicados; no reemitir.',409);throw $e;}
     });
 }
+
+// A guide attempt must never be bypassed by a later invoice that omits its reference.
+// Keep this guard until the complete guide-to-invoice reference workflow is validated.
+function dteGuideInvoiceGuard(PDO $db,int $biz,int $sale):void{
+    if(!dteGuideAttemptReady($db))return;
+    $a=dteOne($db,'SELECT a.id,a.folio FROM dte_guide_attempts a JOIN dte_dispatch_guide_drafts g ON g.business_id=a.business_id AND g.id=a.draft_id WHERE a.business_id=? AND g.sale_id=? LIMIT 1',[$biz,$sale]);
+    if($a)fail('Venta con intento de guía: concilia y prepara la facturación con su referencia tributaria. Emisión sin referencia bloqueada.',409);
+}

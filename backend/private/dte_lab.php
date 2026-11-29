@@ -107,7 +107,7 @@ function registerDteLabRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $old=dteOne($db,'SELECT id,payload_sha256 FROM dte_lab_attempts WHERE business_id=? AND case_id=?',[$biz,$case]);if($old){if(!hash_equals($sha,$old['payload_sha256']))fail('Caso reutilizado.',409);$db->commit();return respond($response,['ok'=>true,'attempt_id'=>(int)$old['id'],'reused'=>true]);}
-            if(dteOne($db,"SELECT id FROM dte_lab_attempts WHERE business_id=? AND status IN ('reserved','uncertain') LIMIT 1",[$biz]))fail('Existe una prueba incierta. No reemitir.',409);
+            dteReviewTestGuard($db,$biz);
             if(!dteLabEnabled($biz,$type))fail('Tipo de prueba deshabilitado.',503);
             $p=dteLabPayload($db,$biz,$type,$case,$ref,quoteToday());if(!hash_equals($sha,dteSandboxHash($p)))fail('La prueba cambió.',409);
             $idem=dteSandboxUuid();$body=dteSandboxJson($p);$s=$db->prepare('INSERT INTO dte_lab_attempts(business_id,actor_id,request_id,case_id,idempotency_key,payload_sha256,payload_json,sandbox_rut,document_type,reference_id,issue_on) VALUES(?,?,?,?,?,?,?,?,?,?,?)');

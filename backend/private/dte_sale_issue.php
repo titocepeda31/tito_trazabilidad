@@ -25,6 +25,7 @@ function registerDteSaleIssueRoutes(RouteCollectorProxy $group):void{
             'draft'=>$draft?['id'=>(int)$draft['id'],'document_type'=>(int)$draft['document_type']]:null,
             'card'=>$card?['document_route'=>$card['document_route'],'document_type'=>(int)$card['document_type'],'external_folio'=>$card['external_folio']??null]:null,
             'emission_attempt'=>dteCommercialAttempt($db,$biz,$sale),
+            'guide'=>dteGuideInvoiceState($db,$biz,$sale),
             'emission_registry_ready'=>dteCommercialAttemptsReady($db),
             'production_emission_enabled'=>dteCommercialEmissionEnabled($biz)
         ]);

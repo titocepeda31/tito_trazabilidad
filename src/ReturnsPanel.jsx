@@ -362,7 +362,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       </div>}
       {detail?.returns?.length>0&&<div className="returns-sale-history">
         <h3>Devoluciones de esta venta</h3>
-        {detail.returns.map(r=><p key={r.id}>#{r.id} · {kindLabels[r.return_kind]} · {pesos(r.amount_clp)} · {resolutionLabels[r.resolution]}{r.serial_numbers?.length>0&&<small className="sub">Series: {r.serial_numbers.join(', ')}</small>}</p>)}
+        {detail.returns.map(r=><p key={r.id}>#{r.id} · {kindLabels[r.return_kind]} · {pesos(r.amount_clp)} · {resolutionLabels[r.resolution]}{r.serial_numbers?.length>0&&<small className="sub">Series: {r.serial_numbers.join(', ')}</small>}{r.resolution==='refund'&&Number(r.amount_clp)>0&&<button type="button" className="ghost mini" disabled={locked} onClick={()=>openNc('customer_return',r,detail.sale_id)}>Nota de crédito</button>}</p>)}
       </div>}
     </section>}
 

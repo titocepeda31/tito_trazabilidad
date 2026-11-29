@@ -3,10 +3,10 @@ import {newId,pesos} from './api.js';
 const types={33:'Factura electrónica',34:'Factura exenta',39:'Boleta electrónica',41:'Boleta exenta'};
 export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRegistry}){
  const [data,setData]=useState(null),[type,setType]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[review,setReview]=useState(null),[confirmed,setConfirmed]=useState(false),[evidence,setEvidence]=useState(''),[prepared,setPrepared]=useState(null);
- const running=useRef(false),pendingDraft=useRef(null),pendingReview=useRef(null);
+ const running=useRef(false),pendingDraft=useRef(null),pendingReview=useRef(null),pendingEmission=useRef(null);
  async function load(){
   const d=await request('/sales/'+saleId+'/dte-preparation');
-  if(String(d.sale.id)!==String(saleId)||d.production_emission_enabled!==false)throw Error('Contexto de venta no confirmado.');
+  if(String(d.sale.id)!==String(saleId)||typeof d.production_emission_enabled!=='boolean')throw Error('Contexto de venta no confirmado.');
   setData(d);setType(String(d.draft?.document_type||d.card?.document_type|| (d.sale.credit_account_id?'33':'')));
   return d;
  }
@@ -36,7 +36,13 @@ export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRe
   if(p.environment!=='local_preview'||p.transmission_enabled!==false||String(p.document_id)!==String(id)||!p.payload_sha256)throw Error('Solicitud no confirmada.');
   setPrepared(p);setConfirmed(false);
  }
- const eligible=data&&data.sale.status==='completed'&&data.config_id&&!data.original&&(data.sale.payment_method!=='tarjeta'||data.card?.document_route==='tito');
+ async function emit(){
+  if(!prepared||!data.production_emission_enabled||data.emission_attempt)return;
+  if(!pendingEmission.current){if(!window.confirm('¿Emitir oficialmente este documento por '+pesos(prepared.payload.dte.Encabezado.Totales.MntTotal)+'? Verifica que no exista otro DTE.'))return;pendingEmission.current={request_id:newId(),payload_sha256:prepared.payload_sha256,confirmed:true};}
+  try{const r=await request('/dte/documents/'+prepared.document_id+'/emit',{method:'POST',body:pendingEmission.current});if(!r.ok||!r.attempt)throw Error('Resultado no confirmado. Consulta el intento, no emitas nuevamente.');pendingEmission.current=null;await load();}catch(e){await load().catch(()=>{});throw e;}
+ }
+ const attempt=data?.emission_attempt;
+ const eligible=data&&!attempt&&data.sale.status==='completed'&&data.config_id&&!data.original&&(data.sale.payment_method!=='tarjeta'||data.card?.document_route==='tito');
  return <section className="panel pad formstack">
  <h3>Facturar venta #{saleId}</h3><p>Selecciona el documento de esta venta. Los productos, cantidades y precios se toman del registro original.</p>
  {error&&<p role="alert" className="warning-box">{error}</p>}
@@ -44,6 +50,7 @@ export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRe
  {!data&&!busy&&<button type="button" className="ghost" onClick={()=>run(load)}>Recargar venta</button>}
  {data&&<>
  <p><strong>{data.sale.client_name_snapshot||'Consumidor final'}</strong> · {data.sale.client_rut_snapshot||'Sin RUT'} · {pesos(data.sale.total_clp)} · {data.sale.payment_method}</p>
+ {attempt&&<div className="receipt-item"><strong>Intento comercial #{attempt.id}</strong><p>{({reserved:'Envío reservado · consultar antes de continuar',provider_confirmed:'Folio confirmado por proveedor · pendiente cotejo',uncertain:'Resultado incierto · no reemitir',rejected_review:'Rechazo de validación · requiere revisión'})[attempt.status]||attempt.status}{attempt.folio?' · Folio '+attempt.folio:''}{attempt.provider_code?' · '+attempt.provider_code:''}</p><button type="button" className="ghost" disabled={busy} onClick={()=>run(load)}>Actualizar intento</button><button type="button" className="ghost" disabled={busy} onClick={onRegistry}>Ver registro tributario</button></div>}
  {data.original?<div className="receipt-item"><strong>{types[data.original.document_type]} · Folio {data.original.folio}</strong><p>Ya existe un original registrado. No emitir otro.</p><button type="button" className="ghost" onClick={onRegistry}>Ver documentos de la venta</button></div>:<>
  {data.sale.status!=='completed'&&<p className="warning-box">Venta no vigente. No se prepara otro documento.</p>}
  {!data.config_id&&<><p>Falta configuración tributaria.</p><button type="button" className="ghost" onClick={onConfig}>Configurar emisor</button></>}
@@ -59,10 +66,10 @@ export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRe
  {review.calculation.status==='reconciled'&&!prepared&&<><label>Referencia de revisión<input value={evidence} maxLength={250} disabled={busy||!!pendingReview.current} onChange={e=>setEvidence(e.target.value)} placeholder="Respaldo de revisión tributaria"/></label><label><input type="checkbox" checked={confirmed} disabled={busy||!!pendingReview.current} onChange={e=>setConfirmed(e.target.checked)}/> Confirmo clasificación y montos; no existe otro documento para esta venta.</label><button type="button" className="primary" disabled={busy||!confirmed||!evidence.trim()} onClick={()=>run(prepare)}>Guardar revisión y preparar solicitud</button></>}
  {review.calculation.status!=='reconciled'&&<p>Corrige las observaciones antes de continuar.</p>}
  </section>}
- {prepared&&<div className="receipt-item"><strong>Solicitud preparada · sin emisión</strong><p>Revisión #{prepared.review_id}. Total {pesos(prepared.payload.dte.Encabezado.Totales.MntTotal)}. Todavía no tiene folio oficial.</p><button type="button" className="ghost" onClick={()=>onOpen(prepared.document_id)}>Abrir detalle</button></div>}
+ {prepared&&<div className="receipt-item"><strong>Solicitud preparada · sin emisión</strong><p>Revisión #{prepared.review_id}. Total {pesos(prepared.payload.dte.Encabezado.Totales.MntTotal)}. Todavía no tiene folio oficial.</p><button type="button" className="ghost" onClick={()=>onOpen(prepared.document_id)}>Abrir detalle</button><button type="button" className="primary" disabled={busy||!data.production_emission_enabled||!!pendingEmission.current} onClick={()=>run(emit)}>Emitir documento oficial</button>{pendingEmission.current&&<button type="button" className="ghost" disabled={busy} onClick={()=>run(load)}>Consultar resultado</button>}</div>}
  </>}
  </>}
  </>}
- <p className="warning-box">Emisión oficial deshabilitada. Esta función prepara el documento y no envía una factura o boleta a OpenFactura.</p>
+ {data&&!data.emission_registry_ready&&<p className="helper">Instala SQL 061 para disponer del registro de intentos.</p>}{!data?.production_emission_enabled&&<p className="warning-box">Emisión oficial deshabilitada en esta versión. La preparación no envía documentos a OpenFactura.</p>}
  </section>;
 }

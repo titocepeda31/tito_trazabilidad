@@ -1,4 +1,5 @@
 import React,{useRef,useState} from 'react';
+import DteCommercialFiles from './DteCommercialFiles.jsx';
 const types={33:'Factura electrónica',34:'Factura exenta',39:'Boleta electrónica',41:'Boleta exenta',52:'Guía de despacho',56:'Nota de débito',61:'Nota de crédito'};
 const statusLabels={accepted:'Aceptado',pending:'Pendiente de respuesta SII',rejected:'Rechazado',accepted_with_observations:'Aceptado con reparo'};
 const errors={not_found:'OpenFactura no encontró el folio en este ambiente.',unauthorized:'OpenFactura no autorizó la consulta.',rate_limited:'Límite de consultas del proveedor. Intenta más tarde.',unreachable:'No se pudo establecer comunicación con OpenFactura.',unexpected_response:'Respuesta no reconocida. No se confirma el estado.',identity_mismatch:'La respuesta no coincide con el folio solicitado.',provider_error:'No se pudo consultar el documento.'};
@@ -28,6 +29,7 @@ export default function DteLookup({request,environment='production',initialType=
  {error&&<p role="alert" className="warning-box">{error}</p>}
  {result&&<div className="receipt-item" role="status"><strong>{types[result.document_type]} · Folio {result.folio}</strong><p>Emisor: {result.issuer_rut} · {dev?'Desarrollo':'Comercial'}</p>
  {result.result==='found'?<><p><strong>Estado informado por OpenFactura: {statusLabels[result.sii_status]||'No reconocido'}</strong></p><p>{dev?'Resultado de prueba; no acredita emisión tributaria real.':'Consulta del proveedor, independiente del estado comercial de la venta.'}</p></>:<p className="warning-box">{errors[result.result]||'No se pudo confirmar el documento.'}</p>}
+ {!dev&&['found','unexpected_response'].includes(result.result)&&<DteCommercialFiles key={result.document_type+'-'+result.folio+'-'+result.checked_at} request={request} result={result}/>}
  <small>Consulta: {new Date(result.checked_at).toLocaleString('es-CL',{timeZone:'America/Santiago'})}{result.http_status?' · HTTP '+result.http_status:''}</small>
  </div>}
  </section>;

@@ -10,6 +10,52 @@ function creditUFLedgerTables(PDO $db):array{
     $names=$s->fetchAll(PDO::FETCH_COLUMN);$s->closeCursor();return $names;
 }
 function creditUFLedgerReady(PDO $db):bool{return count(creditUFLedgerTables($db))===2;}
+// No activar hasta completar cartera, reportes, reversas y DTE.
+function creditUFOperationalEnabled(PDO $db):bool{return false;}
+function creditUFMode(mixed $mode):string{
+    if(!is_string($mode)||!in_array($mode,['CLP_FIXED','UF_INDEXED'],true))fail('Modalidad de deuda inválida.',422);
+    return $mode;
+}
+function creditUFOpen(PDO $db,int $biz,int $accountId,int $saleId,int $uid):void{
+    if(!$db->inTransaction()||!creditUFLedgerReady($db)||!creditUFOperationalEnabled($db))fail('Crédito reajustable aún no habilitado.',409);
+    $v=dteOne($db,"SELECT s.id,s.agreed_total_uf,s.settlement_date,s.uf_rate_id,s.total_clp,s.snapshot_json,a.original_total_clp FROM sale_commercial_snapshots s JOIN credit_accounts a ON a.sale_id=s.sale_id AND a.business_id=s.business_id WHERE s.business_id=? AND s.sale_id=? AND a.id=? AND s.operation_unit='UF'",[$biz,$saleId,$accountId]);
+    if(!$v||!$v['uf_rate_id']||(int)$v['total_clp']!==(int)$v['original_total_clp']||quoteAdvanceUFScaled((string)$v['agreed_total_uf'])<=0)fail('Origen UF inconsistente.',409);
+    $snapshot=json_decode($v['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    if(isset($snapshot['uf_advance_review'])||isset($snapshot['advance_available_clp']))fail('Crédito UF con anticipos requiere liquidación integrada.',409);
+    $s=$db->prepare('INSERT INTO credit_uf_accounts(account_id,business_id,sale_snapshot_id,principal_uf,origin_date,origin_uf_rate_id,origin_reference_clp,created_by) VALUES(?,?,?,?,?,?,?,?)');
+    $s->execute([$accountId,$biz,$v['id'],$v['agreed_total_uf'],$v['settlement_date'],$v['uf_rate_id'],$v['total_clp'],$uid]);
+}
+function creditUFAccount(PDO $db,int $biz,int $id):?array{
+    if(!in_array('credit_uf_accounts',creditUFLedgerTables($db),true))return null;
+    if(!creditUFLedgerReady($db))fail('Instalación del libro UF incompleta.',503);
+    return dteOne($db,'SELECT account_id,principal_uf,origin_date,origin_reference_clp FROM credit_uf_accounts WHERE business_id=? AND account_id=?',[$biz,$id]);
+}
+function creditUFBook(PDO $db,int $biz,int $id,array $account,?int $cutoff=null):array{
+    $remaining=quoteAdvanceUFScaled((string)$account['principal_uf']);$received=0;$last=$account['origin_date'];$history=[];
+    $where=$cutoff===null?'':' AND UNIX_TIMESTAMP(p.created_at)<?';
+    $s=$db->prepare('SELECT p.id,p.amount_clp AS received_clp,p.advance_quote_id,u.paid_on,u.uf_rate_id,u.clp_per_uf,u.amount_clp,u.before_uf,u.paid_uf,u.remaining_uf FROM credit_payments p LEFT JOIN credit_uf_payment_snapshots u ON u.payment_id=p.id AND u.business_id=p.business_id AND u.account_id=p.account_id WHERE p.business_id=? AND p.account_id=?'.$where.' ORDER BY p.id');
+    $params=[$biz,$id];if($cutoff!==null)$params[]=$cutoff;$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
+    foreach($rows as $r){
+        if($r['uf_rate_id']===null||$r['advance_quote_id']!==null||$r['paid_on']<$last||(int)$r['received_clp']!==(int)$r['amount_clp']||quoteAdvanceUFScaled((string)$r['before_uf'])!==$remaining)fail('Libro UF inconsistente: falta respaldo de un pago.',409);
+        $amount=(int)$r['amount_clp'];$paid=quoteAdvanceUFCredit($amount,titoCurrencyScaled((string)$r['clp_per_uf'],2,6),$remaining);
+        if($paid!==quoteAdvanceUFScaled((string)$r['paid_uf'])||$remaining-$paid!==quoteAdvanceUFScaled((string)$r['remaining_uf'])||$amount>1000000000000-$received)fail('Cadena de abonos UF inconsistente.',409);
+        $remaining-=$paid;$received+=$amount;$last=$r['paid_on'];$history[]=$r;
+    }
+    return ['remaining_micros'=>$remaining,'remaining_uf'=>titoDraftDecimal($remaining,6),'received_clp'=>$received,'last_paid_on'=>$last,'payments'=>$history];
+}
+function creditUFPreparePayment(PDO $db,int $biz,int $id,array $account,int $amount,mixed $expectedRate):array{
+    if(!$db->inTransaction()||!creditUFOperationalEnabled($db))fail('Cobranza reajustable UF aún no habilitada.',409);
+    $book=creditUFBook($db,$biz,$id,$account);$day=quoteToday();$rate=titoCurrencyRate($db,$biz,$day);
+    if(!$rate||!is_int($expectedRate)||$expectedRate!==(int)$rate['id']||$day<$book['last_paid_on'])fail('La UF del día cambió o no está disponible; actualiza la cuenta.',409);
+    $before=$book['remaining_micros'];$cents=titoCurrencyScaled((string)$rate['clp_per_uf'],2,6);
+    $paid=quoteAdvanceUFCredit($amount,$cents,$before);
+    return ['paid_on'=>$day,'uf_rate_id'=>$expectedRate,'clp_per_uf'=>$rate['clp_per_uf'],'amount_clp'=>$amount,'before_uf'=>titoDraftDecimal($before,6),'paid_uf'=>titoDraftDecimal($paid,6),'remaining_uf'=>titoDraftDecimal($before-$paid,6),'balance_clp'=>quoteAdvanceUFClp($before-$paid,$cents)];
+}
+function creditUFStorePayment(PDO $db,int $biz,int $id,int $paymentId,array $v):void{
+    if(!$db->inTransaction())throw new RuntimeException('Abono UF fuera de transacción.');
+    $s=$db->prepare('INSERT INTO credit_uf_payment_snapshots(payment_id,account_id,business_id,paid_on,uf_rate_id,clp_per_uf,amount_clp,before_uf,paid_uf,remaining_uf) VALUES(?,?,?,?,?,?,?,?,?,?)');
+    $s->execute([$paymentId,$id,$biz,$v['paid_on'],$v['uf_rate_id'],$v['clp_per_uf'],$v['amount_clp'],$v['before_uf'],$v['paid_uf'],$v['remaining_uf']]);
+}
 function creditUFAssertFixed(PDO $db,int $biz,int $accountId):void{
     if(!in_array('credit_uf_accounts',creditUFLedgerTables($db),true))return;
     $s=$db->prepare('SELECT 1 FROM credit_uf_accounts WHERE business_id=? AND account_id=? LIMIT 1');$s->execute([$biz,$accountId]);$indexed=$s->fetchColumn();$s->closeCursor();
@@ -49,7 +95,7 @@ function registerCreditUFPreviewRoutes(RouteCollectorProxy $group):void{
         if(in_array('credit_uf_payment_snapshots',$tables,true)){
             $s=$db->prepare('SELECT COUNT(*) FROM credit_uf_payment_snapshots WHERE business_id=?');$s->execute([$biz]);$payments=(int)$s->fetchColumn();$s->closeCursor();
         }
-        return respond($response,['ledger_ready'=>count($tables)===2,'tables_installed'=>count($tables),'indexed_accounts'=>$count,'indexed_payments'=>$payments,'operational_enabled'=>false]);
+        return respond($response,['ledger_ready'=>count($tables)===2,'tables_installed'=>count($tables),'indexed_accounts'=>$count,'indexed_payments'=>$payments,'operational_enabled'=>creditUFOperationalEnabled($db)]);
     });
     $group->post('/credit/accounts/{id:[0-9]+}/uf-simulation',static function(Request $request,Response $response,array $args):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];$b=requestBody($request);

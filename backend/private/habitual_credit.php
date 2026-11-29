@@ -253,21 +253,24 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
 
     $group->post('/credit/sales',static function(Request $request,Response $response): Response {
         $admin=titoStaffRequire($request,'can_sell_credit');$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial']))fail('Campos de venta a crédito no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial','credit_mode']))fail('Campos de venta a crédito no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);
         $clientId=filter_var($b['client_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if($clientId===false)fail('Cliente inválido.',422);
         $due=titoCreditDate($b['due_date']??null);
         $notes=titoCreditString($b,'notes',250);
         $commercialRaw=$b['commercial']??null;
+        $creditMode=creditUFMode($b['credit_mode']??'CLP_FIXED');
+        if($creditMode==='UF_INDEXED'&&(!is_array($commercialRaw)||($commercialRaw['operation_unit']??null)!=='UF'||$due===null))fail('Crédito reajustable requiere venta en UF y fecha de vencimiento.',422);
         if(array_key_exists('commercial',$b)&&(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!in_array($commercialRaw['operation_unit']??null,['CLP','UF'],true)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected'])))fail('Confirmación comercial inválida.',422);
         $items=titoCreditLines($b['items']??null,$commercialRaw!==null);
         $db=db();
         $saleLocation=titoSaleLocation($db,$admin,$b['warehouse_id']??null,true,$request);
-        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];
+        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];if($creditMode!=='CLP_FIXED')$canonical[]=['credit_mode'=>$creditMode];
         $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
+            if($creditMode==='UF_INDEXED'&&(!creditUFLedgerReady($db)||!creditUFOperationalEnabled($db)))fail('Crédito reajustable aún no habilitado; usa deuda fija en pesos.',409);
             creditUFAssertFixedPortfolio($db,$biz);
             $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
             // Toda venta para un cliente bloquea su ficha: dos cajas no pueden
@@ -350,6 +353,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('INSERT INTO credit_accounts(business_id,client_id,sale_id,created_by,request_id,payload_hash,original_total_clp,due_date,notes) VALUES(?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$clientId,$saleId,$uid,$rid,$hash,$total,$due,$notes]);
             $accountId=(int)$db->lastInsertId();
+            if($creditMode==='UF_INDEXED')creditUFOpen($db,$biz,$accountId,$saleId,$uid);
             warrantyRecordSale($db,$biz,$saleId,$clientId);
             if(($admin['role']??'')==='cashier'){
                 titoStaffEvent($db,$biz,$uid,'credit_sale',$saleId,$clientId,$total,'Venta a crédito delegada, cliente #'.$clientId);
@@ -366,21 +370,24 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
     });
     $group->post('/credit/accounts/{id:[0-9]+}/payments',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$accountId=(int)$args['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','amount_clp','method','reference']))fail('Campos de abono no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','amount_clp','method','reference','uf_rate_id']))fail('Campos de abono no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);
         $amount=titoCreditUnsigned($b['amount_clp']??null,'abono',1);
         $method=$b['method']??null;
         if(!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de abono inválido.',422);
         $ref=titoCreditString($b,'reference',120);
-        $hash=hash('sha256',json_encode([$accountId,$amount,$method,$ref],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        $canonical=[$accountId,$amount,$method,$ref];if(array_key_exists('uf_rate_id',$b))$canonical[]=['uf_rate_id'=>$b['uf_rate_id']];
+        $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
             $db->beginTransaction();
+            originLockCompany($db,$biz);
             // Todos los abonos a una cuenta se serializan por su fila.
             $st=$db->prepare('SELECT id,original_total_clp,status FROM credit_accounts WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$accountId,$biz]);$account=$st->fetch();$st->closeCursor();
             if(!$account)fail('Cuenta no encontrada.',404);
-            creditUFAssertFixed($db,$biz,$accountId);
+            $indexed=creditUFAccount($db,$biz,$accountId);
+            if(!$indexed&&array_key_exists('uf_rate_id',$b))fail('La cuenta es fija en CLP.',422);
             $st=$db->prepare('SELECT id,payload_hash FROM credit_payments WHERE business_id=? AND request_id=?');
             $st->execute([$biz,$rid]);$prior=$st->fetch();$st->closeCursor();
             if($prior){
@@ -388,17 +395,18 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
                 $db->commit();return respond($response,['ok'=>true,'payment_id'=>(int)$prior['id'],'already_recorded'=>true]);
             }
             if($account['status']!=='active')fail('Cuenta anulada; no puede registrar nuevos abonos.',409);
-            $totals=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);
-            $balance=$totals['balance_clp'];
-            if($amount>$balance||$balance<=0)fail('El abono supera el saldo pendiente o la cuenta ya está pagada.',409);
+            $ufPayment=null;
+            if($indexed){$ufPayment=creditUFPreparePayment($db,$biz,$accountId,$indexed,$amount,$b['uf_rate_id']??null);$remaining=$ufPayment['balance_clp'];}
+            else{$totals=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);$balance=$totals['balance_clp'];if($amount>$balance||$balance<=0)fail('El abono supera el saldo pendiente o la cuenta ya está pagada.',409);$remaining=$balance-$amount;}
             $cashSessionId=titoCashSessionForReceipt($db,$admin,$request);
             $st=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$accountId,$uid,$rid,$hash,$amount,$method,$ref,$cashSessionId]);
             $paymentId=(int)$db->lastInsertId();
+            if($ufPayment)creditUFStorePayment($db,$biz,$accountId,$paymentId,$ufPayment);
             if($method==='efectivo')
                 titoCashRegisterExternal($db,$biz,$uid,$cashSessionId,'credit_payment',$paymentId,$amount);
             $db->commit();
-            return respond($response,['ok'=>true,'payment_id'=>$paymentId,'account_id'=>$accountId,'amount_clp'=>$amount,'balance_clp'=>$balance-$amount],201);
+            return respond($response,['ok'=>true,'payment_id'=>$paymentId,'account_id'=>$accountId,'amount_clp'=>$amount,'balance_clp'=>$remaining,...($ufPayment?['uf_payment'=>$ufPayment]:[])],201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
             throw $e;

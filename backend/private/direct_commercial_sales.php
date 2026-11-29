@@ -96,7 +96,7 @@ function directCommercialStore(PDO $db,int $biz,int $sid,int $uid,array $v):void
 function registerDirectCommercialRoutes(RouteCollectorProxy $group):void{
     $group->get('/sales/commercial-settings',static function(Request $request,Response $response):Response{
         $a=$request->getAttribute('currentUser');$biz=(int)$a['business_id'];$db=db();
-        return respond($response,['enabled'=>directCommercialReady($db),'settings'=>titoCurrencySettings($db,$biz),'commercial_discount_allowed'=>in_array($a['role']??'',['admin','cashier'],true)]);
+        return respond($response,['enabled'=>directCommercialReady($db),'settings'=>titoCurrencySettings($db,$biz),'commercial_discount_allowed'=>in_array($a['role']??'',['admin','cashier'],true),'indexed_credit_enabled'=>creditUFOperationalEnabled($db)]);
     });
     $group->post('/sales/commercial-preview',static function(Request $request,Response $response):Response{
         $a=$request->getAttribute('currentUser');$biz=(int)$a['business_id'];$b=requestBody($request);

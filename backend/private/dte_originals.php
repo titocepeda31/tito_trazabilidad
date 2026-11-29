@@ -10,7 +10,7 @@ function dteOriginalReady(PDO $db):bool{
 }
 function dteOriginalSummary(PDO $db,int $biz,int $sale):?array{
     if(!dteOriginalReady($db))return null;
-    return dteOne($db,'SELECT id,sale_id,draft_id,review_id,environment,source,verification_status,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,evidence_reference,original_sha256,created_at FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]);
+    $r=dteOne($db,'SELECT id,sale_id,draft_id,review_id,environment,source,verification_status,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,evidence_reference,original_sha256,created_at FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]);if($r)$r['latest_verification']=dteVerificationLatest($db,$biz,(int)$r['id']);return $r;
 }
 function dteOriginalGuard(PDO $db,int $biz,int $sale):void{
     if(!dteOriginalReady($db))fail('Instala SQL 052 antes de continuar con borradores tributarios.',503);
@@ -57,13 +57,13 @@ function registerDteOriginalRoutes(RouteCollectorProxy $group):void{
         if($page===false||$sale===false)fail('Filtro inválido.',422);
         $sql='SELECT id,sale_id,draft_id,document_type,folio,issue_on,issuer_rut,recipient_rut,total_clp,source,verification_status,created_at FROM dte_original_documents WHERE business_id=?';$params=[$biz];
         if($sale!==null){$sql.=' AND sale_id=?';$params[]=$sale;}
-        $s=$db->prepare($sql.' ORDER BY id DESC LIMIT 26 OFFSET '.(($page-1)*25));$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return respond($response,['enabled'=>true,'rows'=>array_slice($rows,0,25),'more'=>count($rows)>25]);
+        $s=$db->prepare($sql.' ORDER BY id DESC LIMIT 26 OFFSET '.(($page-1)*25));$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();$visible=array_slice($rows,0,25);foreach($visible as &$row)$row['latest_verification']=dteVerificationLatest($db,$biz,(int)$row['id']);unset($row);return respond($response,['enabled'=>true,'rows'=>$visible,'more'=>count($rows)>25]);
     });
     $group->get('/dte/originals/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();if(!dteOriginalReady($db))fail('Instala SQL 052.',503);
         $r=dteOne($db,'SELECT id,sale_id,draft_id,review_id,original_json,original_sha256,verification_status,created_at FROM dte_original_documents WHERE business_id=? AND id=?',[$biz,(int)$args['id']]);if(!$r)fail('Original no encontrado.',404);
         if(!hash_equals($r['original_sha256'],hash('sha256',$r['original_json'])))fail('Huella de original inconsistente.',409);
-        $r['original']=json_decode($r['original_json'],true,64,JSON_THROW_ON_ERROR);unset($r['original_json']);return respond($response,['document'=>$r]);
+        $r['original']=json_decode($r['original_json'],true,64,JSON_THROW_ON_ERROR);unset($r['original_json']);$r['latest_verification']=dteVerificationLatest($db,$biz,(int)$r['id']);return respond($response,['document'=>$r]);
     });
     $group->post('/dte/documents/{id:[0-9]+}/register-original',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$id=(int)$args['id'];$b=requestBody($request);

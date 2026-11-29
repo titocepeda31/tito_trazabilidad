@@ -73,10 +73,10 @@ function dteNcHistory(PDO $db,int $biz,int $id):array{
     foreach($rows as &$r){if(!hash_equals($r['snapshot_sha256'],hash('sha256',$r['snapshot_json'])))fail('Huella de propuesta inconsistente.',409);$r['snapshot']=json_decode($r['snapshot_json'],true,64,JSON_THROW_ON_ERROR);unset($r['snapshot_json']);}unset($r);return $rows;
 }
 function dteNcPreview(PDO $db,int $biz,int $id,string $kind,int $sourceId):array{
-    $r=dteNcOriginal($db,$biz,$id);$source=dteNcSource($db,$biz,$r,$kind,$sourceId);$history=dteNcHistory($db,$biz,$id);
+    $r=dteNcOriginal($db,$biz,$id);if(!dteVerificationReady($db))fail('Instala SQL 054 antes de preparar notas de crédito.',503);$verification=dteVerificationLatest($db,$biz,$id);if(dteVerificationBlocked($verification))fail('Original observado o estado externo no conforme. Revisa el historial de verificación.',409);$source=dteNcSource($db,$biz,$r,$kind,$sourceId);$history=dteNcHistory($db,$biz,$id);
     foreach($history as $h)if($h['source_kind']===$kind&&(int)$h['source_id']===$sourceId)fail('Ya existe una propuesta para esta operación.',409);
     $result=dteNcBuild($r['original'],$source,array_column($history,'snapshot'));
-    $result['original_id']=$id;$result['original_sha256']=$r['original_sha256'];$result['history_ids']=array_map(static fn($h)=>(int)$h['id'],$history);
+    $result['original_id']=$id;$result['original_sha256']=$r['original_sha256'];$result['verification_id']=$verification?(int)$verification['id']:null;$result['verification_at_preview']=$verification?['local_status'=>$verification['local_status'],'reported_status'=>$verification['reported_status'],'reported_source'=>$verification['reported_source']]:null;$result['warnings'][0]='Propuesta interna; consulta el estado de verificación del original. No acredita aceptación SII ni autoriza emisión.';$result['history_ids']=array_map(static fn($h)=>(int)$h['id'],$history);
     return ['snapshot'=>$result,'preview_hash'=>dteSandboxHash($result)];
 }
 function registerDteCreditNoteRoutes(RouteCollectorProxy $group):void{

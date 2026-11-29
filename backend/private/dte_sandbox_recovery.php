@@ -33,7 +33,8 @@ function dteSandboxQueryResult(int $http,mixed $raw,array $origin,array $attempt
     foreach($v['data'] as $row){
         if(!is_array($row))continue;
         $body=dteSandboxQueryNumber($row['RUTRecep']??null);$dv=$row['DV']??null;
-        $rut=$body!==null&&is_scalar($dv)?titoCommercialRut((string)$body.'-'.(string)$dv):null;
+        try{$rut=$body!==null&&is_scalar($dv)?titoCommercialRut((string)$body.'-'.(string)$dv):null;}
+        catch(HttpError $e){$result['status']='invalid_response';$result['candidates']=[];return $result;}
         $folio=dteSandboxQueryNumber($row['Folio']??null);
         if($rut!==$origin['recipient']||dteSandboxQueryNumber($row['TipoDTE']??null)!==$origin['type']||($row['FchEmis']??null)!==$origin['day']||dteSandboxQueryNumber($row['MntTotal']??null)!==$origin['total']||dteSandboxQueryNumber($row['MntNeto']??null)!==$origin['net']||dteSandboxQueryNumber($row['IVA']??null)!==$origin['vat']||($row['MntExe']??0)!==0&&dteSandboxQueryNumber($row['MntExe'])!==0||!$folio)continue;
         $token=$row['token']??null;$saved=$attempt['provider_token']??null;

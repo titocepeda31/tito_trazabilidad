@@ -8,12 +8,16 @@ function respond(ResponseInterface $response, array $data, int $status=200): Res
     $response->getBody()->write(json_encode($data, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     return $response->withStatus($status)->withHeader('Content-Type','application/json; charset=utf-8')->withHeader('Cache-Control','no-store');
 }
-function requestBody(ServerRequestInterface $request): array {
-    $raw=(string)$request->getBody();
+function decodeRequestObject(string $raw): array {
     if(strlen($raw)>65536)fail('Solicitud demasiado grande.',413);
     try{$data=json_decode($raw,true,64,JSON_THROW_ON_ERROR);}catch(JsonException){fail('JSON inválido.',400);}
-    if(!is_array($data)||array_is_list($data))fail('Se esperaba un objeto JSON.',422);
+    // {} se decodifica a [] en modo asociativo; distinguirlo de un array JSON
+    // por la raíz del texto validado, no por las claves del array PHP.
+    if(!is_array($data)||!str_starts_with(ltrim($raw),'{'))fail('Se esperaba un objeto JSON.',422);
     return $data;
+}
+function requestBody(ServerRequestInterface $request): array {
+    return decodeRequestObject((string)$request->getBody());
 }
 function authUser(ServerRequestInterface $request, PDO $db): array {
     $header=$request->getHeaderLine('Authorization');

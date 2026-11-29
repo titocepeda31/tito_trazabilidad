@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../private/bootstrap.php';
+require __DIR__.'/../private/habitual_credit.php';
 require __DIR__.'/../private/currency_units.php';
 require __DIR__.'/../private/dte_sandbox_recovery.php';
 function recoverCheck(bool $ok):void{if(!$ok)throw new RuntimeException('Resultado recuperación incorrecto');}

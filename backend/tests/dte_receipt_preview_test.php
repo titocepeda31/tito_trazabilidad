@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../private/bootstrap.php';
+require __DIR__.'/../private/habitual_credit.php';
 require __DIR__.'/../private/currency_units.php';
 require __DIR__.'/../private/dte_tax.php';
 require __DIR__.'/../private/dte_provider_preview.php';

@@ -73,6 +73,15 @@ function dteTaxDetail(array $lines,array $aggregate):array{
     }
     return ['lines'=>$out,'totals'=>$totals,'difference'=>$delta,'complete'=>$complete,'issues'=>$issues,'method'=>'independent_line_clp_half_up_v1','provider_ready'=>false];
 }
+function dteTaxFingerprint(array $s):array{
+    $lines=array_map(static function(array $l):array{
+        $series=array_map(static fn(array $u)=>[(int)$u['unit_id'],(string)$u['serial_number'],(int)$u['product_id'],(int)$u['warehouse_id'],$u['reversal_kind']??null,$u['return_id']??null,$u['credit_adjustment_id']??null],$l['serial_numbers']??[]);
+        usort($series,static fn($a,$b)=>$a[0]<=>$b[0]);
+        // No incluir ubicación/estado actuales: son datos mutables posteriores a la venta.
+        return [(int)$l['sale_item_id'],(int)$l['product_id'],(string)$l['quantity'],(int)$l['unit_price_clp'],(int)$l['subtotal_clp'],$l['product_name']??null,$l['sku']??null,$series];
+    },$s['lines']);
+    return [$s['sale_id'],$s['sale_date'],$s['issuer'],$s['recipient'],array_replace(['credit_reference'=>null],$s['payment']),$s['commercial_total_clp'],$s['price_basis'],$s['commercial_reference']??null,$s['card_evidence']??null,$lines];
+}
 function dteTaxReviewData(PDO $db,int $biz,int $doc):array{
     $r=dteOne($db,'SELECT id,sale_id,config_id,document_type,status,snapshot_json FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$doc]);if(!$r)fail('Borrador no encontrado.',404);
     if($r['status']!=='draft')fail('El borrador no está activo.',409);
@@ -81,10 +90,7 @@ function dteTaxReviewData(PDO $db,int $biz,int $doc):array{
     $config=dteConfig($db,$biz);if(!$config||(int)$config['id']!==(int)$r['config_id'])fail('La configuración tributaria cambió. Descarta y prepara un nuevo borrador.',409);
     $profile=dteProfile($db,$biz);if(titoCommercialRut($profile['tax_id']??null)!==$config['issuer']['rut']||($profile['legal_name']??null)!==$config['issuer']['legal_name']||($profile['address']??null)!==$config['issuer']['address']||($profile['city']??null)!==$config['issuer']['city'])fail('La ficha del emisor cambió. Actualiza la configuración y el borrador.',409);
     $current=dteSaleSnapshot($db,$biz,(int)$r['sale_id'],(int)$r['document_type'],$config);
-    $fingerprint=static function(array $s):array{
-        return [$s['sale_id'],$s['sale_date'],$s['issuer'],$s['recipient'],array_replace(['credit_reference'=>null],$s['payment']),$s['commercial_total_clp'],$s['price_basis'],$s['commercial_reference']??null,$s['card_evidence']??null,array_map(static fn($l)=>[(int)$l['sale_item_id'],(int)$l['product_id'],(string)$l['quantity'],(int)$l['unit_price_clp'],(int)$l['subtotal_clp']],$s['lines'])];
-    };
-    if($fingerprint($current)!==$fingerprint($snapshot))fail('Los datos de la venta o receptor cambiaron. Prepara un nuevo borrador.',409);
+    if(dteTaxFingerprint($current)!==dteTaxFingerprint($snapshot))fail('Los datos de la venta o receptor cambiaron. Prepara un nuevo borrador.',409);
     $day=(new DateTimeImmutable($snapshot['sale_date'],new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');
     $lines=[];foreach($snapshot['lines'] as $l){
         $policy=dteTaxPolicy($db,$biz,(int)$l['product_id'],$day);

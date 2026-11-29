@@ -78,7 +78,7 @@ function registerDteCardPolicyRoutes(RouteCollectorProxy $group):void{
         $rid=titoCreditUuid($b['request_id']??null);$pid=originId($b['policy_id']??null,'policy_id');$type=$b['document_type']??null;$amount=titoCreditUnsigned($b['amount_clp']??null,'importe comprobado',1);$day=dteTaxDay($b['paid_on']??null);
         $terminal=dteText($b,'terminal_alias',80);$op=dteText($b,'operation_reference',120);$auth=dteText($b,'authorization_code',80,false);$folio=dteText($b,'external_folio',30,false);$ref=dteText($b,'evidence_reference',250);
         if(!$pid||!in_array($type,[33,34,39,41],true)||($b['confirmed']??false)!==true)fail('Confirma datos del comprobante y documento.',422);
-        if($folio!==null&&!preg_match('/^[1-9][0-9]{0,19}$/D',$folio))fail('Folio externo inválido.',422);
+        if($folio!==null&&!preg_match('/^[1-9][0-9]{0,9}$/D',$folio))fail('Folio externo inválido.',422);
         $hash=hash('sha256',json_encode([$uid,$sale,$pid,$type,$amount,$day,$terminal,$op,$auth,$folio,$ref],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));$db=db();$db->beginTransaction();try{
             originLockCompany($db,$biz);if(!dteCardPolicyReady($db))fail('Instala SQL 049.',503);
             $old=dteOne($db,'SELECT id,payload_hash FROM dte_card_sale_evidence WHERE business_id=? AND request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'evidence_id'=>(int)$old['id']]);}

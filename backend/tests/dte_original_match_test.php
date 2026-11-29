@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../private/bootstrap.php';
+require __DIR__.'/../private/habitual_credit.php';
 require __DIR__.'/../private/currency_units.php';
 require __DIR__.'/../private/dte_originals.php';
 function originalCheck(bool $ok):void{if(!$ok)throw new RuntimeException('Original no concilia.');}

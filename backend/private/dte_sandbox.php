@@ -28,14 +28,25 @@ function dteSandboxFixture(int $biz,string $day):array{
     $recipient=['RUTRecep'=>$rr,'RznSocRecep'=>dteProviderText($r['name']??null,'receptor de prueba',100),'GiroRecep'=>dteProviderText($r['activity']??null,'giro receptor prueba',40),'DirRecep'=>dteProviderText($r['address']??null,'dirección receptor prueba',70),'CmnaRecep'=>dteProviderText($r['commune']??null,'comuna receptor prueba',20)];
     return ['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>33,'Folio'=>0,'FchEmis'=>$day,'FmaPago'=>1],'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>['MntNeto'=>1000,'TasaIVA'=>19,'IVA'=>190,'MntTotal'=>1190]],'Detalle'=>[['NroLinDet'=>1,'NmbItem'=>'PRUEBA TECNICA - NO ES VENTA REAL','QtyItem'=>1,'PrcItem'=>1000,'MontoItem'=>1000]]]];
 }
+// OF-06 may carry the original token. Never choose between conflicting tokens.
+function dteProviderResponseToken(array $v):?string{
+    $tokens=[];
+    foreach([$v['TOKEN']??null,$v['token']??null,$v['error']['token']??null,$v['error']['TOKEN']??null] as $t){
+        if($t===null)continue;
+        if(!is_string($t)||trim($t)===''||strlen($t)>250||preg_match('/[\\x00-\\x1f\\x7f]/',$t))return null;
+        $tokens[]=$t;
+    }
+    $tokens=array_values(array_unique($tokens,SORT_STRING));
+    return count($tokens)===1?$tokens[0]:null;
+}
 function dteSandboxResult(int $http,mixed $raw):array{
     $result=['status'=>'uncertain','http_status'=>$http?:null,'provider_token'=>null,'sandbox_folio'=>null,'provider_code'=>null];
     if(!is_string($raw)||strlen($raw)>65536)return $result;
     try{$v=json_decode($raw,true,16,JSON_THROW_ON_ERROR);}catch(JsonException $e){return $result;}
     if(!is_array($v))return $result;
-    $token=$v['TOKEN']??null;$folio=$v['FOLIO']??null;$code=$v['error']['code']??null;
+    $token=dteProviderResponseToken($v);$folio=$v['FOLIO']??null;$code=$v['error']['code']??null;
     if(is_string($code)&&preg_match('/^OF-[0-9]{2}$/D',$code))$result['provider_code']=$code;
-    if(is_string($token)&&strlen($token)>0&&strlen($token)<=250&&!preg_match('/[\x00-\x1f\x7f]/',$token))$result['provider_token']=$token;
+    if($token!==null)$result['provider_token']=$token;
     if($http>=200&&$http<300&&!array_key_exists('error',$v)&&$result['provider_token']!==null&&is_int($folio)&&$folio>0&&$folio<=9999999999){
         $result['status']='provider_confirmed';$result['sandbox_folio']=$folio;
     }

@@ -46,19 +46,19 @@ function registerDteExternalNcRoutes(RouteCollectorProxy $group):void{
         $rid=titoCreditUuid($b['request_id']??null);$sha=$b['draft_sha256']??null;$vid=$b['verification_id']??null;
         if(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha)||!is_int($vid)||$vid<=0)fail('Consulta propuesta y verificación vigente.',422);
         $d=dteExternalNcDeclared($b);$hash=dteSandboxHash([$uid,$id,$draft,$sha,$vid,$d]);$db=db();
-        if(!dteExternalNcReady($db)||!dteVerificationReady($db)||!dteNcReady($db))fail('Instala SQL 053–055.',503);
+        if(!dteExternalNcReady($db)||!dteVerificationReady($db)||!dteNcReady($db)||!dteNcDiscardReady($db))fail('Instala SQL 053–056.',503);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             $old=dteOne($db,'SELECT id,payload_hash FROM dte_external_credit_notes WHERE business_id=? AND request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'external_id'=>(int)$old['id'],'already_recorded'=>true]);}
             $r=dteNcOriginal($db,$biz,$id);$v=dteVerificationLatest($db,$biz,$id);
             if(!$v||(int)$v['id']!==$vid||!hash_equals($r['original_sha256'],$v['original_sha256'])||$v['local_status']!=='matched'||$v['reported_status']!=='accepted')fail('Requiere cotejo conforme y aceptación informada del original, con respaldo vigente.',409);
             $n=dteOne($db,'SELECT * FROM dte_credit_note_drafts WHERE business_id=? AND original_id=? AND id=? FOR UPDATE',[$biz,$id,$draft]);
-            if(!$n||!hash_equals($sha,$n['snapshot_sha256'])||!hash_equals($sha,hash('sha256',$n['snapshot_json'])))fail('Propuesta no encontrada o huella inconsistente.',409);
+            if(!$n||(string)$n['active_slot']!=='1'||!hash_equals($sha,$n['snapshot_sha256'])||!hash_equals($sha,hash('sha256',$n['snapshot_json'])))fail('Propuesta no encontrada o huella inconsistente.',409);
             $p=json_decode($n['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
             if((int)$p['original_id']!==$id||!hash_equals($r['original_sha256'],$p['original_sha256']))fail('Propuesta no corresponde al original.',409);
             dteExternalNcMatch($d,$p,$r['original']);
             $history=dteNcHistory($db,$biz,$id);$external=dteExternalNcRows($db,$biz,$id);
-            dteExternalNcBalances((int)$r['total_clp'],$history,$external);
+            dteExternalNcBalances((int)$r['total_clp'],dteNcActiveHistory($history),$external);
             if(dteOne($db,'SELECT id FROM dte_external_credit_notes WHERE business_id=? AND draft_id=?',[$biz,$draft]))fail('Esta propuesta ya tiene NC externa registrada.',409);
             $snapshot=['version'=>1,'environment'=>'production','document_type'=>61,'source'=>'external_manual','verification_status'=>'pending_verification','declared'=>$d,'original_id'=>$id,'original_sha256'=>$r['original_sha256'],'draft_id'=>$draft,'draft_sha256'=>$sha,'verification_id'=>$vid,'proposal'=>$p];
             $json=dteSandboxJson($snapshot);

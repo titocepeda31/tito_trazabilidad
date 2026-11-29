@@ -135,7 +135,7 @@ function registerDteRoutes(RouteCollectorProxy $group):void{
     });
     $group->get('/dte/documents/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$r=dteOne(db(),'SELECT d.id,d.sale_id,d.document_type,d.status,d.snapshot_json,d.created_at,d.discarded_at,d.discard_reason,s.status AS sale_status FROM dte_documents d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id WHERE d.business_id=? AND d.id=?',[$biz,(int)$args['id']]);if(!$r)fail('Borrador no encontrado.',404);
-        $r['snapshot']=json_decode($r['snapshot_json'],true,512,JSON_THROW_ON_ERROR);unset($r['snapshot_json']);return respond($response,['document'=>$r]);
+        $r['snapshot']=json_decode($r['snapshot_json'],true,512,JSON_THROW_ON_ERROR);unset($r['snapshot_json']);$r['original']=dteOriginalSummary(db(),$biz,(int)$r['sale_id']);return respond($response,['document'=>$r]);
     });
     $group->post('/dte/documents',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$b=requestBody($request);
@@ -147,6 +147,7 @@ function registerDteRoutes(RouteCollectorProxy $group):void{
             $config=dteConfig($db,$biz);if(!$config||(int)$config['id']!==$cid)fail('Actualiza la configuración tributaria.',409);
             $profile=dteProfile($db,$biz);if(titoCommercialRut($profile['tax_id']??null)!==$config['issuer']['rut']||($profile['legal_name']??null)!==$config['issuer']['legal_name']||($profile['address']??null)!==$config['issuer']['address']||($profile['city']??null)!==$config['issuer']['city'])fail('La ficha de empresa cambió: registra una nueva versión tributaria.',409);
             if(dteOne($db,'SELECT id FROM dte_documents WHERE business_id=? AND active_sale_id=?',[$biz,$sale]))fail('Ya hay un borrador activo para esta venta. Revísalo o descártalo.',409);
+            dteOriginalGuard($db,$biz,$sale);
             $snapshot=dteSaleSnapshot($db,$biz,$sale,$type,$config);
             $s=$db->prepare('INSERT INTO dte_documents(business_id,sale_id,active_sale_id,config_id,document_type,snapshot_json,commercial_total_clp,actor_id,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$sale,$sale,$cid,$type,json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$snapshot['commercial_total_clp'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$db->commit();return respond($response,['ok'=>true,'document_id'=>$id],201);
@@ -155,8 +156,9 @@ function registerDteRoutes(RouteCollectorProxy $group):void{
     $group->post('/dte/documents/{id:[0-9]+}/discard',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$id=(int)$args['id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['reason']))fail('Campos no permitidos.',422);$reason=dteText($b,'reason',500);$db=db();$db->beginTransaction();try{originLockCompany($db,$biz);
-            $old=dteOne($db,'SELECT status,discard_reason,discarded_by FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);if(!$old)fail('Borrador no encontrado.',404);
+            $old=dteOne($db,'SELECT sale_id,status,discard_reason,discarded_by FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);if(!$old)fail('Borrador no encontrado.',404);
             if($old['status']==='discarded'){if($old['discard_reason']!==$reason||(int)$old['discarded_by']!==$uid)fail('Borrador previamente descartado.',409);$db->commit();return respond($response,['ok'=>true,'already_recorded'=>true]);}
+            dteOriginalGuard($db,$biz,(int)$old['sale_id']);
             $s=$db->prepare("UPDATE dte_documents SET status='discarded',active_sale_id=NULL,discard_reason=?,discarded_by=?,discarded_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='draft'");$s->execute([$reason,$uid,$biz,$id]);if($s->rowCount()!==1)fail('Estado modificado.',409);
             $db->commit();return respond($response,['ok'=>true]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}

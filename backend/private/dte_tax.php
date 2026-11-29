@@ -76,6 +76,7 @@ function dteTaxDetail(array $lines,array $aggregate):array{
 function dteTaxReviewData(PDO $db,int $biz,int $doc):array{
     $r=dteOne($db,'SELECT id,sale_id,config_id,document_type,status,snapshot_json FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$doc]);if(!$r)fail('Borrador no encontrado.',404);
     if($r['status']!=='draft')fail('El borrador no está activo.',409);
+    dteOriginalGuard($db,$biz,(int)$r['sale_id']);
     $snapshot=json_decode($r['snapshot_json'],true,512,JSON_THROW_ON_ERROR);
     $config=dteConfig($db,$biz);if(!$config||(int)$config['id']!==(int)$r['config_id'])fail('La configuración tributaria cambió. Descarta y prepara un nuevo borrador.',409);
     $profile=dteProfile($db,$biz);if(titoCommercialRut($profile['tax_id']??null)!==$config['issuer']['rut']||($profile['legal_name']??null)!==$config['issuer']['legal_name']||($profile['address']??null)!==$config['issuer']['address']||($profile['city']??null)!==$config['issuer']['city'])fail('La ficha del emisor cambió. Actualiza la configuración y el borrador.',409);

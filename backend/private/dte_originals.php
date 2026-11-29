@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Slim\Routing\RouteCollectorProxy;
+
+function dteOriginalReady(PDO $db):bool{
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='dte_original_documents'");
+    $ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
+}
+function dteOriginalSummary(PDO $db,int $biz,int $sale):?array{
+    if(!dteOriginalReady($db))return null;
+    return dteOne($db,'SELECT id,sale_id,draft_id,review_id,environment,source,verification_status,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,evidence_reference,original_sha256,created_at FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]);
+}
+function dteOriginalGuard(PDO $db,int $biz,int $sale):void{
+    if(!dteOriginalReady($db))fail('Instala SQL 052 antes de continuar con borradores tributarios.',503);
+    if(dteOriginalSummary($db,$biz,$sale))fail('Venta con documento tributario original registrado; no preparar otro documento.',409);
+}
+function dteOriginalDeclared(array $b):array{
+    $type=$b['document_type']??null;if(!in_array($type,[33,34,39,41],true))fail('Tipo de documento no admitido.',422);
+    $folio=titoCreditUnsigned($b['folio']??null,'folio',1,9999999999);
+    $day=titoCreditDate($b['issue_on']??null);if(!$day||$day<'2000-01-01'||$day>quoteToday())fail('Fecha de emisión inválida.',422);
+    $issuer=titoCommercialRut($b['issuer_rut']??null);$recipient=titoCommercialRut($b['recipient_rut']??null);
+    if(!$issuer||!$recipient||$issuer==='66666666-6'||(in_array($type,[33,34],true)&&$recipient==='66666666-6'))fail('RUT del documento inválido.',422);
+    $net=titoCreditUnsigned($b['net_clp']??null,'neto');$exempt=titoCreditUnsigned($b['exempt_clp']??null,'exento/no afecto');$vat=titoCreditUnsigned($b['vat_clp']??null,'IVA');$total=titoCreditUnsigned($b['total_clp']??null,'total',1);
+    if($net+$exempt+$vat!==$total|| (in_array($type,[34,41],true)&&($net!==0||$vat!==0)) || (in_array($type,[33,39],true)&&$net<=0))fail('Montos o tipo del documento no cuadran.',422);
+    if(($b['confirmed_real']??false)!==true||($b['confirmed_lines']??false)!==true)fail('Confirma documento real externo y cotejo de sus líneas.',422);
+    return ['document_type'=>$type,'folio'=>$folio,'issue_on'=>$day,'issuer_rut'=>$issuer,'recipient_rut'=>$recipient,'net_clp'=>$net,'exempt_clp'=>$exempt,'vat_clp'=>$vat,'total_clp'=>$total,'evidence_reference'=>dteText($b,'evidence_reference',250)];
+}
+function dteOriginalMatch(array $declared,array $snapshot,array $review,?array $rate):array{
+    if((int)$review['document_type']!==$declared['document_type']||($snapshot['document_type']??null)!==$declared['document_type']||($review['sale_on']??null)!==$declared['issue_on'])fail('Esta etapa solo admite documentos originales emitidos en fecha de venta, con el mismo tipo.',409);
+    $calc=$review['calculation'];$detail=$review['line_calculation']??null;
+    if($calc['status']!=='reconciled'||!$detail||!$detail['complete']||$calc['issues']||$detail['issues'])fail('Se requiere revisión tributaria conciliada y vigente.',409);
+    $issuer=titoCommercialRut($snapshot['issuer']['rut']??null);
+    $receipt=in_array($declared['document_type'],[39,41],true);
+    if($receipt){
+        $recipient=dteReceiptRecipient($snapshot['recipient']??[],$calc['commercial_total_clp'],$rate,$declared['issue_on'])['RUTRecep'];
+    }else{$recipient=titoCommercialRut($snapshot['recipient']['rut']??null);}
+    if($issuer!==$declared['issuer_rut']||$recipient!==$declared['recipient_rut'])fail('Emisor o receptor no coincide con la venta original.',409);
+    foreach(['net_clp','exempt_clp','vat_clp','total_clp'] as $k)if($declared[$k]!==$calc[$k])fail('Los importes del documento no coinciden con la revisión de la venta.',409);
+    if($declared['total_clp']!==$calc['commercial_total_clp']||$declared['total_clp']!==$snapshot['commercial_total_clp'])fail('Total original no coincide con venta.',409);
+    $by=[];foreach($snapshot['lines'] as $l)$by[(int)$l['sale_item_id']]=$l;
+    $lines=[];foreach($review['lines'] as $l){
+        $id=(int)$l['sale_item_id'];$s=$by[$id]??null;
+        if(!$s||(int)$l['product_id']!==(int)$s['product_id']||(string)$l['quantity']!==(string)$s['quantity']||(int)$l['commercial_clp']!==(int)$s['subtotal_clp']||!isset($l['tax_detail']))fail('Detalle fiscal no corresponde al detalle comercial.',409);
+        $lines[]=['sale_item_id'=>$id,'product_id'=>(int)$s['product_id'],'product_name'=>$s['product_name'],'sku'=>$s['sku'],'quantity'=>(string)$s['quantity'],'unit_price_clp'=>(int)$s['unit_price_clp'],'subtotal_clp'=>(int)$s['subtotal_clp'],'serial_numbers'=>$s['serial_numbers'],'treatment'=>$l['treatment'],'policy_id'=>$l['policy_id'],'tax_detail'=>$l['tax_detail']];
+        unset($by[$id]);
+    }
+    if(!$lines||$by)fail('Detalle original incompleto.',409);
+    return ['version'=>1,'environment'=>'production','source'=>'external_manual','verification_status'=>'pending_verification','declared'=>$declared,'sale_id'=>(int)$snapshot['sale_id'],'issuer'=>$snapshot['issuer'],'recipient'=>$snapshot['recipient'],'payment'=>$snapshot['payment'],'commercial_reference'=>$snapshot['commercial_reference']??null,'card_evidence'=>$snapshot['card_evidence']??null,'receipt_uf_reference'=>$rate?['id'=>(int)$rate['id'],'rate_on'=>$rate['rate_on'],'clp_per_uf'=>$rate['clp_per_uf']]:null,'lines'=>$lines,'calculation'=>$calc,'line_calculation'=>$detail];
+}
+function registerDteOriginalRoutes(RouteCollectorProxy $group):void{
+    $group->get('/dte/originals',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();if(!dteOriginalReady($db))return respond($response,['enabled'=>false,'rows'=>[],'more'=>false]);
+        $p=$request->getQueryParams();$page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
+        $sale=isset($p['sale_id'])?filter_var($p['sale_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]):null;
+        if($page===false||$sale===false)fail('Filtro inválido.',422);
+        $sql='SELECT id,sale_id,draft_id,document_type,folio,issue_on,issuer_rut,recipient_rut,total_clp,source,verification_status,created_at FROM dte_original_documents WHERE business_id=?';$params=[$biz];
+        if($sale!==null){$sql.=' AND sale_id=?';$params[]=$sale;}
+        $s=$db->prepare($sql.' ORDER BY id DESC LIMIT 26 OFFSET '.(($page-1)*25));$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return respond($response,['enabled'=>true,'rows'=>array_slice($rows,0,25),'more'=>count($rows)>25]);
+    });
+    $group->get('/dte/originals/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();if(!dteOriginalReady($db))fail('Instala SQL 052.',503);
+        $r=dteOne($db,'SELECT id,sale_id,draft_id,review_id,original_json,original_sha256,verification_status,created_at FROM dte_original_documents WHERE business_id=? AND id=?',[$biz,(int)$args['id']]);if(!$r)fail('Original no encontrado.',404);
+        if(!hash_equals($r['original_sha256'],hash('sha256',$r['original_json'])))fail('Huella de original inconsistente.',409);
+        $r['original']=json_decode($r['original_json'],true,64,JSON_THROW_ON_ERROR);unset($r['original_json']);return respond($response,['document'=>$r]);
+    });
+    $group->post('/dte/documents/{id:[0-9]+}/register-original',static function(Request $request,Response $response,array $args):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$id=(int)$args['id'];$b=requestBody($request);
+        if(array_diff(array_keys($b),['request_id','review_id','document_type','folio','issue_on','issuer_rut','recipient_rut','net_clp','exempt_clp','vat_clp','total_clp','evidence_reference','confirmed_real','confirmed_lines']))fail('Campos no permitidos.',422);
+        $rid=titoCreditUuid($b['request_id']??null);$reviewId=originId($b['review_id']??null,'review_id');if(!$reviewId)fail('Selecciona revisión tributaria.',422);
+        $declared=dteOriginalDeclared($b);$hash=dteSandboxHash([$uid,$id,$reviewId,$declared]);$db=db();if(!dteOriginalReady($db))fail('Instala SQL 052.',503);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);
+            $old=dteOne($db,'SELECT id,payload_hash FROM dte_original_documents WHERE business_id=? AND request_id=?',[$biz,$rid]);if($old){if(!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'original_id'=>(int)$old['id'],'already_recorded'=>true]);}
+            $draft=dteOne($db,'SELECT sale_id,status,snapshot_json FROM dte_documents WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);if(!$draft||$draft['status']!=='draft')fail('Borrador activo no encontrado.',404);
+            $sale=(int)$draft['sale_id'];dteOriginalGuard($db,$biz,$sale);
+            // Revalidación de venta, clasificación, devolución, evidencia tarjeta y configuración.
+            $fresh=dteTaxReviewData($db,$biz,$id);
+            $saved=dteOne($db,'SELECT id,result_status,result_json FROM dte_tax_reviews WHERE business_id=? AND document_id=? ORDER BY id DESC LIMIT 1',[$biz,$id]);
+            if(!$saved||(int)$saved['id']!==$reviewId||$saved['result_status']!=='reconciled'||dteProviderReviewContent($fresh)!==dteProviderReviewContent(json_decode($saved['result_json'],true,64,JSON_THROW_ON_ERROR)))fail('Revisión tributaria cambió. Calcula y registra nuevamente.',409);
+            $snapshot=json_decode($draft['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+            $rate=in_array($declared['document_type'],[39,41],true)?titoCurrencyRate($db,$biz,$declared['issue_on']):null;
+            // No permitir folios externos ya vinculados por el módulo tarjeta a otra venta.
+            if(dteOne($db,'SELECT id FROM dte_card_sale_evidence WHERE business_id=? AND document_type=? AND external_folio=? AND sale_id<>? LIMIT 1',[$biz,$declared['document_type'],(string)$declared['folio'],$sale]))fail('Folio ya registrado en otro comprobante.',409);
+            $original=dteOriginalMatch($declared,$snapshot,$fresh,$rate);$json=dteSandboxJson($original);
+            $st=$db->prepare('INSERT INTO dte_original_documents(business_id,sale_id,draft_id,review_id,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,original_json,original_sha256,evidence_reference,actor_id,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $st->execute([$biz,$sale,$id,$reviewId,$declared['issuer_rut'],$declared['recipient_rut'],$declared['document_type'],$declared['folio'],$declared['issue_on'],$declared['net_clp'],$declared['exempt_clp'],$declared['vat_clp'],$declared['total_clp'],$json,hash('sha256',$json),$declared['evidence_reference'],$uid,$rid,$hash]);$oid=(int)$db->lastInsertId();$db->commit();return respond($response,['ok'=>true,'original_id'=>$oid],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('Original, folio fiscal o solicitud ya registrado.',409);throw $e;}
+    });
+}

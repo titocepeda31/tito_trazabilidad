@@ -87,6 +87,8 @@ function registerDteCardPolicyRoutes(RouteCollectorProxy $group):void{
             $p=dteCardPolicy($db,$biz,$day);if(!$p||(int)$p['id']!==$pid)fail('Modelo de emisión cambió o no está configurado para la fecha.',409);
             $route=dteCardRoute($p,$type,'tarjeta');
             if(($route==='external')!==($folio!==null))fail('Solo boleta externa requiere folio externo.',422);
+            dteOriginalGuard($db,$biz,$sale);
+            if($folio!==null&&dteOne($db,'SELECT id FROM dte_original_documents WHERE business_id=? AND document_type=? AND folio=?',[$biz,$type,(int)$folio]))fail('Folio original ya registrado.',409);
             if(dteCardEvidence($db,$biz,$sale)||dteOne($db,'SELECT id FROM dte_documents WHERE business_id=? AND active_sale_id=?',[$biz,$sale]))fail('Venta ya tiene registro tributario o borrador activo. Revisa antes de continuar.',409);
             $st=$db->prepare('INSERT INTO dte_card_sale_evidence(business_id,sale_id,policy_id,document_type,document_route,paid_on,amount_clp,terminal_alias,operation_reference,authorization_code,external_folio,evidence_reference,actor_id,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$sale,$pid,$type,$route,$day,$amount,$terminal,$op,$auth,$folio,$ref,$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$db->commit();return respond($response,['ok'=>true,'evidence_id'=>$id],201);

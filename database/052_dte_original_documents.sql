@@ -1,0 +1,42 @@
+-- 052: registro de originales reales declarados; independiente del sandbox 050/051.
+-- Aplicar después de 051 con respaldo. No genera DTE ni modifica ventas.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_original_documents (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ sale_id BIGINT UNSIGNED NOT NULL,
+ draft_id BIGINT UNSIGNED NOT NULL,
+ review_id BIGINT UNSIGNED NOT NULL,
+ environment ENUM('production') NOT NULL DEFAULT 'production',
+ source ENUM('external_manual') NOT NULL DEFAULT 'external_manual',
+ verification_status ENUM('pending_verification') NOT NULL DEFAULT 'pending_verification',
+ issuer_rut VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ recipient_rut VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ document_type SMALLINT UNSIGNED NOT NULL,
+ folio BIGINT UNSIGNED NOT NULL,
+ issue_on DATE NOT NULL,
+ net_clp BIGINT UNSIGNED NOT NULL,
+ exempt_clp BIGINT UNSIGNED NOT NULL,
+ vat_clp BIGINT UNSIGNED NOT NULL,
+ total_clp BIGINT UNSIGNED NOT NULL,
+ original_json MEDIUMTEXT NOT NULL,
+ original_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ evidence_reference VARCHAR(250) NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_dte_original_sale(business_id,sale_id),
+ UNIQUE KEY uq_dte_original_draft(business_id,draft_id),
+ UNIQUE KEY uq_dte_original_fiscal(environment,issuer_rut,document_type,folio),
+ UNIQUE KEY uq_dte_original_request(business_id,request_id),
+ KEY idx_dte_original_history(business_id,id),
+ FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY(sale_id) REFERENCES maderas7_ttrazabilidad.sales(id),
+ FOREIGN KEY(draft_id) REFERENCES maderas7_ttrazabilidad.dte_documents(id),
+ FOREIGN KEY(review_id) REFERENCES maderas7_ttrazabilidad.dte_tax_reviews(id),
+ FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id),
+ CHECK(document_type IN (33,34,39,41)),
+ CHECK(folio>0 AND total_clp>0 AND total_clp=net_clp+exempt_clp+vat_clp)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+SELECT COUNT(*) AS tablas_instaladas FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='dte_original_documents';

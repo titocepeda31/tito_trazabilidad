@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../private/bootstrap.php';
+require __DIR__.'/../private/origin_catalog.php';
 require __DIR__.'/../private/currency_units.php';
 require __DIR__.'/../private/product_price_drafts.php';
 require __DIR__.'/../private/commercial_prices.php';

@@ -13,6 +13,7 @@ function dteOriginalSummary(PDO $db,int $biz,int $sale):?array{
     $r=dteOne($db,'SELECT id,sale_id,draft_id,review_id,environment,source,verification_status,issuer_rut,recipient_rut,document_type,folio,issue_on,net_clp,exempt_clp,vat_clp,total_clp,evidence_reference,original_sha256,created_at FROM dte_original_documents WHERE business_id=? AND sale_id=?',[$biz,$sale]);if($r)$r['latest_verification']=dteVerificationLatest($db,$biz,(int)$r['id']);return $r;
 }
 function dteOriginalGuard(PDO $db,int $biz,int $sale):void{
+    if(function_exists('dteCommercialAttemptGuard'))dteCommercialAttemptGuard($db,$biz,$sale);
     if(!dteOriginalReady($db))fail('Instala SQL 052 antes de continuar con borradores tributarios.',503);
     if(dteOriginalSummary($db,$biz,$sale))fail('Venta con documento tributario original registrado; no preparar otro documento.',409);
 }

@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId} from './api.js';
 import DteReviewAssociation from './DteReviewAssociation.jsx';
+import DteRetryRequests from './DteRetryRequests.jsx';
 const kinds={sale:'Venta',nc:'Nota de crédito',nd:'Nota de débito',guide:'Guía',lab:'Laboratorio',sandbox:'Pruebas anteriores'};
 const decisions={escalated:'Escalado al proveedor',provider_issued:'Proveedor informa emisión',provider_no_issue:'Proveedor informa no emisión',lab_release_approved:'Cierre de prueba aprobado'};
 export default function DteAttemptReviews({request}){
@@ -43,6 +44,7 @@ export default function DteAttemptReviews({request}){
  </form>}
  {commercial&&<section className="formstack"><h4>Cotejo de folio informado</h4><p>Recupera el XML directamente desde OpenFactura y compara la solicitud original. Una coincidencia no atribuye el folio al intento de manera definitiva.</p><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>run(loadChecks)}>Ver cotejos registrados</button>{last?.decision==='provider_issued'&&['uncertain','rejected_review'].includes(detail.attempt.status)&&detail.attempt.finished_at&&<button type="button" className="primary" disabled={locked} onClick={()=>run(checkFolio)}>Cotejar folio {last.reported_folio}</button>}</div>{checks?.ready===false&&<p>Instala SQL 074.</p>}{checks?.checks?.map(c=><div key={c.id} className="receipt-item"><strong>Folio {c.folio} · XML cotejado</strong><p>{c.created_at} · Usuario #{c.actor_id}</p><p>SHA-256: {c.xml_sha256}</p><p>Asociación al intento todavía no confirmada.</p></div>)}</section>}
  {commercial&&<DteReviewAssociation key={selected.kind+'-'+selected.id} request={request} kind={selected.kind} id={selected.id}/>}
+ {commercial&&<DteRetryRequests key={selected.kind+'-'+selected.id} request={request} kind={selected.kind} id={selected.id}/>}
  <p className="warning-box">El expediente no libera emisiones comerciales ni sustituye el cotejo de XML, folio y token.</p>
  </section>}
  </section>;

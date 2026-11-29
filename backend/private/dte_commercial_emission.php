@@ -65,13 +65,12 @@ function registerDteCommercialEmissionRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{
             originLockCompany($db,$biz);
             if($prior=dteCommercialAttempt($db,$biz,$sale)){$db->commit();return respond($response,['ok'=>true,'reused'=>true,'attempt'=>$prior]);}
-            dteGuideInvoiceGuard($db,$biz,$sale);
             $fresh=dteTaxReviewData($db,$biz,$id);
             $saved=dteOne($db,'SELECT id,result_status,result_json FROM dte_tax_reviews WHERE business_id=? AND document_id=? ORDER BY id DESC LIMIT 1',[$biz,$id]);
             if(!$saved||$saved['result_status']!=='reconciled'||dteProviderReviewContent($fresh)!==dteProviderReviewContent(json_decode($saved['result_json'],true,64,JSON_THROW_ON_ERROR)))fail('Revisión tributaria no vigente.',409);
             $row=dteOne($db,'SELECT snapshot_json FROM dte_documents WHERE business_id=? AND id=?',[$biz,$id]);$snapshot=json_decode($row['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
             $day=quoteToday();$type=(int)$fresh['document_type'];$rate=in_array($type,[39,41],true)?titoCurrencyRate($db,$biz,$day):null;
-            $payload=dteProviderPayload($snapshot,$fresh,$day,$rate);
+            $built=dteInvoicePayloadForSale($db,$biz,$snapshot,$fresh,$day,$rate);$payload=$built['payload'];
             if(!hash_equals(dteSandboxHash($payload),$expected))fail('Solicitud cambió; prepara nuevamente.',409);
             $h=$payload['dte']['Encabezado'];if(titoCommercialRut($h['Emisor']['RUTEmisor'])!==$rut)fail('Emisor no coincide con proveedor.',409);
             // Only request folio/token. XML/PDF are recovered independently; do not retain large responses.

@@ -27,7 +27,7 @@ function dteLookupStatus(int $http,?string $raw,string $folio):array{
     if($http===429){$out['result']='rate_limited';return $out;}
     if($http<200||$http>=300)return $out;
     $v=json_decode($raw,true,8);
-    if(!is_array($v)||!is_string($v['status']??null)){$out['result']='unexpected_response';return $out;}
+    if(!is_array($v)||array_key_exists('error',$v)||!is_string($v['status']??null)){$out['result']='unexpected_response';return $out;}
     if(isset($v['folio'])&&(!is_scalar($v['folio'])||(string)$v['folio']!==$folio)){$out['result']='identity_mismatch';return $out;}
     $map=['aceptado'=>'accepted','pendiente'=>'pending','rechazado'=>'rejected','aceptado con reparo'=>'accepted_with_observations'];
     $status=$map[strtolower(trim($v['status']))]??null;

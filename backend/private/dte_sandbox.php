@@ -36,7 +36,7 @@ function dteSandboxResult(int $http,mixed $raw):array{
     $token=$v['TOKEN']??null;$folio=$v['FOLIO']??null;$code=$v['error']['code']??null;
     if(is_string($code)&&preg_match('/^OF-[0-9]{2}$/D',$code))$result['provider_code']=$code;
     if(is_string($token)&&strlen($token)>0&&strlen($token)<=250&&!preg_match('/[\x00-\x1f\x7f]/',$token))$result['provider_token']=$token;
-    if($http>=200&&$http<300&&$result['provider_token']!==null&&is_int($folio)&&$folio>0){
+    if($http>=200&&$http<300&&!array_key_exists('error',$v)&&$result['provider_token']!==null&&is_int($folio)&&$folio>0&&$folio<=9999999999){
         $result['status']='provider_confirmed';$result['sandbox_folio']=$folio;
     }
     return $result;

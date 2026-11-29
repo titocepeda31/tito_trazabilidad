@@ -87,6 +87,8 @@ function App() {
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('tito_user') || 'null'); } catch { return null; } });
   const [staffPermissions,setStaffPermissions] = useState({can_approve_discounts:false,can_sell_credit:false});
   const [page, setPage] = useState('inicio');
+  const [dteSaleId,setDteSaleId]=useState(null);
+  useEffect(()=>{if(page!=='dte')setDteSaleId(null);},[page]);
   const [traceUnitId,setTraceUnitId]=useState(null);
   const [creatingSaleClient,setCreatingSaleClient]=useState(false),[saleClientResult,setSaleClientResult]=useState(null);
   const [newSaleRequest,setNewSaleRequest] = useState(0);
@@ -324,7 +326,7 @@ function App() {
         </>}
         {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} />}
         {page==='auditoria' && isAdmin && <InventoryHistory request={request} notify={notify} products={products} onBack={()=>setPage('inventario')} />}
-        {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage}/>}
+        {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage} initialSale={dteSaleId}/>}
         {page==='currency' && isAdmin && <CurrencyPanel request={request}/>}
         {page==='preparacion' && isAdmin && <PilotSetupPanel request={request} onNavigate={p=>{if(p==='trazabilidad')setTraceUnitId(null);setPage(p);}}/>}
         {page==='apertura' && isAdmin && <SerialOpeningPanel request={request} notify={notify} onChange={()=>refresh(false)}/>}
@@ -360,7 +362,7 @@ function App() {
         {page==='usuarios' && isAdmin && <UsersPanel request={request} notify={notify} ownId={Number(user?.id)} />}
         {page==='roles' && isAdmin && <RolesPanel request={request} />}
         {page==='cuenta' && <AccountPanel user={user} request={request} notify={notify} onPasswordChanged={()=>{endSession();setPage('inicio');notify('Contraseña actualizada. Inicia sesión nuevamente.','success');}} />}
-        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
+        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify}/>}
         {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onChange={()=>refresh(false)} />}
@@ -1013,7 +1015,7 @@ function timeChile(raw) {
     : String(raw);
 }
 
-function SalesPanel({sales,onRefresh,request,notify,canVoid,onStartReturn,businessName}) {
+function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onStartReturn,businessName}) {
   const [detail,setDetail]=useState(null);
   const [discountAuthorization,setDiscountAuthorization]=useState(null);
   const [voidTarget,setVoidTarget]=useState(null);
@@ -1112,6 +1114,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onStartReturn,busine
       {detail.sale.commercial&&<div className="panel pad"><strong>{detail.sale.commercial.quote_id?'Origen: cotización #'+detail.sale.commercial.quote_id:'Venta directa comercial'}</strong><p>Unidad acordada: {detail.sale.commercial.operation_unit} · Fecha de liquidación: {detail.sale.commercial.settlement_date}</p>{detail.sale.commercial.operation_unit==='UF'&&<p>Importe acordado: {Number(detail.sale.commercial.quoted_total_uf??detail.sale.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF · UF aplicada: ${Number(detail.sale.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}</p>}{detail.sale.commercial.quote_id?<p>Equivalente al cotizar: {pesos(detail.sale.commercial.quoted_total_clp)}</p>:detail.sale.commercial.operation_unit==='CLP'&&<p>UF de referencia: ${Number(detail.sale.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})} · {Number(detail.sale.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</p>}</div>}
       <div className="sale-detail-total"><span>Total registrado</span><strong>{pesos(detail.sale.total_clp)}</strong></div>
       <div className="inline-actions sale-voucher-actions">
+        {canVoid&&<button type="button" className="ghost" disabled={busy} onClick={()=>onOpenDte(detail.sale.id)}>Documentos tributarios de esta venta</button>}
         <button type="button" className="primary" disabled={busy} onClick={printExistingSale}>Imprimir voucher · 80 mm</button>
         <p className="helper">Se abrirá un PDF con el detalle de esta venta; podrás imprimirlo o guardarlo desde el navegador.</p>
       </div>

@@ -79,7 +79,7 @@ function registerDteSandboxRoutes(RouteCollectorProxy $group):void{
             if($prior){if(!hash_equals($prior['payload_sha256'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'attempt_id'=>(int)$prior['id'],'reused'=>true]);}
             $prior=dteOne($db,'SELECT id FROM dte_sandbox_attempts WHERE business_id=? AND payload_sha256=?',[$biz,$hash]);
             if($prior){$db->commit();return respond($response,['ok'=>true,'attempt_id'=>(int)$prior['id'],'reused'=>true]);}
-            if(dteOne($db,"SELECT id FROM dte_sandbox_attempts WHERE business_id=? AND status IN ('reserved','uncertain') LIMIT 1",[$biz]))fail('Hay una emisión de prueba sin resolver. No se permite otro envío; revisar con proveedor.',409);
+            dteReviewTestGuard($db,$biz);
             $idempotency=dteSandboxUuid();$body=dteSandboxJson($payload);
             $st=$db->prepare('INSERT INTO dte_sandbox_attempts(business_id,actor_id,request_id,idempotency_key,payload_sha256,payload_json,sandbox_rut,issue_on) VALUES(?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$uid,$rid,$idempotency,$hash,$body,$issuer,$day]);$id=(int)$db->lastInsertId();$db->commit();

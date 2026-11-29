@@ -6,7 +6,7 @@ use Slim\Routing\RouteCollectorProxy;
 
 function dteRegistryFilters(array $q):array{
     $kind=$q['kind']??'all';$state=$q['state']??'all';
-    if(!in_array($kind,['all','invoice','receipt','credit','debit','guide'],true)||!in_array($state,['all','pending','declared','discarded'],true))fail('Filtro tributario inválido.',422);
+    if(!in_array($kind,['all','invoice','receipt','credit','debit','guide'],true)||!in_array($state,['all','pending','declared','discarded','reserved','provider_confirmed','uncertain','rejected_review'],true))fail('Filtro tributario inválido.',422);
     $f=['kind'=>$kind,'state'=>$state];
     foreach(['folio','sale_id','page'] as $k){
         $v=$q[$k]??($k==='page'?'1':'');
@@ -28,14 +28,16 @@ function dteRegistryFilters(array $q):array{
     return $f;
 }
 function dteRegistryRead(PDO $db,int $biz,array $f):array{
-    $names=['dte_documents','dte_original_documents','dte_original_verifications','dte_credit_note_drafts','dte_external_credit_notes','dte_debit_note_drafts','dte_dispatch_guide_drafts','quote_dispatches'];
+    $names=['dte_documents','dte_original_documents','dte_original_verifications','dte_credit_note_drafts','dte_external_credit_notes','dte_debit_note_drafts','dte_dispatch_guide_drafts','quote_dispatches','dte_commercial_attempts'];
     $st=$db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.implode(',',array_fill(0,count($names),'?')).')');
     $st->execute($names);$present=array_fill_keys($st->fetchAll(PDO::FETCH_COLUMN),true);$st->closeCursor();
     $has=static fn($n)=>isset($present[$n]);$parts=[];$args=[];
     $add=static function(string $sql)use(&$parts,&$args,$biz){$parts[]=$sql;$args[]=$biz;};
     if($has('dte_documents')){
         $exclude=$has('dte_original_documents')?" AND NOT EXISTS (SELECT 1 FROM dte_original_documents o WHERE o.business_id=d.business_id AND o.draft_id=d.id AND o.environment='production')":'';
-        $add("SELECT 'sale_draft' AS origin,d.id,d.id AS target_id,d.document_type,d.sale_id,NULL AS folio,s.client_rut_snapshot AS recipient_rut,d.commercial_total_clp AS total_clp,DATE(d.created_at) AS record_on,d.created_at,CASE WHEN d.status='discarded' THEN 'discarded' ELSE 'pending' END AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,NULL AS reference_folio FROM dte_documents d JOIN sales s ON s.business_id=d.business_id AND s.id=d.sale_id WHERE d.business_id=?".$exclude);
+        $join=$has('dte_commercial_attempts')?' LEFT JOIN dte_commercial_attempts a ON a.business_id=d.business_id AND a.draft_id=d.id':'';
+        $folio=$join?'a.folio':'NULL';$state=$join?"COALESCE(a.status,CASE WHEN d.status='discarded' THEN 'discarded' ELSE 'pending' END)":"CASE WHEN d.status='discarded' THEN 'discarded' ELSE 'pending' END";
+        $add("SELECT 'sale_draft' AS origin,d.id,d.id AS target_id,d.document_type,d.sale_id,".$folio." AS folio,s.client_rut_snapshot AS recipient_rut,d.commercial_total_clp AS total_clp,DATE(d.created_at) AS record_on,d.created_at,".$state." AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,NULL AS reference_folio FROM dte_documents d JOIN sales s ON s.business_id=d.business_id AND s.id=d.sale_id".$join." WHERE d.business_id=?".$exclude);
     }
     if($has('dte_original_documents')){
         $status=$has('dte_original_verifications')?"COALESCE((SELECT v.reported_status FROM dte_original_verifications v WHERE v.business_id=o.business_id AND v.original_id=o.id ORDER BY v.id DESC LIMIT 1),'not_checked')":"'not_checked'";

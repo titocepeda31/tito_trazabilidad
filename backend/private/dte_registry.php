@@ -28,7 +28,7 @@ function dteRegistryFilters(array $q):array{
     return $f;
 }
 function dteRegistryRead(PDO $db,int $biz,array $f):array{
-    $names=['dte_documents','dte_original_documents','dte_original_verifications','dte_credit_note_drafts','dte_external_credit_notes','dte_debit_note_drafts','dte_dispatch_guide_drafts','quote_dispatches','dte_commercial_attempts','dte_nc_attempts'];
+    $names=['dte_documents','dte_original_documents','dte_original_verifications','dte_credit_note_drafts','dte_external_credit_notes','dte_debit_note_drafts','dte_dispatch_guide_drafts','quote_dispatches','dte_commercial_attempts','dte_nc_attempts','dte_nd_attempts'];
     $st=$db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.implode(',',array_fill(0,count($names),'?')).')');
     $st->execute($names);$present=array_fill_keys($st->fetchAll(PDO::FETCH_COLUMN),true);$st->closeCursor();
     $has=static fn($n)=>isset($present[$n]);$parts=[];$args=[];
@@ -53,7 +53,9 @@ function dteRegistryRead(PDO $db,int $biz,array $f):array{
             $add("SELECT 'credit_external' AS origin,n.id,o.id AS target_id,61 AS document_type,o.sale_id,n.folio,o.recipient_rut,n.total_clp,n.issue_on AS record_on,n.created_at,".$ncState." AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,o.folio AS reference_folio FROM dte_external_credit_notes n JOIN dte_original_documents o ON o.business_id=n.business_id AND o.id=n.original_id JOIN sales s ON s.business_id=o.business_id AND s.id=o.sale_id WHERE n.business_id=? AND o.environment='production'");
         }
         if($has('dte_debit_note_drafts')){
-            $add("SELECT 'debit_draft' AS origin,n.id,o.id AS target_id,56 AS document_type,o.sale_id,NULL AS folio,o.recipient_rut,n.total_clp,DATE(n.created_at) AS record_on,n.created_at,CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,o.folio AS reference_folio FROM dte_debit_note_drafts n JOIN dte_original_documents o ON o.business_id=n.business_id AND o.id=n.original_id JOIN sales s ON s.business_id=o.business_id AND s.id=o.sale_id WHERE n.business_id=? AND o.environment='production'");
+            $join=$has('dte_nd_attempts')?' LEFT JOIN dte_nd_attempts a ON a.business_id=n.business_id AND a.draft_id=n.id':'';
+            $folio=$join?'a.folio':'NULL';$state=$join?"COALESCE(a.status,CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END)":"CASE WHEN n.active_slot IS NULL THEN 'discarded' ELSE 'pending' END";
+            $add("SELECT 'debit_draft' AS origin,n.id,o.id AS target_id,56 AS document_type,o.sale_id,".$folio." AS folio,o.recipient_rut,n.total_clp,DATE(n.created_at) AS record_on,n.created_at,".$state." AS emission_status,'not_checked' AS sii_status,s.status AS sale_status,o.folio AS reference_folio FROM dte_debit_note_drafts n JOIN dte_original_documents o ON o.business_id=n.business_id AND o.id=n.original_id JOIN sales s ON s.business_id=o.business_id AND s.id=o.sale_id".$join." WHERE n.business_id=? AND o.environment='production'");
         }
     }
     if($has('dte_dispatch_guide_drafts')&&$has('quote_dispatches')){

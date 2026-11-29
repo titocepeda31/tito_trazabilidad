@@ -1,0 +1,9 @@
+# Nota de crédito desde devoluciones
+
+GET /dte/return-credit/{kind}/{id}: administrador, empresa activa, origen customer_return o credit_adjustment. Resuelve la venta desde el registro comercial, no desde un folio ingresado por el navegador. Informa elegibilidad, documento original e intento comercial existente. Si no existe original, indica vincularlo o resolver el intento previamente.
+
+ReturnsPanel incorpora Nota de crédito en devoluciones con reembolso positivo, ajustes por devolución/anulación a crédito y devoluciones ya registradas de la venta seleccionada. Abre una vista del mismo módulo con DteCreditNotes filtrado al origen seleccionado. Reutiliza preview y registro de propuesta SQL 053, controles de saldos acumulados, detalle y cantidades, referencias de anulación total o corrección de montos, historial, registro externo y descarte de propuestas. Mantiene saldo global del original, aunque la vista muestre solo la operación seleccionada. La elegibilidad definitiva se valida en el servidor al preparar la propuesta. No genera stock, reembolso, ajuste de deuda ni otra devolución. Las evaluaciones y operaciones sin reembolso no reciben esta opción.
+
+Sin SQL nuevo. No transmite NC a OpenFactura. El envío oficial sigue bloqueado. Siguiente etapa: payload DTE 61, tratamiento de originales factura/boleta y sus referencias, reserva por propuesta, respuesta e idempotencia, conciliación XML y registro de origen proveedor sin duplicar NC externas. Validar contra https://docsapi-openfactura.haulmer.com/.
+
+Pruebas funcionales diferidas: devolución parcial/total y a crédito, devolución sin original, folio pendiente, devolución no elegible, original rechazado, propuesta previa, saldo insuficiente, concurrencia, empresa distinta, navegación y build. No se ha desplegado ni integrado a main.

@@ -28,7 +28,7 @@ function dteLabOrigin(array $a):array{
 }
 function dteLabPayload(PDO $db,int $biz,int $type,string $case,?int $ref,string $day):array{
     if(!in_array($type,[33,34,39,41,52,56,61],true))fail('Tipo de prueba inválido.',422);
-    $p=dteSandboxFixture($biz,$day);$h=&$p['dte']['Encabezado'];$item=&$p['dte']['Detalle'][0];
+    $p=dteSandboxFixture($biz,$day,true);$h=&$p['dte']['Encabezado'];$item=&$p['dte']['Detalle'][0];
     $h['IdDoc']['TipoDTE']=$type;$item['NmbItem']='PRUEBA TITO '.substr($case,0,8).' - SIN VENTA REAL';
     if(in_array($type,[34,41],true)){$h['Totales']=['MntExe'=>1000,'MntTotal'=>1000];$item['IndExe']=1;}
     if(in_array($type,[39,41],true)){
@@ -58,7 +58,33 @@ function dteLabPayload(PDO $db,int $biz,int $type,string $case,?int $ref,string 
         if($type===56){$p['dte']['Detalle'][0]['PrcItem']=100;$p['dte']['Detalle'][0]['MontoItem']=100;$h['Totales']=$o['type']===34?['MntExe'=>100,'MntTotal'=>100]:['MntNeto'=>100,'TasaIVA'=>19,'IVA'=>19,'MntTotal'=>119];}
         $p['dte']['Referencia']=[['NroLinRef'=>1,'TpoDocRef'=>(string)$o['type'],'FolioRef'=>(string)$a['folio'],'FchRef'=>$o['day'],'CodRef'=>$type===61?1:3,'RazonRef'=>'Prueba tecnica sin efecto comercial']];
     }elseif($ref!==null)fail('Este tipo no requiere referencia.',422);
-    unset($h,$item);return $p;
+    unset($h,$item);dteLabValidatePayload($p,$type,$day);return $p;
+}
+// Local checks for our fixed single-item test cases, not an implementation of the entire SII schema.
+function dteLabValidatePayload(array $p,int $type,string $day):void{
+    $h=$p['dte']['Encabezado']??[];$id=$h['IdDoc']??[];$t=$h['Totales']??[];$lines=$p['dte']['Detalle']??[];
+    if(($p['response']??null)!==['FOLIO']||array_diff(array_keys($p),['response','dte'])||!in_array($type,[33,34,39,41,52,56,61],true)||($id['TipoDTE']??null)!==$type||($id['Folio']??null)!==0||($id['FchEmis']??null)!==$day||count($lines)!==1)fail('Estructura local de prueba inválida.',422);
+    if(!titoCommercialRut($h['Emisor']['RUTEmisor']??null)||!titoCommercialRut($h['Receptor']['RUTRecep']??null))fail('Identidad de prueba inválida.',422);
+    $boleta=in_array($type,[39,41],true);
+    if(!$boleta){
+        if(!is_string($h['Emisor']['CdgSIISucur']??null)||!preg_match('/^[0-9]{1,9}$/D',$h['Emisor']['CdgSIISucur']))fail('Completa branch_code de la ficha privada del emisor de prueba.',422);
+        dteProviderText($h['Receptor']['Contacto']??null,'contact de la ficha privada de prueba',80);
+    }else{
+        dteProviderText($h['Emisor']['RznSocEmisor']??null,'razón social de prueba',100);
+        dteProviderText($h['Emisor']['GiroEmisor']??null,'giro de prueba',80);
+        if(($id['IndServicio']??null)!==3||($id['MedioPago']??null)!==1)fail('Boleta de prueba no corresponde a ficha local.',422);
+    }
+    $net=$t['MntNeto']??0;$free=$t['MntExe']??0;$vat=$t['IVA']??0;$total=$t['MntTotal']??null;
+    foreach([$net,$free,$vat,$total] as $n)if(!is_int($n)||$n<0||$n>1000000)fail('Monto de prueba fuera de rango.',422);
+    if($total<=0||$net+$free+$vat!==$total||($net>0&&intdiv($net*19+50,100)!==$vat)||($net===0&&$vat!==0)||($net>0&&$free>0))fail('Totales de prueba inconsistentes.',422);
+    if(in_array($type,[34,41],true)&&($net!==0||$vat!==0||$free!==$total))fail('Documento exento con impuestos.',422);
+    $item=$lines[0];$amount=$type===39?$total:$net+$free;
+    if(($item['NroLinDet']??null)!==1||($item['QtyItem']??null)!==1||($item['PrcItem']??null)!==$amount||($item['MontoItem']??null)!==$amount||($item['IndExe']??0)!==($free>0?1:0))fail('Detalle de prueba no concilia.',422);
+    $refs=$p['dte']['Referencia']??[];
+    if(in_array($type,[56,61],true)){
+        if(count($refs)!==1||($refs[0]['NroLinRef']??null)!==1||!in_array($refs[0]['TpoDocRef']??null,['33','34'],true)||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)($refs[0]['FolioRef']??''))||($refs[0]['CodRef']??null)!==($type===61?1:3)||($refs[0]['FchRef']??'')>$day)fail('Referencia de nota de prueba inválida.',422);
+    }elseif($refs)fail('Referencia inesperada.',422);
+    if($type===52&&(($id['IndTraslado']??null)!==1||($id['FchSalida']??null)!==$day||empty($h['Transporte']['Chofer'])||empty($item['UnmdItem'])))fail('Transporte de prueba incompleto.',422);
 }
 function dteLabInput(array $b):array{
     $type=$b['document_type']??null;if(!is_int($type)||!in_array($type,[33,34,39,41,52,56,61],true))fail('Tipo DTE inválido.',422);

@@ -89,6 +89,7 @@ function registerDteAttemptReviewRoutes(RouteCollectorProxy $group):void{
             if(dteReviewRelease($db,$biz,$kind,$id,$a['payload_sha256']))fail('Expediente de prueba ya cerrado.',409);
             if($decision==='lab_release_approved'){
                 if(!in_array($kind,['lab','sandbox'],true)||$a['status']!=='uncertain'||$a['finished_at']===null||$a['provider_token']!==null||$a['folio']!==null)fail('Solo una prueba finalizada sin token ni folio admite este cierre.',409);
+                if(dteOne($db,"SELECT id FROM dte_attempt_reviews WHERE business_id=? AND attempt_kind=? AND attempt_id=? AND decision='provider_issued' LIMIT 1",[$biz,$kind,$id]))fail('Existe evidencia contradictoria de emisión. Requiere resolución específica.',409);
                 $prior=dteOne($db,"SELECT id,actor_id,decision,ticket,attempt_sha256 FROM dte_attempt_reviews WHERE business_id=? AND attempt_kind=? AND attempt_id=? ORDER BY id DESC LIMIT 1",[$biz,$kind,$id]);
                 if(!$prior||(int)$prior['id']!==$ref||(int)$prior['actor_id']===$actor||$prior['decision']!=='provider_no_issue'||$prior['ticket']!==$ticket||!hash_equals($prior['attempt_sha256'],$a['payload_sha256']))fail('Requiere último respaldo de no emisión y aprobación de otro administrador.',409);
             }

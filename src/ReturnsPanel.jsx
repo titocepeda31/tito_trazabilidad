@@ -21,7 +21,7 @@ const saleAge=value=>{
   return Math.max(0,Math.round((day(new Date())-day(d))/86400000));
 };
 
-export default function ReturnsPanel({sales,request,notify,onChange,initialSaleId}){
+export default function ReturnsPanel({sales,request,notify,onChange,initialSaleId,onOpenDte}){
   const [saleId,setSaleId]=useState(initialSaleId?String(initialSaleId):'');
   const [detail,setDetail]=useState(null);
   const [view,setView]=useState('new');
@@ -381,7 +381,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       <div className="list-filters"><label>Buscar devolución<input type="search" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="N.º de venta, registro, tipo o cliente…" /></label><label>Período<select value={historyPeriod} onChange={e=>setHistoryPeriod(e.target.value)}><option value="all">Todos los cargados</option><option value="today">Hoy</option><option value="week">Esta semana</option><option value="month">Este mes</option></select></label></div>
       <p className="list-filter-note">La búsqueda y las páginas filtran solamente los registros cargados. No consultan todas las devoluciones históricas del servidor.</p>
       <div className="table-wrap">
-        <table><thead><tr><th>Registro</th><th>Venta</th><th>Tipo</th><th>Solución</th><th>Monto</th><th>Reembolso</th></tr></thead>
+        <table><thead><tr><th>Registro</th><th>Venta</th><th>Tipo</th><th>Solución</th><th>Monto</th><th>Reembolso</th><th>Documentos</th></tr></thead>
           <tbody>{historyPageData.rows.map(r=><tr key={r.id}>
             <td><strong>#{r.id}</strong><small className="sub">{dateChile(r.created_at)}</small></td>
             <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>chooseSale(r.sale_id)}>#{r.sale_id}</button></td>
@@ -391,6 +391,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
             <td>{r.refund_status==='pending'?
               <button className="ghost mini" type="button" disabled={busy} onClick={()=>{setRefundMethod('efectivo');setRefundReference('');setRefundTarget(r);}}>Confirmar reembolso</button>
               :r.refund_status==='confirmed'?'Confirmado':'No corresponde'}</td>
+            <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(r.sale_id)}>DTE de la venta</button></td>
           </tr>)}</tbody>
         </table>
         {!filteredHistory.length&&!loading&&<p className="receipt-empty">No hay devoluciones que coincidan con el filtro.</p>}
@@ -401,12 +402,12 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
 
     {view==='history'&&creditHistory.length>0&&<section className="panel returns-history">
       <div className="panel-heading pad"><div><h3>Devoluciones y anulaciones a crédito</h3><p>Historial separado del libro de cuentas por cobrar</p></div></div>
-      <div className="table-wrap"><table><thead><tr><th>Operación</th><th>Venta</th><th>Cliente</th><th>Tipo</th><th>Importe ajustado</th><th>Motivo</th></tr></thead>
+      <div className="table-wrap"><table><thead><tr><th>Operación</th><th>Venta</th><th>Cliente</th><th>Tipo</th><th>Importe ajustado</th><th>Motivo</th><th>Documentos</th></tr></thead>
         <tbody>{creditPageData.rows.map(a=><tr key={a.id}>
           <td><strong>#{a.id}</strong><small className="sub">{dateChile(a.created_at)}</small></td>
           <td>#{a.sale_id}</td><td>{a.client_name}</td>
           <td>{a.kind==='void'?'Anulación total':a.return_kind==='warranty'?'Garantía defectuosa':'Devolución comercial'}</td>
-          <td><strong>{pesos(a.amount_clp)}</strong></td><td>{a.reason}</td>
+          <td><strong>{pesos(a.amount_clp)}</strong></td><td>{a.reason}</td><td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(a.sale_id)}>DTE de la venta</button></td>
         </tr>)}</tbody></table>{filteredCreditHistory.length===0&&<p className="receipt-empty">No hay movimientos de crédito para estos filtros.</p>}</div>
       <div className="list-pagination"><span>{creditPageData.total} movimientos · Página {creditPageData.page} de {creditPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={creditPageData.page<=1} onClick={()=>setCreditPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={creditPageData.page>=creditPageData.pages} onClick={()=>setCreditPage(p=>p+1)}>Siguiente →</button></div></div>
       <p className="helper pad">Para ver el saldo actualizado, abonos y posibles reembolsos pendientes, abre Más → Clientes y crédito → Cuentas por cobrar.</p>

@@ -64,6 +64,7 @@ function registerDteLookupRoutes(RouteCollectorProxy $group):void{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$input=dteLookupInput($request->getQueryParams());$db=db();
         if(!dteSandboxReady($db))fail('Instala el registro de pruebas.',503);
         $attempt=dteOne($db,"SELECT sandbox_rut FROM dte_sandbox_attempts WHERE business_id=? AND document_type=? AND sandbox_folio=? AND status='provider_confirmed' LIMIT 1",[$biz,$input['type'],$input['folio']]);
+        if(!$attempt&&function_exists('dteLabReady')&&dteLabReady($db))$attempt=dteOne($db,"SELECT sandbox_rut FROM dte_lab_attempts WHERE business_id=? AND document_type=? AND folio=? AND status='provider_confirmed' LIMIT 1",[$biz,$input['type'],$input['folio']]);
         if(!$attempt)fail('Solo se consultan folios de prueba confirmados y asociados a esta empresa. Para intentos inciertos usa su recuperación.',404);
         [$rut,$key]=dteLookupIdentity($db,$biz,'development');
         if(titoCommercialRut($attempt['sandbox_rut'])!==$rut)fail('El emisor de prueba no coincide.',409);

@@ -10,7 +10,7 @@ function dteNcAttemptReady(PDO $db):bool{
 }
 function dteNcAttempt(PDO $db,int $biz,int $draft):?array{
     if(!dteNcAttemptReady($db))return null;
-    return dteOne($db,'SELECT id,original_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_nc_attempts WHERE business_id=? AND draft_id=?',[$biz,$draft]);
+    return dteOne($db,'SELECT id,original_id,draft_id,issue_on,status,folio,http_status,provider_code,created_at,finished_at FROM dte_nc_attempts WHERE business_id=? AND draft_id=?'.dteAttemptActiveSql($db,'nc'),[$biz,$draft]);
 }
 function dteNcAttemptGuard(PDO $db,int $biz,int $draft):void{
     if(dteNcAttempt($db,$biz,$draft))fail('Existe un intento de emisión de esta nota. Consulta su resultado; no descartar ni registrar otro folio.',409);

@@ -83,7 +83,7 @@ function dteGuideInvoiceGuard(PDO $db,int $biz,int $sale):void{
 /** Read the guide linked to this sale; never accept a folio supplied by the browser. */
 function dteGuideInvoiceState(PDO $db,int $biz,int $sale):?array{
     if(!dteGuideAttemptReady($db))return null;
-    $a=dteOne($db,'SELECT a.id,a.dispatch_id,a.draft_id,a.status,a.folio,a.issue_on FROM dte_guide_attempts a JOIN dte_dispatch_guide_drafts g ON g.business_id=a.business_id AND g.id=a.draft_id AND g.dispatch_id=a.dispatch_id WHERE a.business_id=? AND g.sale_id=?',[$biz,$sale]);
+    $a=dteOne($db,'SELECT a.id,a.dispatch_id,a.draft_id,a.status,a.folio,a.issue_on FROM dte_guide_attempts a JOIN dte_dispatch_guide_drafts g ON g.business_id=a.business_id AND g.id=a.draft_id AND g.dispatch_id=a.dispatch_id WHERE a.business_id=? AND g.sale_id=?'.dteAttemptActiveSql($db,'guide','a'),[$biz,$sale]);
     if(!$a)return null;
     $a['reconciliation']=dteGuideReconciliationReady($db)?dteOne($db,'SELECT id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$a['id']]):null;
     return $a;

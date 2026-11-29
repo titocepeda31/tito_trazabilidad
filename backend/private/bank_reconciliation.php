@@ -42,9 +42,14 @@ function bankReconLoad(PDO $db,int $biz,array $w):array{
     $s=$db->prepare('SELECT m.*,b.booked_on,b.bank_reference,b.account_label,b.amount_clp AS bank_amount_clp FROM bank_reconciliation_matches m JOIN bank_statement_entries b ON b.id=m.bank_entry_id AND b.business_id=m.business_id WHERE m.business_id=? AND ((m.source_on>=? AND m.source_on<?) OR (b.booked_on>=? AND b.booked_on<?)) ORDER BY m.id DESC LIMIT 4001');
     $s->execute([$biz,$w['from_day'],$w['next_month_day'],$w['from_day'],$w['next_month_day']]);$matches=$s->fetchAll();$s->closeCursor();if(count($matches)>4000)fail('Historial demasiado grande; requiere paginación.',409);
     $bySource=[];$byBank=[];foreach($matches as $m)if($m['active_slot']!==null){$bySource[$m['source_kind'].':'.$m['source_id']]=(int)$m['id'];$byBank[(int)$m['bank_entry_id']]=(int)$m['id'];}
+    $cardReady=bankCardReady($db);$settlements=bankCardHistory($db,$biz,$w['month']);
+    foreach($settlements as $g)if($g['active_slot']!==null){
+        $bid=(int)$g['bank_entry_id'];if(isset($byBank[$bid]))fail('Depósito conciliado dos veces.',409);$byBank[$bid]='card:'.$g['id'];
+        foreach($g['lines'] as $l){$k=$l['source_kind'].':'.$l['source_id'];if(isset($bySource[$k]))fail('Cobro conciliado dos veces.',409);$bySource[$k]='card:'.$g['id'];}
+    }
     foreach($sources as &$r)$r['match_id']=$bySource[$r['kind'].':'.$r['id']]??null;unset($r);
     foreach($entries as &$r)$r['match_id']=$byBank[(int)$r['id']]??null;unset($r);
-    return ['enabled'=>true,'sources'=>$sources,'entries'=>$entries,'matches'=>$matches];
+    return ['enabled'=>true,'sources'=>$sources,'entries'=>$entries,'matches'=>$matches,'card_enabled'=>$cardReady,'card_settlements'=>$settlements];
 }
 function registerBankReconRoutes(RouteCollectorProxy $group):void{
     $group->get('/reports/bank-reconciliation',static function(Request $request,Response $response):Response{

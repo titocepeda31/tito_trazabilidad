@@ -55,6 +55,7 @@ function registerDteGuideReconciliationRoutes(RouteCollectorProxy $group):void{
             $old=dteOne($db,'SELECT id AS reconciliation_id,xml_sha256 FROM dte_guide_reconciliations WHERE business_id=? AND attempt_id=?',[$biz,$id]);
             if($old){$db->commit();return respond($response,['ok'=>true,'reused'=>true]+$old);}
             if(!$current||$current['status']!=='provider_confirmed'||!hash_equals($a['payload_sha256'],$current['payload_sha256'])||$current['folio']!==$a['folio']||$current['provider_token']!==$a['provider_token'])fail('Intento guía modificado.',409);
+            dteRequireActiveAttempt($db,$biz,'guide',$id);
             dteReviewVerifiedAssociation($db,$biz,'guide',$current,$xmlHash);
             $n=dteOne($db,'SELECT * FROM dte_dispatch_guide_drafts WHERE business_id=? AND dispatch_id=? AND id=? FOR UPDATE',[$biz,$a['dispatch_id'],$a['draft_id']]);
             if(!$n||(string)$n['active_slot']!=='1'||!hash_equals($n['snapshot_sha256'],hash('sha256',$n['snapshot_json'])))fail('Propuesta histórica inconsistente.',409);

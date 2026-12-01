@@ -523,3 +523,36 @@
 .cash-close-result{border:1px solid #c4dfd4;border-radius:10px;background:#f2fbf6;padding:14px}
 .cash-close-result p{margin:6px 0 0}
 @media(max-width:680px){.cash-management{gap:12px}.cash-management .panel.pad{padding:16px}.cash-figures{gap:8px}.cash-figures>div{padding:11px}.cash-history-row{align-items:flex-start}}
+
+
+/* Navegación de escritorio: cabecera y sesión fijas, módulos desplazables. */
+@media (min-width: 761px) {
+  .sidebar { min-height: 0; }
+  .sidebar > .brand, .sidebar > .sidebar-tag, .sidebar > .sidebar-bottom { flex: 0 0 auto; }
+  .sidebar > .sidebar-tag { margin: 24px 13px 12px; }
+  .sidebar > nav {
+    flex: 1 1 0%;
+    min-height: 0;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #647e8c #132330;
+    padding: 4px 5px 8px 3px;
+  }
+  .sidebar > nav .navitem { min-width: 0; overflow-wrap: anywhere; }
+  .sidebar > nav .navitem > span { flex: 0 0 auto; }
+  .sidebar > .sidebar-bottom { margin-top: 10px; }
+}
+@media (min-width: 761px) and (max-height: 650px) {
+  .sidebar { padding-top: 12px; padding-bottom: 10px; }
+  .sidebar > .sidebar-tag { margin-top: 12px; margin-bottom: 6px; }
+  .sidebar > nav .navitem { padding-top: 9px; padding-bottom: 9px; }
+}
+/* En ventanas excepcionalmente bajas, preservar el acceso incluso al cierre de sesión. */
+@media (min-width: 761px) and (max-height: 350px) {
+  .sidebar { overflow-y: auto; }
+  .sidebar > nav { flex: 0 0 auto; overflow: visible; }
+}

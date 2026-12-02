@@ -59,11 +59,11 @@ function receiptXmlParse(string $raw):array{
         $items[]=['line'=>$i+1,'name'=>$name,'codes'=>$codes,'quantity'=>$qty,'unit'=>$unit,'price'=>$price,'amount'=>$amount,'unit_cost_clp'=>$cost,'discount'=>$discount,'surcharge'=>$surcharge];
     }
     if($taxedSum!==$net||$freeSum!==$free)$blockers[]='El detalle no coincide con los totales neto/exento.';
-    return ['issuer'=>$issuer,'recipient'=>$recipient,'supplier_name'=>$get($n,$h.'Emisor/RznSoc'),'type'=>(int)$type,'folio'=>$folio,'issue_on'=>$day,'net'=>$net,'exempt'=>$free,'vat'=>$vat,'total'=>$total,'items'=>$items,'blockers'=>array_values(array_unique($blockers)),'sha256'=>hash('sha256',$raw)];
+    return ['issuer'=>$issuer,'recipient'=>$recipient,'supplier_name'=>$get($n,$h.'Emisor/RznSoc'),'supplier_address'=>$get($n,$h.'Emisor/DirOrigen',false),'type'=>(int)$type,'folio'=>$folio,'issue_on'=>$day,'net'=>$net,'exempt'=>$free,'vat'=>$vat,'total'=>$total,'items'=>$items,'blockers'=>array_values(array_unique($blockers)),'sha256'=>hash('sha256',$raw)];
 }
 function receiptXmlRut(mixed $v):?string{try{return titoCommercialRut($v);}catch(HttpError $e){return null;}}
 function receiptXmlSuppliers(PDO $db,int $biz,string $rut):array{
-    $s=$db->prepare("SELECT id,name,tax_id FROM suppliers WHERE business_id=? AND is_active=1 AND tax_country='CL'");$s->execute([$biz]);return array_values(array_filter($s->fetchAll(),static fn($r)=>receiptXmlRut($r['tax_id'])===$rut));
+    $s=$db->prepare("SELECT id,name,tax_id,is_active FROM suppliers WHERE business_id=? AND tax_country='CL'");$s->execute([$biz]);return array_values(array_filter($s->fetchAll(),static fn($r)=>receiptXmlRut($r['tax_id'])===$rut));
 }
 function receiptXmlRecipient(PDO $db,int $biz):?string{
     $s=$db->prepare('SELECT tax_id FROM business_profiles WHERE business_id=?');$s->execute([$biz]);$v=$s->fetchColumn();return receiptXmlRut($v===false?null:$v);
@@ -127,17 +127,45 @@ function receiptXmlManualGuard(PDO $db,int $biz,?array $supplier,string $dtype,?
     $s=$db->prepare('SELECT receipt_id FROM receipt_xml_sources WHERE business_id=? AND issuer_rut=? AND folio=?');
     $s->execute([$biz,$rut,ltrim(trim($folio),'0')]);if($s->fetchColumn())fail('Factura ya recibida desde XML.',409);
 }
+function receiptXmlSupplierState(array $matches):string{
+    if(count($matches)===0)return 'missing';
+    if(count($matches)!==1)return 'ambiguous';
+    return (int)$matches[0]['is_active']===1?'active':'inactive';
+}
 function registerReceiptXmlRoutes(RouteCollectorProxy $group):void{
+    $group->post('/receipts/xml/supplier',static function(Request $request,Response $response):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();originReady($db);
+        if(!receiptXmlReady($db))fail('Instala SQL 079.',503);
+        $b=requestBody($request);
+        if(array_diff(array_keys($b),['xml_base64','confirmed'])||($b['confirmed']??null)!==true)fail('Confirma el alta del proveedor.',422);
+        $d=receiptXmlParse(receiptXmlDecode($b['xml_base64']??null));
+        if($d['blockers']||receiptXmlRecipient($db,$biz)!==$d['recipient'])fail('Revisa el documento y su receptor antes de crear el proveedor.',422);
+        $name=originText(['name'=>$d['supplier_name']],'name',150,true);
+        $address=originText(['address'=>$d['supplier_address']??''],'address',200);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);
+            if(receiptXmlRecipient($db,$biz)!==$d['recipient']||receiptXmlDuplicate($db,$biz,$d['issuer'],$d['folio']))fail('Documento no disponible para recepción.',409);
+            $matches=receiptXmlSuppliers($db,$biz,$d['issuer']);$state=receiptXmlSupplierState($matches);
+            if($state==='active'){$db->commit();return respond($response,['ok'=>true,'id'=>(int)$matches[0]['id'],'already_exists'=>true]);}
+            if($state!=='missing')fail('Proveedor inactivo o ambiguo. Revisa el catálogo.',409);
+            $s=$db->prepare('SELECT id FROM suppliers WHERE business_id=? AND name=?');$s->execute([$biz,$name]);$found=$s->fetchColumn();$s->closeCursor();if($found!==false)fail('Existe un proveedor con ese nombre. Revisa su RUT en el catálogo.',409);
+            $v=['name'=>$name,'tax_country'=>'CL','tax_id'=>$d['issuer'],'contact_name'=>'','email'=>'','phone'=>'','address'=>$address,'is_active'=>1];
+            $s=$db->prepare('INSERT INTO suppliers(business_id,name,tax_country,tax_id,contact_name,email,phone,address,is_active) VALUES(?,?,?,?,?,?,?,?,?)');$s->execute(array_merge([$biz],array_values($v)));$id=(int)$db->lastInsertId();
+            originEvent($db,$u,'suppliers',$id,['before'=>null,'after'=>$v,'source'=>'receipt_xml']);$db->commit();
+            return respond($response,['ok'=>true,'id'=>$id],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('Proveedor duplicado. Actualiza la vista previa.',409);throw $e;}
+    });
     $group->post('/receipts/xml/preview',static function(Request $request,Response $response):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();if(!receiptXmlReady($db))fail('Instala SQL 079.',503);
         $b=requestBody($request);if(array_keys($b)!==['xml_base64'])fail('Carga solo XML.',422);
         $d=receiptXmlParse(receiptXmlDecode($b['xml_base64']));$sup=receiptXmlSuppliers($db,$biz,$d['issuer']);
-        if(count($sup)!==1)$d['blockers'][]='Registra o corrige el proveedor activo con el RUT de la factura.';
+        $state=receiptXmlSupplierState($sup);
+        if($state!=='active')$d['blockers'][]=$state==='missing'?'Proveedor no registrado. Confirma su alta.':'Proveedor inactivo o ambiguo. Revisa el catálogo.';
         if(receiptXmlRecipient($db,$biz)!==$d['recipient'])$d['blockers'][]='RUT receptor no coincide con la empresa de la sesión.';
         if(receiptXmlDuplicate($db,$biz,$d['issuer'],$d['folio']))$d['blockers'][]='Factura ya utilizada en una recepción.';
         $s=$db->prepare('SELECT p.id,p.name,p.sku,p.barcode,p.sale_unit,p.stock_qty,(c.product_id IS NOT NULL) AS serial_control FROM products p LEFT JOIN serial_product_controls c ON c.product_id=p.id AND c.business_id=p.business_id WHERE p.business_id=? AND p.is_active=1');$s->execute([$biz]);$products=$s->fetchAll();$maps=[];
-        if(count($sup)===1){$s=$db->prepare('SELECT code_type,code_value,product_id FROM receipt_supplier_codes WHERE business_id=? AND supplier_id=?');$s->execute([$biz,$sup[0]['id']]);$maps=$s->fetchAll();}
+        if($state==='active'){$s=$db->prepare('SELECT code_type,code_value,product_id FROM receipt_supplier_codes WHERE business_id=? AND supplier_id=?');$s->execute([$biz,$sup[0]['id']]);$maps=$s->fetchAll();}
         foreach($d['items'] as &$l)$l+=receiptXmlCandidates($l,$products,$maps);unset($l);
-        return respond($response->withHeader('Cache-Control','no-store'),['document'=>$d,'supplier_id'=>count($sup)===1?(int)$sup[0]['id']:null]);
+        return respond($response->withHeader('Cache-Control','no-store'),['document'=>$d,'supplier_id'=>$state==='active'?(int)$sup[0]['id']:null,'supplier_status'=>$state,'can_create_supplier'=>$state==='missing'&&count($d['blockers'])===1]);
     });
 }

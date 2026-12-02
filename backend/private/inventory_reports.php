@@ -47,6 +47,43 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
         return respond($response,['changes'=>$rows,'next_before_id'=>$hasMore?(int)end($rows)['id']:null]);
     });
 
+    // Hoja de vida: consultas de solo lectura; los movimientos y documentos
+    // originales permanecen como fuentes de verdad, sin duplicar existencias.
+    $group->get('/inventory/products/{id:[0-9]+}/life',static function(Request $request,Response $response,array $args):Response {
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$pid=(int)$args['id'];$db=db();
+        $q=$request->getQueryParams();$tab=$q['tab']??'movements';
+        if(!in_array($tab,['movements','receipts','sales','documents'],true)||array_diff(array_keys($q),['tab','before_id','page']))fail('Filtro inválido.',422);
+        $before=filter_var($q['before_id']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+        $page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>10000]]);
+        if($before===false||$page===false)fail('Cursor inválido.',422);
+        $one=static function(string $sql,array $params)use($db):?array{$s=$db->prepare($sql);$s->execute($params);$r=$s->fetch();$s->closeCursor();return $r?:null;};
+        $product=$one('SELECT id,name,sku,barcode,sale_unit,stock_qty,is_active,created_at FROM products WHERE business_id=? AND id=?',[$biz,$pid]);
+        if(!$product)fail('Producto no encontrado.',404);
+        $creation=$one('SELECT c.origin,c.stock_initial_qty,c.created_at,u.email AS actor_email FROM product_creation_audit c LEFT JOIN users u ON u.id=c.created_by AND u.business_id=c.business_id WHERE c.business_id=? AND c.product_id=? ORDER BY c.id LIMIT 1',[$biz,$pid]);
+        $firstReceipt=$one('SELECT r.id,r.received_at,r.created_at FROM goods_receipt_items i JOIN goods_receipts r ON r.id=i.receipt_id WHERE r.business_id=? AND i.product_id=? ORDER BY r.received_at,r.id LIMIT 1',[$biz,$pid]);
+        $lastZero=$one('SELECT id,created_at,movement_type,sale_id FROM stock_movements WHERE business_id=? AND product_id=? AND balance_after=0 AND delta_qty<0 ORDER BY id DESC LIMIT 1',[$biz,$pid]);
+        $lastSale=$one('SELECT s.id,s.created_at,s.status FROM sale_items i JOIN sales s ON s.id=i.sale_id WHERE s.business_id=? AND i.product_id=? ORDER BY s.id DESC LIMIT 1',[$biz,$pid]);
+        $summary=['product'=>$product,'creation'=>$creation,'first_receipt'=>$firstReceipt,'last_zero'=>$lastZero,'last_sale'=>$lastSale];
+        if($tab==='documents'){
+            $f=dteRegistryFilters(['page'=>(string)$page]);
+            $docs=dteRegistryRead($db,$biz,$f,$pid);
+            return respond($response->withHeader('Cache-Control','no-store'),$summary+['rows'=>$docs['rows'],'next_page'=>$docs['more']?$page+1:null,'next_before_id'=>null,'missing'=>$docs['missing']]);
+        }
+        $params=[$biz,$pid];
+        if($tab==='movements'){
+            $sql='SELECT m.id,m.movement_type,m.delta_qty,m.balance_after,m.reason,m.created_at,m.sale_id,u.email AS actor_email FROM stock_movements m LEFT JOIN users u ON u.id=m.changed_by AND u.business_id=m.business_id WHERE m.business_id=? AND m.product_id=?';$cursor='m.id';
+        }elseif($tab==='receipts'){
+            $hasXml=receiptXmlReady($db);
+            $sql='SELECT i.id,r.id AS receipt_id,r.received_at,r.created_at,r.document_type,r.document_number,r.supplier_name,h.tax_id AS supplier_rut,w.warehouse_name,i.quantity,i.unit_cost_clp,i.line_total_clp'.($hasXml?',x.document_type AS xml_dte_type,x.folio AS xml_folio,x.issue_on AS xml_issue_on,x.xml_sha256':',NULL AS xml_dte_type,NULL AS xml_folio,NULL AS xml_issue_on,NULL AS xml_sha256').' FROM goods_receipt_items i JOIN goods_receipts r ON r.id=i.receipt_id LEFT JOIN receipt_supplier_snapshots h ON h.receipt_id=r.id AND h.business_id=r.business_id LEFT JOIN receipt_warehouse_snapshots w ON w.receipt_id=r.id AND w.business_id=r.business_id'.($hasXml?' LEFT JOIN receipt_xml_sources x ON x.receipt_id=r.id AND x.business_id=r.business_id':'').' WHERE r.business_id=? AND i.product_id=?';$cursor='i.id';
+        }else{
+            $sql='SELECT i.id,s.id AS sale_id,s.created_at,s.status,s.client_name_snapshot,i.quantity,i.unit_price_clp,i.subtotal_clp FROM sale_items i JOIN sales s ON s.id=i.sale_id WHERE s.business_id=? AND i.product_id=?';$cursor='i.id';
+        }
+        if($before>0){$sql.=' AND '.$cursor.'<?';$params[]=$before;}
+        $st=$db->prepare($sql.' ORDER BY '.$cursor.' DESC LIMIT 51');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
+        $more=count($rows)>50;if($more)array_pop($rows);
+        return respond($response->withHeader('Cache-Control','no-store'),$summary+['rows'=>$rows,'next_before_id'=>$more?(int)end($rows)['id']:null,'next_page'=>null]);
+    });
+
     // Exportación paginada, para no truncar silenciosamente el inventario.
     $group->get('/inventory/export', static function(Request $request, Response $response): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];

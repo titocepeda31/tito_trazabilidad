@@ -18,4 +18,8 @@ checkXml(receiptXmlUnit('UN')==='unidad'&&receiptXmlUnit('caja')===null);
 $p=[['id'=>1,'sku'=>'COC-004','barcode'=>null,'name'=>'Cocina']];
 checkXml(receiptXmlCandidates($d['items'][0],$p,[])===['candidates'=>[1],'suggested_id'=>null]);
 checkXml(receiptXmlCandidates($d['items'][0],$p,[['code_type'=>'INT1','code_value'=>'COC-004','product_id'=>1]])['suggested_id']===1);
+checkXml(receiptXmlSupplierState([])==='missing');
+checkXml(receiptXmlSupplierState([['is_active'=>1]])==='active');
+checkXml(receiptXmlSupplierState([['is_active'=>0]])==='inactive');
+checkXml(receiptXmlSupplierState([['is_active'=>1],['is_active'=>0]])==='ambiguous');
 echo "OK recepción XML\n";

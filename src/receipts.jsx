@@ -136,7 +136,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
 
   return <div className="receipts-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div></div>
-    {!xml&&<ReceiptXmlImport request={request} products={products} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);setPhysical(false);}}/>}
+    {!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);setPhysical(false);}}/>}
     {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked} onClick={()=>{setXml(null);setLines([]);setPhysical(false);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
     <section className="panel pad receipt-form">
       <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p></div></div>

@@ -1,6 +1,8 @@
 import React, {useEffect,useMemo,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 
+import ReceiptXmlImport from './ReceiptXmlImport.jsx';
+
 const storageKey='tito_pending_receipt';
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
 
@@ -14,6 +16,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const [search,setSearch]=useState('');
   const [showNew,setShowNew]=useState(false);
   const [lines,setLines]=useState([]);
+  const [xml,setXml]=useState(null),[physical,setPhysical]=useState(false);
   const [receipts,setReceipts]=useState([]);
   const [selected,setSelected]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -78,7 +81,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       const result=await request('/receipts',{method:'POST',body});
       sessionStorage.removeItem(storageKey);setPending(null);
       notify(result.already_recorded?'La recepción ya estaba registrada; no se duplicó el stock.':'Recepción #'+result.receipt_id+' registrada. Stock actualizado.'+(result.new_products_created?' '+result.new_products_created+' producto(s) nuevo(s) creados.':''),'success');
-      setLines([]);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');
+      setLines([]);setXml(null);setPhysical(false);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');
       await Promise.all([load(),onChange()]);
     }catch(error){
       notify('No se pudo confirmar el resultado: '+error.message+'. Reintenta exactamente el mismo envío o verifica el historial antes de descartarlo.','error');
@@ -113,8 +116,9 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         quantity:qty,unit_cost_clp:cost,...(controlled?{serial_numbers:serials}:{})
       });
     }
-    const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items};
-    sessionStorage.setItem(storageKey,JSON.stringify(body));
+    if(xml&&!physical){notify('Confirma recepción física completa.','error');return;}
+    const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items,...(xml?{xml_base64:xml.raw}:{})};
+    try{sessionStorage.setItem(storageKey,JSON.stringify(body));}catch{notify('No se pudo guardar el intento local. Libera espacio o recarga antes de enviar.','error');return;}
     setPending(body);
     send(body);
   }
@@ -132,34 +136,36 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
 
   return <div className="receipts-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div></div>
+    {!xml&&<ReceiptXmlImport request={request} products={products} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);setPhysical(false);}}/>}
+    {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked} onClick={()=>{setXml(null);setLines([]);setPhysical(false);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
     <section className="panel pad receipt-form">
       <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p></div></div>
       {pending&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación</strong><p>No crees otra recepción hasta verificar el resultado en el historial. Puedes reintentar con el mismo identificador; el servidor evita duplicar el stock.</p><div className="receipt-buttons"><button className="primary" disabled={busy} type="button" onClick={()=>send(pending)}>{busy?'Verificando…':'Reintentar mismo registro'}</button><button className="ghost" disabled={busy} onClick={discard}>Descartar tras verificar</button></div></div>}
       <form className="formstack" onSubmit={submit}>
         <div className="receipt-fields">
-          <label>Proveedor<select required value={supplier} disabled={locked} aria-invalid={Boolean(supplierError)} onChange={e=>{setSupplier(e.target.value);setSupplierError('');}}><option value="">Seleccionar proveedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}{s.tax_id?' · '+s.tax_id:''}</option>)}</select>{supplierError&&<small className="role-field-error" role="alert">{supplierError}</small>}</label>
+          <label>Proveedor<select required value={supplier} disabled={locked||!!xml} aria-invalid={Boolean(supplierError)} onChange={e=>{setSupplier(e.target.value);setSupplierError('');}}><option value="">Seleccionar proveedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}{s.tax_id?' · '+s.tax_id:''}</option>)}</select>{supplierError&&<small className="role-field-error" role="alert">{supplierError}</small>}</label>
           {!suppliers.length&&<p className="helper">Crea un proveedor activo en Fabricantes y proveedores. <button type="button" className="ghost mini" onClick={loadSuppliers} disabled={locked}>Actualizar proveedores</button></p>}
           <label>Bodega de destino<select required value={warehouseId} disabled={locked} aria-invalid={Boolean(warehouseError)} onChange={e=>{setWarehouseId(e.target.value);setWarehouseError('');}}><option value="">Seleccionar bodega</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>{warehouseError&&<small className="role-field-error" role="alert">{warehouseError}</small>}</label>
           {!warehouses.length&&<p className="helper">No hay ubicaciones activas disponibles. <button type="button" className="ghost mini" disabled={locked} onClick={loadWarehouses}>Actualizar bodegas</button></p>}
           <label>Fecha de recepción<input type="date" required value={date} disabled={locked} onChange={e=>setDate(e.target.value)}/></label>
-          <label>Documento<select value={docType} disabled={locked} onChange={e=>{setDocType(e.target.value);setDocNumber('');}}><option value="sin_documento">Sin documento</option><option value="factura">Factura</option><option value="guia">Guía de despacho</option><option value="boleta">Boleta</option></select></label>
-          {docType!=='sin_documento'&&<label>Número de documento<input required maxLength={80} value={docNumber} disabled={locked} onChange={e=>setDocNumber(e.target.value)} placeholder="Ej. 15234"/></label>}
+          <label>Documento<select value={docType} disabled={locked||!!xml} onChange={e=>{setDocType(e.target.value);setDocNumber('');}}><option value="sin_documento">Sin documento</option><option value="factura">Factura</option><option value="guia">Guía de despacho</option><option value="boleta">Boleta</option></select></label>
+          {docType!=='sin_documento'&&<label>Número de documento<input required maxLength={80} value={docNumber} disabled={locked||!!xml} onChange={e=>setDocNumber(e.target.value)} placeholder="Ej. 15234"/></label>}
         </div>
-        <div className="receipt-product-picker">
+        {!xml&&<div className="receipt-product-picker">
           <div className="receipt-picker-heading"><label>Buscar producto<input type="search" value={search} disabled={locked} onChange={e=>setSearch(e.target.value)} placeholder="Nombre, SKU o código de barras…"/></label><button type="button" className="ghost receipt-new-button" disabled={locked} onClick={()=>setShowNew(true)}>+ Producto nuevo</button></div>
           {search.trim()&&<div className="receipt-search-results">{results.map(p=><button type="button" key={p.id} className="receipt-search-item" disabled={locked} onClick={()=>add(p)}><strong>{p.name}</strong><span>{p.sku||p.barcode||'Sin código'} · {qtyFormat(p.stock_qty)} {p.sale_unit} en stock</span><b>+ Agregar</b></button>)}{results.length===0&&<p className="muted">No hay productos disponibles con ese criterio.</p>}</div>}
           <p className="helper">Si el producto ya existe, selecciónalo. Si no está registrado, pulsa «+ Producto nuevo» para incorporarlo a esta misma recepción.</p>
-        </div>
+        </div>}
         {lines.length===0?<div className="receipt-empty">Aún no hay productos agregados.</div>:<div className="receipt-items">
           {lines.map(l=>{
             const np=l.new_product;
             const product=np||l.product;
             const unit=product.sale_unit;
             return <div className="receipt-item" key={l.line_key}>
-            <div className="receipt-item-title"><div><strong>{product.name}</strong>{np&&<span className="receipt-new-label">Nuevo</span>}<small>{product.sku||product.barcode||(np?'SKU interno automático':'Sin código')} · Stock actual {np?'0':qtyFormat(l.product.stock_qty)} {unit}</small>{np&&<small>Precio de venta: {pesos(product.price_clp)}</small>}</div><button className="ghost mini" type="button" disabled={locked} onClick={()=>remove(l.line_key)}>Quitar</button></div>
+            <div className="receipt-item-title"><div><strong>{product.name}</strong>{np&&<span className="receipt-new-label">Nuevo</span>}<small>{product.sku||product.barcode||(np?'SKU interno automático':'Sin código')} · Stock actual {np?'0':qtyFormat(l.product.stock_qty)} {unit}</small>{np&&<small>Precio de venta: {pesos(product.price_clp)}</small>}</div><button className="ghost mini" type="button" disabled={locked||!!xml} onClick={()=>remove(l.line_key)}>Quitar</button></div>
             <div className="receipt-item-values">
-              <label>Cantidad ({unit})<input type="number" required min={unit==='unidad'?'1':'0.001'} step={unit==='unidad'?'1':'0.001'} max="1000000000" value={l.quantity} disabled={locked} onChange={e=>change(l.line_key,'quantity',e.target.value)}/></label>
-              <label>Costo unitario (CLP)<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
+              <label>Cantidad ({unit})<input type="number" required min={unit==='unidad'?'1':'0.001'} step={unit==='unidad'?'1':'0.001'} max="1000000000" value={l.quantity} disabled={locked||!!xml} onChange={e=>change(l.line_key,'quantity',e.target.value)}/></label>
+              <label>Costo unitario (CLP)<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
               {!np&&Number(l.product.serial_control)===1&&<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>}
               <div className="receipt-line-total"><small>Subtotal</small><strong>{pesos(Number(l.quantity)*Number(l.unit_cost_clp))}</strong></div>
             </div>
@@ -168,7 +174,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         </div>}
         <div className="receipt-total"><span>Total costo de recepción</span><strong>{pesos(total)}</strong></div>
         <p className="helper">Los costos son datos internos. Esta pantalla no emite ni registra documentos tributarios ante el SII.</p>
-        <button type="submit" className="primary wide" disabled={locked||!lines.length}>{busy?'Registrando…':`Confirmar recepción de ${lines.length} producto(s)`}</button>
+        {xml&&<label style={{display:'flex'}}><input type="checkbox" checked={physical} disabled={locked} onChange={e=>setPhysical(e.target.checked)}/> Confirmo que recibí físicamente todas las cantidades y que son mercadería de inventario, no servicios.</label>}
+        <button type="submit" className="primary wide" disabled={locked||!lines.length||(!!xml&&!physical)}>{busy?'Registrando…':`Confirmar recepción de ${lines.length} producto(s)`}</button>
       </form>
     </section>
     <section className="panel"><div className="panel-heading pad"><div><h3>Últimas recepciones</h3><p>Historial de ingresos realizados.</p></div><button className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>
@@ -189,7 +196,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       </form>
     </div></div>}
     {selected&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Detalle de recepción"><div className="modal-head"><h3>Recepción #{selected.receipt.id}</h3><button type="button" className="ghost close" onClick={()=>setSelected(null)} aria-label="Cerrar">×</button></div>
-      <div className="receipt-detail-meta"><p><strong>Proveedor:</strong> {selected.receipt.supplier_name}{selected.receipt.supplier_tax_id?' · '+selected.receipt.supplier_tax_id:''} <small>({selected.receipt.supplier_id?'Vinculado':'Registro heredado'})</small></p><p><strong>Bodega de ingreso:</strong> {selected.receipt.warehouse_name||'Sin registro histórico'}</p><p><strong>Fecha:</strong> {selected.receipt.received_at}</p><p><strong>Documento:</strong> {selected.receipt.document_type==='sin_documento'?'Sin documento':selected.receipt.document_type+' '+selected.receipt.document_number}</p><p><strong>Registró:</strong> {selected.receipt.entered_by_email}</p></div>
+      {selected.xml_source&&<p className="helper">Origen XML · DTE {selected.xml_source.document_type} · Folio {selected.xml_source.folio} · Emisor {selected.xml_source.issuer_rut}</p>}<div className="receipt-detail-meta"><p><strong>Proveedor:</strong> {selected.receipt.supplier_name}{selected.receipt.supplier_tax_id?' · '+selected.receipt.supplier_tax_id:''} <small>({selected.receipt.supplier_id?'Vinculado':'Registro heredado'})</small></p><p><strong>Bodega de ingreso:</strong> {selected.receipt.warehouse_name||'Sin registro histórico'}</p><p><strong>Fecha:</strong> {selected.receipt.received_at}</p><p><strong>Documento:</strong> {selected.receipt.document_type==='sin_documento'?'Sin documento':selected.receipt.document_type+' '+selected.receipt.document_number}</p><p><strong>Registró:</strong> {selected.receipt.entered_by_email}</p></div>
       <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo</th><th>Stock antes</th><th>Stock después</th></tr></thead><tbody>{selected.items.map(i=><tr key={i.id}><td><strong>{i.product_name_snapshot}</strong><small className="sub">{i.sku||''}</small>{i.serial_numbers?.length>0&&<small className="sub">Series: {i.serial_numbers.join(', ')}</small>}</td><td>{qtyFormat(i.quantity)}</td><td>{pesos(i.unit_cost_clp)}</td><td>{qtyFormat(i.stock_before)}</td><td>{qtyFormat(i.stock_after)}</td></tr>)}</tbody></table></div>
       <div className="receipt-total"><span>Total registrado</span><strong>{pesos(selected.receipt.total_cost_clp)}</strong></div>
     </div></div>}

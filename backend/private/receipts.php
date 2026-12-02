@@ -199,6 +199,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
             $newProductIds=[];
             $checkName=$db->prepare('SELECT id FROM products WHERE business_id=? AND name=? LIMIT 1');
             $checkCodes=$db->prepare('SELECT id FROM products WHERE business_id=? AND ((? IS NOT NULL AND sku=?) OR (? IS NOT NULL AND barcode=?)) LIMIT 1');
+            $checkXmlCode=$db->prepare('SELECT id FROM products WHERE business_id=? AND (sku=? OR barcode=?) LIMIT 1');
             $create=$db->prepare('INSERT INTO products(business_id,name,sku,barcode,price_clp,sale_unit,stock_qty) VALUES (?,?,?,?,?,?,0)');
             $assignSku=$db->prepare('UPDATE products SET sku=? WHERE id=? AND business_id=?');
             foreach($newSpecs as $spec){
@@ -210,10 +211,12 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                     $matchedCode=$checkCodes->fetchColumn();$checkCodes->closeCursor();
                     if($matchedCode!==false)fail('SKU o código de barras ya registrado. Selecciona el producto existente.',409);
                 }
+                if($xmlDoc!==null){foreach([$np['sku'],$np['barcode']] as $code){if($code===null)continue;$checkXmlCode->execute([$biz,$code,$code]);$duplicate=$checkXmlCode->fetchColumn();$checkXmlCode->closeCursor();if($duplicate!==false)fail('Código ya utilizado como SKU o código de barras.',409);}if($np['sku']!==null&&$np['barcode']!==null&&mb_strtolower($np['sku'])===mb_strtolower($np['barcode']))fail('Usa códigos distintos para SKU y código de barras.',422);}
                 $create->execute([$biz,$np['name'],$np['sku'],$np['barcode'],$np['price_clp'],$np['sale_unit']]);
                 $newId=(int)$db->lastInsertId();
-                if($np['sku']===null&&$np['barcode']===null){
+                if($np['sku']===null&&($np['barcode']===null||$xmlDoc!==null)){
                     $internalSku='TPOS-'.$biz.'-'.$newId;
+                    if($xmlDoc!==null){$checkXmlCode->execute([$biz,$internalSku,$internalSku]);$duplicate=$checkXmlCode->fetchColumn();$checkXmlCode->closeCursor();if($duplicate!==false)fail('SKU automático en conflicto. Asigna un SKU manual.',409);}
                     $assignSku->execute([$internalSku,$newId,$biz]);
                 }
                 $qty=$spec['quantity'];

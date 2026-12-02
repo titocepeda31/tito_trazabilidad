@@ -16,7 +16,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const [search,setSearch]=useState('');
   const [showNew,setShowNew]=useState(false);
   const [lines,setLines]=useState([]);
-  const [xml,setXml]=useState(null),[physical,setPhysical]=useState(false);
+  const [xml,setXml]=useState(null);
   const [receipts,setReceipts]=useState([]);
   const [selected,setSelected]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -81,7 +81,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       const result=await request('/receipts',{method:'POST',body});
       sessionStorage.removeItem(storageKey);setPending(null);
       notify(result.already_recorded?'La recepción ya estaba registrada; no se duplicó el stock.':'Recepción #'+result.receipt_id+' registrada. Stock actualizado.'+(result.new_products_created?' '+result.new_products_created+' producto(s) nuevo(s) creados.':''),'success');
-      setLines([]);setXml(null);setPhysical(false);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');
+      setLines([]);setXml(null);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');
       await Promise.all([load(),onChange()]);
     }catch(error){
       notify('No se pudo confirmar el resultado: '+error.message+'. Reintenta exactamente el mismo envío o verifica el historial antes de descartarlo.','error');
@@ -116,7 +116,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         quantity:qty,unit_cost_clp:cost,...(controlled?{serial_numbers:serials}:{})
       });
     }
-    if(xml&&!physical){notify('Confirma recepción física completa.','error');return;}
+    if(xml&&!window.confirm('¿Estás seguro de guardar la recepción de '+items.length+' producto(s) de la factura '+doc+'? Confirma que recibiste físicamente todas las cantidades, que son mercadería y que los productos, costos y series son correctos. Se crearán '+items.filter(i=>i.new_product).length+' producto(s) nuevo(s) y se actualizará el stock.'))return;
     const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items,...(xml?{xml_base64:xml.raw}:{})};
     try{sessionStorage.setItem(storageKey,JSON.stringify(body));}catch{notify('No se pudo guardar el intento local. Libera espacio o recarga antes de enviar.','error');return;}
     setPending(body);
@@ -136,8 +136,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
 
   return <div className="receipts-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div></div>
-    {!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);setPhysical(false);}}/>}
-    {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked} onClick={()=>{setXml(null);setLines([]);setPhysical(false);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
+    {!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
+    {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked} onClick={()=>{setXml(null);setLines([]);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
     <section className="panel pad receipt-form">
       <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p></div></div>
       {pending&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación</strong><p>No crees otra recepción hasta verificar el resultado en el historial. Puedes reintentar con el mismo identificador; el servidor evita duplicar el stock.</p><div className="receipt-buttons"><button className="primary" disabled={busy} type="button" onClick={()=>send(pending)}>{busy?'Verificando…':'Reintentar mismo registro'}</button><button className="ghost" disabled={busy} onClick={discard}>Descartar tras verificar</button></div></div>}
@@ -174,8 +174,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         </div>}
         <div className="receipt-total"><span>Total costo de recepción</span><strong>{pesos(total)}</strong></div>
         <p className="helper">Los costos son datos internos. Esta pantalla no emite ni registra documentos tributarios ante el SII.</p>
-        {xml&&<label style={{display:'flex'}}><input type="checkbox" checked={physical} disabled={locked} onChange={e=>setPhysical(e.target.checked)}/> Confirmo que recibí físicamente todas las cantidades y que son mercadería de inventario, no servicios.</label>}
-        <button type="submit" className="primary wide" disabled={locked||!lines.length||(!!xml&&!physical)}>{busy?'Registrando…':`Confirmar recepción de ${lines.length} producto(s)`}</button>
+        <button type="submit" className="primary wide" disabled={locked||!lines.length}>{busy?'Registrando…':`Guardar recepción de ${lines.length} producto(s)`}</button>
       </form>
     </section>
     <section className="panel"><div className="panel-heading pad"><div><h3>Últimas recepciones</h3><p>Historial de ingresos realizados.</p></div><button className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>

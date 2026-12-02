@@ -69,11 +69,13 @@ function receiptXmlRecipient(PDO $db,int $biz):?string{
     $s=$db->prepare('SELECT tax_id FROM business_profiles WHERE business_id=?');$s->execute([$biz]);$v=$s->fetchColumn();return receiptXmlRut($v===false?null:$v);
 }
 function receiptXmlDuplicate(PDO $db,int $biz,string $rut,string $folio):bool{
+    $s=$db->prepare('SELECT receipt_id FROM receipt_xml_sources WHERE business_id=? AND issuer_rut=? AND folio=?');$s->execute([$biz,$rut,$folio]);$found=$s->fetchColumn();$s->closeCursor();if($found!==false)return true;
     // Includes manually entered invoices with a supplier snapshot.
     $s=$db->prepare("SELECT h.tax_id FROM goods_receipts r JOIN receipt_supplier_snapshots h ON h.receipt_id=r.id AND h.business_id=r.business_id WHERE r.business_id=? AND r.document_type='factura' AND TRIM(LEADING '0' FROM TRIM(r.document_number))=?");$s->execute([$biz,$folio]);
     foreach($s->fetchAll() as $r)if(receiptXmlRut($r['tax_id'])===$rut)return true;
     return false;
 }
+function receiptXmlUnit(?string $v):?string{return ['UN'=>'unidad','UND'=>'unidad','UNIDAD'=>'unidad','U'=>'unidad','KG'=>'kg','KILO'=>'kg','KILOGRAMO'=>'kg','LT'=>'litro','L'=>'litro','LITRO'=>'litro'][mb_strtoupper(trim($v??''))]??null;}
 function receiptXmlValidateItems(array $doc,array $items):void{
     if($doc['blockers'])fail(implode(' ',$doc['blockers']),422);
     if(count($doc['items'])!==count($items))fail('Recepción XML inicial debe incluir todas las líneas; no admite recepción parcial.',422);
@@ -97,6 +99,8 @@ function receiptXmlConfirm(PDO $db,int $biz,array $supplier,array $doc,string $d
     if($dtype!=='factura'||$folio!==$doc['folio']||($supplier['tax_country']??null)!=='CL'||receiptXmlRut($supplier['tax_id']??null)!==$doc['issuer']||receiptXmlRecipient($db,$biz)!==$doc['recipient'])fail('Proveedor, receptor o folio no coincide con el XML.',409);
     if(receiptXmlDuplicate($db,$biz,$doc['issuer'],$doc['folio']))fail('Factura ya utilizada en una recepción.',409);
     receiptXmlValidateItems($doc,$items);
+    $s=$db->prepare('SELECT sale_unit FROM products WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');
+    foreach($items as $i=>$it){$unit=receiptXmlUnit($doc['items'][$i]['unit']);if(isset($it['product_id'])){$s->execute([$biz,$it['product_id']]);$actual=$s->fetchColumn();$s->closeCursor();}else{$actual=$it['new_product']['sale_unit']??null;}if($unit===null||$actual!==$unit)fail('Unidad de medida incompatible en línea '.($i+1).'.',422);}
 }
 function receiptXmlPersist(PDO $db,int $biz,int $receiptId,int $sid,array $doc,string $raw,array $items,array $newIds):void{
     $mapping=[];$newIndex=0;
@@ -131,7 +135,7 @@ function registerReceiptXmlRoutes(RouteCollectorProxy $group):void{
         if(count($sup)!==1)$d['blockers'][]='Registra o corrige el proveedor activo con el RUT de la factura.';
         if(receiptXmlRecipient($db,$biz)!==$d['recipient'])$d['blockers'][]='RUT receptor no coincide con la empresa de la sesión.';
         if(receiptXmlDuplicate($db,$biz,$d['issuer'],$d['folio']))$d['blockers'][]='Factura ya utilizada en una recepción.';
-        $s=$db->prepare('SELECT id,name,sku,barcode,sale_unit,serial_control,stock_qty FROM products WHERE business_id=? AND is_active=1');$s->execute([$biz]);$products=$s->fetchAll();$maps=[];
+        $s=$db->prepare('SELECT p.id,p.name,p.sku,p.barcode,p.sale_unit,p.stock_qty,(c.product_id IS NOT NULL) AS serial_control FROM products p LEFT JOIN serial_product_controls c ON c.product_id=p.id AND c.business_id=p.business_id WHERE p.business_id=? AND p.is_active=1');$s->execute([$biz]);$products=$s->fetchAll();$maps=[];
         if(count($sup)===1){$s=$db->prepare('SELECT code_type,code_value,product_id FROM receipt_supplier_codes WHERE business_id=? AND supplier_id=?');$s->execute([$biz,$sup[0]['id']]);$maps=$s->fetchAll();}
         foreach($d['items'] as &$l)$l+=receiptXmlCandidates($l,$products,$maps);unset($l);
         return respond($response->withHeader('Cache-Control','no-store'),['document'=>$d,'supplier_id'=>count($sup)===1?(int)$sup[0]['id']:null]);

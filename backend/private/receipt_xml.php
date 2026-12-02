@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Slim\Routing\RouteCollectorProxy;
+
+function receiptXmlReady(PDO $db):bool{
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('receipt_xml_sources','receipt_supplier_codes')");
+    $ok=(int)$s->fetchColumn()===2;$s->closeCursor();return $ok;
+}
+function receiptXmlDecode(mixed $b):string{
+    if(!is_string($b)||strlen($b)>699052)fail('XML supera 512 KiB o no es válido.',422);
+    $raw=base64_decode($b,true);
+    if($raw===false||$raw===''||strlen($raw)>524288||base64_encode($raw)!==$b||str_contains($raw,"\0")||preg_match('/<!\s*(?:DOCTYPE|ENTITY)\b/i',$raw))fail('XML inválido o con entidades no permitidas.',422);
+    return $raw;
+}
+function receiptXmlMoney(?string $v):int{
+    if($v===null||!preg_match('/^[0-9]{1,12}$/D',$v))fail('Monto CLP XML no compatible.',422);
+    return (int)$v;
+}
+function receiptXmlParse(string $raw):array{
+    if(!class_exists(DOMDocument::class))fail('Se requiere extensión PHP DOM.',503);
+    $doc=new DOMDocument();$doc->resolveExternals=false;$doc->substituteEntities=false;$doc->validateOnParse=false;
+    $prev=libxml_use_internal_errors(true);try{$ok=$doc->loadXML($raw,LIBXML_NONET);}finally{libxml_clear_errors();libxml_use_internal_errors($prev);}
+    if(!$ok||$doc->doctype!==null)fail('No se pudo leer el XML.',422);
+    $xp=new DOMXPath($doc);$xp->registerNamespace('s','http://www.sii.cl/SiiDte');
+    $nodes=$xp->query('//s:DTE/s:Documento');if(!$nodes||$nodes->length!==1)fail('Carga un XML que contenga exactamente una factura DTE del SII.',422);
+    $n=$nodes->item(0);
+    $get=static function(DOMNode $node,string $path,bool $required=true)use($xp):?string{
+        $q=$xp->query('./'.implode('/',array_map(static fn($k)=>'s:'.$k,explode('/',$path))),$node);
+        if(!$q||$q->length>1||($required&&$q->length!==1))fail('Campo XML faltante o ambiguo: '.$path,422);
+        if(!$q->length)return null;
+        $v=trim($q->item(0)->textContent);if($v===''||mb_strlen($v)>2000)fail('Campo XML inválido: '.$path,422);return $v;
+    };
+    $h='Encabezado/';$type=$get($n,$h.'IdDoc/TipoDTE');$folio=$get($n,$h.'IdDoc/Folio');$day=$get($n,$h.'IdDoc/FchEmis');
+    if(!in_array($type,['33','34'],true)||!preg_match('/^[1-9][0-9]{0,9}$/D',$folio)||!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$day,$m)||!checkdate((int)$m[2],(int)$m[3],(int)$m[1]))fail('Solo facturas nacionales 33/34 con folio y fecha válidos.',422);
+    $issuer=titoCommercialRut($get($n,$h.'Emisor/RUTEmisor'));$recipient=titoCommercialRut($get($n,$h.'Receptor/RUTRecep'));
+    if(!$issuer||!$recipient||$issuer===$recipient)fail('RUT emisor/receptor inválidos.',422);
+    $net=receiptXmlMoney($get($n,$h.'Totales/MntNeto',false)??'0');$free=receiptXmlMoney($get($n,$h.'Totales/MntExe',false)??'0');$vat=receiptXmlMoney($get($n,$h.'Totales/IVA',false)??'0');$total=receiptXmlMoney($get($n,$h.'Totales/MntTotal'));
+    $blockers=[];
+    if($net+$free+$vat!==$total||($type==='34'&&($net||$vat))||($net&&intdiv($net*19+50,100)!==$vat)||(!$net&&$vat))$blockers[]='Totales o impuestos fuera del caso simple compatible.';
+    if($xp->query('./s:DscRcgGlobal | ./s:Encabezado/s:Totales/s:ImptoReten | ./s:Encabezado/s:OtraMoneda | ./s:Encabezado/s:IdDoc/s:IndMntNeto | ./s:Encabezado/s:IdDoc/s:MntBruto',$n)->length)$blockers[]='Descuentos globales, impuestos adicionales u otra base de precios requieren revisión manual.';
+    $refs=$xp->query('./s:Referencia',$n);foreach($refs as $ref){if($get($ref,'TpoDocRef',false)==='52')$blockers[]='Factura referencia guía de despacho: revisar recepción anterior para evitar doble stock.';}
+    $lines=$xp->query('./s:Detalle',$n);if(!$lines||$lines->length<1||$lines->length>80)fail('Se admiten 1 a 80 líneas por factura.',422);
+    $items=[];$taxedSum=0;$freeSum=0;
+    foreach($lines as $i=>$line){
+        $num=$get($line,'NroLinDet');if($num!==(string)($i+1))fail('Numeración de líneas no consecutiva.',422);
+        $name=$get($line,'NmbItem');$qty=$get($line,'QtyItem',false);$unit=$get($line,'UnmdItem',false);$price=$get($line,'PrcItem',false);$amount=receiptXmlMoney($get($line,'MontoItem'));$ex=$get($line,'IndExe',false);
+        $codes=[];foreach($xp->query('./s:CdgItem',$line) as $code){$t=$get($code,'TpoCodigo');$v=$get($code,'VlrCodigo');if(mb_strlen($t)>20||mb_strlen($v)>80||count($codes)>=10)fail('Código de producto XML fuera de rango.',422);$codes[]=['type'=>$t,'value'=>$v];}
+        $qtyValid=$qty!==null&&preg_match('/^[0-9]{1,9}(?:\.[0-9]{1,3})?$/D',$qty)&&(float)$qty>0;
+        $cost=null;if($qtyValid){$q=(int)round((float)$qty*1000);if($q>0&&($amount*1000)%$q===0){$c=intdiv($amount*1000,$q);if($c<=1000000000)$cost=$c;}}
+        if(!$qtyValid||$cost===null||$price===null||!preg_match('/^[0-9]{1,12}(?:\.[0-9]{1,6})?$/D',$price))$blockers[]='Línea '.$num.': cantidad o costo unitario neto no representable sin redondear.';
+        $discount=$get($line,'DescuentoMonto',false);$surcharge=$get($line,'RecargoMonto',false);
+        if($discount!==null)$discount=receiptXmlMoney($discount);if($surcharge!==null)$surcharge=receiptXmlMoney($surcharge);
+        if($qtyValid&&$price!==null&&is_numeric($price)&&abs(round((float)$qty*(float)$price)-($discount??0)+($surcharge??0)-$amount)>0.001)$blockers[]='Línea '.$num.': precio, descuentos y subtotal no concilian.';
+        if(($get($line,'DescuentoPct',false)!==null&&$discount===null)||($get($line,'RecargoPct',false)!==null&&$surcharge===null))$blockers[]='Línea '.$num.': ajuste porcentual sin importe.';
+        if($xp->query('./s:CodImpAdic | ./s:OtrMnda',$line)->length||($ex!==null&&$ex!=='1'))$blockers[]='Línea '.$num.': impuesto o exención especial.';
+        if($type==='34'||$ex==='1')$freeSum+=$amount;else $taxedSum+=$amount;
+        $items[]=['line'=>$i+1,'name'=>$name,'codes'=>$codes,'quantity'=>$qty,'unit'=>$unit,'price'=>$price,'amount'=>$amount,'unit_cost_clp'=>$cost,'discount'=>$discount,'surcharge'=>$surcharge];
+    }
+    if($taxedSum!==$net||$freeSum!==$free)$blockers[]='El detalle no coincide con los totales neto/exento.';
+    return ['issuer'=>$issuer,'recipient'=>$recipient,'supplier_name'=>$get($n,$h.'Emisor/RznSoc'),'type'=>(int)$type,'folio'=>$folio,'issue_on'=>$day,'net'=>$net,'exempt'=>$free,'vat'=>$vat,'total'=>$total,'items'=>$items,'blockers'=>array_values(array_unique($blockers)),'sha256'=>hash('sha256',$raw)];
+}
+function receiptXmlRut(mixed $v):?string{try{return titoCommercialRut($v);}catch(HttpError $e){return null;}}
+function receiptXmlSuppliers(PDO $db,int $biz,string $rut):array{
+    $s=$db->prepare("SELECT id,name,tax_id FROM suppliers WHERE business_id=? AND is_active=1 AND tax_country='CL'");$s->execute([$biz]);return array_values(array_filter($s->fetchAll(),static fn($r)=>receiptXmlRut($r['tax_id'])===$rut));
+}
+function receiptXmlRecipient(PDO $db,int $biz):?string{
+    $s=$db->prepare('SELECT tax_id FROM business_profiles WHERE business_id=?');$s->execute([$biz]);$v=$s->fetchColumn();return receiptXmlRut($v===false?null:$v);
+}
+function receiptXmlDuplicate(PDO $db,int $biz,string $rut,string $folio):bool{
+    // Includes manually entered invoices with a supplier snapshot.
+    $s=$db->prepare("SELECT h.tax_id FROM goods_receipts r JOIN receipt_supplier_snapshots h ON h.receipt_id=r.id AND h.business_id=r.business_id WHERE r.business_id=? AND r.document_type='factura' AND TRIM(LEADING '0' FROM TRIM(r.document_number))=?");$s->execute([$biz,$folio]);
+    foreach($s->fetchAll() as $r)if(receiptXmlRut($r['tax_id'])===$rut)return true;
+    return false;
+}
+function receiptXmlValidateItems(array $doc,array $items):void{
+    if($doc['blockers'])fail(implode(' ',$doc['blockers']),422);
+    if(count($doc['items'])!==count($items))fail('Recepción XML inicial debe incluir todas las líneas; no admite recepción parcial.',422);
+    foreach($doc['items'] as $i=>$l){
+        $it=$items[$i];if(decimalQuantity($it['quantity']??null)!==decimalQuantity($l['quantity'])||($it['unit_cost_clp']??null)!==$l['unit_cost_clp'])fail('Cantidad o costo difiere de factura XML en línea '.$l['line'].'.',422);
+    }
+}
+function receiptXmlCandidates(array $line,array $products,array $maps):array{
+    $ids=[];$mapped=[];
+    foreach($line['codes'] as $c){
+        foreach($maps as $m)if($m['code_type']===$c['type']&&$m['code_value']===$c['value'])$mapped[(int)$m['product_id']]=true;
+        foreach($products as $p)if($p['sku']===$c['value']||$p['barcode']===$c['value'])$ids[(int)$p['id']]=true;
+    }
+    $name=mb_strtolower(trim($line['name']));foreach($products as $p)if(mb_strtolower(trim($p['name']))===$name)$ids[(int)$p['id']]=true;
+    // Prefer established supplier mapping, but flag conflicts; no name-only auto-match.
+    $all=$mapped+$ids;
+    return ['candidates'=>array_map('intval',array_keys($all)),'suggested_id'=>count($mapped)===1&&count($all)===1?(int)array_key_first($mapped):null];
+}
+function registerReceiptXmlRoutes(RouteCollectorProxy $group):void{
+    $group->post('/receipts/xml/preview',static function(Request $request,Response $response):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();if(!receiptXmlReady($db))fail('Instala SQL 079.',503);
+        $b=requestBody($request);if(array_keys($b)!==['xml_base64'])fail('Carga solo XML.',422);
+        $d=receiptXmlParse(receiptXmlDecode($b['xml_base64']));$sup=receiptXmlSuppliers($db,$biz,$d['issuer']);
+        if(count($sup)!==1)$d['blockers'][]='Registra o corrige el proveedor activo con el RUT de la factura.';
+        if(receiptXmlRecipient($db,$biz)!==$d['recipient'])$d['blockers'][]='RUT receptor no coincide con la empresa de la sesión.';
+        if(receiptXmlDuplicate($db,$biz,$d['issuer'],$d['folio']))$d['blockers'][]='Factura ya utilizada en una recepción.';
+        $s=$db->prepare('SELECT id,name,sku,barcode,sale_unit,serial_control,stock_qty FROM products WHERE business_id=? AND is_active=1');$s->execute([$biz]);$products=$s->fetchAll();$maps=[];
+        if(count($sup)===1){$s=$db->prepare('SELECT code_type,code_value,product_id FROM receipt_supplier_codes WHERE business_id=? AND supplier_id=?');$s->execute([$biz,$sup[0]['id']]);$maps=$s->fetchAll();}
+        foreach($d['items'] as &$l)$l+=receiptXmlCandidates($l,$products,$maps);unset($l);
+        return respond($response->withHeader('Cache-Control','no-store'),['document'=>$d,'supplier_id'=>count($sup)===1?(int)$sup[0]['id']:null]);
+    });
+}

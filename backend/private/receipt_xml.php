@@ -92,6 +92,37 @@ function receiptXmlCandidates(array $line,array $products,array $maps):array{
     $all=$mapped+$ids;
     return ['candidates'=>array_map('intval',array_keys($all)),'suggested_id'=>count($mapped)===1&&count($all)===1?(int)array_key_first($mapped):null];
 }
+function receiptXmlConfirm(PDO $db,int $biz,array $supplier,array $doc,string $dtype,?string $folio,array $items):void{
+    if(!receiptXmlReady($db))fail('Instala SQL 079.',503);
+    if($dtype!=='factura'||$folio!==$doc['folio']||($supplier['tax_country']??null)!=='CL'||receiptXmlRut($supplier['tax_id']??null)!==$doc['issuer']||receiptXmlRecipient($db,$biz)!==$doc['recipient'])fail('Proveedor, receptor o folio no coincide con el XML.',409);
+    if(receiptXmlDuplicate($db,$biz,$doc['issuer'],$doc['folio']))fail('Factura ya utilizada en una recepción.',409);
+    receiptXmlValidateItems($doc,$items);
+}
+function receiptXmlPersist(PDO $db,int $biz,int $receiptId,int $sid,array $doc,string $raw,array $items,array $newIds):void{
+    $mapping=[];$newIndex=0;
+    $find=$db->prepare('SELECT product_id FROM receipt_supplier_codes WHERE business_id=? AND supplier_id=? AND code_type=? AND code_value=? FOR UPDATE');
+    $insert=$db->prepare('INSERT INTO receipt_supplier_codes(business_id,supplier_id,code_type,code_value,product_id) VALUES(?,?,?,?,?)');
+    foreach($items as $i=>$it){
+        $pid=isset($it['product_id'])?(int)$it['product_id']:($newIds[$newIndex++]??0);
+        if($pid<=0)fail('No se pudo vincular producto con XML.',409);
+        $line=$doc['items'][$i];
+        foreach($line['codes'] as $c){
+            $params=[$biz,$sid,$c['type'],$c['value']];$find->execute($params);$old=$find->fetchColumn();$find->closeCursor();
+            if($old!==false&&(int)$old!==$pid)fail('Código de proveedor ya vinculado a otro producto. Revisa la equivalencia.',409);
+            if($old===false)$insert->execute(array_merge($params,[$pid]));
+        }
+        $mapping[]=['line'=>$line['line'],'product_id'=>$pid,'codes'=>$line['codes'],'quantity'=>$line['quantity'],'unit_cost_clp'=>$line['unit_cost_clp']];
+    }
+    $s=$db->prepare('INSERT INTO receipt_xml_sources(receipt_id,business_id,issuer_rut,recipient_rut,document_type,folio,issue_on,xml_sha256,xml_bytes,mapping_json) VALUES(?,?,?,?,?,?,?,?,?,?)');
+    $s->execute([$receiptId,$biz,$doc['issuer'],$doc['recipient'],$doc['type'],$doc['folio'],$doc['issue_on'],$doc['sha256'],$raw,json_encode($mapping,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+}
+function receiptXmlManualGuard(PDO $db,int $biz,?array $supplier,string $dtype,?string $folio):void{
+    if($dtype!=='factura'||$folio===null||!receiptXmlReady($db)||!$supplier)return;
+    $rut=receiptXmlRut($supplier['tax_id']??null);
+    if(!$rut)return;
+    $s=$db->prepare('SELECT receipt_id FROM receipt_xml_sources WHERE business_id=? AND issuer_rut=? AND folio=?');
+    $s->execute([$biz,$rut,ltrim(trim($folio),'0')]);if($s->fetchColumn())fail('Factura ya recibida desde XML.',409);
+}
 function registerReceiptXmlRoutes(RouteCollectorProxy $group):void{
     $group->post('/receipts/xml/preview',static function(Request $request,Response $response):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();if(!receiptXmlReady($db))fail('Instala SQL 079.',503);

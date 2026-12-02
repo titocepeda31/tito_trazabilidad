@@ -27,7 +27,7 @@ function dteRegistryFilters(array $q):array{
     if($f['from']&&$f['to']&&$f['from']>$f['to'])fail('Rango de fechas inválido.',422);
     return $f;
 }
-function dteRegistryRead(PDO $db,int $biz,array $f):array{
+function dteRegistryRead(PDO $db,int $biz,array $f,?int $productId=null):array{
     $names=['dte_documents','dte_original_documents','dte_original_verifications','dte_credit_note_drafts','dte_external_credit_notes','dte_debit_note_drafts','dte_dispatch_guide_drafts','quote_dispatches','dte_commercial_attempts','dte_nc_attempts','dte_nd_attempts','dte_nd_reconciliations','dte_guide_attempts','dte_guide_reconciliations'];
     $st=$db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.implode(',',array_fill(0,count($names),'?')).')');
     $st->execute($names);$present=array_fill_keys($st->fetchAll(PDO::FETCH_COLUMN),true);$st->closeCursor();
@@ -78,6 +78,7 @@ function dteRegistryRead(PDO $db,int $biz,array $f):array{
         if($f[$key]===null)continue;
         $where[]=$column.($key==='from'?'>=':($key==='to'?'<=':'=')).'?';$args[]=$f[$key];
     }
+    if($productId!==null){$where[]='EXISTS (SELECT 1 FROM sale_items life_item JOIN sales life_sale ON life_sale.id=life_item.sale_id WHERE life_sale.business_id=? AND life_item.sale_id=registry.sale_id AND life_item.product_id=?)';$args[]=$biz;$args[]=$productId;}
     $offset=((int)$f['page']-1)*25;
     $sql='SELECT * FROM ('.implode(' UNION ALL ',$parts).') registry'.($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY created_at DESC,origin ASC,id DESC LIMIT 26 OFFSET '.$offset;
     $st=$db->prepare($sql);$st->execute($args);$rows=$st->fetchAll();$st->closeCursor();

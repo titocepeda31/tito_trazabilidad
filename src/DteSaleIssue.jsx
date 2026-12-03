@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,pesos} from './api.js';
 import DteCommercialRecovery from './DteCommercialRecovery.jsx';
+import DteSaleTest from './DteSaleTest.jsx';
 const types={33:'Factura electrónica',34:'Factura exenta',39:'Boleta electrónica',41:'Boleta exenta'};
 export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRegistry}){
  const [data,setData]=useState(null),[type,setType]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[review,setReview]=useState(null),[confirmed,setConfirmed]=useState(false),[evidence,setEvidence]=useState(''),[prepared,setPrepared]=useState(null);
@@ -46,6 +47,7 @@ export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRe
  const attempt=data?.emission_attempt;
  const eligible=data&&!attempt&&data.sale.status==='completed'&&data.config_id&&!data.original&&(data.sale.payment_method!=='tarjeta'||data.card?.document_route==='tito');
  return <section className="panel pad formstack">
+ <DteSaleTest key={saleId} request={request} saleId={saleId}/>
  <h3>Facturar venta #{saleId}</h3><p>Selecciona el documento de esta venta. Los productos, cantidades y precios se toman del registro original.</p>
  {error&&<p role="alert" className="warning-box">{error}</p>}
  {busy&&<p role="status">Revisando datos tributarios…</p>}

@@ -21,7 +21,7 @@ export default function ReceiptXmlImport({request,products,onApply,onSupplierCre
  const d=preview?.document;
  const missingSupplier=preview?.supplier_status==='missing'||(preview?.can_create_supplier===true&&!preview?.supplier_id);
  const supplierOtherBlocks=(d?.blockers||[]).filter(b=>b!=='Proveedor no registrado. Confirma su alta.');
- const defaults=l=>({choice:l.suggested_id?String(l.suggested_id):(l.candidates||[]).length?'':'new',price:'',sku:'',barcode:'',name:l.name,series:'',serialText:''});
+ const defaults=l=>({choice:l.suggested_id?String(l.suggested_id):(l.candidates||[]).length?'':'new',price:'',sku:'',barcode:'',name:l.name,series:'',serialText:'',existingSerialText:''});
  async function createSupplier(){if(disabled||busy||!raw||!preview?.can_create_supplier)return;setBusy(true);setError('');try{await request('/receipts/xml/supplier',{method:'POST',body:{xml_base64:raw,confirmed:true}});await onSupplierCreated?.();const p=await request('/receipts/xml/preview',{method:'POST',body:{xml_base64:raw}});setPreview(p);setRows(old=>p.document.items.map((l,i)=>old[i]?{...old[i],choice:old[i].choice|| (l.suggested_id?String(l.suggested_id):'')}:defaults(l)));}catch(e){setError(e.message);}finally{setBusy(false);}}
  const norm=v=>String(v??'').trim().toLocaleLowerCase('es-CL');
  async function load(file){
@@ -29,7 +29,12 @@ export default function ReceiptXmlImport({request,products,onApply,onSupplierCre
   try{if(file.size<1||file.size>524288)throw Error('Selecciona un XML de hasta 512 KiB.');const b=toBase64(await file.arrayBuffer());const p=await request('/receipts/xml/preview',{method:'POST',body:{xml_base64:b}});if(!p.document||!Array.isArray(p.document.items))throw Error('Vista previa inválida.');setRaw(b);setPreview(p);setRows(p.document.items.map(defaults));}catch(e){setError(e.message);}finally{setBusy(false);}
  }
  function change(i,patch){setRows(old=>old.map((r,j)=>j===i?{...r,...patch}:r));}
- function chooseProduct(i,value){change(i,{choice:value||'new'});}
+ function chooseProduct(i,value){setRows(old=>old.map((r,j)=>j===i?{...r,choice:value||'new',existingSerialText:r.choice===value?r.existingSerialText:''}:r));}
+ function validateSeries(l,name,unit,text){
+  const qty=Number(l.quantity),serials=String(text||'').split(/\r?\n/).map(v=>v.trim().toUpperCase()).filter(Boolean);
+  if(unit!=='unidad'||!Number.isInteger(qty)||qty<1||qty>500)throw Error('Línea '+l.line+': el control de serie requiere entre 1 y 500 unidades enteras.');
+  if(serials.length!==qty||new Set(serials).size!==serials.length||serials.some(v=>Array.from(v).length>120||/[\p{Cc}\p{Cf}]/u.test(v)))throw Error('Línea '+l.line+' ('+name+'): ingresa '+qty+' número(s) de serie distintos y válidos.');
+ }
  function buildLines(){
   const used=new Set(),newNames=new Set(),newCodes=new Set();return d.items.map((l,i)=>{
    const r=rows[i],unit=unitOf(l);if(!unit)throw Error('Unidad XML no compatible en línea '+l.line+'.');
@@ -40,22 +45,20 @@ export default function ReceiptXmlImport({request,products,onApply,onSupplierCre
     if(!name||!['none','required'].includes(r.series)||r.price===''||!Number.isInteger(price)||price<0||price>1000000000||name.length>120||newNames.has(key)||products.some(p=>p.name.trim().toLocaleLowerCase('es-CL')===key))throw Error('Revisa el precio, nombre o control de serie del producto nuevo en línea '+l.line+'.');
     for(const code of [sku,barcode].filter(Boolean)){const k=norm(code);if(code.length>50||newCodes.has(k)||products.some(p=>norm(p.sku)===k||norm(p.barcode)===k))throw Error('Código repetido o inválido en línea '+l.line+': '+code);newCodes.add(k);}
     const controlled=r.series==='required';
-    const serials=String(r.serialText||'').split(/\r?\n/).map(v=>v.trim().toUpperCase()).filter(Boolean);
-    if(controlled){
-      const qty=Number(l.quantity);
-      if(unit!=='unidad'||!Number.isInteger(qty)||qty<1||qty>500)throw Error('Línea '+l.line+': el control de serie requiere entre 1 y 500 unidades enteras.');
-      if(serials.length!==qty||new Set(serials).size!==serials.length||serials.some(v=>Array.from(v).length>120||/[\p{Cc}\p{Cf}]/u.test(v)))throw Error('Línea '+l.line+' ('+name+'): ingresa '+qty+' número(s) de serie distintos y válidos.');
-    }
+    if(controlled)validateSeries(l,name,unit,r.serialText);
     newNames.add(key);
     return {...common,serialText:controlled?r.serialText:'',line_key:'xml-new-'+l.line,new_product:{name,sku,barcode,price_clp:price,sale_unit:unit,...(controlled?{serial_control:true}:{})}};
    }
    const p=products.find(x=>String(x.id)===r.choice);
    if(!p||p.sale_unit!==unit||used.has(p.id))throw Error('Producto repetido, inexistente o unidad incompatible en línea '+l.line+'.');
-   used.add(p.id);return {...common,line_key:'xml-existing-'+p.id,product_id:Number(p.id),product:p};
+   const controlled=Number(p.serial_control)===1;
+   if(controlled)validateSeries(l,p.name,unit,r.existingSerialText);
+   used.add(p.id);return {...common,serialText:controlled?r.existingSerialText:'',line_key:'xml-existing-'+p.id,product_id:Number(p.id),product:p};
   });
  }
  let formIssue='';if(d){try{buildLines();}catch(e){formIssue=e.message;}}
  const blockers=d?[...d.blockers,...(!preview.supplier_id&&!d.blockers.length?['Falta identificar al proveedor.']:[]),...(formIssue?[formIssue]:[])]:[];
+ function seriesField(l,value,field,i){return <label className="formstack">Series ({l.quantity} requeridas)<textarea aria-label={'Series línea '+l.line} rows={Math.min(5,Math.max(2,Number(l.quantity)||2))} value={value||''} disabled={disabled||busy} placeholder="Una serie por línea" onChange={e=>change(i,{[field]:e.target.value})}/><small className="helper">{String(value||'').split(/\r?\n/).filter(v=>v.trim()).length} de {l.quantity} ingresadas</small></label>;}
  function apply(){try{setError('');if(!d||blockers.length)throw Error(blockers[0]||'Carga una factura XML.');const lines=buildLines();onApply({supplierId:preview.supplier_id,folio:d.folio,raw,document:d,lines});setPreview(null);setRaw(null);setRows([]);}catch(e){setError(e.message);}}
  return <section className="panel pad formstack"><div><h3>Importar factura XML</h3><p className="muted">Carga una factura 33/34 del SII o de tu proveedor. Solo prepara la recepción, no cambia stock.</p></div>
  <label>Archivo XML<input type="file" accept=".xml,text/xml,application/xml" disabled={disabled||busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label>
@@ -64,11 +67,24 @@ export default function ReceiptXmlImport({request,products,onApply,onSupplierCre
  {d.blockers.map((b,i)=><p key={i} className="warning-box">{b}</p>)}
  {missingSupplier&&<div className="receipt-item formstack"><strong>Proveedor no registrado</strong><p>¿Deseas registrar este proveedor utilizando los datos de la factura XML?</p><div className="field-row"><div><small className="sub">Razón social</small><strong>{d.supplier_name}</strong></div><div><small className="sub">RUT emisor</small><strong>{d.issuer}</strong></div></div><div><small className="sub">Dirección</small>{d.supplier_address||'No informada en el XML'}</div>{!preview.can_create_supplier&&<p className="warning-box">No se puede registrar desde esta factura hasta resolver: {supplierOtherBlocks.join(' · ')||'Revisa las validaciones del documento.'}</p>}{supplierDeferred?<div><p className="helper">Alta pospuesta. Debes registrar al proveedor para continuar.</p><button className="ghost" type="button" disabled={busy||disabled} onClick={()=>setSupplierDeferred(false)}>Volver a la propuesta de alta</button></div>:<div className="inline-actions"><button type="button" className="primary" disabled={disabled||busy||!preview.can_create_supplier} onClick={createSupplier}>Sí, registrar proveedor</button><button type="button" className="ghost" disabled={disabled||busy} onClick={()=>setSupplierDeferred(true)}>No, por ahora</button></div>}</div>}
  {preview.supplier_id&&<p className="helper">Proveedor identificado y seleccionado: {d.supplier_name} · {d.issuer}.</p>}
- <h3>Identificar productos de la factura</h3>
- <p className="helper">Busca por nombre, SKU o código de barras. Elige un producto existente o Crear producto nuevo. La selección determina la tabla inferior; los datos se guardan al confirmar la recepción.</p>
- <div className="table-wrap"><table><thead><tr><th>Producto XML / código proveedor</th><th>Cantidad</th><th>Costo neto</th><th>Identificación</th></tr></thead><tbody>{d.items.map((l,i)=>{const r=rows[i];const candidates=new Set(l.candidates||[]);const ordered=[...products].sort((a,b)=>Number(candidates.has(Number(b.id)))-Number(candidates.has(Number(a.id))));return <tr key={l.line}><td><strong>{l.line}. {l.name}</strong><small className="sub">{l.codes.map(c=>c.type+': '+c.value).join(' · ')||'Sin código'}</small><small className="sub">{l.suggested_id?'Equivalencia aprendida':candidates.size?'Posible coincidencia':'Sin coincidencia exacta'}</small></td><td>{l.quantity||'—'} {l.unit||'—'}</td><td>{l.unit_cost_clp===null?'Revisión':pesos(l.unit_cost_clp)}</td><td><ProductChoice line={l} products={ordered} value={r.choice} disabled={disabled||busy} onChange={v=>chooseProduct(i,v)}/></td></tr>;})}</tbody></table></div>
- {rows.some(r=>r.choice==='new')&&<><h3>Productos nuevos ({rows.filter(r=>r.choice==='new').length})</h3><p className="helper">El SKU es opcional: se genera automáticamente si lo dejas vacío. El código de proveedor se guarda por separado. Define el precio de venta sin cambiar el costo de compra. Si requiere serie, ingresa una serie física por cada unidad de la factura; el control se activa automáticamente al guardar.</p><div className="table-wrap"><table style={{minWidth:900}}><thead><tr><th>Nombre</th><th>Código proveedor</th><th>SKU interno</th><th>Código de barras</th><th>Precio venta CLP</th><th>Control de serie</th></tr></thead><tbody>{d.items.map((l,i)=>{const r=rows[i];if(r.choice!=='new')return null;return <tr key={l.line}><td><input aria-label={'Nombre línea '+l.line} maxLength={120} value={r.name} disabled={disabled||busy} onChange={e=>change(i,{name:e.target.value})}/></td><td>{l.codes.map(c=>c.value).join(' · ')||'—'}</td><td><input aria-label={'SKU línea '+l.line} placeholder="Automático" maxLength={50} value={r.sku} disabled={disabled||busy} onChange={e=>change(i,{sku:e.target.value})}/></td><td><input aria-label={'Código barras línea '+l.line} maxLength={50} value={r.barcode} disabled={disabled||busy} onChange={e=>change(i,{barcode:e.target.value})}/></td><td><input aria-label={'Precio venta línea '+l.line} type="number" min="0" max="1000000000" step="1" value={r.price} disabled={disabled||busy} onChange={e=>change(i,{price:e.target.value})}/></td><td><select aria-label={'Control de serie línea '+l.line} disabled={disabled||busy} value={r.series} onChange={e=>change(i,{series:e.target.value})}><option value="">Seleccionar</option><option value="none">Sin serie</option><option value="required">Requiere serie</option></select>{r.series==='required'&&<label className="formstack">Números de serie ({l.quantity} requeridos)<textarea aria-label={'Series línea '+l.line} rows={Math.min(6,Math.max(2,Number(l.quantity)||2))} value={r.serialText||''} disabled={disabled||busy} placeholder="Una serie por línea" onChange={e=>change(i,{serialText:e.target.value})}/><small className="helper">{String(r.serialText||'').split(/\r?\n/).filter(v=>v.trim()).length} de {l.quantity} ingresadas</small></label>}</td></tr>;})}</tbody></table></div></>}
-
+ <h3>Productos de la factura ({d.items.length})</h3>
+ <div className="inline-actions"><span className="pill green">{rows.filter(r=>r.choice==='new').length} nuevos</span><span className="pill">{rows.filter(r=>r.choice&&r.choice!=='new').length} existentes</span><span className="pill">{rows.filter(r=>!r.choice).length} por identificar</span></div>
+ <p className="helper">El selector determina la acción de cada fila. Busca un producto existente por nombre, SKU o código de barras, o elige Crear producto nuevo. Solo las altas permiten editar nombre, códigos y precio de venta. Si dejas el SKU vacío, se genera al guardar. El costo y la cantidad provienen del XML.</p>
+ <div className="table-wrap"><table style={{minWidth:1180}}><thead><tr><th>Producto / código proveedor</th><th>Cantidad</th><th>Costo neto</th><th>Identificación</th><th>SKU / código de barras</th><th>Precio venta CLP</th><th>Control de serie</th></tr></thead><tbody>
+ {d.items.map((l,i)=>{
+  const r=rows[i],isNew=r.choice==='new',p=products.find(p=>String(p.id)===r.choice),candidates=new Set(l.candidates||[]);
+  return <tr key={l.line}>
+   <td style={{minWidth:180}}><strong>{l.line}. {l.name}</strong><small className="sub">{l.codes.map(c=>c.type+': '+c.value).join(' · ')||'Sin código proveedor'}</small>
+    {isNew&&<label>Nombre de catálogo<input aria-label={'Nombre línea '+l.line} maxLength={120} value={r.name} disabled={disabled||busy} onChange={e=>change(i,{name:e.target.value})}/></label>}
+   </td>
+   <td>{l.quantity||'—'} {l.unit||'—'}</td><td>{l.unit_cost_clp===null?'Revisión':pesos(l.unit_cost_clp)}</td>
+   <td style={{minWidth:245}}><ProductChoice line={l} products={products} value={r.choice} disabled={disabled||busy} onChange={v=>chooseProduct(i,v)}/><small className="sub">{isNew?'Nuevo · se creará al guardar':p?'Existente · vinculado':candidates.size?'Posible coincidencia':'Por identificar'}</small></td>
+   <td style={{minWidth:160}}>{isNew?<div className="formstack"><input aria-label={'SKU línea '+l.line} placeholder="SKU automático" maxLength={50} value={r.sku} disabled={disabled||busy} onChange={e=>change(i,{sku:e.target.value})}/><input aria-label={'Código barras línea '+l.line} placeholder="Código de barras (opcional)" maxLength={50} value={r.barcode} disabled={disabled||busy} onChange={e=>change(i,{barcode:e.target.value})}/></div>:p?<><strong>{p.sku||'Sin SKU'}</strong><small className="sub">{p.barcode||'Sin código de barras'}</small></>:'—'}</td>
+   <td style={{minWidth:125}}>{isNew?<input aria-label={'Precio venta línea '+l.line} type="number" min="0" max="1000000000" step="1" placeholder="Precio venta" value={r.price} disabled={disabled||busy} onChange={e=>change(i,{price:e.target.value})}/>:p?<small className="sub">Sin cambios</small>:'—'}</td>
+   <td style={{minWidth:175}}>{isNew?<><select aria-label={'Control de serie línea '+l.line} disabled={disabled||busy} value={r.series} onChange={e=>change(i,{series:e.target.value})}><option value="">Seleccionar</option><option value="none">Sin serie</option><option value="required">Requiere serie</option></select>{r.series==='required'&&seriesField(l,r.serialText,'serialText',i)}</>:p?Number(p.serial_control)===1?seriesField(l,r.existingSerialText,'existingSerialText',i):<small className="sub">Sin serie</small>:'—'}</td>
+  </tr>;
+ })}
+ </tbody></table></div>
  {blockers.length>0&&<div className="warning-box" role="status"><strong>¿Qué falta para continuar?</strong><ul>{blockers.map((b,i)=><li key={i}>{b}</li>)}</ul></div>}
  <button type="button" className="primary" disabled={disabled||busy||blockers.length>0} onClick={apply}>Preparar recepción completa</button></>}
  </section>;

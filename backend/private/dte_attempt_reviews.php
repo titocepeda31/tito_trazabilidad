@@ -34,6 +34,7 @@ function dteReviewRelease(PDO $db,int $biz,string $kind,int $id,string $sha):boo
     return (bool)dteOne($db,"SELECT id FROM dte_attempt_reviews WHERE business_id=? AND attempt_kind=? AND attempt_id=? AND attempt_sha256=? AND decision='lab_release_approved' LIMIT 1",[$biz,$kind,$id,$sha]);
 }
 function dteReviewTestGuard(PDO $db,int $biz):void{
+    if(function_exists('dteSaleTestGuard'))dteSaleTestGuard($db,$biz);
     // Applies to BOTH test systems. Never exempts an in-flight reservation.
     foreach(['lab','sandbox'] as $kind){
         $table=dteReviewKinds()[$kind][0];

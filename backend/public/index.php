@@ -69,6 +69,7 @@ require __DIR__ . '/../private/dte_guide_reconciliation.php';
 require __DIR__ . '/../private/dte_guide_recovery.php';
 require __DIR__ . '/../private/dte_commercial_mail.php';
 require __DIR__ . '/../private/dte_lab.php';
+require __DIR__ . '/../private/dte_sale_test.php';
 require __DIR__ . '/../private/dte_attempt_reviews.php';
 require __DIR__ . '/../private/dte_review_folio_checks.php';
 require __DIR__ . '/../private/dte_review_associations.php';
@@ -498,6 +499,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerDteGuideRecoveryRoutes($group);
     registerDteCommercialMailRoutes($group);
     registerDteLabRoutes($group);
+    registerDteSaleTestRoutes($group);
     registerDteAttemptReviewRoutes($group);
     registerDteReviewFolioRoutes($group);
     registerDteReviewAssociationRoutes($group);

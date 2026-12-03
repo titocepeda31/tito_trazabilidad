@@ -15,6 +15,22 @@ function ProductChoice({line,products,value,onChange,disabled}){
  {open&&<div role="listbox" id={id} style={{marginTop:4,background:'#fff',border:'1px solid #d9e1e5',borderRadius:8,boxShadow:'0 8px 20px #0002',maxHeight:240,overflowY:'auto'}}>{options.map((o,i)=><div key={o.id} id={id+'-'+i} role="option" aria-selected={o.id===value} onMouseDown={e=>e.preventDefault()} onClick={()=>select(o.id)} onMouseEnter={()=>setActive(i)} style={{padding:'9px 12px',cursor:'pointer',color:'#17323b',background:i===active?'#e5f5ef':'#fff',borderBottom:'1px solid #edf1f2'}}>{o.suggested?'★ ':''}{o.label}</div>)}</div>}
  </div>;
 }
+// Compact one-line input, with a position selector for multiple physical units.
+export function CompactSerialInput({quantity,value,onChange,disabled,label='Número de serie'}){
+ const [position,setPosition]=useState(0);
+ const n=Number(quantity),valid=Number.isInteger(n)&&n>=1&&n<=500;
+ const index=valid?Math.min(position,n-1):0;
+ const slots=String(value||'').split(/\r?\n/);
+ const count=slots.filter(v=>v.trim()).length;
+ function edit(text){const next=slots.slice();while(next.length<=index)next.push('');next[index]=text;onChange(next.join('\n'));}
+ function advance(){if(valid&&index<n-1&&slots[index]?.trim())setPosition(index+1);}
+ if(!valid)return <small className="helper">Se requieren entre 1 y 500 unidades enteras.</small>;
+ return <div style={{marginTop:6,display:'grid',gap:4}}>
+  <input type="text" aria-label={label+(n>1?' '+(index+1)+' de '+n:'')} value={slots[index]||''} maxLength={120} disabled={disabled} autoComplete="off" placeholder={n===1?'Número de serie':'Serie '+(index+1)+' de '+n} onChange={e=>edit(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();advance();}}} style={{width:'100%',minWidth:0}}/>
+  {n>1&&<div style={{display:'flex',alignItems:'center',gap:4,flexWrap:'wrap'}}><button type="button" className="ghost mini" aria-label="Serie anterior" disabled={disabled||index===0} onClick={()=>setPosition(index-1)}>‹</button><small className="helper">{index+1}/{n}</small><button type="button" className="ghost mini" aria-label="Serie siguiente" disabled={disabled||index>=n-1} onClick={()=>setPosition(index+1)}>›</button></div>}
+  <small className="helper">{count} de {n} ingresadas{n>1?' · Enter para avanzar':''}</small>
+ </div>;
+}
 export default function ReceiptXmlImport({request,products,onApply,onSupplierCreated,disabled}){
  const [preview,setPreview]=useState(null),[raw,setRaw]=useState(null),[rows,setRows]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [supplierDeferred,setSupplierDeferred]=useState(false);
@@ -58,7 +74,7 @@ export default function ReceiptXmlImport({request,products,onApply,onSupplierCre
  }
  let formIssue='';if(d){try{buildLines();}catch(e){formIssue=e.message;}}
  const blockers=d?[...d.blockers,...(!preview.supplier_id&&!d.blockers.length?['Falta identificar al proveedor.']:[]),...(formIssue?[formIssue]:[])]:[];
- function seriesField(l,value,field,i){return <label className="formstack">Series ({l.quantity} requeridas)<textarea aria-label={'Series línea '+l.line} rows={Math.min(5,Math.max(2,Number(l.quantity)||2))} value={value||''} disabled={disabled||busy} placeholder="Una serie por línea" onChange={e=>change(i,{[field]:e.target.value})}/><small className="helper">{String(value||'').split(/\r?\n/).filter(v=>v.trim()).length} de {l.quantity} ingresadas</small></label>;}
+ function seriesField(l,value,field,i){return <CompactSerialInput key={field+'-'+rows[i].choice} quantity={l.quantity} label={'Serie línea '+l.line} value={value} disabled={disabled||busy} onChange={v=>change(i,{[field]:v})}/>;}
  function apply(){try{setError('');if(!d||blockers.length)throw Error(blockers[0]||'Carga una factura XML.');const lines=buildLines();onApply({supplierId:preview.supplier_id,folio:d.folio,raw,document:d,lines});setPreview(null);setRaw(null);setRows([]);}catch(e){setError(e.message);}}
  return <section className="panel pad formstack"><div><h3>Importar factura XML</h3><p className="muted">Carga una factura 33/34 del SII o de tu proveedor. Solo prepara la recepción, no cambia stock.</p></div>
  <label>Archivo XML<input type="file" accept=".xml,text/xml,application/xml" disabled={disabled||busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';void load(f);}}/></label>

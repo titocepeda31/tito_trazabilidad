@@ -109,8 +109,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         notify('Revisa el costo unitario de '+(line.new_product?.name||line.product.name)+'.','error');return;
       }
       const serials=String(line.serialText||'').split(/\r?\n/).map(s=>s.trim().toUpperCase()).filter(Boolean);
-      const controlled=!line.new_product&&Number(line.product.serial_control)===1;
-      if(controlled&&(serials.length!==qty||serials.length>500||new Set(serials).size!==serials.length)){notify('Ingresa una serie distinta por unidad de '+line.product.name+' (máximo 500).','error');return;}
+      const controlled=line.new_product?line.new_product.serial_control===true:Number(line.product.serial_control)===1;
+      if(controlled&&(serials.length!==qty||serials.length>500||new Set(serials).size!==serials.length||serials.some(v=>Array.from(v).length>120||/[\p{Cc}\p{Cf}]/u.test(v)))){notify('Ingresa una serie distinta por unidad de '+(line.new_product?.name||line.product.name)+' (máximo 500).','error');return;}
       items.push({
         ...(line.new_product?{new_product:line.new_product}:{product_id:line.product_id}),
         quantity:qty,unit_cost_clp:cost,...(controlled?{serial_numbers:serials}:{})
@@ -166,7 +166,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
             <div className="receipt-item-values">
               <label>Cantidad ({unit})<input type="number" required min={unit==='unidad'?'1':'0.001'} step={unit==='unidad'?'1':'0.001'} max="1000000000" value={l.quantity} disabled={locked||!!xml} onChange={e=>change(l.line_key,'quantity',e.target.value)}/></label>
               <label>Costo unitario (CLP)<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
-              {!np&&Number(l.product.serial_control)===1&&<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>}
+              {(np?np.serial_control===true:Number(l.product.serial_control)===1)&&<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>}
               <div className="receipt-line-total"><small>Subtotal</small><strong>{pesos(Number(l.quantity)*Number(l.unit_cost_clp))}</strong></div>
             </div>
           </div>;

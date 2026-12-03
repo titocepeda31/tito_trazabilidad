@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {pesos,qtyFormat} from './api.js';
-const tabs=[['movements','Movimientos'],['receipts','Compras y recepciones'],['sales','Ventas'],['documents','Documentos de venta']];
+const tabs=[['movements','Movimientos'],['receipts','Compras y recepciones'],['sales','Ventas'],['documents','Documentos de venta'],['test_documents','DTE de prueba']];
 const date=v=>v?String(v).replace('T',' ').slice(0,19):'Sin registro';
 const docType=v=>({33:'Factura electrónica',34:'Factura exenta',39:'Boleta electrónica',41:'Boleta exenta',52:'Guía de despacho',56:'Nota de débito',61:'Nota de crédito'}[v]||v||'Sin documento');
 const movement=v=>({receipt:'Recepción',sale:'Venta',return:'Devolución',adjustment:'Ajuste',transfer:'Traslado',initial:'Stock inicial',void:'Anulación'}[v]||v);
@@ -15,11 +15,13 @@ export default function ProductLife({product,request}){
  if(tab==='movements')return [date(r.created_at),movement(r.movement_type),qtyFormat(r.delta_qty),qtyFormat(r.balance_after),[r.sale_id?'Venta #'+r.sale_id:'',r.reason,r.actor_email].filter(Boolean).join(' · ')];
  if(tab==='receipts')return [date(r.received_at),(r.supplier_name||'Sin proveedor')+' · '+(r.warehouse_name||'Sin bodega'),(r.xml_folio?docType(r.xml_dte_type)+' #'+r.xml_folio+' · XML guardado':(r.document_type||'Sin documento')+' '+(r.document_number||''))+' · Recepción #'+r.receipt_id,qtyFormat(r.quantity),pesos(r.unit_cost_clp)];
  if(tab==='sales')return [date(r.created_at),'#'+r.sale_id+' · '+(r.client_name_snapshot||'Sin cliente identificado'),r.status,qtyFormat(r.quantity),pesos(r.unit_price_clp)];
+ if(tab==='test_documents')return [date(r.issue_on),docType(r.document_type)+' · PRUEBA',r.folio||'Sin folio','Venta #'+r.sale_id,r.status==='provider_confirmed'?'Confirmado en desarrollo':r.status==='reserved'?'Reservado':'Incierto'];
  return [date(r.record_on),docType(r.document_type),r.folio||'Sin folio','Venta #'+r.sale_id,r.emission_status+' · SII: '+r.sii_status];
  }
  return <div className="formstack"><div><h3>{product.name}</h3><p className="muted">SKU: {product.sku||'Sin SKU'} · Código: {product.barcode||'Sin código'}</p></div>
  {p&&<div className="panel pad"><div className="field-row"><div><small className="sub">Alta en catálogo</small><strong>{date(p.created_at)}</strong><small className="sub">{data.creation?.origin||'Origen no registrado'}{data.creation?.actor_email?' · '+data.creation.actor_email:''}</small></div><div><small className="sub">Primera recepción registrada</small><strong>{date(data.first_receipt?.received_at)}</strong></div></div><div className="field-row"><div><small className="sub">Última venta registrada</small><strong>{date(data.last_sale?.created_at)}</strong><small className="sub">{data.last_sale?.status||''}</small></div><div><small className="sub">Último movimiento con saldo cero</small><strong>{date(data.last_zero?.created_at)}</strong><small className="sub">{data.last_zero?movement(data.last_zero.movement_type):''}</small></div></div><div><small className="sub">Stock actual de la empresa</small><strong>{qtyFormat(p.stock_qty)} {p.sale_unit}</strong></div></div>}
  <div className="inline-actions">{tabs.map(([k,l])=><button key={k} type="button" className={tab===k?'primary':'ghost'} disabled={busy} onClick={()=>setTab(k)}>{l}</button>)}</div>
+ {tab==='test_documents'&&<p className="helper">Documentos OpenFactura de desarrollo asociados a ventas de este producto. Una nota parcial puede corresponder a otros productos de la venta; no implica devolución de inventario ni reembolso.</p>}
  {tab==='documents'&&<p className="helper">Documentos vinculados a ventas que incluyen este producto; las notas de crédito, débito o guías pueden corresponder solo a otros artículos de la misma venta. Un borrador no acredita emisión.</p>}
  {tab==='movements'&&<p className="helper">Saldo registrado en cada movimiento. El saldo cero histórico no significa necesariamente que el producto siga agotado.</p>}
  {error&&<p role="alert" className="warning-box">{error}</p>}

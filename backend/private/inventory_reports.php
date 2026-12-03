@@ -52,7 +52,7 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
     $group->get('/inventory/products/{id:[0-9]+}/life',static function(Request $request,Response $response,array $args):Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$pid=(int)$args['id'];$db=db();
         $q=$request->getQueryParams();$tab=$q['tab']??'movements';
-        if(!in_array($tab,['movements','receipts','sales','documents'],true)||array_diff(array_keys($q),['tab','before_id','page']))fail('Filtro inválido.',422);
+        if(!in_array($tab,['movements','receipts','sales','documents','test_documents'],true)||array_diff(array_keys($q),['tab','before_id','page']))fail('Filtro inválido.',422);
         $before=filter_var($q['before_id']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
         $page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>10000]]);
         if($before===false||$page===false)fail('Cursor inválido.',422);
@@ -68,6 +68,15 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
             $f=dteRegistryFilters(['page'=>(string)$page]);
             $docs=dteRegistryRead($db,$biz,$f,$pid);
             return respond($response->withHeader('Cache-Control','no-store'),$summary+['rows'=>$docs['rows'],'next_page'=>$docs['more']?$page+1:null,'next_before_id'=>null,'missing'=>$docs['missing']]);
+        }
+        if($tab==='test_documents'){
+            if(!dteSaleTestReady($db))return respond($response,$summary+['rows'=>[],'next_page'=>null,'next_before_id'=>null]);
+            // Test NCs are linked at sale level; a partial simulation may concern other items.
+            $sql="SELECT a.id,a.sale_id,a.document_type,a.folio,a.issue_on,a.status,a.xml_sha256 FROM dte_sale_test_attempts a WHERE a.business_id=? AND EXISTS (SELECT 1 FROM sale_items i JOIN sales s ON s.id=i.sale_id AND s.business_id=a.business_id WHERE i.sale_id=a.sale_id AND i.product_id=?)";
+            $params=[$biz,$pid];if($before>0){$sql.=' AND a.id<?';$params[]=$before;}
+            $st=$db->prepare($sql.' ORDER BY a.id DESC LIMIT 51');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
+            $more=count($rows)>50;if($more)array_pop($rows);
+            return respond($response->withHeader('Cache-Control','no-store'),$summary+['rows'=>$rows,'next_before_id'=>$more?(int)end($rows)['id']:null,'next_page'=>null]);
         }
         $params=[$biz,$pid];
         if($tab==='movements'){

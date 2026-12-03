@@ -1,0 +1,43 @@
+-- 080: documentos OpenFactura DESARROLLO vinculados a ventas y notas simuladas sin devoluciones.
+-- No insertar en dte_original_documents ni activar emisión comercial.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_sale_test_attempts (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ sale_id BIGINT UNSIGNED NOT NULL,
+ source_key VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ reference_id BIGINT UNSIGNED NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ idempotency_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_json MEDIUMTEXT NOT NULL,
+ snapshot_json MEDIUMTEXT NOT NULL,
+ snapshot_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ sandbox_rut VARCHAR(16) NOT NULL,
+ document_type SMALLINT UNSIGNED NOT NULL,
+ issue_on DATE NOT NULL,
+ status ENUM('reserved','provider_confirmed','uncertain') NOT NULL DEFAULT 'reserved',
+ http_status SMALLINT UNSIGNED NULL,
+ provider_token VARCHAR(250) NULL,
+ folio BIGINT UNSIGNED NULL,
+ provider_code VARCHAR(30) NULL,
+ xml_bytes MEDIUMBLOB NULL,
+ xml_sha256 CHAR(64) NULL,
+ pdf_bytes MEDIUMBLOB NULL,
+ pdf_sha256 CHAR(64) NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ finished_at DATETIME NULL,
+ UNIQUE KEY uq_sale_test_source(business_id,source_key),
+ UNIQUE KEY uq_sale_test_request(business_id,request_id),
+ UNIQUE KEY uq_sale_test_idem(idempotency_key),
+ UNIQUE KEY uq_sale_test_folio(sandbox_rut,document_type,folio),
+ KEY idx_sale_test_sale(business_id,sale_id,id),
+ KEY idx_sale_test_ref(business_id,reference_id,id),
+ FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id),
+ FOREIGN KEY(sale_id) REFERENCES maderas7_ttrazabilidad.sales(id),
+ FOREIGN KEY(reference_id) REFERENCES maderas7_ttrazabilidad.dte_sale_test_attempts(id),
+ CHECK(document_type IN (33,39,61))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+SELECT COUNT(*) AS tablas_instaladas FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='dte_sale_test_attempts';

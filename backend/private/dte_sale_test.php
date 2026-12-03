@@ -1,0 +1,159 @@
+<?php
+declare(strict_types=1);
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Slim\Routing\RouteCollectorProxy;
+
+function dteSaleTestReady(PDO $db):bool{
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='dte_sale_test_attempts'");
+    $ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
+}
+function dteSaleTestEnabled(int $biz):bool{
+    return getenv('TITO_OPENFACTURA_DEV_EMIT_'.$biz)==='1'&&getenv('TITO_OPENFACTURA_DEV_SALES_'.$biz)==='1';
+}
+function dteSaleTestGuard(PDO $db,int $biz):void{
+    if(dteSaleTestReady($db)&&dteOne($db,"SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND status IN ('reserved','uncertain') LIMIT 1",[$biz]))fail('Hay una prueba de venta sin resolver. No reemitas; consulta soporte.',409);
+}
+function dteSaleTestAttempt(PDO $db,int $biz,int $id):array{
+    $a=dteOne($db,'SELECT * FROM dte_sale_test_attempts WHERE business_id=? AND id=?',[$biz,$id]);if(!$a)fail('Prueba no encontrada.',404);
+    foreach(['payload','snapshot'] as $k)if(!hash_equals($a[$k.'_sha256'],hash('sha256',$a[$k.'_json'])))fail('Huella de prueba inconsistente.',409);
+    return $a;
+}
+function dteSaleTestRows(PDO $db,int $biz,int $sale):array{
+    $s=$db->prepare('SELECT id,document_type,folio,issue_on,status,http_status,provider_code,xml_sha256,pdf_sha256,reference_id FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=? ORDER BY id');$s->execute([$biz,$sale]);$rows=$s->fetchAll();$s->closeCursor();return $rows;
+}
+function dteSaleTestInput(array $b):array{
+    $type=$b['document_type']??null;$qty=$b['quantities']??[];
+    if(!is_int($type)||!in_array($type,[33,39,61],true)||!is_array($qty)||!array_is_list($qty)||count($qty)>80||($type!==61&&$qty))fail('Tipo o cantidades de prueba inválidos.',422);
+    return [$type,$qty];
+}
+function dteSaleTestSource(int $sale,int $type):string{return ($type===61?'note:':'sale:').$sale;}
+function dteSaleTestTax(array $lines,int $type,int $total):array{
+    if(!$lines||count($lines)>80||$total<1||$total>1000000)fail('Prueba: 1 a 80 líneas y hasta $1.000.000 CLP.',422);
+    $calc=dteTaxCalculate($lines,'gross',$type,$total);$detail=dteTaxDetail($lines,$calc);
+    if($calc['issues']||!$detail['complete']||$detail['issues'])fail(implode(' ',array_merge($calc['issues'],$detail['issues'])),409);
+    return ['calculation'=>$calc,'lines'=>$detail['lines']];
+}
+function dteSaleTestFixtureCheck(array $fixture):void{
+    $h=$fixture['dte']['Encabezado'];$e=$h['Emisor'];$r=$h['Receptor'];
+    if(!is_string($e['CdgSIISucur']??null)||!preg_match('/^[0-9]{1,9}$/D',$e['CdgSIISucur']))fail('Completa branch_code de la ficha privada de prueba.',422);
+    dteProviderText($r['Contacto']??null,'contacto de prueba',80);
+}
+function dteSaleTestSalePayload(array $fixture,array $lines,int $type,string $day,string $method,int $total):array{
+    if(!in_array($type,[33,39],true)||!in_array($method,['efectivo','transferencia'],true))fail('Prueba: venta al contado en efectivo o transferencia.',422);
+    dteSaleTestFixtureCheck($fixture);
+    $tax=dteSaleTestTax($lines,$type,$total);$c=$tax['calculation'];$h=$fixture['dte']['Encabezado'];$e=$h['Emisor'];$r=$h['Receptor'];
+    $id=['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$day,'FmaPago'=>1];
+    if($type===39){
+        $id=['TipoDTE'=>39,'Folio'=>0,'FchEmis'=>$day,'IndServicio'=>3,'MedioPago'=>$method==='efectivo'?1:3];
+        $e=['RUTEmisor'=>$e['RUTEmisor'],'RznSocEmisor'=>$e['RznSoc'],'GiroEmisor'=>$e['GiroEmis'],'DirOrigen'=>$e['DirOrigen'],'CmnaOrigen'=>$e['CmnaOrigen']];
+        $r=['RUTRecep'=>$r['RUTRecep'],'RznSocRecep'=>$r['RznSocRecep']];
+    }
+    $items=[];foreach($tax['lines'] as $l){
+        $amount=$type===39?$l['tax_detail']['total_clp']:$l['tax_detail']['net_clp'];
+        $u=dteProviderUnit($amount,$l['quantity']);
+        $items[]=['NroLinDet'=>count($items)+1,'NmbItem'=>$l['product_name'],'QtyItem'=>$u['quantity'],'PrcItem'=>$u['price'],'MontoItem'=>$amount];
+    }
+    $totals=['MntNeto'=>$c['net_clp'],'IVA'=>$c['vat_clp'],'MntTotal'=>$total];if($type===33)$totals['TasaIVA']=19;
+    $payload=['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>$id,'Emisor'=>$e,'Receptor'=>$r,'Totales'=>$totals],'Detalle'=>$items]];
+    return ['payload'=>$payload,'snapshot'=>['lines'=>$tax['lines'],'fixture_issuer'=>$h['Emisor'],'fixture_recipient'=>$h['Receptor']]];
+}
+// Synthetic source: no customer_returns, refunds, cash or stock writes.
+function dteSaleTestSimulatedSource(array $base,array $quantities,int $sale,string $day):array{
+    $map=[];foreach($base['lines'] as $l)$map[(int)$l['sale_item_id']]=$l;
+    $seen=[];$out=[];$total=0;
+    foreach($quantities as $q){
+        if(!is_array($q)||array_diff(array_keys($q),['sale_item_id','quantity'])||!is_int($q['sale_item_id']??null))fail('Línea simulada inválida.',422);
+        $id=$q['sale_item_id'];$l=$map[$id]??null;
+        if(!$l||isset($seen[$id]))fail('Línea simulada repetida o ajena a la venta.',422);$seen[$id]=true;
+        $qty=decimalQuantity($q['quantity']??null,false,($l['sale_unit']??'unidad')!=='unidad');$units=dteNcQty($qty);
+        if($units===0)continue;
+        $amount=dteNcShare((int)$l['tax_detail']['total_clp'],$units,dteNcQty($l['quantity']));
+        $out[]=['sale_item_id'=>$id,'product_id'=>$l['product_id'],'quantity'=>$qty,'amount_clp'=>$amount,'restocked'=>false];$total+=$amount;
+    }
+    if(!$out||$total<=0)fail('Selecciona cantidades positivas para simular la nota de crédito.',422);
+    return ['source_kind'=>'development_simulation','source_id'=>$sale,'reason'=>'Simulacion sin devolucion ni reembolso','created_at'=>$day,'lines'=>$out,'amount_clp'=>$total];
+}
+function dteSaleTestNotePayload(array $base,array $fixture,array $note,string $day):array{
+    dteSaleTestFixtureCheck($fixture);$h=$fixture['dte']['Encabezado'];$ref=$note['reference'];$t=$note['totals'];
+    if($base['fixture_issuer']!==$h['Emisor']||$base['fixture_recipient']!==$h['Receptor']||$h['Emisor']['RUTEmisor']!==$ref['issuer_rut']||$h['Receptor']['RUTRecep']!==$ref['recipient_rut']||$day<$ref['issue_on'])fail('Ficha de prueba cambió respecto al original.',409);
+    $items=[];foreach($note['lines'] as $l){$amount=$l['tax_detail']['net_clp'];$u=dteProviderUnit($amount,(string)$l['quantity']);$items[]=['NroLinDet'=>count($items)+1,'NmbItem'=>$l['product_name'],'QtyItem'=>$u['quantity'],'PrcItem'=>$u['price'],'MontoItem'=>$amount];}
+    return ['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>61,'Folio'=>0,'FchEmis'=>$day],'Emisor'=>$h['Emisor'],'Receptor'=>$h['Receptor'],'Totales'=>['MntNeto'=>$t['net_clp'],'TasaIVA'=>19,'IVA'=>$t['vat_clp'],'MntTotal'=>$t['total_clp']]],'Detalle'=>$items,'Referencia'=>[['NroLinRef'=>1,'TpoDocRef'=>(string)$ref['document_type'],'FolioRef'=>(string)$ref['folio'],'FchRef'=>$ref['issue_on'],'CodRef'=>$note['reference_code'],'RazonRef'=>'PRUEBA SIN VALOR TRIBUTARIO']]]];
+}
+function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities):array{
+    $source=dteSaleTestSource($sale,$type);$day=quoteToday();
+    $s=dteOne($db,'SELECT id,status,created_at,total_clp,payment_method FROM sales WHERE business_id=? AND id=? FOR UPDATE',[$biz,$sale]);
+    if(!$s)fail('Venta no encontrada.',404);
+    if($s['status']!=='completed'||dteOne($db,'SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=?',[$biz,$sale])||!in_array($s['payment_method'],['efectivo','transferencia'],true))fail('Usa venta de prueba vigente al contado, efectivo o transferencia.',409);
+    if(dteOriginalSummary($db,$biz,$sale)||dteCommercialAttempt($db,$biz,$sale)||dteGuideInvoiceState($db,$biz,$sale))fail('Venta con antecedente tributario comercial; no usar para pruebas.',409);
+    if(dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND source_key=?',[$biz,$source]))fail('Ya existe una prueba para esta operación. Consulta el estado.',409);
+    $fixture=dteSandboxFixture($biz,$day,true);
+    if($type!==61){
+        $saleDay=(new DateTimeImmutable($s['created_at'],new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');
+        if($saleDay!==$day||dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$sale]))fail('Usa una venta del día sin devoluciones previas.',409);
+        $q=$db->prepare('SELECT i.id AS sale_item_id,i.product_id,COALESCE(i.product_name_snapshot,p.name) AS product_name,p.sku,p.sale_unit,i.quantity,i.subtotal_clp FROM sale_items i JOIN products p ON p.id=i.product_id AND p.business_id=? WHERE i.sale_id=? ORDER BY i.id LIMIT 81');
+        $q->execute([$biz,$sale]);$lines=[];foreach($q->fetchAll() as $l){$lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'product_name'=>dteProviderText('PRUEBA '.mb_substr($l['product_name'],0,73),'nombre de prueba',80),'sku'=>$l['sku'],'sale_unit'=>$l['sale_unit'],'quantity'=>(string)$l['quantity'],'commercial_clp'=>(int)$l['subtotal_clp'],'treatment'=>'vat19'];}$q->closeCursor();
+        return dteSaleTestSalePayload($fixture,$lines,$type,$day,$s['payment_method'],(int)$s['total_clp'])+['reference_id'=>null];
+    }
+    $a=dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=? AND source_key=?',[$biz,$sale,'sale:'.$sale]);
+    if(!$a)fail('Emite primero la factura o boleta de desarrollo de esta venta.',409);
+    $a=dteSaleTestAttempt($db,$biz,(int)$a['id']);$o=dteLabOrigin($a);
+    if(!in_array($o['type'],[33,39],true)||$a['status']!=='provider_confirmed'||!$a['folio']||!$a['xml_bytes']||!hash_equals((string)$a['xml_sha256'],hash('sha256',$a['xml_bytes'])))fail('Recupera primero el XML conciliado del original de prueba.',409);
+    dteLabCheckXml($a,$a['xml_bytes']);$base=json_decode($a['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    $original=['declared'=>['document_type'=>$o['type'],'folio'=>(int)$a['folio'],'issue_on'=>$o['day'],'issuer_rut'=>$o['issuer'],'recipient_rut'=>$o['recipient'],'net_clp'=>$o['net'],'vat_clp'=>$o['vat'],'exempt_clp'=>$o['exempt'],'total_clp'=>$o['total']],'lines'=>$base['lines']];
+    $sim=dteSaleTestSimulatedSource($base,$quantities,$sale,$day);$note=dteNcBuild($original,$sim,[]);
+    return ['payload'=>dteSaleTestNotePayload($base,$fixture,$note,$day),'snapshot'=>$note,'reference_id'=>(int)$a['id']];
+}
+function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
+    $root='/sales/{id:[0-9]+}/dte-test';
+    $group->get($root,static function(Request $request,Response $response,array $args):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$sale=(int)$args['id'];$db=db();
+        if(!dteOne($db,'SELECT id FROM sales WHERE business_id=? AND id=?',[$biz,$sale]))fail('Venta no encontrada.',404);
+        $ready=dteSaleTestReady($db);$rows=$ready?dteSaleTestRows($db,$biz,$sale):[];$lines=[];
+        foreach($rows as $a)if(in_array((int)$a['document_type'],[33,39],true)){$saved=dteSaleTestAttempt($db,$biz,(int)$a['id']);$lines=json_decode($saved['snapshot_json'],true,64,JSON_THROW_ON_ERROR)['lines'];break;}
+        return respond($response->withHeader('Cache-Control','no-store'),['ready'=>$ready,'environment'=>'development','production_enabled'=>false,'enabled'=>dteSaleTestEnabled($biz),'attempts'=>$rows,'lines'=>$lines]);
+    });
+    $group->post($root.'/preview',static function(Request $request,Response $response,array $args):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$sale=(int)$args['id'];$b=requestBody($request);
+        if(array_diff(array_keys($b),['document_type','quantities']))fail('Campos no permitidos.',422);
+        if(!dteSaleTestReady($db))fail('Instala SQL 080.',503);[$type,$qty]=dteSaleTestInput($b);
+        $db->beginTransaction();try{originLockCompany($db,$biz);$x=dteSaleTestBuild($db,$biz,$sale,$type,$qty);$db->rollBack();}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','production_enabled'=>false,'enabled'=>dteSaleTestEnabled($biz),'sale_id'=>$sale,'document_type'=>$type,'sha256'=>dteSandboxHash($x),'payload'=>$x['payload']]);
+    });
+    $group->post($root.'/emit',static function(Request $request,Response $response,array $args):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$sale=(int)$args['id'];$b=requestBody($request);
+        if(array_diff(array_keys($b),['document_type','quantities','request_id','sha256','confirmed_test_only'])||($b['confirmed_test_only']??null)!==true)fail('Confirma prueba sin efecto tributario ni comercial.',422);
+        if(!dteSaleTestReady($db)||!dteSaleTestEnabled($biz))fail('Habilita configuración privada de desarrollo y SQL 080.',503);
+        [$type,$qty]=dteSaleTestInput($b);$rid=titoCreditUuid($b['request_id']??null);$sha=$b['sha256']??null;
+        if(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha))fail('Prepara primero la prueba.',422);
+        $source=dteSaleTestSource($sale,$type);$fixture=dteSandboxFixture($biz,quoteToday(),true);$issuer=$fixture['dte']['Encabezado']['Emisor']['RUTEmisor'];$key=dteLabKey($biz,$issuer);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);
+            if(dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND source_key=?',[$biz,$source]))fail('Ya existe una prueba de esta operación; no reemitas.',409);
+            dteSaleTestGuard($db,$biz);dteReviewTestGuard($db,$biz);
+            $x=dteSaleTestBuild($db,$biz,$sale,$type,$qty);
+            if(!dteSaleTestEnabled($biz)||!hash_equals($sha,dteSandboxHash($x))||$x['payload']['dte']['Encabezado']['Emisor']['RUTEmisor']!==$issuer)fail('Vista previa cambió; vuelve a prepararla.',409);
+            $p=$x['payload'];$body=dteSandboxJson($p);$snapshot=dteSandboxJson($x['snapshot']);$idem=dteSandboxUuid();
+            $s=$db->prepare('INSERT INTO dte_sale_test_attempts(business_id,actor_id,sale_id,source_key,reference_id,request_id,idempotency_key,payload_sha256,payload_json,snapshot_json,snapshot_sha256,sandbox_rut,document_type,issue_on) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $s->execute([$biz,(int)$u['id'],$sale,$source,$x['reference_id'],$rid,$idem,hash('sha256',$body),$body,$snapshot,hash('sha256',$snapshot),$issuer,$type,$p['dte']['Encabezado']['IdDoc']['FchEmis']]);$id=(int)$db->lastInsertId();$db->commit();
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        try{$r=dteSandboxSend($key,$idem,$body);}catch(Throwable $e){$r=dteSandboxResult(0,null);}
+        $s=$db->prepare("UPDATE dte_sale_test_attempts SET status=?,http_status=?,provider_token=?,folio=?,provider_code=?,finished_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='reserved'");
+        $s->execute([$r['status'],$r['http_status'],$r['provider_token'],$r['sandbox_folio'],$r['provider_code'],$biz,$id]);if($s->rowCount()!==1)fail('Resultado incierto. No reemitas.',409);
+        return respond($response,['ok'=>true,'attempt_id'=>$id,'status'=>$r['status'],'environment'=>'development','production_enabled'=>false],201);
+    });
+    $group->post('/dte/sale-test/{id:[0-9]+}/files/{kind:xml|pdf}',static function(Request $request,Response $response,array $args):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];$kind=$args['kind'];
+        if(!dteSaleTestReady($db)||requestBody($request)!==[])fail('Solicitud no admitida.',422);
+        $a=dteSaleTestAttempt($db,$biz,$id);$o=dteLabOrigin($a);
+        if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio de prueba confirmado.',409);
+        $bytes=$a[$kind.'_bytes'];$sha=$a[$kind.'_sha256'];
+        if($bytes!==null){if(!is_string($bytes)||strlen($bytes)<1||strlen($bytes)>2097152||!is_string($sha)||!hash_equals($sha,hash('sha256',$bytes)))fail('Archivo inconsistente.',409);}
+        else{
+            if($kind==='pdf'){if(!$a['xml_bytes']||!hash_equals((string)$a['xml_sha256'],hash('sha256',$a['xml_bytes'])))fail('Recupera primero XML conciliado.',409);dteLabCheckXml($a,$a['xml_bytes']);}
+            $bytes=dteLabFetch($a,$kind,dteLabKey($biz,$o['issuer']));if($kind==='xml')dteLabCheckXml($a,$bytes);else dteSandboxPdfCheck($bytes);
+            $sha=hash('sha256',$bytes);$s=$db->prepare("UPDATE dte_sale_test_attempts SET {$kind}_bytes=?,{$kind}_sha256=? WHERE business_id=? AND id=? AND status='provider_confirmed' AND folio=? AND {$kind}_bytes IS NULL");$s->execute([$bytes,$sha,$biz,$id,$a['folio']]);if($s->rowCount()!==1)fail('Archivo cambió; consulta nuevamente.',409);
+        }
+        return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','production_enabled'=>false,'document_type'=>$o['type'],'folio'=>(string)$a['folio'],'kind'=>$kind,'sha256'=>$sha,'base64'=>base64_encode($bytes),'byte_size'=>strlen($bytes),'filename'=>'PRUEBA_NO_TRIBUTARIA_VENTA_'.$id.'_'.$o['type'].'_'.$a['folio'].'.'.$kind]);
+    });
+}

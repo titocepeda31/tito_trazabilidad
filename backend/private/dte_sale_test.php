@@ -66,7 +66,7 @@ function dteSaleTestSimulatedSource(array $base,array $quantities,int $sale,stri
         if(!is_array($q)||array_diff(array_keys($q),['sale_item_id','quantity'])||!is_int($q['sale_item_id']??null))fail('Línea simulada inválida.',422);
         $id=$q['sale_item_id'];$l=$map[$id]??null;
         if(!$l||isset($seen[$id]))fail('Línea simulada repetida o ajena a la venta.',422);$seen[$id]=true;
-        $qty=decimalQuantity($q['quantity']??null);$units=dteNcQty($qty);
+        $qty=decimalQuantity($q['quantity']??null,false,($l['sale_unit']??'unidad')!=='unidad');$units=dteNcQty($qty);
         if($units===0)continue;
         $amount=dteNcShare((int)$l['tax_detail']['total_clp'],$units,dteNcQty($l['quantity']));
         $out[]=['sale_item_id'=>$id,'product_id'=>$l['product_id'],'quantity'=>$qty,'amount_clp'=>$amount,'restocked'=>false];$total+=$amount;
@@ -91,8 +91,8 @@ function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities
     if($type!==61){
         $saleDay=(new DateTimeImmutable($s['created_at'],new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d');
         if($saleDay!==$day||dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$sale]))fail('Usa una venta del día sin devoluciones previas.',409);
-        $q=$db->prepare('SELECT i.id AS sale_item_id,i.product_id,COALESCE(i.product_name_snapshot,p.name) AS product_name,p.sku,i.quantity,i.subtotal_clp FROM sale_items i JOIN products p ON p.id=i.product_id AND p.business_id=? WHERE i.sale_id=? ORDER BY i.id LIMIT 81');
-        $q->execute([$biz,$sale]);$lines=[];foreach($q->fetchAll() as $l){$lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'product_name'=>dteProviderText('PRUEBA '.mb_substr($l['product_name'],0,73),'nombre de prueba',80),'sku'=>$l['sku'],'quantity'=>(string)$l['quantity'],'commercial_clp'=>(int)$l['subtotal_clp'],'treatment'=>'vat19'];}$q->closeCursor();
+        $q=$db->prepare('SELECT i.id AS sale_item_id,i.product_id,COALESCE(i.product_name_snapshot,p.name) AS product_name,p.sku,p.sale_unit,i.quantity,i.subtotal_clp FROM sale_items i JOIN products p ON p.id=i.product_id AND p.business_id=? WHERE i.sale_id=? ORDER BY i.id LIMIT 81');
+        $q->execute([$biz,$sale]);$lines=[];foreach($q->fetchAll() as $l){$lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'product_name'=>dteProviderText('PRUEBA '.mb_substr($l['product_name'],0,73),'nombre de prueba',80),'sku'=>$l['sku'],'sale_unit'=>$l['sale_unit'],'quantity'=>(string)$l['quantity'],'commercial_clp'=>(int)$l['subtotal_clp'],'treatment'=>'vat19'];}$q->closeCursor();
         return dteSaleTestSalePayload($fixture,$lines,$type,$day,$s['payment_method'],(int)$s['total_clp'])+['reference_id'=>null];
     }
     $a=dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=? AND source_key=?',[$biz,$sale,'sale:'.$sale]);
@@ -132,7 +132,7 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
             if(dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND source_key=?',[$biz,$source]))fail('Ya existe una prueba de esta operación; no reemitas.',409);
             dteSaleTestGuard($db,$biz);dteReviewTestGuard($db,$biz);
             $x=dteSaleTestBuild($db,$biz,$sale,$type,$qty);
-            if(!hash_equals($sha,dteSandboxHash($x))||$x['payload']['dte']['Encabezado']['Emisor']['RUTEmisor']!==$issuer)fail('Vista previa cambió; vuelve a prepararla.',409);
+            if(!dteSaleTestEnabled($biz)||!hash_equals($sha,dteSandboxHash($x))||$x['payload']['dte']['Encabezado']['Emisor']['RUTEmisor']!==$issuer)fail('Vista previa cambió; vuelve a prepararla.',409);
             $p=$x['payload'];$body=dteSandboxJson($p);$snapshot=dteSandboxJson($x['snapshot']);$idem=dteSandboxUuid();
             $s=$db->prepare('INSERT INTO dte_sale_test_attempts(business_id,actor_id,sale_id,source_key,reference_id,request_id,idempotency_key,payload_sha256,payload_json,snapshot_json,snapshot_sha256,sandbox_rut,document_type,issue_on) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,(int)$u['id'],$sale,$source,$x['reference_id'],$rid,$idem,hash('sha256',$body),$body,$snapshot,hash('sha256',$snapshot),$issuer,$type,$p['dte']['Encabezado']['IdDoc']['FchEmis']]);$id=(int)$db->lastInsertId();$db->commit();

@@ -1,7 +1,7 @@
 import React, {useEffect,useMemo,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 
-import ReceiptXmlImport from './ReceiptXmlImport.jsx';
+import ReceiptXmlImport,{CompactSerialInput} from './ReceiptXmlImport.jsx';
 
 const storageKey='tito_pending_receipt';
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
@@ -166,7 +166,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
             <div className="receipt-item-values">
               <label>Cantidad ({unit})<input type="number" required min={unit==='unidad'?'1':'0.001'} step={unit==='unidad'?'1':'0.001'} max="1000000000" value={l.quantity} disabled={locked||!!xml} onChange={e=>change(l.line_key,'quantity',e.target.value)}/></label>
               <label>Costo unitario (CLP)<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
-              {(np?np.serial_control===true:Number(l.product.serial_control)===1)&&<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>}
+              {(np?np.serial_control===true:Number(l.product.serial_control)===1)&&(xml?<div style={{maxWidth:260}}><small className="sub">Números de serie</small><CompactSerialInput quantity={l.quantity} value={l.serialText} disabled={locked} onChange={v=>change(l.line_key,'serialText',v)}/></div>:<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>)}
               <div className="receipt-line-total"><small>Subtotal</small><strong>{pesos(Number(l.quantity)*Number(l.unit_cost_clp))}</strong></div>
             </div>
           </div>;

@@ -1,4 +1,4 @@
--- 080: documentos OpenFactura DESARROLLO vinculados a ventas y devoluciones.
+-- 080: documentos OpenFactura DESARROLLO vinculados a ventas y notas simuladas sin devoluciones.
 -- No insertar en dte_original_documents ni activar emisión comercial.
 CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_sale_test_attempts (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -6,7 +6,6 @@ CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_sale_test_attempts (
  actor_id BIGINT UNSIGNED NOT NULL,
  sale_id BIGINT UNSIGNED NOT NULL,
  source_key VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
- return_id BIGINT UNSIGNED NULL,
  reference_id BIGINT UNSIGNED NULL,
  request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  idempotency_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -37,7 +36,6 @@ CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.dte_sale_test_attempts (
  FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
  FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id),
  FOREIGN KEY(sale_id) REFERENCES maderas7_ttrazabilidad.sales(id),
- FOREIGN KEY(return_id) REFERENCES maderas7_ttrazabilidad.customer_returns(id),
  FOREIGN KEY(reference_id) REFERENCES maderas7_ttrazabilidad.dte_sale_test_attempts(id),
  CHECK(document_type IN (33,39,61))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

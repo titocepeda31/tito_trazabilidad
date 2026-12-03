@@ -19,6 +19,16 @@ function receiptSupplierAssociate(PDO $db,int $biz,int $pid,?int $sid): void {
     $s=$db->prepare('INSERT INTO product_suppliers(product_id,business_id,supplier_id) VALUES(?,?,?) ON DUPLICATE KEY UPDATE supplier_id=VALUES(supplier_id)');
     $s->execute([$pid,$biz,$sid]);
 }
+/** Alta serializada desde XML: la lista forma parte del mismo registro idempotente. */
+function receiptNewSerialNumbers(array $product,array $item,string $qty,string $unit,?int $supplierId,bool $xml):?array{
+    $flag=$product['serial_control']??false;
+    if(!is_bool($flag)||(array_key_exists('serial_control',$product)&&$product['serial_control']===null))fail('Control de serie inválido.',422);
+    if(!$flag){if(array_key_exists('serial_numbers',$item))fail('Selecciona control de serie para el producto nuevo.',422);return null;}
+    if(!$xml||$supplierId===null||$unit!=='unidad')fail('El alta serializada desde XML requiere proveedor y producto por unidad.',422);
+    $numbers=serialNormalizeList($item['serial_numbers']??null);
+    if((float)$qty<=0||(float)$qty!==(float)count($numbers))throw new HttpError('Ingresa una serie distinta por cada unidad del producto nuevo.',422,'serial_numbers');
+    return $numbers;
+}
 /** Recepciones de mercadería: solo administradores. Nunca cambia el precio de venta. */
 function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
     $group->get('/receipts/suppliers',static function(Request $request, Response $response): Response {
@@ -105,9 +115,8 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 $specs[$pid]=['quantity'=>$item['quantity']??null,'unit_cost_clp'=>$cost];
                 if(array_key_exists('serial_numbers',$item))$specs[$pid]['serial_numbers']=serialNormalizeList($item['serial_numbers']);
             }else{
-                if(array_key_exists('serial_numbers',$item))fail('Crea primero el producto y activa su control de serie.',422);
                 $product=$item['new_product'];
-                if(!is_array($product)||array_diff(array_keys($product),['name','sku','barcode','price_clp','sale_unit']))fail('Datos del nuevo producto inválidos.',422);
+                if(!is_array($product)||array_diff(array_keys($product),['name','sku','barcode','price_clp','sale_unit','serial_control']))fail('Datos del nuevo producto inválidos.',422);
                 $name=requireString($product,'name',120);
                 $sku=$product['sku']??null;
                 $barcode=$product['barcode']??null;
@@ -123,12 +132,14 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 if(!in_array($unit,['unidad','kg','litro'],true))fail('Unidad inválida.',422);
                 $qty=decimalQuantity($item['quantity']??null,false,$unit!=='unidad');
                 if((float)$qty<=0)fail('La cantidad recibida debe superar cero.',422);
+                $newSerial=receiptNewSerialNumbers($product,$item,$qty,$unit,$supplierId,array_key_exists('xml_base64',$b));
                 // A named product may exist already with a different (or absent) code.
                 // Refuse rather than silently creating two catalog entries.
                 $newSpecs[]=['new_product'=>[
                     'name'=>$name,'sku'=>$sku,'barcode'=>$barcode,
                     'price_clp'=>$price,'sale_unit'=>$unit
                 ],'quantity'=>$qty,'unit_cost_clp'=>$cost];
+                if($newSerial!==null)$newSpecs[array_key_last($newSpecs)]['serial_numbers']=$newSerial;
             }
         }
         $xmlRaw=null;$xmlDoc=null;
@@ -226,8 +237,15 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 $line=(int)round($value*$spec['unit_cost_clp'],0,PHP_ROUND_HALF_UP);
                 $total+=$line;
                 if($total>1000000000000)fail('Recepción demasiado grande.',422);
-                $balance=titoReceiveLocationStock($db,$biz,$newId,$warehouseId,$value,false);
+                $controlled=array_key_exists('serial_numbers',$spec);
+                if($controlled){
+                    serialReconcile($db,$biz,$newId,0.0);
+                    $enable=$db->prepare('INSERT INTO serial_product_controls(product_id,business_id,enabled_by) VALUES(?,?,?)');
+                    $enable->execute([$newId,$biz,$uid]);
+                }
+                $balance=titoReceiveLocationStock($db,$biz,$newId,$warehouseId,$value,$controlled);
                 $insert->execute([$receiptId,$newId,$np['name'],$qty,$spec['unit_cost_clp'],$line,'0.000',$balance]);
+                if($controlled){serialReceive($db,$admin,$newId,$receiptId,$supplierId,$warehouseId,$spec['unit_cost_clp'],$date,$spec['serial_numbers']);serialReconcile($db,$biz,$newId,$value);}
                 receiptSupplierAssociate($db,$biz,$newId,$supplierId);
                 move($db,$biz,$newId,null,$uid,'receipt',$qty,$balance,mb_substr('Recepción #'.$receiptId.' · '.$supplier.' · '.$warehouse['name'],0,250));
                 $newProductIds[]=$newId;

@@ -18,10 +18,22 @@ function registerDteReturnCreditRoutes(RouteCollectorProxy $group):void{
         if(!$source)fail('Operación comercial no encontrada.',404);
         $sale=(int)$source['sale_id'];$original=dteOriginalSummary($db,$biz,$sale);
         $attempt=function_exists('dteCommercialAttempt')?dteCommercialAttempt($db,$biz,$sale):null;
+        $testOriginal=null;$testNote=null;
+        if($kind==='customer_return'&&$eligible&&!$original&&!$attempt&&dteSaleTestReady($db)){
+            foreach(dteSaleTestRows($db,$biz,$sale) as $row){
+                if(in_array((int)$row['document_type'],[33,39],true))$testOriginal=$row;
+                elseif((int)$row['document_type']===61){
+                    $saved=dteSaleTestAttempt($db,$biz,(int)$row['id']);
+                    $snap=json_decode($saved['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+                    $testNote=$row+['matches_return'=>($snap['source_kind']??null)==='customer_return'&&(int)($snap['source_id']??0)===$id];
+                }
+            }
+        }
         return respond($response->withHeader('Cache-Control','no-store'),[
             'source_kind'=>$kind,'source_id'=>$id,'source'=>$source,'sale_id'=>$sale,'eligible'=>(bool)$eligible,
             'original'=>$original?['id'=>(int)$original['id'],'document_type'=>(int)$original['document_type'],'folio'=>$original['folio'],'issue_on'=>$original['issue_on']]:null,
             'attempt'=>$attempt?['status'=>$attempt['status'],'folio'=>$attempt['folio']]:null,
+            'test_original'=>$testOriginal,'test_note'=>$testNote,'test_enabled'=>dteSaleTestEnabled($biz),
             'production_emission_enabled'=>false
         ]);
     });

@@ -102,13 +102,24 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
     finally{setBusy(false);}
   }
 
+  function applyConfirmedClose(url,result,body){
+    const match=url.match(/^\/cash\/sessions\/(\d+)\/close$/);
+    if(!match)return;
+    const id=Number(match[1]);
+    const patch={status:'closed',closing_counted_clp:result?.counted_clp??body.counted_clp,closing_expected_clp:result?.expected_clp,closing_difference_clp:result?.difference_clp,closing_reason:body.reason};
+    setCurrent(prev=>Number(prev?.session?.id)===id?{...prev,session:null}:prev);
+    setDetail(prev=>Number(prev?.session?.id)===id?{...prev,session:{...prev.session,...patch}}:prev);
+    setHistory(prev=>prev.map(row=>Number(row.id)===id?{...row,...patch}:row));
+  }
+
   async function execute(action,call){
     if(busy||pendingAction)return;
     const pending={action,body:call.body,url:call.url};
     setPendingAction(pending);sessionStorage.setItem('tito_pending_cash_action',JSON.stringify(pending));
     setBusy(true);
     try{
-      await request(call.url,{method:'POST',body:call.body});
+      const result=await request(call.url,{method:'POST',body:call.body});
+      applyConfirmedClose(call.url,result,call.body);
       setPendingAction(null);sessionStorage.removeItem('tito_pending_cash_action');
       notify(action+' registrada.','success');
       resetCount();setClosingReason('');setWithdrawal('');setReceiver('');setWithdrawalReason('');
@@ -121,7 +132,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
     if(!pendingAction||busy)return;
     setBusy(true);
     try{
-      await request(pendingAction.url,{method:'POST',body:pendingAction.body});
+      const result=await request(pendingAction.url,{method:'POST',body:pendingAction.body});
+      applyConfirmedClose(pendingAction.url,result,pendingAction.body);
       notify('Operación confirmada con su mismo identificador.','success');
       setPendingAction(null);sessionStorage.removeItem('tito_pending_cash_action');await refresh();
     }catch(e){notify('El resultado sigue sin confirmarse: '+e.message,'error');}
@@ -170,11 +182,11 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
     }catch(e){notify('No se pudo cambiar la política de caja: '+e.message,'error');}
     finally{setBusy(false);}
   }
-  const session=current?.session;
+  const session=current?.session?.status==='open'?current.session:null;
   const selected=detail?.session;
   const detailIsOpen=selected?.status==='open';
   const owner=selected&&Number(selected.cashier_id)===Number(userId);
-  const canClose=detailIsOpen&&(isAdmin||owner);
+  const canClose=detailIsOpen&&(isAdmin||owner)&&!(owner&&current&&!session);
   const canWithdraw=detailIsOpen&&isAdmin;
 
   return <div className="cash-management">
@@ -226,6 +238,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
     </section>:
     <section className="panel pad">
       <h3>Abrir una gaveta</h3>
+      {current&&!loading&&<p className="helper"><strong>No tienes un turno abierto.</strong> Para registrar nuevas operaciones, abre un nuevo turno.</p>}
       <p className="helper">El fondo inicial debe corresponder al efectivo que recibes físicamente. Solo puedes tener un turno abierto.</p>
       <form className="formstack" onSubmit={e=>{
         e.preventDefault();
@@ -289,6 +302,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
       <p className="helper">Tarjetas y transferencias se informan, pero no cuentan como efectivo físico ni como liquidaciones bancarias acreditadas.</p>
       {!detailIsOpen&&<div className="cash-close-result">
         <strong>Turno cerrado · Efectivo contado: {clp(selected.closing_counted_clp)}</strong>
+        <p>{Number(selected.closing_difference_clp)===0?'Caja cuadrada':Number(selected.closing_difference_clp)<0?'Faltante: '+clp(Math.abs(Number(selected.closing_difference_clp))):'Sobrante: '+clp(selected.closing_difference_clp)}. Este turno no se puede cerrar nuevamente.</p>
         <p>Esperado al cierre: {clp(selected.closing_expected_clp)} · Diferencia: {clp(selected.closing_difference_clp)}</p>
         {selected.closing_reason&&<p>Justificación: {selected.closing_reason}</p>}
       </div>}

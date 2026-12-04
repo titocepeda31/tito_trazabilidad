@@ -7,6 +7,7 @@ import DteRegistry from './DteRegistry.jsx';
 import DteLookup from './DteLookup.jsx';
 import DteSaleIssue from './DteSaleIssue.jsx';
 import DteSaleTest from './DteSaleTest.jsx';
+import DtePdfViewer from './DtePdfViewer.jsx';
 import DteSandboxPanel from './DteSandboxPanel.jsx';
 import DteLab from './DteLab.jsx';
 import DteAttemptReviews from './DteAttemptReviews.jsx';
@@ -16,9 +17,35 @@ const types={33:'Factura electrónica',34:'Factura no afecta o exenta',39:'Bolet
 const probeLabels={not_configured:'Clave de desarrollo no configurada en servidor',curl_unavailable:'Extensión cURL no disponible',invalid_server_configuration:'Configuración inválida',unreachable:'Sin conexión con el ambiente de desarrollo',provider_error:'Proveedor rechazó la consulta',unexpected_response:'Respuesta no reconocida',connected:'Conexión de desarrollo confirmada'};
 function DevelopmentDocuments({request,initialSale}){
  const [type,setType]=useState(''),[sale,setSale]=useState(String(initialSale||'')),[folio,setFolio]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null);
- const version=useRef(0),detailRef=useRef(null);
+ const version=useRef(0),detailRef=useRef(null),pdfRef=useRef(null),fileLock=useRef(false);
+ const [fileBusy,setFileBusy]=useState(null),[pdf,setPdf]=useState(null);
+ async function verifiedTestFile(row,kind){
+  const r=await request('/dte/sale-test/'+row.id+'/files/'+kind,{method:'POST',body:{}});
+  if(r.environment!=='development'||r.production_enabled!==false||String(r.folio)!==String(row.folio)||Number(r.document_type)!==Number(row.document_type)||r.kind!==kind||typeof r.base64!=='string'||r.base64.length>2796204||!Number.isInteger(r.byte_size)||r.byte_size<1||r.byte_size>2097152||!/^[a-f0-9]{64}$/.test(r.sha256))throw Error('Archivo no reconocido.');
+  const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
+  if(bytes.length!==r.byte_size||!globalThis.crypto?.subtle)throw Error('No se puede comprobar el archivo.');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(digest!==r.sha256)throw Error('Huella de archivo no coincide.');
+  if(kind==='pdf'&&!/^%PDF-[12]\.[0-9]/.test(new TextDecoder().decode(bytes.subarray(0,8))))throw Error('PDF no reconocido.');
+  return bytes;
+ }
+ function downloadPdf(doc){const url=URL.createObjectURL(new Blob([doc.bytes],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download=doc.filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ async function openFile(row,mode){
+  if(fileLock.current||busy||row.status!=='provider_confirmed'||!row.folio)return;
+  fileLock.current=true;const generation=version.current;setFileBusy({id:row.id,mode});setError('');setSelected(null);if(mode==='view')setPdf(null);
+  try{
+   if(!row.xml_sha256)await verifiedTestFile(row,'xml');
+   const bytes=await verifiedTestFile(row,'pdf');
+   if(generation!==version.current)return;
+   const doc={bytes,filename:'PRUEBA_NO_TRIBUTARIA_VENTA_'+row.sale_id+'_'+row.document_type+'_'+row.folio+'.pdf'};
+   if(mode==='view')setPdf(doc);else downloadPdf(doc);
+  }catch(e){if(generation===version.current)setError('No se pudo recuperar el PDF del folio '+row.folio+': '+e.message);}
+  finally{fileLock.current=false;if(generation===version.current)setFileBusy(null);}
+ }
+ useEffect(()=>{if(pdf)pdfRef.current?.scrollIntoView({block:'start'});},[pdf]);
  async function load(page=1,filters={type,sale,folio}){
-  const id=++version.current;setBusy(true);setError('');setSelected(null);setResult(null);
+  if(fileLock.current)return;
+  const id=++version.current;setBusy(true);setError('');setSelected(null);setPdf(null);setResult(null);
   try{const query=new URLSearchParams({page:String(page)});if(filters.type)query.set('document_type',filters.type);if(filters.sale)query.set('sale_id',filters.sale.trim());if(filters.folio)query.set('folio',filters.folio.trim());const data=await request('/dte/sale-test?'+query.toString());if(data.environment!=='development'||data.production_enabled!==false||!Array.isArray(data.rows))throw Error('Registro de desarrollo no reconocido.');if(id===version.current)setResult({...data,filters});}
   catch(e){if(id===version.current)setError(e.status===404?'Actualiza el backend de cPanel para habilitar el listado de pruebas.':e.message);}
   finally{if(id===version.current)setBusy(false);}
@@ -32,11 +59,12 @@ function DevelopmentDocuments({request,initialSale}){
    <label>Tipo<select value={type} onChange={e=>setType(e.target.value)}><option value="">Todos</option><option value="33">Facturas</option><option value="39">Boletas</option><option value="61">Notas de crédito</option></select></label>
    <label>Venta #<input inputMode="numeric" pattern="[0-9]*" value={sale} onChange={e=>setSale(e.target.value)} placeholder="Todas"/></label>
    <label>Folio<input inputMode="numeric" pattern="[0-9]*" value={folio} onChange={e=>setFolio(e.target.value)} placeholder="Todos"/></label>
-   <button className="primary" disabled={busy}>Buscar</button><button type="button" className="ghost" disabled={busy} onClick={()=>{setType('');setSale('');setFolio('');void load(1,{type:'',sale:'',folio:''});}}>Limpiar</button>
+   <button className="primary" disabled={busy||!!fileBusy}>Buscar</button><button type="button" className="ghost" disabled={busy||!!fileBusy} onClick={()=>{setType('');setSale('');setFolio('');void load(1,{type:'',sale:'',folio:''});}}>Limpiar</button>
   </form>
   {busy&&<p role="status">Cargando documentos…</p>}{error&&<p role="alert" className="warning-box">{error}</p>}
   {result&&!result.ready&&<p className="warning-box">Falta instalar la migración 080.</p>}
-  {result?.ready&&<><div className="table-wrap"><table><thead><tr><th>Documento</th><th>Folio de prueba</th><th>Fecha</th><th>Venta</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{result.rows.map(row=><tr key={row.id}><td>{testTypes[row.document_type]||row.document_type}</td><td>{row.folio||'—'}</td><td>{row.issue_on}</td><td>#{row.sale_id}</td><td>{row.status==='provider_confirmed'?'Confirmado por proveedor':row.status==='reserved'?'Reservado · no reenviar':'Pendiente de verificar'}</td><td><button type="button" className="ghost mini" onClick={()=>setSelected(row)}>Ver documento</button></td></tr>)}</tbody></table></div>{!result.rows.length&&<p>No hay documentos de prueba para estos filtros.</p>}<div className="inline-actions"><button className="ghost mini" disabled={busy||result.page<=1} onClick={()=>load(result.page-1,result.filters)}>Anterior</button><span>Página {result.page}</span><button className="ghost mini" disabled={busy||!result.more} onClick={()=>load(result.page+1,result.filters)}>Siguiente</button></div></>}
+  {result?.ready&&<><div className="table-wrap"><table><thead><tr><th>Documento</th><th>Folio de prueba</th><th>Fecha</th><th>Venta</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{result.rows.map(row=><tr key={row.id}><td>{testTypes[row.document_type]||row.document_type}</td><td>{row.folio||'—'}</td><td>{row.issue_on}</td><td>#{row.sale_id}</td><td>{row.status==='provider_confirmed'?'Confirmado por proveedor':row.status==='reserved'?'Reservado · no reenviar':'Pendiente de verificar'}</td><td>{row.status==='provider_confirmed'&&row.folio?<div className="inline-actions" style={{flexWrap:'wrap',gap:6}}><button type="button" className="primary mini" disabled={busy||!!fileBusy} onClick={()=>openFile(row,'view')}>{fileBusy?.id===row.id&&fileBusy.mode==='view'?'Abriendo…':'Ver PDF'}</button><button type="button" className="ghost mini" disabled={busy||!!fileBusy} onClick={()=>openFile(row,'download')}>{fileBusy?.id===row.id&&fileBusy.mode==='download'?'Descargando…':'Descargar PDF'}</button></div>:<button type="button" className="ghost mini" disabled={busy||!!fileBusy} onClick={()=>{setPdf(null);setSelected(row);}}>Ver estado</button>}</td></tr>)}</tbody></table></div>{!result.rows.length&&<p>No hay documentos de prueba para estos filtros.</p>}<div className="inline-actions"><button className="ghost mini" disabled={busy||!!fileBusy||result.page<=1} onClick={()=>load(result.page-1,result.filters)}>Anterior</button><span>Página {result.page}</span><button className="ghost mini" disabled={busy||!!fileBusy||!result.more} onClick={()=>load(result.page+1,result.filters)}>Siguiente</button></div></>}
+  {pdf&&<div ref={pdfRef} style={{scrollMarginTop:20}}><DtePdfViewer key={pdf.filename} bytes={pdf.bytes} filename={pdf.filename} onClose={()=>setPdf(null)} onDownload={()=>downloadPdf(pdf)} environment="development"/></div>}
   {selected&&<div ref={detailRef} style={{scrollMarginTop:20}}><div className="inline-actions"><strong>Documentos de prueba · Venta #{selected.sale_id}</strong><button className="ghost mini" onClick={()=>setSelected(null)}>Cerrar detalle</button></div><DteSaleTest key={selected.sale_id} request={request} saleId={selected.sale_id} readOnly/></div>}
  </section>;
 }

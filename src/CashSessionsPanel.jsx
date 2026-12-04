@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {newId,pesos} from './api.js';
 import {printCashReport} from './cashSessionReport.js';
 
@@ -34,6 +34,17 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
   const [withdrawalReason,setWithdrawalReason]=useState('');
   const [pendingAction,setPendingAction]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('tito_pending_cash_action')||'null');}catch{return null;}});
   const [printing,setPrinting]=useState(false);
+  const [detailMode,setDetailMode]=useState('movements');
+  const detailRef=useRef(null);
+  const closeRef=useRef(null);
+  const scrollTarget=useRef(null);
+  useEffect(()=>{
+    if(!detail||!scrollTarget.current)return;
+    const target=scrollTarget.current==='close'?(closeRef.current||detailRef.current):detailRef.current;
+    scrollTarget.current=null;
+    target?.scrollIntoView({block:'start',behavior:'auto'});
+    target?.focus({preventScroll:true});
+  },[detail,detailMode]);
 
   async function refresh(){
     setLoading(true);
@@ -60,9 +71,13 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
   }
   useEffect(()=>{void refresh();},[]);
 
-  async function viewDetail(id){
+  async function viewDetail(id,mode='movements'){
     setBusy(true);
-    try{setDetail(await request('/cash/sessions/'+id));}
+    try{
+      const next=await request('/cash/sessions/'+id);
+      setCounted('');setClosingReason('');setWithdrawal('');setReceiver('');setWithdrawalReason('');
+      scrollTarget.current=mode;setDetailMode(mode);setDetail(next);
+    }
     catch(e){notify('No se pudo abrir la rendición: '+e.message,'error');}
     finally{setBusy(false);}
   }
@@ -185,7 +200,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
         <div><span>Retirado por recaudación</span><strong>−{clp(session.withdrawals_clp)}</strong></div>
         <div><span>Efectivo esperado</span><strong>{clp(session.current_expected_clp)}</strong></div>
       </div>
-      <button className="ghost" type="button" disabled={busy} onClick={()=>viewDetail(session.id)}>Ver movimientos y cerrar turno</button>
+      <div className="inline-actions" style={{flexWrap:"wrap",marginTop:12}}><button className="ghost" type="button" disabled={busy} onClick={()=>viewDetail(session.id)}>Ver movimientos</button><button className="primary" type="button" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(session.id,"close")}>Cerrar y cuadrar caja</button></div>
       <p className="helper">Tarjetas, transferencias y fiados sin pagar no suman efectivo. Los abonos cobrados y reembolsos entregados sí ajustan el libro de dinero.</p>
     </section>:
     <section className="panel pad">
@@ -207,41 +222,25 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
       {(current?.drawers||[]).length===0&&<p className="warning-box">No hay gavetas registradas en tu sucursal. Pide al administrador que cree una.</p>}
     </section>}
 
-    {isAdmin&&<section className="panel pad">
-      <h3>Registrar gaveta física</h3>
-      <p className="helper">Cada gaveta tiene un código único por local. Crear una gaveta no abre un turno ni cambia el efectivo.</p>
-      <form className="formstack" onSubmit={createDrawer}>
-        <label>Sucursal<select value={drawerLocation} disabled={busy} onChange={e=>setDrawerLocation(e.target.value)}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-        <label>Cajero responsable<select value={assignedCashier} disabled={busy} onChange={e=>setAssignedCashier(e.target.value)}>{cashiers.map(u=><option key={u.id} value={u.id}>{u.email} · {u.role}</option>)}</select></label>
-        <label>Nombre<input required maxLength={100} placeholder="Ej. Gaveta del mostrador 1" value={drawerName} onChange={e=>setDrawerName(e.target.value)}/></label>
-        <label>Código<input required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]*" placeholder="CAJA-01" value={drawerCode} onChange={e=>setDrawerCode(e.target.value)}/></label>
-        <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier}>Crear y asignar gaveta</button>
-      </form>
-      <h4>Gavetas existentes</h4>
-      {adminDrawers.map(d=><div className="cash-history-row" key={d.id}>
-        <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small></div>
-        <select aria-label={'Asignar gaveta '+d.name} value={d.assigned_cashier_id||''} disabled={busy||Number(d.active_sessions)>0}
-          onChange={e=>assignDrawer(Number(d.id),Number(e.target.value))}>
-          <option value="">Seleccionar cajero</option>
-          {cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}
-        </select>
-      </div>)}
-      <p className="helper">Una gaveta abierta no puede reasignarse hasta cerrar su turno y rendir el dinero.</p>
-    </section>}
-
-    <section className="panel pad">
-      <h3>Turnos de caja recientes</h3>
-      {!history.length?<p className="helper">Aún no hay turnos registrados.</p>:<div className="cash-history">
-        {history.map(s=><div className="cash-history-row" key={s.id}>
-          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small></div>
-          <button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>
-        </div>)}
-      </div>}
-    </section>
-
-    {selected&&<section className="panel pad">
+    {selected&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
       <h3>Rendición del turno #{selected.id}</h3>
       <p className="helper">{selected.cashier_email} · {selected.drawer_name} · {selected.warehouse_name}</p>
+      {canClose&&<form ref={closeRef} tabIndex={-1} style={{scrollMarginTop:20,border:"1px solid #b7dfd1",borderRadius:10,padding:16,margin:"14px 0"}} className="formstack" onSubmit={e=>{
+        e.preventDefault();
+        const amount=intClp(counted);
+        if(!Number.isSafeInteger(amount)){notify('Ingresa un monto contado válido.','error');return;}
+        if(amount!==Number(selected.current_expected_clp)&&closingReason.trim().length<5){notify('Explica el faltante o sobrante antes de cerrar.','error');return;}
+        if(!window.confirm('¿Cerrar definitivamente este turno con '+clp(amount)+' contados?'))return;
+        void execute('Cuadratura y cierre',{url:'/cash/sessions/'+selected.id+'/close',body:{counted_clp:amount,reason:closingReason.trim()}});
+      }}>
+        <h3>Arqueo y cierre definitivo</h3>
+        <p className="helper">Efectivo esperado: <strong>{clp(selected.current_expected_clp)}</strong>. Ingresa el dinero contado físicamente; no incluyas tarjetas ni transferencias.</p>
+        <label>Efectivo contado físicamente (CLP)<input type="number" min="0" required value={counted} onChange={e=>setCounted(e.target.value)}/></label>
+        {counted!==''&&Number.isFinite(intClp(counted))&&<p className="helper">Diferencia prevista: {clp(intClp(counted)-Number(selected.current_expected_clp))}</p>}
+        <label>Justificación (obligatoria ante diferencia)<textarea rows={2} maxLength={250} value={closingReason} onChange={e=>setClosingReason(e.target.value)}/></label>
+        <button className="primary" disabled={busy||Boolean(pendingAction)}>Cerrar y cuadrar caja</button>
+      </form>}
+      <details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
       <div className="cash-figures">
         <div><span>Fondo inicial</span><strong>{clp(selected.opening_clp)}</strong></div>
         <div><span>Ventas en efectivo</span><strong>{clp(selected.cash_sales_clp)}</strong></div>
@@ -292,22 +291,43 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
         <label>Motivo<input required maxLength={250} value={withdrawalReason} onChange={e=>setWithdrawalReason(e.target.value)}/></label>
         <button className="ghost" disabled={busy||Boolean(pendingAction)}>Registrar entrega de dinero</button>
       </form>}
-      {canClose&&<form className="formstack" onSubmit={e=>{
-        e.preventDefault();
-        const amount=intClp(counted);
-        if(!Number.isSafeInteger(amount)){notify('Ingresa un monto contado válido.','error');return;}
-        if(amount!==Number(selected.current_expected_clp)&&closingReason.trim().length<5){notify('Explica el faltante o sobrante antes de cerrar.','error');return;}
-        if(!window.confirm('¿Cerrar definitivamente este turno con '+clp(amount)+' contados?'))return;
-        void execute('Cuadratura y cierre',{url:'/cash/sessions/'+selected.id+'/close',body:{counted_clp:amount,reason:closingReason.trim()}});
-      }}>
-        <h4>Arqueo y cierre definitivo</h4>
-        <label>Efectivo contado físicamente (CLP)<input type="number" min="0" required value={counted} onChange={e=>setCounted(e.target.value)}/></label>
-        {counted!==''&&Number.isFinite(intClp(counted))&&<p className="helper">Diferencia prevista: {clp(intClp(counted)-Number(selected.current_expected_clp))}</p>}
-        <label>Justificación (obligatoria ante diferencia)<textarea rows={2} maxLength={250} value={closingReason} onChange={e=>setClosingReason(e.target.value)}/></label>
-        <button className="primary" disabled={busy||Boolean(pendingAction)}>Cerrar y cuadrar caja</button>
-      </form>}
+      </details>
       <button type="button" className="ghost" disabled={printing} onClick={printDetail}>Imprimir rendición · PDF 80 mm</button>
       <button type="button" className="ghost mini" onClick={()=>setDetail(null)}>Cerrar detalle</button>
     </section>}
+
+    {isAdmin&&<section className="panel pad">
+      <h3>Registrar gaveta física</h3>
+      <p className="helper">Cada gaveta tiene un código único por local. Crear una gaveta no abre un turno ni cambia el efectivo.</p>
+      <form className="formstack" onSubmit={createDrawer}>
+        <label>Sucursal<select value={drawerLocation} disabled={busy} onChange={e=>setDrawerLocation(e.target.value)}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+        <label>Cajero responsable<select value={assignedCashier} disabled={busy} onChange={e=>setAssignedCashier(e.target.value)}>{cashiers.map(u=><option key={u.id} value={u.id}>{u.email} · {u.role}</option>)}</select></label>
+        <label>Nombre<input required maxLength={100} placeholder="Ej. Gaveta del mostrador 1" value={drawerName} onChange={e=>setDrawerName(e.target.value)}/></label>
+        <label>Código<input required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]*" placeholder="CAJA-01" value={drawerCode} onChange={e=>setDrawerCode(e.target.value)}/></label>
+        <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier}>Crear y asignar gaveta</button>
+      </form>
+      <h4>Gavetas existentes</h4>
+      {adminDrawers.map(d=><div className="cash-history-row" key={d.id}>
+        <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small></div>
+        <select aria-label={'Asignar gaveta '+d.name} value={d.assigned_cashier_id||''} disabled={busy||Number(d.active_sessions)>0}
+          onChange={e=>assignDrawer(Number(d.id),Number(e.target.value))}>
+          <option value="">Seleccionar cajero</option>
+          {cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}
+        </select>
+      </div>)}
+      <p className="helper">Una gaveta abierta no puede reasignarse hasta cerrar su turno y rendir el dinero.</p>
+    </section>}
+
+    <section className="panel pad">
+      <h3>Turnos de caja recientes</h3>
+      {!history.length?<p className="helper">Aún no hay turnos registrados.</p>:<div className="cash-history">
+        {history.map(s=><div className="cash-history-row" key={s.id}>
+          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small></div>
+          <button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>
+        </div>)}
+      </div>}
+    </section>
+
+
   </div>;
 }

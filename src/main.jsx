@@ -86,11 +86,82 @@ const menu = [
   { key: 'cuenta', label: 'Mi cuenta', ico: '♙' }
 ];
 
+const menuGroups = [
+  {
+    "key": "home",
+    "label": "General",
+    "keys": [
+      "inicio"
+    ]
+  },
+  {
+    "key": "sales",
+    "label": "Ventas y clientes",
+    "keys": [
+      "vender",
+      "ventas",
+      "cotizaciones",
+      "clientes",
+      "aprobaciones",
+      "dte"
+    ]
+  },
+  {
+    "key": "cash",
+    "label": "Caja y puntos de venta",
+    "keys": [
+      "caja",
+      "terminal",
+      "puntosventa"
+    ]
+  },
+  {
+    "key": "inventory",
+    "label": "Inventario y compras",
+    "keys": [
+      "inventario",
+      "recepciones",
+      "bodegas",
+      "origen",
+      "importar",
+      "apertura",
+      "etiquetas",
+      "series",
+      "trazabilidad"
+    ]
+  },
+  {
+    "key": "after",
+    "label": "Postventa",
+    "keys": [
+      "devoluciones",
+      "garantias",
+      "servicio"
+    ]
+  },
+  {
+    "key": "admin",
+    "label": "Administración",
+    "keys": [
+      "organizacion",
+      "currency",
+      "usuarios",
+      "roles",
+      "preparacion",
+      "incidencias",
+      "cuenta"
+    ]
+  }
+];
+const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
+function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
+
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('tito_token') || '');
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('tito_user') || 'null'); } catch { return null; } });
   const [staffPermissions,setStaffPermissions] = useState({can_approve_discounts:false,can_sell_credit:false});
   const [page, setPage] = useState('inicio');
+  const [collapsedMenu,setCollapsedMenu]=useState({});
   const [dteSaleId,setDteSaleId]=useState(null);
   const [dteIssue,setDteIssue]=useState(false);
   useEffect(()=>{if(page!=='dte'){setDteSaleId(null);setDteIssue(false);}},[page]);
@@ -295,6 +366,8 @@ function App() {
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
   const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','cotizaciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleGroups=groupVisibleMenu(visibleMenu);
+  const moreGroups=groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -318,7 +391,14 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><span className="brand-box">T</span><span>Tito <strong>POS</strong><small>Panel comercial</small></span></div>
         <div className="sidebar-tag">ESPACIO DE TRABAJO</div>
-        <nav>{visibleMenu.map(item => <button key={item.key} className={'navitem ' + (page === item.key ? 'selected' : '')} onClick={() => {if(item.key==='trazabilidad')setTraceUnitId(null);setPage(item.key);}}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}</nav>
+        <nav aria-label="Menú principal" className="grouped-navigation">{visibleGroups.map(g=>{
+          const activeGroup=g.items.some(m=>m.key===page)||(page==='auditoria'&&g.key==='inventory');
+          const open=activeGroup||!collapsedMenu[g.key];
+          return <section key={g.key} aria-label={g.label} style={{display:'grid',gap:3}}>
+            {g.key!=='home'&&<button type="button" aria-expanded={open} disabled={activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',textAlign:'left',background:'transparent',border:0,color:activeGroup?'#9ee6d1':'#96aebd',fontSize:10,fontWeight:800,letterSpacing:'.07em',padding:'10px 12px 5px',textTransform:'uppercase'}}>{g.label}<span aria-hidden="true">{open?'▾':'▸'}</span></button>}
+            {open&&g.items.map(item=><button key={item.key} aria-current={page===item.key?'page':undefined} className={'navitem '+(page===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>{if(item.key==='trazabilidad')setTraceUnitId(null);setPage(item.key);}}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
+          </section>;
+        })}</nav>
         <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link" onClick={logout}>Cerrar sesión ↗</button></div>
       </aside>
       <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===page)?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>setPage('aprobaciones')}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
@@ -375,9 +455,9 @@ function App() {
         {page==='clientes' && isAdmin && <ClientsPanel request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}
-        {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Módulos de administración y control de inventario.</p></div></div><div className="more-menu">{visibleMenu.filter(m=>!['inicio','inventario','vender','ventas'].includes(m.key)).map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>{if(m.key==='trazabilidad')setTraceUnitId(null);setPage(m.key);}}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></div>}
+        {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Encuentra las funciones agrupadas por proceso.</p></div></div>{moreGroups.map(g=><section key={g.key} style={{marginBottom:24}}><h3 style={{marginBottom:10}}>{g.label}</h3><div className="more-menu">{g.items.map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>{if(m.key==='trazabilidad')setTraceUnitId(null);setPage(m.key);}}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></section>)}</div>}
       </main></div>
-      <nav className="bottom-nav">{visibleMenu.filter(m=>['inicio','inventario','vender','ventas'].includes(m.key)).map(item=><button key={item.key} className={page===item.key?'active':''} onClick={()=>setPage(item.key)}><span>{item.ico}</span>{item.label}</button>)}<button className={page==='mas'||!['inicio','inventario','vender','ventas'].includes(page)?'active':''} onClick={()=>setPage('mas')}><span>⋯</span>Más</button></nav>
+      <nav className="bottom-nav">{visibleMenu.filter(m=>mobilePrimaryKeys.includes(m.key)).map(item=><button key={item.key} className={page===item.key?'active':''} onClick={()=>setPage(item.key)}><span>{item.ico}</span>{item.label}</button>)}<button className={page==='mas'||!mobilePrimaryKeys.includes(page)?'active':''} onClick={()=>setPage('mas')}><span>⋯</span>Más</button></nav>
     </div>}
     {notice && <div role="status" className={'toast '+notice.type}>{notice.message}<button onClick={()=>setNotice(null)} aria-label="Cerrar">×</button></div>}
   </>;

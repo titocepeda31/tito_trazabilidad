@@ -166,6 +166,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       sessionStorage.removeItem(pendingKey);
       setPending(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);
       notify(result.already_recorded?'Devolución ya registrada; no se duplicó stock.':'Devolución #'+result.return_id+' registrada. '+(result.restocked?'Unidades devueltas al stock del local.':'Producto defectuoso registrado sin reingreso a stock vendible.'),'success');
+      if(body.resolution==='refund'&&Number(result.amount_clp)>0&&Number(result.return_id)>0)openNc('customer_return',{id:Number(result.return_id)},Number(body.sale_id));
       await Promise.all([loadHistory(),loadSale(body.sale_id),onChange()]);
     }catch(e){
       if(e.status>=400&&e.status<500&&![408,429].includes(e.status)){sessionStorage.removeItem(pendingKey);setPending(null);notify('Devolución rechazada: '+e.message,'error');await loadSale(body.sale_id);}else notify('No se pudo confirmar la devolución: '+e.message+'. Revisa el historial y reintenta con el mismo identificador; no generes otra devolución.', 'error');

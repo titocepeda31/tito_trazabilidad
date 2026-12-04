@@ -20,6 +20,7 @@ import SerialOpeningPanel from './SerialOpeningPanel.jsx';
 import PilotSetupPanel from './PilotSetupPanel.jsx';
 import IncidentsPanel from './IncidentsPanel.jsx';
 import DtePanel from './DtePanel.jsx';
+import DteSaleTest from './DteSaleTest.jsx';
 import CurrencyPanel from './CurrencyPanel.jsx';
 import {ProductPriceDraftEntry} from './ProductPriceDraftPanel.jsx';
 import CommercialPriceFields,{commercialPayload} from './CommercialPriceFields.jsx';
@@ -732,6 +733,11 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   const reservableProducts=useMemo(()=>saleProducts.filter(p=>!p.uf_sale_blocked).map(p=>({...p,free_qty:Math.max(0,Number(p.stock_qty)-(reservedById[Number(p.id)]||0))})),[saleProducts,reservedById]);
   const [search,setSearch]=useState('');const [cart,setCart]=useState([]);const [payment,setPayment]=useState('efectivo');const [busy,setBusy]=useState(false);const [pending,setPending]=useState(()=>{try{const p=JSON.parse(sessionStorage.getItem('tito_pending_sale')||'null');return p?.discount_request_id?null:p;}catch{return null;}});
   const [lastSale,setLastSale]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('tito_last_sale')||'null');}catch{return null;}});
+  const [checkoutDoc,setCheckoutDoc]=useState('none');
+  const [saleDocBusy,setSaleDocBusy]=useState(false);
+  const canTestDoc=isAdmin&&['efectivo','transferencia'].includes(payment);
+  function pendingDocumentType(requestId){try{const d=JSON.parse(sessionStorage.getItem('tito_pending_sale_document')||'null');return d?.request_id===requestId&&['33','39'].includes(d.type)?d.type:null;}catch{return null;}}
+  function clearPendingDocument(requestId){if(pendingDocumentType(requestId))sessionStorage.removeItem('tito_pending_sale_document');}
   const [remoteBusy,setRemoteBusy]=useState(false);
   const [serialClients,setSerialClients]=useState([]),[serialClient,setSerialClient]=useState(''),[serialClientQuery,setSerialClientQuery]=useState(''),[serialClientError,setSerialClientError]=useState('');
   const [customerMode,setCustomerMode]=useState('consumer_final');
@@ -758,7 +764,8 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
     }catch(error){if(tab&&!tab.closed)tab.close();notify('No se pudo generar el voucher: '+error.message,'error');}
   }
   function startNextSale(){
-    if(pending||creditPending||approvalPlan)return;
+    if(pending||creditPending||approvalPlan||saleDocBusy)return;
+    setCheckoutDoc('none');
     sessionStorage.removeItem('tito_last_sale');setLastSale(null);
     setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);
     inputRef.current?.focus();
@@ -843,8 +850,9 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
     setBusy(true);
     try {
       const data=await request('/sales',{method:'POST',body:salePayload});
-      const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString()};
+      const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString(),test_document_type:isAdmin?pendingDocumentType(salePayload.request_id):null};
       sessionStorage.setItem('tito_last_sale',JSON.stringify(receipt));
+      clearPendingDocument(salePayload.request_id);
       setLastSale(receipt);
       notify('Venta #'+receipt.id+' registrada correctamente.','success');
       await onCashChanged();
@@ -852,7 +860,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       setDispatchReservation(null);setCart([]);resetCustomer();setSearch('');refresh();loadStoreStock();
     } catch(e) {
       if (e.status>=400 && e.status<500 && e.status!==408 && e.status!==429) {
-        sessionStorage.removeItem('tito_pending_sale');setPending(null);
+        sessionStorage.removeItem('tito_pending_sale');setPending(null);clearPendingDocument(salePayload.request_id);
         if(salePayload.commercial){setCommercialReview(null);setReviewRevision(n=>n+1);}
         notify(`Venta no registrada: ${e.message}`, 'error');
       } else notify('Resultado incierto por error de conexión. Reintenta exactamente la misma venta; así evitamos duplicarla.', 'error');
@@ -896,6 +904,8 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       setApprovalPlan(body);
       return;
     }
+    if(canTestDoc&&['33','39'].includes(checkoutDoc))sessionStorage.setItem('tito_pending_sale_document',JSON.stringify({request_id:body.request_id,type:checkoutDoc}));
+    else sessionStorage.removeItem('tito_pending_sale_document');
     sessionStorage.setItem('tito_pending_sale',JSON.stringify(body));setPending(body);register(body);
   }
   async function approveDiscount(e){
@@ -955,8 +965,9 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
     {lastSale&&<section className="sale-success-receipt" role="status" aria-live="polite">
       <div className="sale-success-heading"><span className="sale-success-check">✓</span><div><h3>{lastSale.is_credit?'¡Venta a crédito registrada!':'¡Venta realizada!'}</h3><p>{lastSale.is_credit?'Pago pendiente; todavía NO se ha cobrado dinero.':'Registrada y confirmada por Tito POS'}</p></div></div>
       <div className="sale-success-details"><div><small>Número de venta</small><strong>#{lastSale.id}</strong></div><div><small>{lastSale.is_credit?'Saldo por cobrar':'Total cobrado'}</small><strong>{pesos(lastSale.total)}</strong></div><div><small>Medio de pago</small><strong className="capitalize">{lastSale.payment}</strong></div></div>
-      <p className="sale-success-next">La venta anterior está confirmada. Para atender al siguiente cliente, pulsa el botón verde:</p>
-      <div className="sale-success-actions"><button type="button" className="primary sale-next-button" onClick={startNextSale}>+ Nueva venta · siguiente cliente</button><button type="button" className="ghost" onClick={printLastSale} disabled={busy}>Imprimir voucher</button><button type="button" className="ghost" onClick={onShowSales}>Ver venta en historial</button>{isAdmin&&<button type="button" className="ghost" disabled={busy} onClick={()=>onOpenDte(lastSale.id)}>Preparar factura o boleta</button>}</div>
+      {isAdmin&&['33','39'].includes(lastSale.test_document_type)&&<DteSaleTest key={lastSale.id} request={request} saleId={lastSale.id} checkoutType={lastSale.test_document_type} onBusyChange={setSaleDocBusy}/>}
+      <p className="sale-success-next">La venta anterior está confirmada. Si dejas un documento pendiente, puedes retomarlo desde el historial. Para atender al siguiente cliente, pulsa el botón verde:</p>
+      <div className="sale-success-actions"><button type="button" className="primary sale-next-button" disabled={saleDocBusy||busy} onClick={startNextSale}>+ Nueva venta · siguiente cliente</button><button type="button" className="ghost" onClick={printLastSale} disabled={busy||saleDocBusy}>Imprimir voucher</button><button type="button" className="ghost" disabled={saleDocBusy} onClick={onShowSales}>Ver venta en historial</button>{isAdmin&&<button type="button" className="ghost" disabled={busy||saleDocBusy} onClick={()=>onOpenDte(lastSale.id)}>Preparar factura o boleta</button>}</div>
     </section>}
     {saleLocationId&&<ReservationsPanel key={saleLocationId} request={request} notify={notify} warehouseId={saleLocationId} products={reservableProducts} onChanged={loadStoreStock} onDispatch={prepareDispatch} disabled={lock||busy||!!dispatchReservation||cart.length>0}/>}
     {dispatchReservation&&<section className="panel pad"><strong>Preparando reserva #{dispatchReservation.id} · {dispatchReservation.client_name}</strong><p>{dispatchReservation.items.map(i=>i.name+' × '+i.quantity).join(' · ')}</p><button type="button" className="ghost" disabled={lock||busy} onClick={()=>{setDispatchReservation(null);setCart([]);setSerialClient('');}}>Salir de preparación sin cancelar reserva</button></section>}
@@ -984,7 +995,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
         <label>Identificación del cliente<select value={hasSerialCart?'registered':customerMode} disabled={lock||busy||hasSerialCart||!!dispatchReservation} onChange={e=>{setCustomerMode(e.target.value);if(e.target.value==='consumer_final'){customerSearchVersion.current++;setSerialClient('');setSerialClientQuery('');}}}><option value="consumer_final" disabled={hasSerialCart}>Consumidor final</option><option value="registered">Cliente registrado</option></select></label>
         {hasSerialCart&&<p className="helper">La venta contiene equipos con número de serie: requiere un cliente registrado.</p>}
         {(hasSerialCart||customerMode==='registered')&&<><label>Buscar por nombre o RUT<input value={serialClientQuery} disabled={lock||busy||!!dispatchReservation} maxLength={120} onChange={e=>setSerialClientQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void searchSerialClients();}}}/></label><button type="button" className="ghost mini" disabled={lock||busy||!!dispatchReservation} onClick={searchSerialClients}>Buscar cliente</button><label>Cliente<select value={serialClient} disabled={lock||busy||!!dispatchReservation} onChange={e=>setSerialClient(e.target.value)}><option value="">Selecciona cliente</option>{serialClients.map(c=><option key={c.id} value={c.id}>{c.name}{c.rut?' · '+c.rut:''}</option>)}</select></label>{serialClientError&&<p role="alert">{serialClientError}</p>}{onCreateClient&&!dispatchReservation&&<button type="button" className="ghost" disabled={lock||busy} onClick={onCreateClient}>+ Nuevo cliente</button>}{!onCreateClient&&<p className="helper">Solicita al administrador el registro de un nuevo cliente.</p>}</>}
-      </div>}{!canApproveDiscount&&discountTotal>0&&<p className="discount-approval-notice"><strong>Se requiere autorización del administrador.</strong> El cajero no puede completar esta venta con descuento sin su aprobación.</p>}<label>Medio de pago<select value={payment} onChange={e=>setPayment(e.target.value)} disabled={lock}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option>{canRegisterCredit&&<option value="credito">Crédito · pagar después</option>}</select></label>{payment==='credito'&&canRegisterCredit&&<div className="credit-checkout-fields">
+      </div>}{!canApproveDiscount&&discountTotal>0&&<p className="discount-approval-notice"><strong>Se requiere autorización del administrador.</strong> El cajero no puede completar esta venta con descuento sin su aprobación.</p>}<label>Medio de pago<select value={payment} onChange={e=>{setPayment(e.target.value);if(!['efectivo','transferencia'].includes(e.target.value))setCheckoutDoc('none');}} disabled={lock}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option>{canRegisterCredit&&<option value="credito">Crédito · pagar después</option>}</select></label>{canTestDoc&&<label>Documento de venta · desarrollo<select value={checkoutDoc} disabled={lock||busy} onChange={e=>setCheckoutDoc(e.target.value)}><option value="none">Sin DTE de prueba / emitir después</option><option value="39">Boleta de prueba (39)</option><option value="33">Factura de prueba (33)</option></select><small className="helper">Se registra la venta una sola vez. Luego puedes emitir aquí mismo con OpenFactura desarrollo.</small></label>}{payment==='credito'&&canRegisterCredit&&<div className="credit-checkout-fields">
         <p className="warning-box">Esta operación entregará mercadería ahora y dejará todo el monto como deuda pendiente. No se contabiliza como dinero recibido.</p>
         {commercialMode&&operationUnit==='UF'&&<label>Modalidad de deuda<select value={saleCurrency?.indexed_credit_enabled?creditMode:'CLP_FIXED'} disabled={lock} onChange={e=>setCreditMode(e.target.value)}><option value="CLP_FIXED">Fija en pesos al emitir</option><option value="UF_INDEXED" disabled={!saleCurrency?.indexed_credit_enabled}>Reajustable en UF{saleCurrency?.indexed_credit_enabled?'':' · pendiente de habilitación'}</option></select></label>}{commercialMode&&<p className="helper">{creditMode==='UF_INDEXED'&&operationUnit==='UF'&&saleCurrency?.indexed_credit_enabled?'Saldo en UF; se aplica la tasa de cada pago.':'La deuda y los abonos posteriores permanecen en pesos.'} No se cobra al confirmar.</p>}<label>Cliente habitual autorizado<select value={creditClientId} disabled={lock} onChange={e=>setCreditClientId(e.target.value)}>
           <option value="">Selecciona cliente</option>{creditClients.filter(c=>Number(c.is_active)===1&&Number(c.credit_enabled)===1).map(c=><option value={c.id} key={c.id}>{c.name} · Límite {pesos(c.credit_limit_clp)} · {c.credit_portfolio?.valuation_complete===false?'Sin UF para valorar deuda':'Debe '+pesos(c.outstanding_clp||0)}{c.available_credit_clp!=null?' · Disponible '+pesos(c.available_credit_clp):''}</option>)}
@@ -992,7 +1003,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
         <label>Fecha comprometida de pago (opcional)<input type="date" value={creditDueDate} disabled={lock} onChange={e=>setCreditDueDate(e.target.value)}/></label>
         <label>Observación (opcional)<input maxLength={250} value={creditNotes} disabled={lock} onChange={e=>setCreditNotes(e.target.value)} placeholder="Ej. Don Cristóbal autorizó pagar el viernes"/></label>
       </div>}{discountTotal>0&&<div className="discount-total"><span>Total antes de rebajas</span><span>{pesos(listTotal)}</span><strong>Descuentos aplicados</strong><strong>-{pesos(discountTotal)}</strong></div>}{commercialMode&&<div className="panel pad"><p className="helper">{discountInvalid?'Indica un porcentaje válido (0,01 a 99,99) y un motivo para cada rebaja.':commercialLoading?'Calculando con UF registrada…':commercialError||(!validReview?'Completa las cantidades para revisar los importes.':'UF aplicada el '+validReview.commercial.settlement_date+': $'+Number(validReview.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2}))}</p>{validReview&&<p><strong>{Number(validReview.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</strong>{operationUnit==='CLP'?' · equivalencia referencial':' · importe comercial'}</p>}<button type="button" className="ghost mini" disabled={lock||busy||commercialLoading||!cart.length} onClick={()=>setReviewRevision(n=>n+1)}>Actualizar importes</button></div>}<div className="grand-total"><span>Total a cobrar</span><strong>{commercialMode&&!validReview?'Pendiente':pesos(total)}</strong></div>
-      {creditPending?<div className="warning-box"><strong>Venta a crédito pendiente de confirmación</strong><p>Reintenta el MISMO registro. No crees una segunda venta mientras verificas el resultado.</p><button className="primary wide" disabled={busy} onClick={()=>registerCredit(creditPending)}>{busy?'Verificando…':'Reintentar el mismo crédito'}</button></div>:pending?<><button className="primary wide" disabled={busy} onClick={()=>register(pending)}>{busy?'Verificando…':'Reintentar exactamente la venta pendiente'}</button><button className="ghost wide" disabled={busy} onClick={()=>{if(window.confirm('Solo descarta este intento si verificaste que no existe una venta pendiente en el sistema. ¿Deseas descartarlo?')){sessionStorage.removeItem('tito_pending_sale');setPending(null);}}}>Descartar intento (revisar antes)</button></>:<button className="primary wide" disabled={!cart.length||busy||(commercialMode&&(!validReview||commercialLoading||discountInvalid||!saleCurrency?.enabled))} onClick={checkout}>{busy?'Guardando…':'Confirmar venta y descontar stock'}</button>}
+      {creditPending?<div className="warning-box"><strong>Venta a crédito pendiente de confirmación</strong><p>Reintenta el MISMO registro. No crees una segunda venta mientras verificas el resultado.</p><button className="primary wide" disabled={busy} onClick={()=>registerCredit(creditPending)}>{busy?'Verificando…':'Reintentar el mismo crédito'}</button></div>:pending?<><button className="primary wide" disabled={busy} onClick={()=>register(pending)}>{busy?'Verificando…':'Reintentar exactamente la venta pendiente'}</button><button className="ghost wide" disabled={busy} onClick={()=>{if(window.confirm('Solo descarta este intento si verificaste que no existe una venta pendiente en el sistema. ¿Deseas descartarlo?')){sessionStorage.removeItem('tito_pending_sale');clearPendingDocument(pending.request_id);setPending(null);}}}>Descartar intento (revisar antes)</button></>:<button className="primary wide" disabled={!cart.length||busy||(commercialMode&&(!validReview||commercialLoading||discountInvalid||!saleCurrency?.enabled))} onClick={checkout}>{busy?'Guardando…':'Confirmar venta y descontar stock'}</button>}
       <p className="helper">Registro interno de venta. No constituye boleta ni factura del SII.</p></div></section></div>
     {approvalPlan&&<Modal title="Autorizar descuento de esta venta" onClose={()=>{if(!busy){setApprovalPlan(null);setApprovalPassword('');setApprovalEmail('');}}}>
       <div className="discount-approval-summary">

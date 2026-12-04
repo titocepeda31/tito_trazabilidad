@@ -17,7 +17,7 @@ const types={33:'Factura electrónica',34:'Factura no afecta o exenta',39:'Bolet
 const probeLabels={not_configured:'Clave de desarrollo no configurada en servidor',curl_unavailable:'Extensión cURL no disponible',invalid_server_configuration:'Configuración inválida',unreachable:'Sin conexión con el ambiente de desarrollo',provider_error:'Proveedor rechazó la consulta',unexpected_response:'Respuesta no reconocida',connected:'Conexión de desarrollo confirmada'};
 function DevelopmentDocuments({request,initialSale}){
  const [type,setType]=useState(''),[sale,setSale]=useState(String(initialSale||'')),[folio,setFolio]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null);
- const version=useRef(0),detailRef=useRef(null),pdfRef=useRef(null),fileLock=useRef(false);
+ const version=useRef(0),detailRef=useRef(null),fileLock=useRef(false);
  const [fileBusy,setFileBusy]=useState(null),[pdf,setPdf]=useState(null);
  async function verifiedTestFile(row,kind){
   const r=await request('/dte/sale-test/'+row.id+'/files/'+kind,{method:'POST',body:{}});
@@ -42,7 +42,7 @@ function DevelopmentDocuments({request,initialSale}){
   }catch(e){if(generation===version.current)setError('No se pudo recuperar el PDF del folio '+row.folio+': '+e.message);}
   finally{fileLock.current=false;if(generation===version.current)setFileBusy(null);}
  }
- useEffect(()=>{if(pdf)pdfRef.current?.scrollIntoView({block:'start'});},[pdf]);
+
  async function load(page=1,filters={type,sale,folio}){
   if(fileLock.current)return;
   const id=++version.current;setBusy(true);setError('');setSelected(null);setPdf(null);setResult(null);
@@ -64,7 +64,7 @@ function DevelopmentDocuments({request,initialSale}){
   {busy&&<p role="status">Cargando documentos…</p>}{error&&<p role="alert" className="warning-box">{error}</p>}
   {result&&!result.ready&&<p className="warning-box">Falta instalar la migración 080.</p>}
   {result?.ready&&<><div className="table-wrap"><table><thead><tr><th>Documento</th><th>Folio de prueba</th><th>Fecha</th><th>Venta</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{result.rows.map(row=><tr key={row.id}><td>{testTypes[row.document_type]||row.document_type}</td><td>{row.folio||'—'}</td><td>{row.issue_on}</td><td>#{row.sale_id}</td><td>{row.status==='provider_confirmed'?'Confirmado por proveedor':row.status==='reserved'?'Reservado · no reenviar':'Pendiente de verificar'}</td><td>{row.status==='provider_confirmed'&&row.folio?<div className="inline-actions" style={{flexWrap:'wrap',gap:6}}><button type="button" className="primary mini" disabled={busy||!!fileBusy} onClick={()=>openFile(row,'view')}>{fileBusy?.id===row.id&&fileBusy.mode==='view'?'Abriendo…':'Ver PDF'}</button><button type="button" className="ghost mini" disabled={busy||!!fileBusy} onClick={()=>openFile(row,'download')}>{fileBusy?.id===row.id&&fileBusy.mode==='download'?'Descargando…':'Descargar PDF'}</button></div>:<button type="button" className="ghost mini" disabled={busy||!!fileBusy} onClick={()=>{setPdf(null);setSelected(row);}}>Ver estado</button>}</td></tr>)}</tbody></table></div>{!result.rows.length&&<p>No hay documentos de prueba para estos filtros.</p>}<div className="inline-actions"><button className="ghost mini" disabled={busy||!!fileBusy||result.page<=1} onClick={()=>load(result.page-1,result.filters)}>Anterior</button><span>Página {result.page}</span><button className="ghost mini" disabled={busy||!!fileBusy||!result.more} onClick={()=>load(result.page+1,result.filters)}>Siguiente</button></div></>}
-  {pdf&&<div ref={pdfRef} style={{scrollMarginTop:20}}><DtePdfViewer key={pdf.filename} bytes={pdf.bytes} filename={pdf.filename} onClose={()=>setPdf(null)} onDownload={()=>downloadPdf(pdf)} environment="development"/></div>}
+  {pdf&&<div><DtePdfViewer key={pdf.filename} bytes={pdf.bytes} filename={pdf.filename} onClose={()=>setPdf(null)} onDownload={()=>downloadPdf(pdf)} environment="development"/></div>}
   {selected&&<div ref={detailRef} style={{scrollMarginTop:20}}><div className="inline-actions"><strong>Documentos de prueba · Venta #{selected.sale_id}</strong><button className="ghost mini" onClick={()=>setSelected(null)}>Cerrar detalle</button></div><DteSaleTest key={selected.sale_id} request={request} saleId={selected.sale_id} readOnly/></div>}
  </section>;
 }

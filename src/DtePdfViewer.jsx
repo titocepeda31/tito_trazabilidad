@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
@@ -11,6 +12,21 @@ export default function DtePdfViewer({ bytes, filename, onClose, onDownload, env
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const target = useRef(null);
+  const dialog = useRef(null);
+  const closeButton = useRef(null);
+  useEffect(() => {
+    const el = dialog.current;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    el.showModal();
+    document.body.style.overflow = 'hidden';
+    closeButton.current?.focus({preventScroll:true});
+    return () => {
+      if(el.open) el.close();
+      document.body.style.overflow = previousOverflow;
+      if(previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -78,10 +94,12 @@ export default function DtePdfViewer({ bytes, filename, onClose, onDownload, env
     return () => { active = false; renderTask?.cancel(); host?.replaceChildren(); };
   }, [doc, page, zoom]);
 
-  return <section className="formstack" aria-label={environment==='production'?'Visor PDF comercial':'Visor PDF de desarrollo'}>
+  return createPortal(<dialog data-dte-pdf ref={dialog} aria-label={environment==='production'?'Visor PDF comercial':'Visor PDF de desarrollo'} onCancel={e=>{e.preventDefault();onClose();}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();onClose();}}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose();}}} style={{position:'fixed',inset:0,margin:'auto',width:'min(1100px, 96vw)',maxWidth:'96vw',height:'min(94dvh, 1000px)',maxHeight:'94dvh',padding:0,border:'1px solid #d8e2e1',borderRadius:12,background:'#fff',color:'#142b36',boxShadow:'0 20px 70px #0004',overflow:'hidden'}}>
+    <style>{'dialog[data-dte-pdf]::backdrop{background:rgba(12,25,36,.62)}'}</style>
+    <section className="formstack" style={{boxSizing:'border-box',height:'100%',display:'flex',flexDirection:'column',gap:10,padding:16,minHeight:0}} >
     <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',justifyContent:'space-between'}}>
       <strong>Vista previa PDF · {environment==='production'?'Documento comercial':'No tributario'}</strong>
-      <button type="button" className="ghost" onClick={onClose}>Cerrar visor</button>
+      <button ref={closeButton} type="button" className="ghost" onClick={onClose} aria-label="Cerrar visor PDF">× Cerrar visor</button>
     </div>
     <p className="helper" style={{overflowWrap:'anywhere'}}>{filename}</p>
     <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
@@ -95,7 +113,7 @@ export default function DtePdfViewer({ bytes, filename, onClose, onDownload, env
     </div>
     {loading && <p role="status">Cargando página…</p>}
     {error && <p role="alert" className="warning-box">{error}</p>}
-    <div ref={target} style={{overflow:'auto',maxHeight:'70vh',maxWidth:'100%',background:'#e5e7eb',borderRadius:8}}/>
+    <div ref={target} style={{overflow:'auto',flex:'1 1 0',minHeight:0,maxWidth:'100%',background:'#e5e7eb',borderRadius:8}}/>
     <p className="helper">Vista de lectura. Para imprimir utiliza el PDF original descargado. No acredita aceptación SII.</p>
-  </section>;
+  </section></dialog>,document.body);
 }

@@ -6,6 +6,7 @@ import DteCardPolicyPanel from './DteCardPolicyPanel.jsx';
 import DteRegistry from './DteRegistry.jsx';
 import DteLookup from './DteLookup.jsx';
 import DteSaleIssue from './DteSaleIssue.jsx';
+import DteSaleTest from './DteSaleTest.jsx';
 import DteSandboxPanel from './DteSandboxPanel.jsx';
 import DteLab from './DteLab.jsx';
 import DteAttemptReviews from './DteAttemptReviews.jsx';
@@ -13,6 +14,32 @@ import DteDispatchGuides from './DteDispatchGuides.jsx';
 import DteOriginalPanel,{DteOriginalRegister} from './DteOriginalPanel.jsx';
 const types={33:'Factura electrónica',34:'Factura no afecta o exenta',39:'Boleta electrónica',41:'Boleta no afecta o exenta'};
 const probeLabels={not_configured:'Clave de desarrollo no configurada en servidor',curl_unavailable:'Extensión cURL no disponible',invalid_server_configuration:'Configuración inválida',unreachable:'Sin conexión con el ambiente de desarrollo',provider_error:'Proveedor rechazó la consulta',unexpected_response:'Respuesta no reconocida',connected:'Conexión de desarrollo confirmada'};
+function DevelopmentDocuments({request,initialSale}){
+ const [type,setType]=useState(''),[sale,setSale]=useState(String(initialSale||'')),[folio,setFolio]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null);
+ const version=useRef(0),detailRef=useRef(null);
+ async function load(page=1,filters={type,sale,folio}){
+  const id=++version.current;setBusy(true);setError('');setSelected(null);setResult(null);
+  try{const query=new URLSearchParams({page:String(page)});if(filters.type)query.set('document_type',filters.type);if(filters.sale)query.set('sale_id',filters.sale.trim());if(filters.folio)query.set('folio',filters.folio.trim());const data=await request('/dte/sale-test?'+query.toString());if(data.environment!=='development'||data.production_enabled!==false||!Array.isArray(data.rows))throw Error('Registro de desarrollo no reconocido.');if(id===version.current)setResult({...data,filters});}
+  catch(e){if(id===version.current)setError(e.status===404?'Actualiza el backend de cPanel para habilitar el listado de pruebas.':e.message);}
+  finally{if(id===version.current)setBusy(false);}
+ }
+ useEffect(()=>{void load();return()=>{version.current++;};},[]);
+ useEffect(()=>{if(selected)detailRef.current?.scrollIntoView({block:'start'});},[selected]);
+ const testTypes={33:'Factura',39:'Boleta',61:'Nota de crédito'};
+ return <section className="panel pad formstack">
+  <div><h3>Documentos de desarrollo</h3><p className="helper">Facturas, boletas y notas de crédito de prueba asociadas a ventas. No son documentos oficiales del SII.</p></div>
+  <form onSubmit={e=>{e.preventDefault();void load(1);}} style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'end'}}>
+   <label>Tipo<select value={type} onChange={e=>setType(e.target.value)}><option value="">Todos</option><option value="33">Facturas</option><option value="39">Boletas</option><option value="61">Notas de crédito</option></select></label>
+   <label>Venta #<input inputMode="numeric" pattern="[0-9]*" value={sale} onChange={e=>setSale(e.target.value)} placeholder="Todas"/></label>
+   <label>Folio<input inputMode="numeric" pattern="[0-9]*" value={folio} onChange={e=>setFolio(e.target.value)} placeholder="Todos"/></label>
+   <button className="primary" disabled={busy}>Buscar</button><button type="button" className="ghost" disabled={busy} onClick={()=>{setType('');setSale('');setFolio('');void load(1,{type:'',sale:'',folio:''});}}>Limpiar</button>
+  </form>
+  {busy&&<p role="status">Cargando documentos…</p>}{error&&<p role="alert" className="warning-box">{error}</p>}
+  {result&&!result.ready&&<p className="warning-box">Falta instalar la migración 080.</p>}
+  {result?.ready&&<><div className="table-wrap"><table><thead><tr><th>Documento</th><th>Folio de prueba</th><th>Fecha</th><th>Venta</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{result.rows.map(row=><tr key={row.id}><td>{testTypes[row.document_type]||row.document_type}</td><td>{row.folio||'—'}</td><td>{row.issue_on}</td><td>#{row.sale_id}</td><td>{row.status==='provider_confirmed'?'Confirmado por proveedor':row.status==='reserved'?'Reservado · no reenviar':'Pendiente de verificar'}</td><td><button type="button" className="ghost mini" onClick={()=>setSelected(row)}>Ver documento</button></td></tr>)}</tbody></table></div>{!result.rows.length&&<p>No hay documentos de prueba para estos filtros.</p>}<div className="inline-actions"><button className="ghost mini" disabled={busy||result.page<=1} onClick={()=>load(result.page-1,result.filters)}>Anterior</button><span>Página {result.page}</span><button className="ghost mini" disabled={busy||!result.more} onClick={()=>load(result.page+1,result.filters)}>Siguiente</button></div></>}
+  {selected&&<div ref={detailRef} style={{scrollMarginTop:20}}><div className="inline-actions"><strong>Documentos de prueba · Venta #{selected.sale_id}</strong><button className="ghost mini" onClick={()=>setSelected(null)}>Cerrar detalle</button></div><DteSaleTest key={selected.sale_id} request={request} saleId={selected.sale_id} readOnly/></div>}
+ </section>;
+}
 export default function DtePanel({request,notify,onNavigate,initialSale='',initialIssue=false}){
  const [config,setConfig]=useState(null),[profile,setProfile]=useState({}),[screen,setScreen]=useState(initialIssue&&initialSale?'saleIssue':'registry'),[target,setTarget]=useState(null),[form,setForm]=useState({business_activity:'',activity_code:'',commune:'',price_basis:'unknown',evidence_reference:''}),[sale,setSale]=useState(String(initialSale||'')),[type,setType]=useState('33'),[selected,setSelected]=useState(null),[rows,setRows]=useState([]),[page,setPage]=useState(1),[more,setMore]=useState(false),[filter,setFilter]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false),[probe,setProbe]=useState(null),[keyReady,setKeyReady]=useState(false),[reason,setReason]=useState('');
  const pending=useRef(null),sending=useRef(false),locked=busy||uncertain;
@@ -26,9 +53,28 @@ export default function DtePanel({request,notify,onNavigate,initialSale='',initi
  function openLookup(row=null){setTarget(row);setScreen('lookup');}
  function openRegistry(row){if(row.origin==='sale_draft'&&['reserved','uncertain','provider_confirmed','rejected_review'].includes(row.emission_status)){setTarget(row);setScreen('saleIssue');return;}if(row.origin==='sale_draft'){read(()=>view(row.target_id));return;}setTarget(row);setScreen(row.origin==='guide_draft'?'guides':'originals');}
  const s=selected?.snapshot;
- return <div className="formstack"><div className="section-intro"><div><p className="eyebrow">DOCUMENTOS TRIBUTARIOS · CHILE</p><h2>Documentos tributarios</h2><p>Registro comercial centralizado y operaciones relacionadas.</p></div></div><p className="warning-box">Emisión real desde Tito aún deshabilitada. Los originales externos se distinguen de las propuestas sin folio.</p>
+ return <div className="formstack"><div className="section-intro" style={{marginBottom:0}}><div><h2>Documentos tributarios</h2><p className="helper">Consulta documentos, borradores y pruebas por separado. Emisión oficial desde Tito deshabilitada.</p></div></div>
  {error&&<p className="warning-box" role="alert">{error}</p>}{uncertain&&<button className="primary" disabled={busy} onClick={()=>command()}>Reintentar misma solicitud</button>}
- <nav aria-label="Funciones tributarias" style={{display:'grid',gap:14}}><section aria-label="Emisión y documentos" style={{display:'grid',gap:6}}><small className="sub" style={{fontWeight:800,textTransform:'uppercase',letterSpacing:'.06em'}}>Emisión y documentos</small><div className="inline-actions">{initialSale&&<button type="button" className={screen==='saleIssue'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('saleIssue');}}>Facturar venta #{initialSale}</button>}<button className={screen==='registry'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('registry');}}>Registro tributario</button><button className={screen==='originals'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('originals');}}>Documentos registrados</button><button className={screen==='list'?'primary':'ghost'} disabled={locked} onClick={()=>read(()=>list(1))}>Borradores</button><button className={screen==='new'?'primary':'ghost'} disabled={locked||!config} onClick={()=>setScreen('new')}>Nuevo borrador</button><button className={screen==='guides'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('guides');}}>Guías de despacho</button></div></section><section aria-label="Consultas y revisión" style={{display:'grid',gap:6}}><small className="sub" style={{fontWeight:800,textTransform:'uppercase',letterSpacing:'.06em'}}>Consultas y revisión</small><div className="inline-actions"><button className={screen==='lookup'?'primary':'ghost'} disabled={locked} onClick={()=>openLookup()}>Consultar en OpenFactura</button><button type="button" className={screen==='reviews'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('reviews')}>Revisión de emisiones</button><button className={screen==='sandbox'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('sandbox')}>Administración · pruebas DTE</button></div></section><section aria-label="Configuración tributaria" style={{display:'grid',gap:6}}><small className="sub" style={{fontWeight:800,textTransform:'uppercase',letterSpacing:'.06em'}}>Configuración tributaria</small><div className="inline-actions"><button className={screen==='config'?'primary':'ghost'} disabled={locked} onClick={()=>read(async()=>{await loadConfig();setScreen('config');})}>Configuración tributaria</button><button className={screen==='card'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('card')}>Pagos con tarjeta</button><button className={screen==='tax'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('tax')}>Impuestos por producto</button></div></section></nav>
+ <nav aria-label="Funciones tributarias" className="panel" style={{padding:12,display:'grid',gap:10}}>
+ <div className="inline-actions" style={{flexWrap:'wrap'}}>
+ {initialSale&&<button type="button" className={screen==='saleIssue'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('saleIssue');}}>Facturar venta #{initialSale}</button>}
+ <button className={screen==='registry'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('registry');}}>Documentos comerciales</button>
+ <button className={screen==='development'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('development');}}>Documentos de desarrollo</button>
+ <button className={['list','new','detail'].includes(screen)?'primary':'ghost'} disabled={locked} onClick={()=>read(()=>list(1))}>Borradores</button>
+ <button className={screen==='guides'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('guides');}}>Guías de despacho</button>
+ </div>
+ <details open={['originals','new','lookup','reviews','sandbox','config','card','tax'].includes(screen)||undefined}><summary style={{cursor:'pointer',fontWeight:700}}>Administración y configuración tributaria</summary><div className="inline-actions" style={{flexWrap:'wrap',paddingTop:10}}>
+ <button className={screen==='originals'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('originals');}}>Originales registrados</button>
+ <button className={screen==='new'?'primary':'ghost'} disabled={locked||!config} onClick={()=>setScreen('new')}>Nuevo borrador</button>
+ <button className={screen==='lookup'?'primary':'ghost'} disabled={locked} onClick={()=>openLookup()}>Consultar en OpenFactura</button>
+ <button className={screen==='reviews'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('reviews')}>Revisión de emisiones</button>
+ <button className={screen==='sandbox'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('sandbox')}>Laboratorio de pruebas DTE</button>
+ <button className={screen==='config'?'primary':'ghost'} disabled={locked} onClick={()=>read(async()=>{await loadConfig();setScreen('config');})}>Configuración tributaria</button>
+ <button className={screen==='card'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('card')}>Pagos con tarjeta</button>
+ <button className={screen==='tax'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('tax')}>Impuestos por producto</button>
+ </div></details></nav>
+ {screen==='development'&&<DevelopmentDocuments request={request} initialSale={initialSale}/>}
+
  {screen==='saleIssue'&&(target?.sale_id||initialSale)&&<DteSaleIssue key={target?.sale_id||initialSale} request={request} saleId={target?.sale_id||initialSale} onOpen={id=>read(()=>view(id))} onConfig={()=>read(async()=>{await loadConfig();setScreen('config');})} onCard={()=>setScreen('card')} onRegistry={()=>setScreen('registry')}/>}
  {screen==='registry'&&<DteRegistry request={request} onOpen={openRegistry} onLookup={openLookup} initialSale={initialSale}/>}
  {screen==='lookup'&&<DteLookup key={target?.origin+'-'+target?.id} request={request} initialType={target?.document_type||'33'} initialFolio={target?.folio||''}/>}

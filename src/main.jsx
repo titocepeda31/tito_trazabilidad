@@ -174,6 +174,8 @@ function App() {
   const [cashChecking,setCashChecking]=useState(true);
   const [cashStatus,setCashStatus]=useState(null);
   const [cashStatusError,setCashStatusError]=useState('');
+  const [directCashClose,setDirectCashClose]=useState(false);
+  useEffect(()=>{if(page!=='caja')setDirectCashClose(false);},[page]);
   // QR de un solo uso en fragmento local: no se envía en solicitudes HTTP.
   useEffect(()=>{
     const match=window.location.hash.match(/^#tito_activate=([0-9a-fA-F]{32})$/);
@@ -429,7 +431,7 @@ function App() {
           <button type="button" className="primary" onClick={()=>setPage('terminal')}>{isAdmin?'Identificar equipo o crear QR':'Ingresar código de identificación'}</button>
           <p className="helper">Si todavía no tienes el código, pídeselo al administrador. Los productos y el historial permanecen disponibles.</p>
         </section>}
-        {page==='caja'&&terminalCanSell&&!terminalChecking&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} />}
+        {page==='caja'&&terminalCanSell&&!terminalChecking&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} />}
         {page==='vender'&&terminalCanSell&&!terminalChecking&&!salesScreenReady&&<section className="panel pad" role="status">
           <p className="eyebrow">TURNO DE CAJA</p>
           <h2>{cashChecking&&!cashStatusError?'Comprobando tu gaveta…':'Abre tu gaveta antes de vender'}</h2>
@@ -439,7 +441,7 @@ function App() {
           <button type="button" className="primary" onClick={()=>setPage('caja')}>Ir a Rendición de caja · Abrir turno</button>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={()=>setPage('caja')} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>{setDirectCashClose(close===true);setPage('caja');}} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}
@@ -1025,23 +1027,20 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       notify('No se pudo confirmar la solicitud: '+error.message+'. Puedes reintentar sin cambiar los datos.','error');
     }finally{setRemoteBusy(false);}
   }
-  return <><div className="section-intro"><div><p className="eyebrow">PUNTO DE VENTA</p><h2>Nueva venta</h2><p className="muted">Busca un producto o usa un lector USB. {legacyStock?'Modo anterior: las bodegas aún no están activadas; se usa stock global.':'Solo se venden existencias de la sucursal seleccionada.'}</p></div></div>
-    <section className="panel pad">
-      <div className="cash-sale-indicator">
-        <div><p className="eyebrow">GAVETA Y TURNO ACTIVO</p>
-        <strong>{cashStatus.session.drawer_name} · {cashStatus.session.drawer_code}</strong>
-        <p className="helper">Fondo inicial: {pesos(cashStatus.session.opening_clp)} · Efectivo esperado al consultar: {pesos(cashStatus.session.current_expected_clp)}</p></div>
-        <button type="button" className="ghost mini" onClick={onOpenCash}>Ver rendición y movimientos</button>
+  return <><div className="section-intro" style={{marginBottom:12}}><div><h2>Punto de venta</h2><p className="muted">Busca o escanea productos para vender.</p></div></div>
+    <section className="panel" style={{padding:"12px 16px",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12}}>
+      <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:16}}>
+        <div><small className="helper">SUCURSAL</small><br/><strong>{saleLocations.find(w=>Number(w.id)===Number(saleLocationId))?.name||cashStatus.session.warehouse_name||'Verificando sucursal…'}</strong></div>
+        <div><small className="helper">TURNO ACTIVO</small><br/><strong style={{color:"#078d6c"}}>● {cashStatus.session.drawer_name}</strong></div>
+        <div><small className="helper">EFECTIVO ESPERADO · ÚLTIMA CONSULTA</small><br/><strong>{pesos(cashStatus.session.current_expected_clp)}</strong></div>
       </div>
+      <div className="inline-actions" style={{flexWrap:"wrap"}}>
+        <button type="button" className="ghost mini" disabled={busy||remoteBusy||saleDocBusy||Boolean(pending)} onClick={()=>onOpenCash(false)}>Rendición</button>
+        <button type="button" className="primary mini" disabled={busy||remoteBusy||saleDocBusy||Boolean(pending)||cart.length>0||Boolean(dispatchReservation)} onClick={()=>onOpenCash(true)}>Cerrar caja</button>
+      </div>
+      {(cart.length>0||dispatchReservation||pending)&&<p className="helper" style={{width:"100%"}}>Finaliza o cancela la operación pendiente antes de cerrar la caja.</p>}
     </section>
-    <section className="panel pad">
-      <label>Sucursal de la caja<select aria-label="Sucursal de la caja" value={saleLocationId||''} disabled={!isAdmin||!!terminalStatus?.terminal||lock||busy||!saleLocationId} onChange={e=>{if(cart.length&&!window.confirm('Cambiar de sucursal vaciará el carrito actual. ¿Continuar?'))return;setDispatchReservation(null);setCart([]);setLocalById(null);setSaleLocationId(Number(e.target.value));}}>
-        {saleLocations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
-      </select></label>
-      {terminalStatus?.terminal?<p className="helper">✓ Caja identificada automáticamente: {terminalStatus.terminal.label}. Las ventas solo usarán esta sucursal.</p>:
-      terminalStatus?.enforced?<p className="warning-box">Dispositivo no identificado. Las ventas están bloqueadas. Entra a Más → Identificación de caja para activar tu turno o caja fija.</p>:
-      !isAdmin?<p className="helper">Mientras la identificación automática está desactivada, se utiliza tu sucursal asignada.</p>:null}
-    </section>
+    {legacyStock&&<p className="warning-box">Modo anterior: se utiliza stock global.</p>}
     {lastSale&&<section className="sale-success-receipt" role="status" aria-live="polite">
       <div className="sale-success-heading"><span className="sale-success-check">✓</span><div><h3>{lastSale.is_credit?'¡Venta a crédito registrada!':'¡Venta realizada!'}</h3><p>{lastSale.is_credit?'Pago pendiente; todavía NO se ha cobrado dinero.':'Registrada y confirmada por Tito POS'}</p></div></div>
       <div className="sale-success-details"><div><small>Número de venta</small><strong>#{lastSale.id}</strong></div><div><small>{lastSale.is_credit?'Saldo por cobrar':'Total cobrado'}</small><strong>{pesos(lastSale.total)}</strong></div><div><small>Medio de pago</small><strong className="capitalize">{lastSale.payment}</strong></div></div>
@@ -1049,7 +1048,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       <p className="sale-success-next">La venta anterior está confirmada. Si dejas un documento pendiente, puedes retomarlo desde el historial. Para atender al siguiente cliente, pulsa el botón verde:</p>
       <div className="sale-success-actions"><button type="button" className="primary sale-next-button" disabled={saleDocBusy||busy} onClick={startNextSale}>+ Nueva venta · siguiente cliente</button><button type="button" className="ghost" onClick={printLastSale} disabled={busy||saleDocBusy}>Imprimir voucher</button><button type="button" className="ghost" disabled={saleDocBusy} onClick={onShowSales}>Ver venta en historial</button>{isAdmin&&<button type="button" className="ghost" disabled={busy||saleDocBusy} onClick={()=>onOpenDte(lastSale.id)}>Preparar factura o boleta</button>}</div>
     </section>}
-    {saleLocationId&&<ReservationsPanel key={saleLocationId} request={request} notify={notify} warehouseId={saleLocationId} products={reservableProducts} onChanged={loadStoreStock} onDispatch={prepareDispatch} disabled={lock||busy||!!dispatchReservation||cart.length>0}/>}
+    {saleLocationId&&<ReservationsPanel compact key={saleLocationId} request={request} notify={notify} warehouseId={saleLocationId} products={reservableProducts} onChanged={loadStoreStock} onDispatch={prepareDispatch} disabled={lock||busy||!!dispatchReservation||cart.length>0}/>}
     {dispatchReservation&&<section className="panel pad"><strong>Preparando reserva #{dispatchReservation.id} · {dispatchReservation.client_name}</strong><p>{dispatchReservation.items.map(i=>i.name+' × '+i.quantity).join(' · ')}</p><button type="button" className="ghost" disabled={lock||busy} onClick={()=>{setDispatchReservation(null);setCart([]);setSerialClient('');}}>Salir de preparación sin cancelar reserva</button></section>}
     <CashierRemoteQueue queue={remoteQueue} onRetry={id=>retryRemote(id,{manual:true})} onCancel={cancelRemote} onDismiss={dismissRemote} onShowSales={onShowSales}/>
     <div className="sell-grid"><section className="panel pad"><div className="sale-product-heading"><h3>Agregar productos</h3><button className="ghost mini" type="button" disabled={busy} onClick={()=>{void refresh();void loadStoreStock();}}>↻ Actualizar existencias</button></div>{lastSale&&<p className="sale-locked-hint">La venta anterior está cerrada. Usa «Nueva venta · siguiente cliente» arriba para seguir atendiendo.</p>}<input ref={inputRef} className="search-sale" type="search" placeholder="⌕  Buscar o escanear código…" value={search} onKeyDown={scan} onChange={e=>setSearch(e.target.value)} disabled={lock}/><p className="helper">Un lector USB tipo teclado puede ingresar el código y pulsar Enter.</p>

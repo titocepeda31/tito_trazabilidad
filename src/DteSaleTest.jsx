@@ -6,8 +6,7 @@ export default function DteSaleTest({request,saleId,checkoutType=null,onBusyChan
  const [data,setData]=useState(null),[type,setType]=useState(checkoutType==='39'?'39':'33'),[qty,setQty]=useState({}),[preview,setPreview]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
  const [pdf,setPdf]=useState(null);
- const pdfRef=useRef(null);
- useEffect(()=>{if(pdf)pdfRef.current?.scrollIntoView({block:'start'});},[pdf]);
+
  const root='/sales/'+saleId+'/dte-test';
  async function load(){const r=await request(root);if(r.environment!=='development'||r.production_enabled!==false)throw Error('Ambiente no reconocido.');setData(r);if(!checkoutType&&r.attempts.some(a=>Number(a.document_type)!==61))setType('61');return r;}
  async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);onBusyChange?.(true);setError('');try{await fn();}catch(e){setError(e.message||'No se pudo completar la prueba.');}finally{lock.current=false;setBusy(false);onBusyChange?.(false);}}
@@ -24,7 +23,7 @@ export default function DteSaleTest({request,saleId,checkoutType=null,onBusyChan
  const url=URL.createObjectURL(new Blob([bytes],{type:kind==='xml'?'application/xml':'application/pdf'}));const link=document.createElement('a');link.href=url;link.download='PRUEBA_NO_TRIBUTARIA_VENTA_'+a.id+'_'+a.folio+'.'+kind;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);await load();}
  function downloadPdf(p){const url=URL.createObjectURL(new Blob([p.bytes],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download=p.filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function viewPdf(a){if(!a.xml_sha256)await file(a,'xml',false);const bytes=await file(a,'pdf',false);setPdf({bytes,filename:'PRUEBA_NO_TRIBUTARIA_VENTA_'+saleId+'_'+a.folio+'.pdf'});}
- const viewer=pdf&&<div ref={pdfRef} style={{marginTop:12,scrollMarginTop:20}}><DtePdfViewer key={pdf.filename} bytes={pdf.bytes} filename={pdf.filename} onClose={()=>setPdf(null)} onDownload={()=>downloadPdf(pdf)} environment="development"/></div>;
+ const viewer=pdf&&<div><DtePdfViewer key={pdf.filename} bytes={pdf.bytes} filename={pdf.filename} onClose={()=>setPdf(null)} onDownload={()=>downloadPdf(pdf)} environment="development"/></div>;
  if(checkoutType||readOnly)return <section style={{border:'1px solid #dce7e3',borderRadius:9,padding:12,margin:'10px 0',background:'#fff'}}>
  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
  <div><strong>{names[original?.document_type||checkoutType]||'Documentos de desarrollo'}</strong><p className="helper" role="status">{busy?'Procesando documento…':!data?'Consultando estado…':original?original.status==='provider_confirmed'?'Emitido · folio de prueba '+original.folio:'Resultado pendiente de verificar · no reenviar':!data.ready||!data.enabled?'Emisión de prueba no habilitada':readOnly?'Sin factura o boleta de prueba registrada':'Pendiente de emisión'} · No oficial</p></div>

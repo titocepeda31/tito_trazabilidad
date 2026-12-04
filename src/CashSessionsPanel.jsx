@@ -25,7 +25,7 @@ function SalesSummary({session}){
  * La sesión sigue al cajero; los equipos identificados siguen determinando la
  * sucursal y NO trasladan físicamente los billetes.
  */
-export default function CashSessionsPanel({request,notify,isAdmin,userId}){
+export default function CashSessionsPanel({request,notify,isAdmin,userId,initialClose=false,onCashStatusChanged}){
   const [current,setCurrent]=useState(null);
   const [locations,setLocations]=useState([]);
   const [cashiers,setCashiers]=useState([]);
@@ -58,6 +58,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
   const detailRef=useRef(null);
   const closeRef=useRef(null);
   const scrollTarget=useRef(null);
+  const initialCloseHandled=useRef(false);
   useEffect(()=>{
     if(!detail||!scrollTarget.current)return;
     const target=scrollTarget.current==='close'?(closeRef.current||detailRef.current):detailRef.current;
@@ -73,7 +74,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
       if(isAdmin)jobs.push(request('/warehouses'),request('/users'),request('/cash/drawers'));
 
       const results=await Promise.all(jobs);
-      setCurrent(results[0]);setHistory(results[1].sessions||[]);
+      setCurrent(results[0]);setHistory(results[1].sessions||[]);onCashStatusChanged?.(results[0]);
       if(isAdmin){
         const warehouses=(results[2].warehouses||[]).filter(w=>Number(w.is_active)===1&&Number(w.is_sales_location)===1);
         setLocations(warehouses);setDrawerLocation(v=>warehouses.some(w=>String(w.id)===v)?v:String(warehouses[0]?.id||''));
@@ -90,6 +91,11 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
     finally{setLoading(false);}
   }
   useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{
+    if(!initialClose||initialCloseHandled.current||loading||!current)return;
+    initialCloseHandled.current=true;
+    if(current.session?.status==='open')void viewDetail(current.session.id,'close');
+  },[initialClose,loading,current]);
 
   async function viewDetail(id,mode='movements'){
     setBusy(true);
@@ -108,6 +114,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId}){
     const id=Number(match[1]);
     const patch={status:'closed',closing_counted_clp:result?.counted_clp??body.counted_clp,closing_expected_clp:result?.expected_clp,closing_difference_clp:result?.difference_clp,closing_reason:body.reason};
     setCurrent(prev=>Number(prev?.session?.id)===id?{...prev,session:null}:prev);
+    if(Number(current?.session?.id)===id)onCashStatusChanged?.({...current,session:null});
     setDetail(prev=>Number(prev?.session?.id)===id?{...prev,session:{...prev.session,...patch}}:prev);
     setHistory(prev=>prev.map(row=>Number(row.id)===id?{...row,...patch}:row));
   }

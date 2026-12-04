@@ -106,6 +106,25 @@ function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities
 }
 function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
     $root='/sales/{id:[0-9]+}/dte-test';
+    // Read-only listing of sales test documents, isolated from commercial originals.
+    $group->get('/dte/sale-test',static function(Request $request,Response $response):Response{
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();
+        $q=$request->getQueryParams();$page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>10000]]);
+        if($page===false)fail('Página inválida.',422);
+        $type=$q['document_type']??'';$sale=$q['sale_id']??'';$folio=$q['folio']??'';
+        if(!is_string($type)||!in_array($type,['','33','39','61'],true)||!is_string($sale)||($sale!==''&&!preg_match('/^[1-9][0-9]{0,9}$/D',$sale))||!is_string($folio)||($folio!==''&&!preg_match('/^[0-9]{1,12}$/D',$folio)))fail('Filtros inválidos.',422);
+        $ready=dteSaleTestReady($db);$rows=[];$more=false;
+        if($ready){
+            $sql='SELECT id,sale_id,document_type,folio,issue_on,status,xml_sha256,pdf_sha256 FROM dte_sale_test_attempts WHERE business_id=?';$params=[$biz];
+            if($type!==''){$sql.=' AND document_type=?';$params[]=(int)$type;}
+            if($sale!==''){$sql.=' AND sale_id=?';$params[]=(int)$sale;}
+            if($folio!==''){$sql.=' AND folio=?';$params[]=$folio;}
+            $offset=($page-1)*25;
+            $st=$db->prepare($sql.' ORDER BY id DESC LIMIT 26 OFFSET '.$offset);$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
+            $more=count($rows)>25;$rows=array_slice($rows,0,25);
+        }
+        return respond($response->withHeader('Cache-Control','no-store'),['ready'=>$ready,'environment'=>'development','production_enabled'=>false,'rows'=>$rows,'page'=>$page,'more'=>$more]);
+    });
     $group->get($root,static function(Request $request,Response $response,array $args):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$sale=(int)$args['id'];$db=db();
         if(!dteOne($db,'SELECT id FROM sales WHERE business_id=? AND id=?',[$biz,$sale]))fail('Venta no encontrada.',404);

@@ -203,15 +203,17 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         return respond($response,['session'=>$session,'movements'=>$entries]);
     });
     $group->get('/cash/drawers',static function(Request $request,Response $response): Response {
-        $admin=adminOnly($request);
-        $st=db()->prepare("SELECT cd.id,cd.warehouse_id,cd.code,cd.name,cd.is_active,cd.assigned_cashier_id,
+        $admin=adminOnly($request);$db=db();$integrated=titoTerminalDrawerReady($db)&&titoTerminalRegistryReady($db);
+        $boxFields=$integrated?',t.id AS terminal_id,t.label AS terminal_label':'';
+        $boxJoin=$integrated?' LEFT JOIN pos_terminals t ON t.cash_drawer_id=cd.id AND t.business_id=cd.business_id AND t.archived_at IS NULL':'';
+        $st=$db->prepare("SELECT cd.id,cd.warehouse_id,cd.code,cd.name,cd.is_active,cd.assigned_cashier_id,
             w.name AS warehouse_name,u.email AS assigned_email,
-            (SELECT COUNT(*) FROM cash_sessions cs WHERE cs.drawer_id=cd.id AND cs.business_id=cd.business_id AND cs.status='open') AS active_sessions
+            (SELECT COUNT(*) FROM cash_sessions cs WHERE cs.drawer_id=cd.id AND cs.business_id=cd.business_id AND cs.status='open') AS active_sessions".$boxFields."
             FROM cash_drawers cd JOIN warehouses w ON w.id=cd.warehouse_id AND w.business_id=cd.business_id
             LEFT JOIN users u ON u.id=cd.assigned_cashier_id AND u.business_id=cd.business_id
-            WHERE cd.business_id=? ORDER BY cd.id DESC LIMIT 100");
+            ".$boxJoin." WHERE cd.business_id=? ORDER BY cd.id DESC LIMIT 100");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>titoTerminalDrawerReady(db())]);
+        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>$integrated]);
     });
     $group->post('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$b=requestBody($request);

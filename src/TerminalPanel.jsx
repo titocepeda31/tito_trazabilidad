@@ -235,6 +235,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     {isAdmin&&status?.feature_ready&&<>
       <section className="panel pad">
         <h3>{registryReady?'Registrar nueva caja':'Autorizar nueva caja'}</h3>
+        {registryReady&&<div className="warning-box">Este formulario crea una caja nueva. Para añadir una gaveta o modificar una caja existente, utiliza su registro en el listado inferior. <button type="button" className="ghost mini" onClick={()=>document.getElementById('registered-boxes')?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver cajas existentes</button></div>}
         {!registryReady&&<p className="helper">Instala SQL 081 para habilitar la reutilización y baja de cajas.</p>}
         {registryReady&&!permanentReady&&<p className="helper">La modalidad permanente requiere instalar SQL 082; puedes seguir usando las modalidades actuales.</p>}
         <p className="helper">Un administrador crea un QR o código de un solo uso, válido durante cinco minutos. Debe entregarse únicamente a un empleado autorizado del local correspondiente.</p>
@@ -255,7 +256,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         <button type="button" className="ghost" disabled={busy} onClick={()=>changeEnforcement(!status.enforced)}>{status.enforced?'Desactivar exigencia temporalmente':'Exigir caja identificada en todas las ventas'}</button>
       </section>
       <section className="panel pad">
-        <div className="inline-actions" style={{justifyContent:'space-between',flexWrap:'wrap'}}><h3>Cajas registradas</h3><button type="button" className="ghost mini" disabled={busy||loading} onClick={load}>Actualizar listado</button></div>
+        <div className="inline-actions" style={{justifyContent:'space-between',flexWrap:'wrap'}}><h3 id="registered-boxes">Cajas registradas</h3><button type="button" className="ghost mini" disabled={busy||loading} onClick={load}>Actualizar listado</button></div>
         {registered.length===0?<p className="helper">Todavía no se han registrado cajas.</p>:registered.map(t=><div key={t.id} className="terminal-row" style={{flexWrap:'wrap',gap:10}}>
           <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {kindLabel(t.kind)} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
           {drawerReady&&<div style={{flexBasis:'100%'}}>{Number(t.drawer_ready)===1?<p className="helper">Gaveta: <strong>{t.drawer_name}</strong> · {t.drawer_cashier_email}</p>:<p className="warning-box">Pendiente: asignar gaveta y responsable antes de operar.</p>}</div>}
@@ -267,7 +268,9 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
             {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>archiveTerminal(t)}>Dar de baja</button>}
           </div>
           {drawerReady&&Number(linking?.id)===Number(t.id)&&<form className="formstack" style={{flexBasis:'100%'}} onSubmit={e=>saveDrawer(e,t)}>
-            <h4>Asignar gaveta a {t.label}</h4>
+            <h4>Asignar gaveta a {t.label} · #{t.id}</h4>
+            <p className="helper">Sucursal: {t.warehouse_name}. No se creará otra caja.</p>
+            {linking.choice==='auto'&&<p>Nombre de la nueva gaveta: <strong>{('Gaveta '+t.label).slice(0,100)}</strong></p>}
             {drawerFields(t.warehouse_id,linking,setLinking,t.id)}
             <div className="inline-actions"><button className="primary" disabled={busy||!validDrawer(linking)}>Guardar asignación</button><button type="button" className="ghost" disabled={busy} onClick={()=>setLinking(null)}>Cancelar</button></div>
           </form>}

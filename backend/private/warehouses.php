@@ -313,11 +313,19 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         return respond($response,['ok'=>true]);
     });
     $group->post('/terminals/{id:[0-9]+}/revoke',static function(Request $request,Response $response,array $args): Response {
-        $admin=adminOnly($request);$db=db();
-        $st=$db->prepare('UPDATE pos_terminals SET revoked_at=UTC_TIMESTAMP(),revoked_by=? WHERE id=? AND business_id=? AND revoked_at IS NULL');
-        $st->execute([(int)$admin['id'],(int)$args['id'],(int)$admin['business_id']]);
-        if($st->rowCount()!==1)fail('Caja no encontrada o ya revocada.',404);
-        return respond($response,['ok'=>true]);
+        $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];$registry=titoTerminalRegistryReady($db);
+        $db->beginTransaction();
+        try{
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
+            $st=$db->prepare('UPDATE pos_terminals SET revoked_at=UTC_TIMESTAMP(),revoked_by=? WHERE id=? AND business_id=? AND revoked_at IS NULL');
+            $st->execute([(int)$admin['id'],$id,$biz]);
+            if($st->rowCount()!==1)fail('Caja no encontrada o ya revocada.',404);
+            if($registry){
+                $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');
+                $st->execute([$biz,$id]);
+            }
+            $db->commit();return respond($response,['ok'=>true]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/terminals/{id:[0-9]+}/archive',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];

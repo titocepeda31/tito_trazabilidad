@@ -37,6 +37,39 @@ function titoTerminalRegistryReady(PDO $db): bool {
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='pos_terminals' AND COLUMN_NAME IN ('registered_only','archived_at','archived_by')) OR (TABLE_NAME='pos_terminal_pairings' AND COLUMN_NAME IN ('target_terminal_id','cancelled_at')))");
     return $ready=((int)$s->fetchColumn()===5);
 }
+function titoTerminalDrawerReady(PDO $db): bool {
+    static $ready=null;
+    if($ready!==null)return $ready;
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pos_terminals' AND COLUMN_NAME='cash_drawer_id'");
+    $ready=(int)$s->fetchColumn()===1;$s->closeCursor();return $ready;
+}
+// Se invoca con la empresa bloqueada, dentro de una transacción.
+function titoAssignTerminalDrawer(PDO $db,int $biz,int $tid,int $wid,string $label,int $actor,array $body): int {
+    $drawer=$body['drawer_id']??null;$cashier=$body['cashier_id']??null;
+    if(($drawer!==null&&(!is_int($drawer)||$drawer<1))||($drawer===null&&(!is_int($cashier)||$cashier<1)))fail('Selecciona una gaveta disponible o un responsable para crearla automáticamente.',422);
+    $st=$db->prepare('SELECT cash_drawer_id FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
+    $st->execute([$biz,$tid]);$old=$st->fetch();$st->closeCursor();if(!$old)fail('Caja inexistente.',404);
+    $previous=(int)($old['cash_drawer_id']??0);
+    if($previous&&$previous!==$drawer){
+        $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND drawer_id=? AND status='open' FOR UPDATE");
+        $st->execute([$biz,$previous]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra el turno de la gaveta actual antes de cambiarla.',409);
+    }
+    if($drawer!==null){
+        $st=$db->prepare("SELECT d.id,d.assigned_cashier_id FROM cash_drawers d JOIN users u ON u.id=d.assigned_cashier_id AND u.business_id=d.business_id AND u.is_active=1 AND u.role IN ('admin','cashier') WHERE d.business_id=? AND d.id=? AND d.warehouse_id=? AND d.is_active=1 FOR UPDATE");
+        $st->execute([$biz,$drawer,$wid]);$valid=$st->fetch();$st->closeCursor();if(!$valid)fail('Selecciona una gaveta activa con responsable de esta sucursal.',422);
+        $st=$db->prepare('SELECT id FROM pos_terminals WHERE cash_drawer_id=? AND id<>? FOR UPDATE');$st->execute([$drawer,$tid]);$used=$st->fetchColumn()!==false;$st->closeCursor();if($used)fail('La gaveta ya está asociada a otra caja.',409);
+        if($previous!==$drawer){
+            $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND drawer_id=? AND status='open' FOR UPDATE");
+            $st->execute([$biz,$drawer]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra el turno de esta gaveta antes de vincularla.',409);
+        }
+    }else{
+        $st=$db->prepare("SELECT id FROM users WHERE business_id=? AND id=? AND is_active=1 AND role IN ('admin','cashier')");
+        $st->execute([$biz,$cashier]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('Responsable inexistente o inactivo.',422);
+        $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by) VALUES(?,?,?,?,?,?)');
+        $st->execute([$biz,$wid,'GAV-T'.$tid.'-'.bin2hex(random_bytes(3)),mb_substr('Gaveta '.$label,0,100),$cashier,$actor]);$drawer=(int)$db->lastInsertId();
+    }
+    $st=$db->prepare('UPDATE pos_terminals SET cash_drawer_id=? WHERE business_id=? AND id=?');$st->execute([$drawer,$biz,$tid]);return $drawer;
+}
 function titoTerminalPermanentReady(PDO $db): bool {
     static $ready=null;
     if($ready!==null)return $ready;
@@ -211,20 +244,22 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
     });
     $group->get('/terminals',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$db=db();
-        $registry=titoTerminalRegistryReady($db);
+        $registry=titoTerminalRegistryReady($db);$drawerReady=$registry&&titoTerminalDrawerReady($db);
         $extra=$registry?",t.registered_only,t.archived_at,(SELECT COUNT(*) FROM pos_terminal_pairings p WHERE p.business_id=t.business_id AND p.target_terminal_id=t.id AND p.redeemed_at IS NULL AND p.cancelled_at IS NULL AND p.expires_at>UTC_TIMESTAMP()) AS pending_code":"";
+        if($drawerReady)$extra.=",t.cash_drawer_id,d.name AS drawer_name,d.code AS drawer_code,d.assigned_cashier_id,du.email AS drawer_cashier_email,(d.id IS NOT NULL AND d.is_active=1 AND d.warehouse_id=t.warehouse_id AND du.is_active=1 AND du.role IN ('admin','cashier')) AS drawer_ready";
+        $drawerJoin=$drawerReady?" LEFT JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id LEFT JOIN users du ON du.id=d.assigned_cashier_id AND du.business_id=t.business_id":"";
         $st=$db->prepare("SELECT t.id,t.kind,t.label,t.activated_at,t.expires_at,t.revoked_at,
             w.name AS warehouse_name,t.warehouse_id,
             (t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP() AND w.is_active=1 AND w.is_sales_location=1) AS is_active".$extra."
             FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id
-            WHERE t.business_id=?".($registry?" AND t.archived_at IS NULL":"")." ORDER BY t.id DESC LIMIT 100");
+            ".$drawerJoin." WHERE t.business_id=?".($registry?" AND t.archived_at IS NULL":"")." ORDER BY t.id DESC LIMIT 100");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['terminals'=>$st->fetchAll(),'registry_ready'=>$registry,'permanent_ready'=>$registry&&titoTerminalPermanentReady($db),'enforced'=>titoTerminalEnforced($db,(int)$admin['business_id'])]);
+        return respond($response,['terminals'=>$st->fetchAll(),'registry_ready'=>$registry,'drawer_link_ready'=>$drawerReady,'permanent_ready'=>$registry&&titoTerminalPermanentReady($db),'enforced'=>titoTerminalEnforced($db,(int)$admin['business_id'])]);
     });
     $group->post('/terminals/pair',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['warehouse_id','kind','label','terminal_id']))fail('Campos inesperados.',422);
-        $db=db();$registry=titoTerminalRegistryReady($db);$target=$b['terminal_id']??null;
+        if(array_diff(array_keys($b),['warehouse_id','kind','label','terminal_id','drawer_id','cashier_id']))fail('Campos inesperados.',422);
+        $db=db();$registry=titoTerminalRegistryReady($db);$drawerReady=$registry&&titoTerminalDrawerReady($db);$target=$b['terminal_id']??null;
         if($target!==null&&(!$registry||!is_int($target)||$target<1||array_keys($b)!==['terminal_id']))fail('Registro de caja inválido o SQL 081 pendiente.',422);
         $wid=$b['warehouse_id']??null;$kind=$b['kind']??null;$label=null;
         if($target===null){
@@ -239,6 +274,10 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                 $st=$db->prepare('SELECT warehouse_id,kind,label FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
                 $st->execute([$biz,$target]);$row=$st->fetch();$st->closeCursor();if(!$row)fail('Caja inexistente o dada de baja.',404);
                 $wid=(int)$row['warehouse_id'];$kind=$row['kind'];$label=$row['label'];
+                if($drawerReady){
+                    $st=$db->prepare("SELECT d.id FROM pos_terminals t JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id JOIN users u ON u.id=d.assigned_cashier_id AND u.business_id=d.business_id AND u.is_active=1 AND u.role IN ('admin','cashier') WHERE t.id=? AND t.business_id=? AND d.is_active=1");
+                    $st->execute([$target,$biz]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('Asigna una gaveta con responsable a esta caja antes de generar el QR.',409);
+                }
                 if(!in_array($kind,titoTerminalKinds($db),true))fail('Modalidad no disponible; completa SQL 082.',503);
                 $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');
                 $st->execute([$biz,$target]);
@@ -250,6 +289,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                 $st->execute([$biz,$wid,$label]);if($st->fetchColumn()!==false)fail('Ya existe una caja con ese nombre en esta sucursal. Genera un QR desde su registro.',409);
                 $st=$db->prepare("INSERT INTO pos_terminals(business_id,warehouse_id,activated_by,kind,label,token_hash,expires_at,registered_only) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(),1)");
                 $st->execute([$biz,$wid,(int)$admin['id'],$kind,$label,hash('sha256',random_bytes(32))]);$target=(int)$db->lastInsertId();
+                if($drawerReady)titoAssignTerminalDrawer($db,$biz,$target,$wid,$label,(int)$admin['id'],$b);
             }
             $st=$db->prepare("SELECT COUNT(*) FROM pos_terminal_pairings WHERE business_id=? AND redeemed_at IS NULL AND expires_at>UTC_TIMESTAMP()".($registry?" AND cancelled_at IS NULL":""));
             $st->execute([$biz]);if((int)$st->fetchColumn()>=5)fail('Hay demasiadas activaciones pendientes. Utiliza o deja vencer las existentes.',409);
@@ -297,6 +337,11 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
             // DATETIME no admite infinito: fecha técnica máxima, no un plazo de renovación.
             $expiry=$hours===null?"'9999-12-31 23:59:59'":"DATE_ADD(UTC_TIMESTAMP(),INTERVAL $hours HOUR)";
             $target=$registry?(int)($pair['target_terminal_id']??0):0;
+            if(titoTerminalDrawerReady($db)){
+                if($target<1)fail('Código antiguo: solicita un QR de una caja con gaveta asignada.',409);
+                $st=$db->prepare("SELECT d.id FROM pos_terminals t JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id JOIN users u ON u.id=d.assigned_cashier_id AND u.business_id=d.business_id AND u.is_active=1 AND u.role IN ('admin','cashier') WHERE t.id=? AND t.business_id=? AND d.is_active=1");
+                $st->execute([$target,$biz]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('El administrador debe asignar una gaveta a esta caja antes de activarla.',409);
+            }
             if($target>0){
                 $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND id=? AND warehouse_id=? AND archived_at IS NULL FOR UPDATE');
                 $st->execute([$biz,$target,(int)$pair['warehouse_id']]);if($st->fetchColumn()===false)fail('Caja dada de baja o no disponible.',409);$st->closeCursor();
@@ -341,6 +386,19 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
             $db->commit();return respond($response,['ok'=>true]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
+    $group->post('/terminals/{id:[0-9]+}/drawer',static function(Request $request,Response $response,array $args): Response {
+        $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];$b=requestBody($request);
+        if(!titoTerminalRegistryReady($db)||!titoTerminalDrawerReady($db))fail('Instala SQL 083.',503);
+        if(array_diff(array_keys($b),['drawer_id','cashier_id']))fail('Campos inesperados.',422);
+        $db->beginTransaction();
+        try{
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
+            $st=$db->prepare('SELECT warehouse_id,label FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
+            $st->execute([$biz,$id]);$t=$st->fetch();$st->closeCursor();if(!$t)fail('Caja inexistente.',404);
+            $drawer=titoAssignTerminalDrawer($db,$biz,$id,(int)$t['warehouse_id'],$t['label'],(int)$admin['id'],$b);
+            $db->commit();return respond($response,['ok'=>true,'drawer_id'=>$drawer]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->post('/terminals/{id:[0-9]+}/update',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];$b=requestBody($request);
         if(!titoTerminalRegistryReady($db))fail('Instala SQL 081.',503);
@@ -375,6 +433,13 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                 }
             }
             $stage='actualización de caja';
+            if($move&&titoTerminalDrawerReady($db)){
+                $st=$db->prepare('SELECT cash_drawer_id FROM pos_terminals WHERE business_id=? AND id=?');$st->execute([$biz,$id]);$drawer=(int)$st->fetchColumn();$st->closeCursor();
+                if($drawer){
+                    $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND drawer_id=? AND status='open' FOR UPDATE");$st->execute([$biz,$drawer]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra la gaveta antes de cambiar la sucursal.',409);
+                    $st=$db->prepare('UPDATE pos_terminals SET cash_drawer_id=NULL WHERE business_id=? AND id=?');$st->execute([$biz,$id]);
+                }
+            }
             if($move||$mode){
                 $st=$db->prepare('UPDATE pos_terminals SET warehouse_id=?,kind=?,label=?,revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()),revoked_by=COALESCE(revoked_by,?) WHERE business_id=? AND id=?');
                 $st->execute([$wid,$kind,$label,(int)$admin['id'],$biz,$id]);
@@ -402,6 +467,11 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         $db->beginTransaction();
         try{
             $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
+            if(titoTerminalDrawerReady($db)){
+                $st=$db->prepare("SELECT cs.id FROM pos_terminals t JOIN cash_sessions cs ON cs.drawer_id=t.cash_drawer_id AND cs.business_id=t.business_id AND cs.status='open' WHERE t.business_id=? AND t.id=? FOR UPDATE");
+                $st->execute([$biz,$id]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra la gaveta antes de dar de baja la caja.',409);
+                $st=$db->prepare('UPDATE pos_terminals SET cash_drawer_id=NULL WHERE business_id=? AND id=?');$st->execute([$biz,$id]);
+            }
             $st=$db->prepare('UPDATE pos_terminals SET archived_at=UTC_TIMESTAMP(),archived_by=?,revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()),revoked_by=COALESCE(revoked_by,?) WHERE business_id=? AND id=? AND archived_at IS NULL');
             $st->execute([(int)$admin['id'],(int)$admin['id'],$biz,$id]);if($st->rowCount()!==1)fail('Caja inexistente o ya dada de baja.',404);
             $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');$st->execute([$biz,$id]);

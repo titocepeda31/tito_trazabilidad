@@ -597,7 +597,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if(!$items)fail('Cotización sin productos.',409);
             if($settlement)$items=quoteSaleCommercialRows($items,$settlement);
             $saleLocation=titoSaleLocation($db,$admin,$warehouse,true,$request);
-            $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
+            $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation,$request);
             // Los productos se bloquean en el orden de la cotización (product_id).
             // Se comprueba el conjunto de líneas completo antes de crear la venta.
             $stock=$db->prepare('SELECT id,name,stock_qty,price_clp,sale_unit FROM products WHERE id=? AND business_id=? AND is_active=1 FOR UPDATE');

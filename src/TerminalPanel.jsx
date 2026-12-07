@@ -9,6 +9,8 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
   const [status,setStatus]=useState(null);
   const [locations,setLocations]=useState([]);
   const [registered,setRegistered]=useState([]);
+  const [registryReady,setRegistryReady]=useState(false);
+  const [pairSeconds,setPairSeconds]=useState(0);
   const [selected,setSelected]=useState('');
   const [kind,setKind]=useState('shift');
   const [label,setLabel]=useState('');
@@ -27,7 +29,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
       if(isAdmin){
         const [warehouses,terminals]=await Promise.all([request('/warehouses'),request('/terminals')]);
         const options=(warehouses.warehouses||[]).filter(w=>Number(w.is_sales_location)===1&&Number(w.is_active)===1);
-        setLocations(options);setRegistered(terminals.terminals||[]);
+        setLocations(options);setRegistered(terminals.terminals||[]);setRegistryReady(terminals.registry_ready===true);
         setSelected(old=>options.some(w=>String(w.id)===old)?old:String(options[0]?.id||''));
       }
     }catch(e){setError('No se pudo consultar la identificación de caja: '+e.message);}
@@ -55,16 +57,18 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     if(pending&&isCode(pending)&&!busy)void activate(pending);
   },[]);
 
-  async function issue(e){
-    e.preventDefault();if(busy)return;
-    setBusy(true);
+  useEffect(()=>{if(!pair?.deadline)return;const tick=()=>setPairSeconds(Math.max(0,Math.ceil((pair.deadline-Date.now())/1000)));tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer);},[pair]);
+  async function issue(e,terminal=null){
+    e?.preventDefault();if(busy)return;
+    if(terminal&&Number(terminal.is_active)===1&&!window.confirm('Al utilizar el nuevo código, el equipo anterior perderá su autorización. ¿Continuar?'))return;
+    setBusy(true);setPair(null);setQr('');
     try{
-      const data=await request('/terminals/pair',{method:'POST',body:{warehouse_id:Number(selected),kind,label:label.trim()}});
+      const data=await request('/terminals/pair',{method:'POST',body:terminal?{terminal_id:Number(terminal.id)}:{warehouse_id:Number(selected),kind,label:label.trim()}});
       const link=window.location.origin+window.location.pathname+'#tito_activate='+data.code;
-      setPair({...data,link});
+      setPairSeconds(Number(data.expires_in_seconds)||300);setPair({...data,link,deadline:Date.now()+(Number(data.expires_in_seconds)||300)*1000});
       const lib=await import('qrcode');
       setQr(await lib.default.toDataURL(link,{width:256,margin:2,errorCorrectionLevel:'M'}));
-      notify('Código temporal emitido. Solo podrá usarse una vez durante cinco minutos.','info');
+      notify('Código temporal emitido. Solo podrá usarse una vez durante cinco minutos.','info');await load();
     }catch(e){notify('No se pudo emitir código: '+e.message,'error');}
     finally{setBusy(false);}
   }
@@ -87,6 +91,12 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     }catch(e){notify('No se pudo revocar: '+e.message,'error');}
     finally{setBusy(false);}
   }
+  async function archiveTerminal(t){
+    if(busy||!window.confirm('¿Dar de baja '+t.label+'? Se revocará su autorización y sus códigos pendientes. Se conserva el historial de ventas y la gaveta.'))return;
+    setBusy(true);
+    try{await request('/terminals/'+t.id+'/archive',{method:'POST',body:{}});if(Number(pair?.terminal_id)===Number(t.id)){setPair(null);setQr('');}await load();onActivated(false);notify('Caja dada de baja. Historial conservado.','success');}
+    catch(e){notify('No se pudo dar de baja: '+e.message,'error');}finally{setBusy(false);}
+  }
   async function changeEnforcement(enabled){
     if(busy||!window.confirm(enabled
       ?'Al activar esta protección, NINGÚN cajero ni administrador podrá vender desde una caja sin autorización. ¿Continuar?'
@@ -100,6 +110,16 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     finally{setBusy(false);}
   }
 
+  function renderPair(t){
+    return <div className="terminal-pair-result">
+      <strong>{pairSeconds>0?'Código temporal · '+Math.floor(pairSeconds/60)+':'+String(pairSeconds%60).padStart(2,'0'):'El código venció'}</strong>
+      <p>{pair.label||t?.label||label} · {locations.find(w=>Number(w.id)===Number(pair.warehouse_id))?.name||'Sucursal'}</p>
+      {pairSeconds>0?<>{qr&&<img alt="QR de activación temporal de sucursal" width="220" height="220" src={qr}/>}
+      <p className="mono">{pair.code}</p>
+      <div className="inline-actions"><button type="button" className="ghost mini" onClick={()=>navigator.clipboard?.writeText(pair.link)}>Copiar enlace</button><button type="button" className="ghost mini" onClick={()=>navigator.clipboard?.writeText(pair.code)}>Copiar código</button></div>
+      <p className="helper">De un solo uso. No lo publiques.</p></>:<button type="button" className="primary" disabled={busy} onClick={()=>issue(null,t)}>Generar otro código</button>}
+    </div>;
+  }
   return <div className="terminal-management">
     <div className="section-intro"><div><p className="eyebrow">SUCURSAL AUTOMÁTICA</p><h2>Identificación de caja</h2><p className="muted">La sucursal se reconoce en el servidor mediante una autorización de este navegador. No depende de IP fija ni GPS.</p></div></div>
     {loading?<p className="helper">Comprobando identificación…</p>:error?<div className="warning-box">{error}</div>:null}
@@ -130,25 +150,16 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     </section>
     {isAdmin&&status?.feature_ready&&<>
       <section className="panel pad">
-        <h3>Autorizar nueva caja</h3>
+        <h3>{registryReady?'Registrar nueva caja':'Autorizar nueva caja'}</h3>
+        {!registryReady&&<p className="helper">Instala SQL 081 para habilitar la reutilización y baja de cajas.</p>}
         <p className="helper">Un administrador crea un QR o código de un solo uso, válido durante cinco minutos. Debe entregarse únicamente a un empleado autorizado del local correspondiente.</p>
-        <form className="formstack" onSubmit={issue}>
+        <form className="formstack" onSubmit={e=>issue(e)}>
           <label>Sucursal<select value={selected} onChange={e=>setSelected(e.target.value)} disabled={busy}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
           <label>Modalidad<select value={kind} onChange={e=>setKind(e.target.value)} disabled={busy}><option value="fixed">Caja fija · válida hasta 90 días</option><option value="shift">Celular · turno de hasta 12 horas</option></select></label>
           <label>Nombre de la caja<input maxLength={80} required minLength={2} value={label} disabled={busy} onChange={e=>setLabel(e.target.value)} placeholder="Ej. Mostrador 1 o Turno Norte"/></label>
-          <button className="primary" disabled={busy||!selected||label.trim().length<2}>Crear QR temporal</button>
+          <button className="primary" disabled={busy||!selected||label.trim().length<2}>{registryReady?'Registrar y generar QR':'Crear QR temporal'}</button>
         </form>
-        {pair&&<div className="terminal-pair-result">
-          <strong>Activa en los siguientes cinco minutos</strong>
-          <p>Destino: {locations.find(w=>Number(w.id)===pair.warehouse_id)?.name||'Sucursal'}</p>
-          {qr&&<img alt="QR de activación temporal de sucursal" width="220" height="220" src={qr}/>}
-          <p className="mono">{pair.code}</p>
-          <div className="inline-actions">
-            <button type="button" className="ghost mini" onClick={()=>navigator.clipboard?.writeText(pair.link)}>Copiar enlace</button>
-            <button type="button" className="ghost mini" onClick={()=>navigator.clipboard?.writeText(pair.code)}>Copiar código</button>
-          </div>
-          <p className="helper">El código se invalida al activarse. No lo publiques ni lo dejes visible al público.</p>
-        </div>}
+
       </section>
       <section className="panel pad">
         <h3>Política de ventas</h3>
@@ -156,11 +167,17 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         <button type="button" className="ghost" disabled={busy} onClick={()=>changeEnforcement(!status.enforced)}>{status.enforced?'Desactivar exigencia temporalmente':'Exigir caja identificada en todas las ventas'}</button>
       </section>
       <section className="panel pad">
-        <h3>Cajas autorizadas</h3>
-        {registered.length===0?<p className="helper">Todavía no se han registrado cajas.</p>:registered.map(t=><div key={t.id} className="terminal-row">
-          <div><strong>{t.label}</strong><small>{t.warehouse_name} · {t.kind==='fixed'?'Caja fija':'Celular'} · {Number(t.is_active)===1?'Activa':'Vencida o revocada'}</small></div>
-          {Number(t.is_active)===1&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>revokeTerminal(t.id)}>Revocar</button>}
+        <h3>Cajas registradas</h3>
+        {registered.length===0?<p className="helper">Todavía no se han registrado cajas.</p>:registered.map(t=><div key={t.id} className="terminal-row" style={{flexWrap:'wrap',gap:10}}>
+          <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {t.kind==='fixed'?'Caja fija':'Celular'} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
+          <div className="inline-actions" style={{flexWrap:'wrap'}}>
+            {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>issue(null,t)}>{Number(t.is_active)===1?'Cambiar dispositivo':'Generar nuevo QR'}</button>}
+            {Number(t.is_active)===1&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>revokeTerminal(t.id)}>Revocar</button>}
+            {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>archiveTerminal(t)}>Dar de baja</button>}
+          </div>
+          {pair&&Number(pair.terminal_id)===Number(t.id)&&<div style={{flexBasis:'100%'}}>{renderPair(t)}</div>}
         </div>)}
+        {pair&&!pair.terminal_id&&renderPair(null)}
       </section>
     </>}
   </div>;

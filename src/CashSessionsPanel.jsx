@@ -369,7 +369,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
 
     {showDrawers&&<section className="panel pad">
       <h3>{integratedDrawers?'Gavetas de las cajas':'Registrar gaveta física'}</h3>
-      {integratedDrawers?<div className="warning-box"><p>La gaveta se asigna desde su caja. Para crear una nueva, vincular una existente o cambiar el responsable, entra a Dispositivos.</p><button type="button" className="primary" onClick={()=>onSectionChange?.('devices')}>Gestionar cajas y gavetas</button></div>:<>
+      {integratedDrawers?<div className="warning-box"><p>La gaveta se asigna desde su caja. Para crear una nueva, vincular una existente o cambiar el responsable, entra a Cajas y gavetas.</p><button type="button" className="primary" onClick={()=>onSectionChange?.('devices')}>Gestionar cajas y gavetas</button></div>:<>
       <p className="helper">Cada gaveta tiene un código único por local. Asígnala al usuario que venderá desde ese local (puede ser un administrador). Crear una gaveta no abre un turno ni cambia el efectivo.</p>
       {!terminalReady&&<p className="helper">Puedes administrar gavetas sin identificar este navegador. Para abrir un turno sí necesitas activar el dispositivo.</p>}
       <form className="formstack" onSubmit={createDrawer}>
@@ -383,7 +383,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <div className="inline-actions"><button type="button" className="ghost" onClick={()=>onSectionChange?.(terminalReady?'turns':'devices')}>{terminalReady?'Ir a abrir mi turno':'Identificar dispositivo'}</button></div>
       <h4>Gavetas existentes</h4>
       {adminDrawers.map(d=><div className="cash-history-row" key={d.id}>
-        <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small></div>
+        <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small>{integratedDrawers&&<small>{d.terminal_id?'Caja asociada: '+d.terminal_label+' · #'+d.terminal_id:'Sin caja vinculada'}</small>}</div>
         {!integratedDrawers&&<select aria-label={'Asignar gaveta '+d.name} value={d.assigned_cashier_id||''} disabled={busy||Number(d.active_sessions)>0}
           onChange={e=>assignDrawer(Number(d.id),Number(e.target.value))}>
           <option value="">Seleccionar cajero</option>

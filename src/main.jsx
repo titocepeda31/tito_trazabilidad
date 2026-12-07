@@ -156,12 +156,33 @@ const menuGroups = [
 const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
 function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
 
+const menuSearchAliases={
+ inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
+};
+function normalizeMenuSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function filterMenuGroups(groups,query){
+ const terms=normalizeMenuSearch(query).split(/\s+/).filter(Boolean);
+ if(!terms.length)return groups;
+ return groups.map(g=>({...g,items:g.items.filter(item=>{
+   const haystack=normalizeMenuSearch([item.label,g.label,menuSearchAliases[item.key]||''].join(' '));
+   return terms.every(term=>haystack.includes(term));
+ })})).filter(g=>g.items.length);
+}
+function MenuSearch({value,onChange,onSelect,groups,dark=false}){
+ const items=groups.flatMap(g=>g.items);
+ return <div style={{position:'relative',margin:dark?'4px 0 10px':'0 0 16px',minWidth:0}}>
+   <input type="search" aria-label="Buscar en el menú" placeholder="Buscar módulo…" value={value} onChange={e=>onChange(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onChange('');}else if(e.key==='Enter'&&value.trim()&&items.length===1){e.preventDefault();onSelect(items[0].key);}}} style={{width:'100%',minWidth:0,boxSizing:'border-box',fontSize:14,borderRadius:8,padding:'10px 12px',...(dark?{background:'#1b303d',border:'1px solid #55717e',color:'#fff',colorScheme:'dark'}:{})}}/>
+   {value.trim()&&<small role="status" style={{display:'block',marginTop:5,color:dark?'#d1e0e6':undefined}}>{items.length?items.length+' resultado'+(items.length===1?'':'s'):'Sin resultados'}</small>}
+ </div>;
+}
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('tito_token') || '');
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('tito_user') || 'null'); } catch { return null; } });
   const [staffPermissions,setStaffPermissions] = useState({can_approve_discounts:false,can_sell_credit:false});
   const [page, setPage] = useState('inicio');
   const [collapsedMenu,setCollapsedMenu]=useState({});
+  const [menuQuery,setMenuQuery]=useState('');
+  useEffect(()=>{setMenuQuery('');},[token]);
   const [dteSaleId,setDteSaleId]=useState(null);
   const [dteIssue,setDteIssue]=useState(false);
   useEffect(()=>{if(page!=='dte'){setDteSaleId(null);setDteIssue(false);}},[page]);
@@ -368,8 +389,10 @@ function App() {
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
   const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','cotizaciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
-  const visibleGroups=groupVisibleMenu(visibleMenu);
-  const moreGroups=groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
+  const searching=Boolean(menuQuery.trim());
+  const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
+  const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
+  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);setPage(key);setMenuQuery('');}
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -393,12 +416,13 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><span className="brand-box">T</span><span>Tito <strong>POS</strong><small>Panel comercial</small></span></div>
         <div className="sidebar-tag">ESPACIO DE TRABAJO</div>
+        <MenuSearch dark value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={visibleGroups}/>
         <nav aria-label="Menú principal" className="grouped-navigation">{visibleGroups.map(g=>{
           const activeGroup=g.items.some(m=>m.key===page)||(page==='auditoria'&&g.key==='inventory');
-          const open=activeGroup||!collapsedMenu[g.key];
+          const open=searching||activeGroup||!collapsedMenu[g.key];
           return <section key={g.key} aria-label={g.label} style={{display:'grid',gap:3}}>
-            {g.key!=='home'&&<button type="button" aria-expanded={open} disabled={activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
-            {open&&g.items.map(item=><button key={item.key} aria-current={page===item.key?'page':undefined} className={'navitem '+(page===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>{if(item.key==='trazabilidad')setTraceUnitId(null);setPage(item.key);}}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
+            {g.key!=='home'&&<button type="button" aria-expanded={open} disabled={searching||activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
+            {open&&g.items.map(item=><button key={item.key} aria-current={page===item.key?'page':undefined} className={'navitem '+(page===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
           </section>;
         })}</nav>
         <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link" onClick={logout}>Cerrar sesión ↗</button></div>
@@ -457,7 +481,7 @@ function App() {
         {page==='clientes' && isAdmin && <ClientsPanel request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}
-        {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Encuentra las funciones agrupadas por proceso.</p></div></div>{moreGroups.map(g=><section key={g.key} style={{marginBottom:24}}><h3 style={{marginBottom:10}}>{g.label}</h3><div className="more-menu">{g.items.map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>{if(m.key==='trazabilidad')setTraceUnitId(null);setPage(m.key);}}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></section>)}</div>}
+        {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Encuentra las funciones agrupadas por proceso.</p></div></div><MenuSearch value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={moreGroups}/>{moreGroups.map(g=><section key={g.key} style={{marginBottom:24}}><h3 style={{marginBottom:10}}>{g.label}</h3><div className="more-menu">{g.items.map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>selectMenuModule(m.key)}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></section>)}</div>}
       </main></div>
       <nav className="bottom-nav">{visibleMenu.filter(m=>mobilePrimaryKeys.includes(m.key)).map(item=><button key={item.key} className={page===item.key?'active':''} onClick={()=>setPage(item.key)}><span>{item.ico}</span>{item.label}</button>)}<button className={page==='mas'||!mobilePrimaryKeys.includes(page)?'active':''} onClick={()=>setPage('mas')}><span>⋯</span>Más</button></nav>
     </div>}

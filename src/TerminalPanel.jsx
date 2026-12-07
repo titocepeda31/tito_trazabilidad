@@ -16,7 +16,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
   const [drawerReady,setDrawerReady]=useState(false);
   const [drawers,setDrawers]=useState([]);
   const [cashiers,setCashiers]=useState([]);
-  const [newDrawer,setNewDrawer]=useState({choice:'',cashier:''});
+  const [newDrawer,setNewDrawer]=useState({choice:'auto',cashier:''});
   const [linking,setLinking]=useState(null);
   const [labelEdited,setLabelEdited]=useState(false);
   const [pairSeconds,setPairSeconds]=useState(0);
@@ -70,7 +70,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     const options=availableDrawers(wid,tid);
     return <><label>Gaveta de esta caja<select required disabled={busy} value={form.choice} onChange={e=>{const choice=e.target.value;const d=options.find(x=>String(x.id)===choice);onChange({...form,choice,cashier:String(d?.assigned_cashier_id||'')});}}><option value="">Seleccionar gaveta</option>{options.map(d=><option key={d.id} value={d.id}>{d.name} · {d.code} · {d.assigned_email}</option>)}<option value="auto">Generar gaveta automáticamente</option></select></label>
     {form.choice&&<label>Responsable de la gaveta<select required disabled={busy} value={form.cashier} onChange={e=>onChange({...form,cashier:e.target.value})}><option value="">Seleccionar administrador o cajero</option>{cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}</select></label>}
-    <p className="helper">Una gaveta por caja, de la misma sucursal. No se abrirá ningún turno automáticamente.</p></>;
+    <p className="helper">Una gaveta por caja, de la misma sucursal. Si eliges generar una, el nombre y código se crean automáticamente. No se abrirá ningún turno.</p></>;
   }
   async function saveDrawer(e,t){
     e.preventDefault();if(busy||!linking||!validDrawer(linking))return;
@@ -110,7 +110,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
       setPairSeconds(Number(data.expires_in_seconds)||300);setPair({...data,link,deadline:Date.now()+(Number(data.expires_in_seconds)||300)*1000});
       const lib=await import('qrcode');
       setQr(await lib.default.toDataURL(link,{width:256,margin:2,errorCorrectionLevel:'M'}));
-      if(!terminal){setLabelEdited(false);setNewDrawer({choice:'',cashier:''});}
+      if(!terminal){setLabelEdited(false);setNewDrawer({choice:'auto',cashier:''});}
       notify('Código temporal emitido. Solo podrá usarse una vez durante cinco minutos.','info');await load();
     }catch(e){notify('No se pudo emitir código: '+e.message,'error');}
     finally{setBusy(false);}
@@ -180,7 +180,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     </div>;
   }
   return <div className="terminal-management">
-    <div className="section-intro"><div><p className="eyebrow">SUCURSAL AUTOMÁTICA</p><h2>Identificación de caja</h2><p className="muted">La sucursal se reconoce en el servidor mediante una autorización de este navegador. No depende de IP fija ni GPS.</p></div></div>
+    <div className="section-intro"><div><p className="eyebrow">SUCURSAL AUTOMÁTICA</p><h2>Cajas y gavetas</h2><p className="muted">La sucursal se reconoce en el servidor mediante una autorización de este navegador. No depende de IP fija ni GPS.</p></div></div>
     {loading?<p className="helper">Comprobando identificación…</p>:error?<div className="warning-box">{error}</div>:null}
     {status?.feature_ready&&<section className="panel pad">
       <h3>Este dispositivo</h3>
@@ -214,7 +214,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         {registryReady&&!permanentReady&&<p className="helper">La modalidad permanente requiere instalar SQL 082; puedes seguir usando las modalidades actuales.</p>}
         <p className="helper">Un administrador crea un QR o código de un solo uso, válido durante cinco minutos. Debe entregarse únicamente a un empleado autorizado del local correspondiente.</p>
         <form className="formstack" onSubmit={e=>issue(e)}>
-          <label>Sucursal<select value={selected} onChange={e=>{setSelected(e.target.value);setLabelEdited(false);setNewDrawer({choice:'',cashier:''});}} disabled={busy}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+          <label>Sucursal<select value={selected} onChange={e=>{setSelected(e.target.value);setLabelEdited(false);setNewDrawer({choice:'auto',cashier:''});}} disabled={busy}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
           <label>Modalidad<select value={kind} onChange={e=>setKind(e.target.value)} disabled={busy}><option value="fixed">Caja fija · válida hasta 90 días</option><option value="shift">Celular · turno de hasta 12 horas</option>{permanentReady&&<option value="permanent">Permanente · hasta revocación</option>}</select></label>
           <label>Nombre de la caja<input maxLength={80} required minLength={2} value={label} disabled={busy} onChange={e=>{setLabel(e.target.value);setLabelEdited(true);}} placeholder={suggestion||"Ej. Caja Bodega Norte 01"}/></label>
           <button type="button" className="ghost mini" disabled={busy||!suggestion} onClick={()=>{setLabelEdited(false);setLabel(suggestion);}}>Usar nombre sugerido</button>
@@ -235,7 +235,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
           <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {kindLabel(t.kind)} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
           {drawerReady&&<div style={{flexBasis:'100%'}}>{Number(t.drawer_ready)===1?<p className="helper">Gaveta: <strong>{t.drawer_name}</strong> · {t.drawer_cashier_email}</p>:<p className="warning-box">Pendiente: asignar gaveta y responsable antes de operar.</p>}</div>}
           <div className="inline-actions" style={{flexWrap:'wrap'}}>
-            {drawerReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>setLinking({id:t.id,choice:availableDrawers(t.warehouse_id,t.id).some(d=>Number(d.id)===Number(t.cash_drawer_id))?String(t.cash_drawer_id):'',cashier:String(t.assigned_cashier_id||'')})}>{Number(t.drawer_ready)===1?'Gaveta y responsable':'Asignar gaveta'}</button>}
+            {drawerReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>setLinking({id:t.id,choice:availableDrawers(t.warehouse_id,t.id).some(d=>Number(d.id)===Number(t.cash_drawer_id))?String(t.cash_drawer_id):'auto',cashier:String(t.assigned_cashier_id||'')})}>{Number(t.drawer_ready)===1?'Gaveta y responsable':'Asignar gaveta'}</button>}
             {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>setEditing({id:t.id,label:t.label,warehouse_id:String(t.warehouse_id),kind:t.kind})}>Editar</button>}
             {registryReady&&<button type="button" className="ghost mini" disabled={busy||Number(editing?.id)===Number(t.id)||(drawerReady&&Number(t.drawer_ready)!==1)} onClick={()=>issue(null,t)}>{Number(t.is_active)===1?'Cambiar dispositivo':'Generar nuevo QR'}</button>}
             {Number(t.is_active)===1&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>revokeTerminal(t.id)}>Revocar</button>}

@@ -46,7 +46,9 @@ function titoTerminalDrawerReady(PDO $db): bool {
 // Se invoca con la empresa bloqueada, dentro de una transacción.
 function titoAssignTerminalDrawer(PDO $db,int $biz,int $tid,int $wid,string $label,int $actor,array $body): int {
     $drawer=$body['drawer_id']??null;$cashier=$body['cashier_id']??null;
-    if(($drawer!==null&&(!is_int($drawer)||$drawer<1))||($drawer===null&&(!is_int($cashier)||$cashier<1)))fail('Selecciona una gaveta disponible o un responsable para crearla automáticamente.',422);
+    if(($drawer!==null&&(!is_int($drawer)||$drawer<1))||!is_int($cashier)||$cashier<1)fail('Selecciona un responsable válido y una gaveta disponible o automática.',422);
+    $st=$db->prepare("SELECT id FROM users WHERE business_id=? AND id=? AND is_active=1 AND role IN ('admin','cashier')");
+    $st->execute([$biz,$cashier]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('Responsable inexistente o inactivo.',422);
     $st=$db->prepare('SELECT cash_drawer_id FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
     $st->execute([$biz,$tid]);$old=$st->fetch();$st->closeCursor();if(!$old)fail('Caja inexistente.',404);
     $previous=(int)($old['cash_drawer_id']??0);
@@ -55,16 +57,19 @@ function titoAssignTerminalDrawer(PDO $db,int $biz,int $tid,int $wid,string $lab
         $st->execute([$biz,$previous]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra el turno de la gaveta actual antes de cambiarla.',409);
     }
     if($drawer!==null){
-        $st=$db->prepare("SELECT d.id,d.assigned_cashier_id FROM cash_drawers d JOIN users u ON u.id=d.assigned_cashier_id AND u.business_id=d.business_id AND u.is_active=1 AND u.role IN ('admin','cashier') WHERE d.business_id=? AND d.id=? AND d.warehouse_id=? AND d.is_active=1 FOR UPDATE");
-        $st->execute([$biz,$drawer,$wid]);$valid=$st->fetch();$st->closeCursor();if(!$valid)fail('Selecciona una gaveta activa con responsable de esta sucursal.',422);
+        $st=$db->prepare("SELECT d.id,d.assigned_cashier_id FROM cash_drawers d WHERE d.business_id=? AND d.id=? AND d.warehouse_id=? AND d.is_active=1 FOR UPDATE");
+        $st->execute([$biz,$drawer,$wid]);$valid=$st->fetch();$st->closeCursor();if(!$valid)fail('Selecciona una gaveta activa de esta sucursal.',422);
         $st=$db->prepare('SELECT id FROM pos_terminals WHERE cash_drawer_id=? AND id<>? FOR UPDATE');$st->execute([$drawer,$tid]);$used=$st->fetchColumn()!==false;$st->closeCursor();if($used)fail('La gaveta ya está asociada a otra caja.',409);
-        if($previous!==$drawer){
+        $changeCashier=(int)$valid['assigned_cashier_id']!==$cashier;
+        if($previous!==$drawer||$changeCashier){
             $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND drawer_id=? AND status='open' FOR UPDATE");
-            $st->execute([$biz,$drawer]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra el turno de esta gaveta antes de vincularla.',409);
+            $st->execute([$biz,$drawer]);$open=$st->fetchColumn()!==false;$st->closeCursor();if($open)fail('Cierra el turno de esta gaveta antes de vincularla o cambiar su responsable.',409);
+        }
+        if($changeCashier){
+            $st=$db->prepare('UPDATE cash_drawers SET assigned_cashier_id=? WHERE business_id=? AND id=?');
+            $st->execute([$cashier,$biz,$drawer]);
         }
     }else{
-        $st=$db->prepare("SELECT id FROM users WHERE business_id=? AND id=? AND is_active=1 AND role IN ('admin','cashier')");
-        $st->execute([$biz,$cashier]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('Responsable inexistente o inactivo.',422);
         $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by) VALUES(?,?,?,?,?,?)');
         $st->execute([$biz,$wid,'GAV-T'.$tid.'-'.bin2hex(random_bytes(3)),mb_substr('Gaveta '.$label,0,100),$cashier,$actor]);$drawer=(int)$db->lastInsertId();
     }

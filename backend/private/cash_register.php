@@ -211,10 +211,11 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             LEFT JOIN users u ON u.id=cd.assigned_cashier_id AND u.business_id=cd.business_id
             WHERE cd.business_id=? ORDER BY cd.id DESC LIMIT 100");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['drawers'=>$st->fetchAll()]);
+        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>titoTerminalDrawerReady(db())]);
     });
     $group->post('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$b=requestBody($request);
+        if(titoTerminalDrawerReady(db()))fail('Registra la gaveta desde la caja a la que pertenece, en Gestión de cajas → Dispositivos.',409);
         if(array_diff(array_keys($b),['warehouse_id','code','name','cashier_id']))fail('Campos de gaveta inesperados.',422);
         $warehouseId=$b['warehouse_id']??null;
         if(!is_int($warehouseId)||$warehouseId<1)fail('Sucursal inválida.',422);

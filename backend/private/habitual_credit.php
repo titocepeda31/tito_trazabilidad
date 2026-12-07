@@ -270,7 +270,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
             if($creditMode==='UF_INDEXED'&&(!creditUFLedgerReady($db)||!creditUFOperationalEnabled($db)))fail('Crédito reajustable aún no habilitado; usa deuda fija en pesos.',409);
-            $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation);
+            $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation,$request);
             // Toda venta para un cliente bloquea su ficha: dos cajas no pueden
             // aprobar simultáneamente límites de crédito incompatibles.
             $st=$db->prepare('SELECT id,name,rut,credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE id=? AND business_id=? FOR UPDATE');

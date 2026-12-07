@@ -25,6 +25,8 @@ export function mustVerifyTerminalBeforeMutation(path,method='GET') {
  */
 export function cashSessionVerified(cash,status){
   if(!terminalVerified(status)||cash?.session?.status!=='open')return false;
+  // SQL 083: un turno de otra caja, incluso del mismo local, no sirve.
+  if(cash.linked_drawer_id!=null&&(Number(cash.linked_drawer_id)<=0||Number(cash.session.drawer_id)!==Number(cash.linked_drawer_id)))return false;
   const branch=Number(status.terminal.warehouse_id);
   return Number(cash.warehouse_id)===branch &&
     Number(cash.session.warehouse_id)===branch &&

@@ -363,7 +363,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
             $stage='validación de nombre';
             if($move||$rename){
                 $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND warehouse_id=? AND id<>? AND LOWER(TRIM(label))=LOWER(?) AND archived_at IS NULL LIMIT 1');
-                $st->execute([$biz,$wid,$id]);if($st->fetchColumn()!==false)fail('Ya existe una caja con ese nombre en la sucursal.',409);$st->closeCursor();
+                $st->execute([$biz,$wid,$id,$label]);if($st->fetchColumn()!==false)fail('Ya existe una caja con ese nombre en la sucursal.',409);$st->closeCursor();
             }
             $stage='vínculo con punto de venta';
             if($move){

@@ -37,6 +37,15 @@ function titoTerminalRegistryReady(PDO $db): bool {
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='pos_terminals' AND COLUMN_NAME IN ('registered_only','archived_at','archived_by')) OR (TABLE_NAME='pos_terminal_pairings' AND COLUMN_NAME IN ('target_terminal_id','cancelled_at')))");
     return $ready=((int)$s->fetchColumn()===5);
 }
+function titoTerminalPermanentReady(PDO $db): bool {
+    static $ready=null;
+    if($ready!==null)return $ready;
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('pos_terminals','pos_terminal_pairings') AND COLUMN_NAME='kind' AND COLUMN_TYPE LIKE '%permanent%'");
+    return $ready=((int)$s->fetchColumn()===2);
+}
+function titoTerminalKinds(PDO $db): array {
+    return titoTerminalRegistryReady($db)&&titoTerminalPermanentReady($db)?['fixed','shift','permanent']:['fixed','shift'];
+}
 function titoTerminalEnforced(PDO $db,int $biz): bool {
     if(!titoTerminalSchemaReady($db))return false;
     $s=$db->prepare('SELECT enforce_registered_terminal FROM pos_terminal_policy WHERE business_id=?');
@@ -210,7 +219,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
             FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id
             WHERE t.business_id=?".($registry?" AND t.archived_at IS NULL":"")." ORDER BY t.id DESC LIMIT 100");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['terminals'=>$st->fetchAll(),'registry_ready'=>$registry,'enforced'=>titoTerminalEnforced($db,(int)$admin['business_id'])]);
+        return respond($response,['terminals'=>$st->fetchAll(),'registry_ready'=>$registry,'permanent_ready'=>$registry&&titoTerminalPermanentReady($db),'enforced'=>titoTerminalEnforced($db,(int)$admin['business_id'])]);
     });
     $group->post('/terminals/pair',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$b=requestBody($request);
@@ -219,7 +228,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         if($target!==null&&(!$registry||!is_int($target)||$target<1||array_keys($b)!==['terminal_id']))fail('Registro de caja inválido o SQL 081 pendiente.',422);
         $wid=$b['warehouse_id']??null;$kind=$b['kind']??null;$label=null;
         if($target===null){
-            if(!is_int($wid)||$wid<1||!in_array($kind,['fixed','shift'],true))fail('Sucursal o tipo de caja inválido.',422);
+            if(!is_int($wid)||$wid<1||!in_array($kind,titoTerminalKinds($db),true))fail('Sucursal o tipo de caja inválido.',422);
             $label=requireString($b,'label',80);
         }
         try{
@@ -230,6 +239,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                 $st=$db->prepare('SELECT warehouse_id,kind,label FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
                 $st->execute([$biz,$target]);$row=$st->fetch();$st->closeCursor();if(!$row)fail('Caja inexistente o dada de baja.',404);
                 $wid=(int)$row['warehouse_id'];$kind=$row['kind'];$label=$row['label'];
+                if(!in_array($kind,titoTerminalKinds($db),true))fail('Modalidad no disponible; completa SQL 082.',503);
                 $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');
                 $st->execute([$biz,$target]);
             }
@@ -281,16 +291,20 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                 $st=$db->prepare('UPDATE pos_terminals SET revoked_at=UTC_TIMESTAMP(),revoked_by=? WHERE business_id=? AND token_hash=? AND revoked_at IS NULL');
                 $st->execute([(int)$user['id'],$biz,hash('sha256',$previous)]);
             }
-            $token=bin2hex(random_bytes(32));$hours=$pair['kind']==='fixed'?24*90:12;
+            $token=bin2hex(random_bytes(32));
+            if(!in_array($pair['kind'],titoTerminalKinds($db),true))fail('Modalidad de activación no disponible.',409);
+            $hours=$pair['kind']==='permanent'?null:($pair['kind']==='fixed'?24*90:12);
+            // DATETIME no admite infinito: fecha técnica máxima, no un plazo de renovación.
+            $expiry=$hours===null?"'9999-12-31 23:59:59'":"DATE_ADD(UTC_TIMESTAMP(),INTERVAL $hours HOUR)";
             $target=$registry?(int)($pair['target_terminal_id']??0):0;
             if($target>0){
                 $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND id=? AND warehouse_id=? AND archived_at IS NULL FOR UPDATE');
                 $st->execute([$biz,$target,(int)$pair['warehouse_id']]);if($st->fetchColumn()===false)fail('Caja dada de baja o no disponible.',409);$st->closeCursor();
-                $st=$db->prepare("UPDATE pos_terminals SET activated_by=?,activated_at=UTC_TIMESTAMP(),token_hash=?,expires_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL $hours HOUR),revoked_at=NULL,revoked_by=NULL,registered_only=0 WHERE business_id=? AND id=?");
+                $st=$db->prepare("UPDATE pos_terminals SET activated_by=?,activated_at=UTC_TIMESTAMP(),token_hash=?,expires_at=$expiry,revoked_at=NULL,revoked_by=NULL,registered_only=0 WHERE business_id=? AND id=?");
                 $st->execute([(int)$user['id'],hash('sha256',$token),$biz,$target]);$terminalId=$target;
             }else{
                 $st=$db->prepare("INSERT INTO pos_terminals(business_id,warehouse_id,activated_by,kind,label,token_hash,expires_at)
-                    VALUES(?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL $hours HOUR))");
+                    VALUES(?,?,?,?,?,?,$expiry)");
                 $st->execute([$biz,(int)$pair['warehouse_id'],(int)$user['id'],$pair['kind'],$pair['label'],hash('sha256',$token)]);
                 $terminalId=(int)$db->lastInsertId();
             }
@@ -300,7 +314,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
             $db->commit();
             return respond($response,['ok'=>true,'terminal_token'=>$token,'terminal'=>[
                 'id'=>$terminalId,'warehouse_id'=>(int)$pair['warehouse_id'],'warehouse_name'=>$location['name'],
-                'label'=>$pair['label'],'kind'=>$pair['kind'],'expires_in_hours'=>$hours
+                'label'=>$pair['label'],'kind'=>$pair['kind'],'expires_in_hours'=>$hours,'permanent'=>$hours===null
             ]],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -325,6 +339,45 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                 $st->execute([$biz,$id]);
             }
             $db->commit();return respond($response,['ok'=>true]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    $group->post('/terminals/{id:[0-9]+}/update',static function(Request $request,Response $response,array $args): Response {
+        $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];$b=requestBody($request);
+        if(!titoTerminalRegistryReady($db))fail('Instala SQL 081.',503);
+        if(array_diff(array_keys($b),['warehouse_id','kind','label']))fail('Campos inesperados.',422);
+        $wid=$b['warehouse_id']??null;$kind=$b['kind']??null;$label=requireString($b,'label',80);
+        if(!is_int($wid)||$wid<1||!in_array($kind,titoTerminalKinds($db),true)||mb_strlen(trim($label))<2)fail('Sucursal, nombre o modalidad inválidos.',422);
+        $label=trim($label);
+        $db->beginTransaction();
+        try{
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);$st->closeCursor();
+            $st=$db->prepare('SELECT warehouse_id,kind,label FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
+            $st->execute([$biz,$id]);$old=$st->fetch();$st->closeCursor();if(!$old)fail('Caja inexistente o dada de baja.',404);
+            $st=$db->prepare('SELECT id FROM warehouses WHERE business_id=? AND id=? AND is_sales_location=1 AND is_active=1');
+            $st->execute([$biz,$wid]);if($st->fetchColumn()===false)fail('Sucursal inactiva o ajena a la empresa.',422);$st->closeCursor();
+            $move=(int)$old['warehouse_id']!==$wid;$mode=$old['kind']!==$kind;$rename=$old['label']!==$label;
+            if($move||$rename){
+                $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND warehouse_id=? AND id<>? AND LOWER(TRIM(label))=LOWER(?) AND archived_at IS NULL LIMIT 1');
+                $st->execute([$biz,$wid,$id]);if($st->fetchColumn()!==false)fail('Ya existe una caja con ese nombre en la sucursal.',409);$st->closeCursor();
+            }
+            if($move){
+                $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sales_point_terminals'");$hasMapping=(int)$st->fetchColumn()===1;$st->closeCursor();
+                if($hasMapping){
+                    $st=$db->prepare('SELECT sales_point_id FROM sales_point_terminals WHERE business_id=? AND terminal_id=? FOR UPDATE');
+                    $st->execute([$biz,$id]);$mapped=$st->fetchColumn()!==false;$st->closeCursor();
+                    if($mapped)fail('Desvincula la caja de su punto de venta antes de cambiar de sucursal.',409);
+                }
+            }
+            if($move||$mode){
+                $st=$db->prepare('UPDATE pos_terminals SET warehouse_id=?,kind=?,label=?,revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()),revoked_by=COALESCE(revoked_by,?) WHERE business_id=? AND id=?');
+                $st->execute([$wid,$kind,$label,(int)$admin['id'],$biz,$id]);
+            }elseif($rename){
+                $st=$db->prepare('UPDATE pos_terminals SET label=? WHERE business_id=? AND id=?');$st->execute([$label,$biz,$id]);
+            }
+            if($move||$mode||$rename){
+                $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');$st->execute([$biz,$id]);
+            }
+            $db->commit();return respond($response,['ok'=>true,'id'=>$id,'reactivation_required'=>$move||$mode,'codes_cancelled'=>$move||$mode||$rename]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/terminals/{id:[0-9]+}/archive',static function(Request $request,Response $response,array $args): Response {

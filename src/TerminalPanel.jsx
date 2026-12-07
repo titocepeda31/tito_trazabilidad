@@ -13,6 +13,12 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
   const [registryReady,setRegistryReady]=useState(false);
   const [permanentReady,setPermanentReady]=useState(false);
   const [editing,setEditing]=useState(null);
+  const [drawerReady,setDrawerReady]=useState(false);
+  const [drawers,setDrawers]=useState([]);
+  const [cashiers,setCashiers]=useState([]);
+  const [newDrawer,setNewDrawer]=useState({choice:'',cashier:''});
+  const [linking,setLinking]=useState(null);
+  const [labelEdited,setLabelEdited]=useState(false);
   const [pairSeconds,setPairSeconds]=useState(0);
   const [selected,setSelected]=useState('');
   const [kind,setKind]=useState('shift');
@@ -34,11 +40,44 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         const options=(warehouses.warehouses||[]).filter(w=>Number(w.is_sales_location)===1&&Number(w.is_active)===1);
         setLocations(options);setRegistered(terminals.terminals||[]);setRegistryReady(terminals.registry_ready===true);setPermanentReady(terminals.permanent_ready===true);
         setSelected(old=>options.some(w=>String(w.id)===old)?old:String(options[0]?.id||''));
+        setDrawerReady(terminals.drawer_link_ready===true);
+        if(terminals.drawer_link_ready===true){
+          const [d,u]=await Promise.all([request('/cash/drawers'),request('/users')]);
+          setDrawers(d.drawers||[]);setCashiers((u.users||[]).filter(x=>Number(x.is_active)===1&&['admin','cashier'].includes(x.role)&&!x.custom_role));
+        }
       }
     }catch(e){setError('No se pudo consultar la identificación de caja: '+e.message);}
     finally{setLoading(false);}
   }
   useEffect(()=>{void load();},[isAdmin]);
+  function suggestedName(wid){
+    const branch=locations.find(w=>Number(w.id)===Number(wid))?.name;
+    if(!branch)return '';
+    const prefix='Caja '+branch.slice(0,65)+' ';
+    const names=new Set(registered.filter(t=>Number(t.warehouse_id)===Number(wid)).map(t=>String(t.label).trim().toLocaleLowerCase('es-CL')));
+    let n=1;while(names.has((prefix+String(n).padStart(2,'0')).toLocaleLowerCase('es-CL')))n++;
+    return prefix+String(n).padStart(2,'0');
+  }
+  const suggestion=suggestedName(selected);
+  useEffect(()=>{if(!labelEdited)setLabel(suggestion);},[suggestion,labelEdited]);
+  function availableDrawers(wid,tid=null){
+    const occupied=new Set(registered.filter(t=>Number(t.id)!==Number(tid)&&t.cash_drawer_id).map(t=>Number(t.cash_drawer_id)));
+    return drawers.filter(d=>Number(d.warehouse_id)===Number(wid)&&Number(d.is_active)===1&&Number(d.active_sessions||0)===0&&!occupied.has(Number(d.id))&&cashiers.some(u=>Number(u.id)===Number(d.assigned_cashier_id)));
+  }
+  function validDrawer(form){return form.choice==='auto'?Number(form.cashier)>0:Number(form.choice)>0;}
+  function drawerBody(form){return form.choice==='auto'?{cashier_id:Number(form.cashier)}:{drawer_id:Number(form.choice)};}
+  function drawerFields(wid,form,onChange,tid=null){
+    const options=availableDrawers(wid,tid);
+    return <><label>Gaveta de esta caja<select required disabled={busy} value={form.choice} onChange={e=>onChange({...form,choice:e.target.value})}><option value="">Seleccionar gaveta</option>{options.map(d=><option key={d.id} value={d.id}>{d.name} · {d.code} · {d.assigned_email}</option>)}<option value="auto">Generar gaveta automáticamente</option></select></label>
+    {form.choice==='auto'&&<label>Responsable de la gaveta<select required disabled={busy} value={form.cashier} onChange={e=>onChange({...form,cashier:e.target.value})}><option value="">Seleccionar administrador o cajero</option>{cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}</select></label>}
+    <p className="helper">Una gaveta por caja, de la misma sucursal. No se abrirá ningún turno automáticamente.</p></>;
+  }
+  async function saveDrawer(e,t){
+    e.preventDefault();if(busy||!linking||!validDrawer(linking))return;
+    setBusy(true);
+    try{await request('/terminals/'+t.id+'/drawer',{method:'POST',body:drawerBody(linking)});setLinking(null);await load();onActivated(false);notify('Gaveta vinculada a la caja.','success');}
+    catch(e){notify('No se pudo asignar la gaveta: '+e.message,'error');}finally{setBusy(false);}
+  }
 
   async function activate(raw){
     const value=cleanCode(raw);
@@ -62,15 +101,16 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
 
   useEffect(()=>{if(!pair?.deadline)return;const tick=()=>setPairSeconds(Math.max(0,Math.ceil((pair.deadline-Date.now())/1000)));tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer);},[pair]);
   async function issue(e,terminal=null){
-    e?.preventDefault();if(busy)return;
+    e?.preventDefault();if(busy||(!terminal&&drawerReady&&!validDrawer(newDrawer)))return;
     if(terminal&&Number(terminal.is_active)===1&&!window.confirm('Al utilizar el nuevo código, el equipo anterior perderá su autorización. ¿Continuar?'))return;
     setBusy(true);setPair(null);setQr('');
     try{
-      const data=await request('/terminals/pair',{method:'POST',body:terminal?{terminal_id:Number(terminal.id)}:{warehouse_id:Number(selected),kind,label:label.trim()}});
+      const data=await request('/terminals/pair',{method:'POST',body:terminal?{terminal_id:Number(terminal.id)}:{warehouse_id:Number(selected),kind,label:label.trim(),...(drawerReady?drawerBody(newDrawer):{})}});
       const link=window.location.origin+window.location.pathname+'#tito_activate='+data.code;
       setPairSeconds(Number(data.expires_in_seconds)||300);setPair({...data,link,deadline:Date.now()+(Number(data.expires_in_seconds)||300)*1000});
       const lib=await import('qrcode');
       setQr(await lib.default.toDataURL(link,{width:256,margin:2,errorCorrectionLevel:'M'}));
+      if(!terminal){setLabelEdited(false);setNewDrawer({choice:'',cashier:''});}
       notify('Código temporal emitido. Solo podrá usarse una vez durante cinco minutos.','info');await load();
     }catch(e){notify('No se pudo emitir código: '+e.message,'error');}
     finally{setBusy(false);}
@@ -174,10 +214,13 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         {registryReady&&!permanentReady&&<p className="helper">La modalidad permanente requiere instalar SQL 082; puedes seguir usando las modalidades actuales.</p>}
         <p className="helper">Un administrador crea un QR o código de un solo uso, válido durante cinco minutos. Debe entregarse únicamente a un empleado autorizado del local correspondiente.</p>
         <form className="formstack" onSubmit={e=>issue(e)}>
-          <label>Sucursal<select value={selected} onChange={e=>setSelected(e.target.value)} disabled={busy}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+          <label>Sucursal<select value={selected} onChange={e=>{setSelected(e.target.value);setLabelEdited(false);setNewDrawer({choice:'',cashier:''});}} disabled={busy}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
           <label>Modalidad<select value={kind} onChange={e=>setKind(e.target.value)} disabled={busy}><option value="fixed">Caja fija · válida hasta 90 días</option><option value="shift">Celular · turno de hasta 12 horas</option>{permanentReady&&<option value="permanent">Permanente · hasta revocación</option>}</select></label>
-          <label>Nombre de la caja<input maxLength={80} required minLength={2} value={label} disabled={busy} onChange={e=>setLabel(e.target.value)} placeholder="Ej. Mostrador 1 o Turno Norte"/></label>
-          <button className="primary" disabled={busy||!selected||label.trim().length<2}>{registryReady?'Registrar y generar QR':'Crear QR temporal'}</button>
+          <label>Nombre de la caja<input maxLength={80} required minLength={2} value={label} disabled={busy} onChange={e=>{setLabel(e.target.value);setLabelEdited(true);}} placeholder={suggestion||"Ej. Caja Bodega Norte 01"}/></label>
+          <button type="button" className="ghost mini" disabled={busy||!suggestion} onClick={()=>{setLabelEdited(false);setLabel(suggestion);}}>Usar nombre sugerido</button>
+          {drawerReady&&drawerFields(selected,newDrawer,setNewDrawer)}
+          {registryReady&&!drawerReady&&<p className="warning-box">Instala SQL 083 para gestionar la gaveta obligatoria desde cada caja.</p>}
+          <button className="primary" disabled={busy||!selected||label.trim().length<2||(drawerReady&&!validDrawer(newDrawer))}>{drawerReady?'Registrar caja con gaveta y generar QR':registryReady?'Registrar y generar QR':'Crear QR temporal'}</button>
         </form>
 
       </section>
@@ -190,18 +233,25 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         <div className="inline-actions" style={{justifyContent:'space-between',flexWrap:'wrap'}}><h3>Cajas registradas</h3><button type="button" className="ghost mini" disabled={busy||loading} onClick={load}>Actualizar listado</button></div>
         {registered.length===0?<p className="helper">Todavía no se han registrado cajas.</p>:registered.map(t=><div key={t.id} className="terminal-row" style={{flexWrap:'wrap',gap:10}}>
           <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {kindLabel(t.kind)} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
+          {drawerReady&&<div style={{flexBasis:'100%'}}>{Number(t.drawer_ready)===1?<p className="helper">Gaveta: <strong>{t.drawer_name}</strong> · {t.drawer_cashier_email}</p>:<p className="warning-box">Pendiente: asignar gaveta y responsable antes de operar.</p>}</div>}
           <div className="inline-actions" style={{flexWrap:'wrap'}}>
+            {drawerReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>setLinking({id:t.id,choice:'',cashier:''})}>{Number(t.drawer_ready)===1?'Cambiar gaveta':'Asignar gaveta'}</button>}
             {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>setEditing({id:t.id,label:t.label,warehouse_id:String(t.warehouse_id),kind:t.kind})}>Editar</button>}
-            {registryReady&&<button type="button" className="ghost mini" disabled={busy||Number(editing?.id)===Number(t.id)} onClick={()=>issue(null,t)}>{Number(t.is_active)===1?'Cambiar dispositivo':'Generar nuevo QR'}</button>}
+            {registryReady&&<button type="button" className="ghost mini" disabled={busy||Number(editing?.id)===Number(t.id)||(drawerReady&&Number(t.drawer_ready)!==1)} onClick={()=>issue(null,t)}>{Number(t.is_active)===1?'Cambiar dispositivo':'Generar nuevo QR'}</button>}
             {Number(t.is_active)===1&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>revokeTerminal(t.id)}>Revocar</button>}
             {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>archiveTerminal(t)}>Dar de baja</button>}
           </div>
+          {drawerReady&&Number(linking?.id)===Number(t.id)&&<form className="formstack" style={{flexBasis:'100%'}} onSubmit={e=>saveDrawer(e,t)}>
+            <h4>Asignar gaveta a {t.label}</h4>
+            {drawerFields(t.warehouse_id,linking,setLinking,t.id)}
+            <div className="inline-actions"><button className="primary" disabled={busy||!validDrawer(linking)}>Guardar asignación</button><button type="button" className="ghost" disabled={busy} onClick={()=>setLinking(null)}>Cancelar</button></div>
+          </form>}
           {Number(editing?.id)===Number(t.id)&&<form className="formstack" style={{flexBasis:'100%',border:'1px solid #dce7e3',borderRadius:8,padding:14}} onSubmit={saveEdit}>
             <h4>Editar caja #{t.id}</h4>
             <label>Nombre<input required minLength={2} maxLength={80} disabled={busy} value={editing.label} onChange={e=>setEditing(old=>({...old,label:e.target.value}))}/></label>
             <label>Sucursal<select required disabled={busy} value={editing.warehouse_id} onChange={e=>setEditing(old=>({...old,warehouse_id:e.target.value}))}>{!locations.some(w=>String(w.id)===editing.warehouse_id)&&<option value={editing.warehouse_id} disabled>{t.warehouse_name} (inactiva)</option>}{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
             <label>Modalidad<select disabled={busy} value={editing.kind} onChange={e=>setEditing(old=>({...old,kind:e.target.value}))}><option value="fixed">Caja fija · 90 días</option><option value="shift">Temporal · 12 horas</option>{permanentReady&&<option value="permanent">Permanente · hasta revocación</option>}</select></label>
-            <p className="helper">Cambiar sucursal o modalidad exige un nuevo QR. Los registros históricos y las gavetas permanecen intactos.</p>
+            <p className="helper">Cambiar sucursal o modalidad exige un nuevo QR. Si cambias de sucursal, asigna una gaveta del nuevo local. El historial se conserva.</p>
             <div className="inline-actions"><button type="submit" className="primary" disabled={busy||editing.label.trim().length<2||!locations.some(w=>String(w.id)===editing.warehouse_id)}>Guardar cambios</button><button type="button" className="ghost" disabled={busy} onClick={()=>setEditing(null)}>Cancelar</button></div>
           </form>}
           {pair&&Number(pair.terminal_id)===Number(t.id)&&Number(editing?.id)!==Number(t.id)&&<div style={{flexBasis:'100%'}}>{renderPair(t)}</div>}

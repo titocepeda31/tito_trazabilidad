@@ -253,7 +253,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         $extra=$registry?",t.registered_only,t.archived_at,(SELECT COUNT(*) FROM pos_terminal_pairings p WHERE p.business_id=t.business_id AND p.target_terminal_id=t.id AND p.redeemed_at IS NULL AND p.cancelled_at IS NULL AND p.expires_at>UTC_TIMESTAMP()) AS pending_code":"";
         if($drawerReady)$extra.=",t.cash_drawer_id,d.name AS drawer_name,d.code AS drawer_code,d.assigned_cashier_id,du.email AS drawer_cashier_email,(d.id IS NOT NULL AND d.is_active=1 AND d.warehouse_id=t.warehouse_id AND du.is_active=1 AND du.role IN ('admin','cashier')) AS drawer_ready";
         $drawerJoin=$drawerReady?" LEFT JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id LEFT JOIN users du ON du.id=d.assigned_cashier_id AND du.business_id=t.business_id":"";
-        $st=$db->prepare("SELECT t.id,t.kind,t.label,t.activated_at,t.expires_at,t.revoked_at,
+        $st=$db->prepare("SELECT t.id,t.kind,t.label,t.activated_by,t.activated_at,t.expires_at,t.revoked_at,
             w.name AS warehouse_name,t.warehouse_id,
             (t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP() AND w.is_active=1 AND w.is_sales_location=1) AS is_active".$extra."
             FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id

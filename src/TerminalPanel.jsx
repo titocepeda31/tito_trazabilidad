@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {TERMINAL_KEY} from './api.js';
 
 const QR_KEY='tito_pending_terminal_activation';
+const kindLabel=k=>k==='permanent'?'Permanente':k==='fixed'?'Caja fija · 90 días':'Temporal · 12 horas';
 const isCode=value=>/^[a-f0-9]{32}$/.test(String(value||'').toLowerCase().trim());
 const cleanCode=value=>String(value||'').replace(/[^0-9a-f]/gi,'').toLowerCase().slice(0,32);
 
@@ -10,6 +11,8 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
   const [locations,setLocations]=useState([]);
   const [registered,setRegistered]=useState([]);
   const [registryReady,setRegistryReady]=useState(false);
+  const [permanentReady,setPermanentReady]=useState(false);
+  const [editing,setEditing]=useState(null);
   const [pairSeconds,setPairSeconds]=useState(0);
   const [selected,setSelected]=useState('');
   const [kind,setKind]=useState('shift');
@@ -29,7 +32,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
       if(isAdmin){
         const [warehouses,terminals]=await Promise.all([request('/warehouses'),request('/terminals')]);
         const options=(warehouses.warehouses||[]).filter(w=>Number(w.is_sales_location)===1&&Number(w.is_active)===1);
-        setLocations(options);setRegistered(terminals.terminals||[]);setRegistryReady(terminals.registry_ready===true);
+        setLocations(options);setRegistered(terminals.terminals||[]);setRegistryReady(terminals.registry_ready===true);setPermanentReady(terminals.permanent_ready===true);
         setSelected(old=>options.some(w=>String(w.id)===old)?old:String(options[0]?.id||''));
       }
     }catch(e){setError('No se pudo consultar la identificación de caja: '+e.message);}
@@ -92,6 +95,21 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     }catch(e){notify('No se pudo revocar: '+e.message,'error');}
     finally{setBusy(false);}
   }
+  async function saveEdit(e){
+    e.preventDefault();if(busy||!editing)return;
+    const old=registered.find(t=>Number(t.id)===Number(editing.id));
+    if(!old){notify('La caja ya no está disponible. Actualiza el listado.','error');return;}
+    const changedLocation=Number(old.warehouse_id)!==Number(editing.warehouse_id),changedKind=old.kind!==editing.kind;
+    if((changedLocation||changedKind)&&!window.confirm('Se revocará el acceso anterior y se cancelarán los códigos pendientes. Las ventas y turnos anteriores no cambian. ¿Guardar?'))return;
+    setBusy(true);
+    try{
+      const result=await request('/terminals/'+editing.id+'/update',{method:'POST',body:{warehouse_id:Number(editing.warehouse_id),kind:editing.kind,label:editing.label.trim()}});
+      if(!result.ok||Number(result.id)!==Number(editing.id))throw Error('La actualización no fue confirmada. Revisa el listado.');
+      if(result.codes_cancelled&&Number(pair?.terminal_id)===Number(editing.id)){setPair(null);setQr('');}
+      setEditing(null);await load();onActivated(false);
+      notify(result.reactivation_required?'Caja actualizada. Genera un nuevo QR para activarla.':'Caja actualizada.','success');
+    }catch(e){notify('No se pudo editar la caja: '+e.message,'error');}finally{setBusy(false);}
+  }
   async function archiveTerminal(t){
     if(busy||!window.confirm('¿Dar de baja '+t.label+'? Se revocará su autorización y sus códigos pendientes. Se conserva el historial de ventas y la gaveta.'))return;
     setBusy(true);
@@ -132,8 +150,8 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
       </div>}
       {status.terminal?<div className="terminal-bound">
         <strong>✓ {status.terminal.warehouse_name}</strong>
-        <p>{status.terminal.label} · {status.terminal.kind==='fixed'?'Caja fija':'Turno de celular'}</p>
-        <p className="helper">Vigencia hasta: {status.terminal.expires_at} UTC. Todas las ventas desde este navegador se asignarán a esta sucursal.</p>
+        <p>{status.terminal.label} · {kindLabel(status.terminal.kind)}</p>
+        <p className="helper">{status.terminal.kind==='permanent'?'Autorización sin vencimiento programado.':'Vigencia hasta: '+status.terminal.expires_at+' UTC.'} Todas las ventas desde este navegador se asignarán a esta sucursal.</p>
         <button type="button" className="ghost" disabled={busy} onClick={revokeSelf}>Desactivar esta caja</button>
       </div>:<div className="warning-box"><strong>Dispositivo sin sucursal reconocida</strong>
         <p>{status.enforced?'Ventas bloqueadas hasta activar una caja.':'Aún se utiliza la asignación de sucursal del usuario. Registra esta caja antes de activar el modo estricto.'}</p>
@@ -153,10 +171,11 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
       <section className="panel pad">
         <h3>{registryReady?'Registrar nueva caja':'Autorizar nueva caja'}</h3>
         {!registryReady&&<p className="helper">Instala SQL 081 para habilitar la reutilización y baja de cajas.</p>}
+        {registryReady&&!permanentReady&&<p className="helper">La modalidad permanente requiere instalar SQL 082; puedes seguir usando las modalidades actuales.</p>}
         <p className="helper">Un administrador crea un QR o código de un solo uso, válido durante cinco minutos. Debe entregarse únicamente a un empleado autorizado del local correspondiente.</p>
         <form className="formstack" onSubmit={e=>issue(e)}>
           <label>Sucursal<select value={selected} onChange={e=>setSelected(e.target.value)} disabled={busy}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-          <label>Modalidad<select value={kind} onChange={e=>setKind(e.target.value)} disabled={busy}><option value="fixed">Caja fija · válida hasta 90 días</option><option value="shift">Celular · turno de hasta 12 horas</option></select></label>
+          <label>Modalidad<select value={kind} onChange={e=>setKind(e.target.value)} disabled={busy}><option value="fixed">Caja fija · válida hasta 90 días</option><option value="shift">Celular · turno de hasta 12 horas</option>{permanentReady&&<option value="permanent">Permanente · hasta revocación</option>}</select></label>
           <label>Nombre de la caja<input maxLength={80} required minLength={2} value={label} disabled={busy} onChange={e=>setLabel(e.target.value)} placeholder="Ej. Mostrador 1 o Turno Norte"/></label>
           <button className="primary" disabled={busy||!selected||label.trim().length<2}>{registryReady?'Registrar y generar QR':'Crear QR temporal'}</button>
         </form>
@@ -170,13 +189,22 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
       <section className="panel pad">
         <div className="inline-actions" style={{justifyContent:'space-between',flexWrap:'wrap'}}><h3>Cajas registradas</h3><button type="button" className="ghost mini" disabled={busy||loading} onClick={load}>Actualizar listado</button></div>
         {registered.length===0?<p className="helper">Todavía no se han registrado cajas.</p>:registered.map(t=><div key={t.id} className="terminal-row" style={{flexWrap:'wrap',gap:10}}>
-          <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {t.kind==='fixed'?'Caja fija':'Celular'} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
+          <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {kindLabel(t.kind)} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
           <div className="inline-actions" style={{flexWrap:'wrap'}}>
-            {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>issue(null,t)}>{Number(t.is_active)===1?'Cambiar dispositivo':'Generar nuevo QR'}</button>}
+            {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>setEditing({id:t.id,label:t.label,warehouse_id:String(t.warehouse_id),kind:t.kind})}>Editar</button>}
+            {registryReady&&<button type="button" className="ghost mini" disabled={busy||Number(editing?.id)===Number(t.id)} onClick={()=>issue(null,t)}>{Number(t.is_active)===1?'Cambiar dispositivo':'Generar nuevo QR'}</button>}
             {Number(t.is_active)===1&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>revokeTerminal(t.id)}>Revocar</button>}
             {registryReady&&<button type="button" className="ghost mini" disabled={busy} onClick={()=>archiveTerminal(t)}>Dar de baja</button>}
           </div>
-          {pair&&Number(pair.terminal_id)===Number(t.id)&&<div style={{flexBasis:'100%'}}>{renderPair(t)}</div>}
+          {Number(editing?.id)===Number(t.id)&&<form className="formstack" style={{flexBasis:'100%',border:'1px solid #dce7e3',borderRadius:8,padding:14}} onSubmit={saveEdit}>
+            <h4>Editar caja #{t.id}</h4>
+            <label>Nombre<input required minLength={2} maxLength={80} disabled={busy} value={editing.label} onChange={e=>setEditing(old=>({...old,label:e.target.value}))}/></label>
+            <label>Sucursal<select required disabled={busy} value={editing.warehouse_id} onChange={e=>setEditing(old=>({...old,warehouse_id:e.target.value}))}>{!locations.some(w=>String(w.id)===editing.warehouse_id)&&<option value={editing.warehouse_id} disabled>{t.warehouse_name} (inactiva)</option>}{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+            <label>Modalidad<select disabled={busy} value={editing.kind} onChange={e=>setEditing(old=>({...old,kind:e.target.value}))}><option value="fixed">Caja fija · 90 días</option><option value="shift">Temporal · 12 horas</option>{permanentReady&&<option value="permanent">Permanente · hasta revocación</option>}</select></label>
+            <p className="helper">Cambiar sucursal o modalidad exige un nuevo QR. Los registros históricos y las gavetas permanecen intactos.</p>
+            <div className="inline-actions"><button type="submit" className="primary" disabled={busy||editing.label.trim().length<2||!locations.some(w=>String(w.id)===editing.warehouse_id)}>Guardar cambios</button><button type="button" className="ghost" disabled={busy} onClick={()=>setEditing(null)}>Cancelar</button></div>
+          </form>}
+          {pair&&Number(pair.terminal_id)===Number(t.id)&&Number(editing?.id)!==Number(t.id)&&<div style={{flexBasis:'100%'}}>{renderPair(t)}</div>}
         </div>)}
         {pair&&!pair.terminal_id&&renderPair(null)}
       </section>

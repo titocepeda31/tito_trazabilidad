@@ -64,8 +64,7 @@ const menu = [
   { key: 'apertura', label: 'Inventario inicial', ico: '⇥' },
   { key: 'recepciones', label: 'Mercadería', ico: '▣' },
   { key: 'bodegas', label: 'Bodegas', ico: '▤' },
-  { key: 'terminal', label: 'Identificación de caja', ico: '⌁' },
-  { key: 'caja', label: 'Rendición de caja', ico: '▣' },
+  { key: 'caja', label: 'Gestión de cajas', ico: '▣' },
   { key: 'vender', label: 'Vender', ico: '▣' },
   { key: 'ventas', label: 'Ventas', ico: '◷' },
   { key: 'dte', label: 'Documentos tributarios', ico: '▤' },
@@ -111,7 +110,6 @@ const menuGroups = [
     "label": "Caja y puntos de venta",
     "keys": [
       "caja",
-      "terminal",
       "puntosventa"
     ]
   },
@@ -157,7 +155,7 @@ const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
 function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
 
 const menuSearchAliases={
- inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
+ inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
 };
 function normalizeMenuSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function filterMenuGroups(groups,query){
@@ -196,6 +194,8 @@ function App() {
   const [cashStatus,setCashStatus]=useState(null);
   const [cashStatusError,setCashStatusError]=useState('');
   const [directCashClose,setDirectCashClose]=useState(false);
+  const [cashSection,setCashSection]=useState('turns');
+  function goCash(section='turns',close=false){setCashSection(section);setDirectCashClose(close);setPage(section==='devices'?'terminal':'caja');}
   useEffect(()=>{if(page!=='caja')setDirectCashClose(false);},[page]);
   // QR de un solo uso en fragmento local: no se envía en solicitudes HTTP.
   useEffect(()=>{
@@ -237,7 +237,7 @@ function App() {
         const cash=await api('/cash/current',{token});
         setCashStatus(cash);
         if(!cashSessionVerified(cash,status)){
-          setPage('caja');
+          goCash('turns');
           throw new ApiError('No hay gaveta abierta de esta sucursal. Abre tu turno de caja antes de vender o cobrar.',409);
         }
       }
@@ -392,7 +392,7 @@ function App() {
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
-  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);setPage(key);setMenuQuery('');}
+  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash(terminalCanSell?'turns':'devices');else setPage(key);setMenuQuery('');}
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -418,16 +418,16 @@ function App() {
         <div className="sidebar-tag">ESPACIO DE TRABAJO</div>
         <MenuSearch dark value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={visibleGroups}/>
         <nav aria-label="Menú principal" className="grouped-navigation">{visibleGroups.map(g=>{
-          const activeGroup=g.items.some(m=>m.key===page)||(page==='auditoria'&&g.key==='inventory');
+          const activeGroup=g.items.some(m=>m.key===(page==='terminal'?'caja':page))||(page==='auditoria'&&g.key==='inventory');
           const open=searching||activeGroup||!collapsedMenu[g.key];
           return <section key={g.key} aria-label={g.label} style={{display:'grid',gap:3}}>
             {g.key!=='home'&&<button type="button" aria-expanded={open} disabled={searching||activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
-            {open&&g.items.map(item=><button key={item.key} aria-current={page===item.key?'page':undefined} className={'navitem '+(page===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
+            {open&&g.items.map(item=><button key={item.key} aria-current={(page==='terminal'?'caja':page)===item.key?'page':undefined} className={'navitem '+((page==='terminal'?'caja':page)===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
           </section>;
         })}</nav>
         <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link" onClick={logout}>Cerrar sesión ↗</button></div>
       </aside>
-      <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===page)?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>setPage('aprobaciones')}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
+      <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>setPage('aprobaciones')}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
       <main className="main-content">
         {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={p=>{if(p==='trazabilidad')setTraceUnitId(null);setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
         {page==='inicio' && !isAdmin && <><div className="section-intro"><div><p className="eyebrow">RESUMEN GENERAL</p><h2>Tu negocio, en orden.</h2><p className="muted">Productos y movimientos registrados en Tito POS.</p></div><button className="primary" onClick={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}>+ Nueva venta</button></div>
@@ -446,26 +446,27 @@ function App() {
         {page==='importar' && <><ImportPanel request={request} refresh={()=>refresh(false)} notify={notify} />{isAdmin&&<details className="panel pad"><summary>Consultar borradores de precios (opcional, no modifica inventario)</summary><ProductPriceDraftEntry request={request} mode="file"/></details>}</>}
         {page==='recepciones' && isAdmin && <ReceiptsPanel products={products} request={request} onChange={()=>refresh(false)} notify={notify} />}
         {page==='bodegas' && isAdmin && <WarehousesPanel request={request} notify={notify} onChange={()=>refresh(false)} />}
-        {page==='terminal' && <TerminalPanel request={request} notify={notify} isAdmin={isAdmin} onActivated={activated=>{setTerminalStatus(null);setTerminalVersion(n=>n+1);if(activated)setPage('vender');}} />}
+        {(page==='terminal'||page==='caja')&&<section className="panel pad" style={{marginBottom:16}}><div className="section-intro"><div><h2>Gestión de cajas</h2><p className="helper">1. Identifica el dispositivo · 2. Asigna una gaveta · 3. Abre el turno para vender.</p></div></div><div className="inline-actions" role="group" aria-label="Secciones de gestión de cajas" style={{flexWrap:'wrap',gap:8}}>{[{key:'devices',label:'Dispositivos'},...(isAdmin?[{key:'drawers',label:'Gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:'Historial'}].map(tab=><button type="button" key={tab.key} aria-pressed={(page==='terminal'?'devices':cashSection)===tab.key} className={(page==='terminal'?'devices':cashSection)===tab.key?'primary':'ghost'} onClick={()=>goCash(tab.key)}>{tab.label}</button>)}<button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div></section>}
+        {page==='terminal' && <TerminalPanel request={request} notify={notify} isAdmin={isAdmin} onActivated={activated=>{setTerminalStatus(null);setTerminalVersion(n=>n+1);if(activated)goCash('turns');}} />}
         {(page==='caja'||page==='vender')&&(!terminalCanSell||terminalChecking)&&<section className="panel pad" role="status">
           <p className="eyebrow">SUCURSAL SIN IDENTIFICAR</p>
           <h2>{terminalStatus?.feature_ready===true?'Activa este dispositivo antes de operar':'Verificando autorización de sucursal…'}</h2>
           <p className="muted">El sistema no asignará Local 1 automáticamente. Para vender o abrir una gaveta es necesario un código QR de la sucursal emitido por el administrador.</p>
           {terminalStatus?.invalid_terminal&&<p className="warning-box">La autorización anterior venció o fue revocada. Solicita un código nuevo.</p>}
-          <button type="button" className="primary" onClick={()=>setPage('terminal')}>{isAdmin?'Identificar equipo o crear QR':'Ingresar código de identificación'}</button>
+          <button type="button" className="primary" onClick={()=>goCash('devices')}>{isAdmin?'Identificar equipo o crear QR':'Ingresar código de identificación'}</button>
           <p className="helper">Si todavía no tienes el código, pídeselo al administrador. Los productos y el historial permanecen disponibles.</p>
         </section>}
-        {page==='caja'&&terminalCanSell&&!terminalChecking&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} />}
+        {page==='caja'&&terminalCanSell&&!terminalChecking&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} section={cashSection} onSectionChange={setCashSection} />}
         {page==='vender'&&terminalCanSell&&!terminalChecking&&!salesScreenReady&&<section className="panel pad" role="status">
           <p className="eyebrow">TURNO DE CAJA</p>
           <h2>{cashChecking&&!cashStatusError?'Comprobando tu gaveta…':'Abre tu gaveta antes de vender'}</h2>
           <p className="muted">{cashStatusError?'No fue posible validar la caja: '+cashStatusError:
             cashStatus?.session?.status==='open'?'Tu turno pertenece a otra sucursal. Cierra o regulariza la gaveta antes de operar desde este terminal.':
             'La identificación del dispositivo no abre una gaveta ni registra dinero. Cada cajero necesita su propio turno y fondo inicial.'}</p>
-          <button type="button" className="primary" onClick={()=>setPage('caja')}>Ir a Rendición de caja · Abrir turno</button>
+          <button type="button" className="primary" onClick={()=>goCash('turns')}>Abrir caja</button>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>{setDirectCashClose(close===true);setPage('caja');}} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}

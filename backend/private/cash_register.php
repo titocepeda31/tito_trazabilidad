@@ -35,18 +35,29 @@ function titoCashRequired(PDO $db,int $businessId): bool {
  * Si el cajero posee sesión en otra sucursal, se bloquea siempre, incluso
  * con el modo obligatorio desactivado: nunca mezclar efectivo entre locales.
  */
-function titoCashSessionForSale(PDO $db,array $user,int $warehouseId): ?int {
+function titoCashDrawerForTerminal(PDO $db,array $user,?Request $request): ?int {
+    if(!titoTerminalDrawerReady($db))return null;
+    $terminal=titoTerminalFromRequest($db,$user,$request);
+    if(!$terminal)return null; // compatibilidad sin terminal bajo política anterior
+    $st=$db->prepare("SELECT d.id FROM pos_terminals t JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id WHERE t.business_id=? AND t.id=? AND d.is_active=1 AND d.assigned_cashier_id=?");
+    $st->execute([(int)$user['business_id'],(int)$terminal['id'],(int)$user['id']]);$drawer=$st->fetchColumn();$st->closeCursor();
+    return $drawer===false?0:(int)$drawer;
+}
+function titoCashSessionForSale(PDO $db,array $user,int $warehouseId,?Request $request=null): ?int {
     if(!titoCashReady($db))return null;
     if(!$db->inTransaction())throw new RuntimeException('Las ventas con caja requieren transacción.');
     $businessId=(int)$user['business_id'];$userId=(int)$user['id'];
-    $st=$db->prepare("SELECT cs.id,cs.warehouse_id,cd.is_active,cd.assigned_cashier_id
+    $linked=titoCashDrawerForTerminal($db,$user,$request);
+    if($linked===0)fail('El administrador debe asignar la gaveta de esta caja a tu usuario.',409);
+    $st=$db->prepare("SELECT cs.id,cs.warehouse_id,cs.drawer_id,cd.is_active,cd.assigned_cashier_id
        FROM cash_sessions cs JOIN cash_drawers cd ON cd.id=cs.drawer_id AND cd.business_id=cs.business_id
        WHERE cs.business_id=? AND cs.cashier_id=? AND cs.status='open' FOR UPDATE");
     $st->execute([$businessId,$userId]);$session=$st->fetch();$st->closeCursor();
     if(!$session){
-        if(titoCashRequired($db,$businessId))fail('Abre una sesión de caja antes de registrar esta venta.',409);
+        if($linked!==null||titoCashRequired($db,$businessId))fail('Abre una sesión de caja antes de registrar esta venta.',409);
         return null; // Compatibilidad gradual con cajas anteriores al módulo.
     }
+    if($linked!==null&&(int)$session['drawer_id']!==$linked)fail('Tu turno abierto corresponde a otra caja. Ciérralo antes de vender aquí.',409);
     if((int)$session['warehouse_id']!==$warehouseId)fail('La gaveta activa pertenece a otra sucursal. Cierra o entrega tu turno antes de vender aquí.',409);
     if((int)$session['is_active']!==1||(int)$session['assigned_cashier_id']!==$userId)fail('Gaveta inactiva o asignada a otra persona.',409);
     return (int)$session['id'];
@@ -74,7 +85,7 @@ function titoCashSessionForReceipt(PDO $db,array $user,Request $request): ?int {
     if(!titoCashReady($db))return null;
     if(!$db->inTransaction())throw new RuntimeException('La recaudación requiere transacción.');
     $location=titoSaleLocation($db,$user,null,false,$request);
-    return titoCashSessionForSale($db,$user,$location);
+    return titoCashSessionForSale($db,$user,$location,$request);
 }
 /** Efectivo real: abono suma; devoluciones y reembolsos restan. */
 function titoCashRegisterExternal(PDO $db,int $businessId,int $actorId,?int $sessionId,string $kind,int $sourceId,int $amount): void {
@@ -160,10 +171,12 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $warehouseId=titoSaleLocation($db,$u,null,false,$request);
         $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND cashier_id=? AND status='open'");
         $st->execute([$biz,(int)$u['id']]);$sid=$st->fetchColumn();$st->closeCursor();
-        $st=$db->prepare('SELECT id,code,name FROM cash_drawers WHERE business_id=? AND warehouse_id=? AND assigned_cashier_id=? AND is_active=1 ORDER BY name');
-        $st->execute([$biz,$warehouseId,(int)$u['id']]);$drawers=$st->fetchAll();$st->closeCursor();
+        $linked=titoCashDrawerForTerminal($db,$u,$request);
+        $st=$db->prepare('SELECT id,code,name FROM cash_drawers WHERE business_id=? AND warehouse_id=? AND assigned_cashier_id=? AND is_active=1'.($linked!==null?' AND id=?':'').' ORDER BY name');
+        $params=[$biz,$warehouseId,(int)$u['id']];if($linked!==null)$params[]=$linked;
+        $st->execute($params);$drawers=$st->fetchAll();$st->closeCursor();
         return respond($response,[
-          'warehouse_id'=>$warehouseId,'required'=>titoCashRequired($db,$biz),
+          'warehouse_id'=>$warehouseId,'required'=>titoCashRequired($db,$biz),'linked_drawer_id'=>$linked,
           'drawers'=>$drawers,'session'=>$sid===false?null:titoCashBalance($db,$biz,(int)$sid)
         ]);
     });
@@ -253,6 +266,8 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             // la unicidad de cajero y gaveta; los índices únicos son la segunda barrera.
             $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');
             $st->execute([$biz]);if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);
+            $linked=titoCashDrawerForTerminal($db,$u,$request);
+            if($linked!==null&&$linked!==$drawerId)fail('Selecciona la gaveta asignada a esta caja y a tu usuario.',409);
             $st=$db->prepare('SELECT id,warehouse_id,is_active,assigned_cashier_id FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$drawerId,$biz]);$drawer=$st->fetch();$st->closeCursor();
             if(!$drawer||(int)$drawer['is_active']!==1||(int)$drawer['warehouse_id']!==$warehouseId||(int)$drawer['assigned_cashier_id']!==$uid)

@@ -348,18 +348,24 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         $wid=$b['warehouse_id']??null;$kind=$b['kind']??null;$label=requireString($b,'label',80);
         if(!is_int($wid)||$wid<1||!in_array($kind,titoTerminalKinds($db),true)||mb_strlen(trim($label))<2)fail('Sucursal, nombre o modalidad inválidos.',422);
         $label=trim($label);
-        $db->beginTransaction();
+        $stage='inicio de transacción';
         try{
+            $db->beginTransaction();
+            $stage='bloqueo de empresa';
             $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);$st->closeCursor();
+            $stage='lectura de caja';
             $st=$db->prepare('SELECT warehouse_id,kind,label FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
             $st->execute([$biz,$id]);$old=$st->fetch();$st->closeCursor();if(!$old)fail('Caja inexistente o dada de baja.',404);
+            $stage='validación de sucursal';
             $st=$db->prepare('SELECT id FROM warehouses WHERE business_id=? AND id=? AND is_sales_location=1 AND is_active=1');
             $st->execute([$biz,$wid]);if($st->fetchColumn()===false)fail('Sucursal inactiva o ajena a la empresa.',422);$st->closeCursor();
             $move=(int)$old['warehouse_id']!==$wid;$mode=$old['kind']!==$kind;$rename=$old['label']!==$label;
+            $stage='validación de nombre';
             if($move||$rename){
                 $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND warehouse_id=? AND id<>? AND LOWER(TRIM(label))=LOWER(?) AND archived_at IS NULL LIMIT 1');
                 $st->execute([$biz,$wid,$id]);if($st->fetchColumn()!==false)fail('Ya existe una caja con ese nombre en la sucursal.',409);$st->closeCursor();
             }
+            $stage='vínculo con punto de venta';
             if($move){
                 $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sales_point_terminals'");$hasMapping=(int)$st->fetchColumn()===1;$st->closeCursor();
                 if($hasMapping){
@@ -368,17 +374,27 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
                     if($mapped)fail('Desvincula la caja de su punto de venta antes de cambiar de sucursal.',409);
                 }
             }
+            $stage='actualización de caja';
             if($move||$mode){
                 $st=$db->prepare('UPDATE pos_terminals SET warehouse_id=?,kind=?,label=?,revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()),revoked_by=COALESCE(revoked_by,?) WHERE business_id=? AND id=?');
                 $st->execute([$wid,$kind,$label,(int)$admin['id'],$biz,$id]);
             }elseif($rename){
                 $st=$db->prepare('UPDATE pos_terminals SET label=? WHERE business_id=? AND id=?');$st->execute([$label,$biz,$id]);
             }
+            $stage='cancelación de códigos anteriores';
             if($move||$mode||$rename){
                 $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');$st->execute([$biz,$id]);
             }
+            $stage='confirmación de cambios';
             $db->commit();return respond($response,['ok'=>true,'id'=>$id,'reactivation_required'=>$move||$mode,'codes_cancelled'=>$move||$mode||$rename]);
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        }catch(Throwable $e){
+            if($db->inTransaction())$db->rollBack();
+            if($e instanceof HttpError)throw $e;
+            $ref=bin2hex(random_bytes(5));$code=$e instanceof PDOException?(int)($e->errorInfo[1]??0):0;
+            error_log('TitoPOS terminal update ref='.$ref.' stage='.$stage.' terminal='.$id.' db_code='.$code.' error='.$e->getMessage());
+            $hint=match($code){1451,1452=>'Existe una relación de base de datos que impide el cambio.',1054,1146=>'Falta una columna o tabla de la migración.',1265,1366=>'La modalidad no coincide con el esquema instalado.',1205,1213=>'Hay una operación concurrente. Actualiza y vuelve a intentar.',1062=>'Existe un registro duplicado.',1142,1044=>'El usuario de la API no tiene permiso para esa operación.',default=>'No se pudo guardar la edición.'};
+            fail($hint.' Etapa: '.$stage.'.'.($code?' Código SQL: '.$code.'.':'').' Referencia: '.$ref,503);
+        }
     });
     $group->post('/terminals/{id:[0-9]+}/archive',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];

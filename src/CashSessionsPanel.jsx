@@ -25,7 +25,7 @@ function SalesSummary({session}){
  * La sesión sigue al cajero; los equipos identificados siguen determinando la
  * sucursal y NO trasladan físicamente los billetes.
  */
-export default function CashSessionsPanel({request,notify,isAdmin,userId,initialClose=false,onCashStatusChanged,section='turns',onSectionChange}){
+export default function CashSessionsPanel({request,notify,isAdmin,userId,initialClose=false,onCashStatusChanged,section='turns',onSectionChange,terminalReady=true,terminalWarehouseId=null}){
   const [current,setCurrent]=useState(null);
   const [locations,setLocations]=useState([]);
   const [cashiers,setCashiers]=useState([]);
@@ -70,19 +70,37 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   async function refresh(){
     setLoading(true);
     try{
-      const jobs=[request('/cash/current'),request('/cash/history')];
+      // El administrador puede gestionar gavetas aunque este navegador no
+      // tenga autorización de terminal. Nunca asumir una sucursal operativa.
+      const jobs=[terminalReady?request('/cash/current'):Promise.resolve(null),request('/cash/history')];
       if(isAdmin)jobs.push(request('/warehouses'),request('/users'),request('/cash/drawers'));
-
-      const results=await Promise.all(jobs);
-      setCurrent(results[0]);setHistory(results[1].sessions||[]);onCashStatusChanged?.(results[0]);
+      const results=await Promise.allSettled(jobs);
+      const errors=[];
+      const read=(index,name)=>{
+        const result=results[index];
+        if(result.status==='fulfilled')return result.value;
+        errors.push(name+': '+result.reason?.message);return null;
+      };
+      const active=read(0,'Turno actual');
+      setCurrent(active);onCashStatusChanged?.(active);
+      setDrawerId(old=>active?.drawers?.some(d=>String(d.id)===old)?old:String(active?.drawers?.[0]?.id||''));
+      const past=read(1,'Historial');if(past)setHistory(past.sessions||[]);
       if(isAdmin){
-        const warehouses=(results[2].warehouses||[]).filter(w=>Number(w.is_active)===1&&Number(w.is_sales_location)===1);
-        setLocations(warehouses);setDrawerLocation(v=>warehouses.some(w=>String(w.id)===v)?v:String(warehouses[0]?.id||''));
-        const users=(results[3].users||[]).filter(u=>Number(u.is_active)===1);
-        setCashiers(users);setAssignedCashier(v=>users.some(u=>String(u.id)===v)?v:String(users[0]?.id||''));
-        setAdminDrawers(results[4].drawers||[]);
+        const warehouseResult=read(2,'Sucursales');
+        const userResult=read(3,'Usuarios');
+        const drawerResult=read(4,'Gavetas');
+        if(warehouseResult){
+          const warehouses=(warehouseResult.warehouses||[]).filter(w=>Number(w.is_active)===1&&Number(w.is_sales_location)===1);
+          setLocations(warehouses);
+          setDrawerLocation(v=>warehouses.some(w=>String(w.id)===v)?v:String(warehouses.find(w=>Number(w.id)===Number(terminalWarehouseId))?.id||warehouses[0]?.id||''));
+        }
+        if(userResult){
+          const users=(userResult.users||[]).filter(u=>Number(u.is_active)===1&&['admin','cashier'].includes(u.role)&&!u.custom_role);
+          setCashiers(users);setAssignedCashier(v=>users.some(u=>String(u.id)===v)?v:String(users.find(u=>Number(u.id)===Number(userId))?.id||users[0]?.id||''));
+        }
+        if(drawerResult)setAdminDrawers(drawerResult.drawers||[]);
       }
-      setDrawerId(old=>results[0].drawers?.some(d=>String(d.id)===old)?old:String(results[0].drawers?.[0]?.id||''));
+      if(errors.length)notify('No se pudieron cargar algunos datos: '+errors.join(' · '),'error');
       if(detail?.session?.id){
         const d=await request('/cash/sessions/'+detail.session.id);
         setDetail(d);
@@ -90,7 +108,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     }catch(e){notify('No se pudo consultar la caja: '+e.message,'error');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{void refresh();},[terminalReady,terminalWarehouseId,isAdmin,userId]);
   useEffect(()=>{
     if(!initialClose||initialCloseHandled.current||loading||!current)return;
     initialCloseHandled.current=true;
@@ -350,7 +368,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
 
     {showDrawers&&<section className="panel pad">
       <h3>Registrar gaveta física</h3>
-      <p className="helper">Cada gaveta tiene un código único por local. Crear una gaveta no abre un turno ni cambia el efectivo.</p>
+      <p className="helper">Cada gaveta tiene un código único por local. Asígnala al usuario que venderá desde ese local (puede ser un administrador). Crear una gaveta no abre un turno ni cambia el efectivo.</p>
+      {!terminalReady&&<p className="helper">Puedes administrar gavetas sin identificar este navegador. Para abrir un turno sí necesitas activar el dispositivo.</p>}
       <form className="formstack" onSubmit={createDrawer}>
         <label>Sucursal<select value={drawerLocation} disabled={busy} onChange={e=>setDrawerLocation(e.target.value)}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
         <label>Cajero responsable<select value={assignedCashier} disabled={busy} onChange={e=>setAssignedCashier(e.target.value)}>{cashiers.map(u=><option key={u.id} value={u.id}>{u.email} · {u.role}</option>)}</select></label>
@@ -358,6 +377,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Código<input required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]*" placeholder="CAJA-01" value={drawerCode} onChange={e=>setDrawerCode(e.target.value)}/></label>
         <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier}>Crear y asignar gaveta</button>
       </form>
+      <div className="inline-actions"><button type="button" className="ghost" onClick={()=>onSectionChange?.(terminalReady?'turns':'devices')}>{terminalReady?'Ir a abrir mi turno':'Identificar dispositivo'}</button></div>
       <h4>Gavetas existentes</h4>
       {adminDrawers.map(d=><div className="cash-history-row" key={d.id}>
         <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small></div>

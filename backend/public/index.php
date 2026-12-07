@@ -351,7 +351,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             if($clientId!==null){$c=$db->prepare('SELECT name,rut FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$c->execute([$biz,$clientId]);$customer=$c->fetch();$c->closeCursor();if(!$customer)throw new HttpError('Cliente activo no encontrado.',422,'client_id');$clientName=$customer['name'];$clientRut=$customer['rut'];}
             $saleLocation=titoSaleLocation($db,$user,$b['warehouse_id']??null,true,$request);
             if($reservationId!==null)reservationLockForSale($db,$biz,$reservationId,$clientId,$saleLocation,$wanted);
-            $cashSessionId=titoCashSessionForSale($db,$user,$saleLocation);
+            $cashSessionId=titoCashSessionForSale($db,$user,$saleLocation,$request);
             $st=$db->prepare('INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id,client_id,client_name_snapshot,client_rut_snapshot,customer_mode,direct_payload_hash) VALUES (?,?,?,?,0,?,?,?,?,?,?,?)');
             $st->execute([$biz,$uid,$requestId,$payment,$saleLocation,$cashSessionId,$clientId,$clientName,$clientRut,$mode,$directHash]);
             $saleId=(int)$db->lastInsertId();

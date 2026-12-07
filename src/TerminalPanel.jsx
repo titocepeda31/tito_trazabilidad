@@ -87,6 +87,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
     setBusy(true);
     try{
       await request('/terminals/'+id+'/revoke',{method:'POST',body:{}});
+      if(Number(pair?.terminal_id)===Number(id)){setPair(null);setQr('');}
       notify('Autorización revocada.','success');await load();onActivated(false);
     }catch(e){notify('No se pudo revocar: '+e.message,'error');}
     finally{setBusy(false);}
@@ -167,7 +168,7 @@ export default function TerminalPanel({request,notify,isAdmin,onActivated}){
         <button type="button" className="ghost" disabled={busy} onClick={()=>changeEnforcement(!status.enforced)}>{status.enforced?'Desactivar exigencia temporalmente':'Exigir caja identificada en todas las ventas'}</button>
       </section>
       <section className="panel pad">
-        <h3>Cajas registradas</h3>
+        <div className="inline-actions" style={{justifyContent:'space-between',flexWrap:'wrap'}}><h3>Cajas registradas</h3><button type="button" className="ghost mini" disabled={busy||loading} onClick={load}>Actualizar listado</button></div>
         {registered.length===0?<p className="helper">Todavía no se han registrado cajas.</p>:registered.map(t=><div key={t.id} className="terminal-row" style={{flexWrap:'wrap',gap:10}}>
           <div><strong>{t.label} · #{t.id}</strong><small>{t.warehouse_name} · {t.kind==='fixed'?'Caja fija':'Celular'} · {Number(t.is_active)===1?'Activa':Number(t.pending_code)>0?'QR pendiente':Number(t.registered_only)===1?'Sin activar':t.revoked_at?'Revocada':'Vencida o sucursal inactiva'}</small></div>
           <div className="inline-actions" style={{flexWrap:'wrap'}}>

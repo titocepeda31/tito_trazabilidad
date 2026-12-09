@@ -90,56 +90,48 @@ function titoTerminalEnforced(PDO $db,int $biz): bool {
     $s->execute([$biz]);$v=$s->fetchColumn();$s->closeCursor();
     return $v!==false&&(int)$v===1;
 }
+/** RT-001: la identidad de caja es lógica, determinada por la sesión de
+ * efectivo propia; ningún token de navegador autoriza operaciones.
+ * Conserva el identificador de la caja histórica para los puntos de venta.
+ */
 function titoTerminalFromRequest(PDO $db,array $user,?Request $request): ?array {
-    if(!titoTerminalSchemaReady($db)||!$request)return null;
-    // En los tests históricos el doble de PSR Request no expone cabeceras.
-    // Esto se trata como caja NO registrada, nunca como autorización.
-    if(!method_exists($request,'getHeaderLine'))return null;
-    $header=trim($request->getHeaderLine('X-Tito-Terminal'));
-    if($header==='')return null;
-    if(!preg_match('/^[a-f0-9]{64}$/D',$header))fail('La caja registrada tiene una credencial inválida.',403);
+    if(!titoTerminalDrawerReady($db)||!titoTerminalRegistryReady($db)||!titoCashReady($db))return null;
     $s=$db->prepare("SELECT t.id,t.warehouse_id,t.kind,t.label,t.expires_at,w.name AS warehouse_name
-      FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id
-      WHERE t.business_id=? AND t.token_hash=? AND t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP()
-      AND w.is_sales_location=1 AND w.is_active=1 LIMIT 1 FOR UPDATE");
-    $s->execute([(int)$user['business_id'],hash('sha256',$header)]);
-    $terminal=$s->fetch();$s->closeCursor();
-    if(!$terminal)fail('Esta caja no está autorizada, fue revocada o su turno venció. Vuelve a activarla.',403);
-    return $terminal;
+      FROM cash_sessions cs JOIN cash_drawers d ON d.id=cs.drawer_id AND d.business_id=cs.business_id AND d.warehouse_id=cs.warehouse_id
+      JOIN pos_terminals t ON t.cash_drawer_id=d.id AND t.business_id=d.business_id AND t.warehouse_id=d.warehouse_id
+      JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id
+      WHERE cs.business_id=? AND cs.cashier_id=? AND cs.status='open' AND d.assigned_cashier_id=cs.cashier_id
+      AND d.is_active=1 AND t.archived_at IS NULL AND w.is_sales_location=1 AND w.is_active=1 LIMIT 1 FOR UPDATE");
+    $s->execute([(int)$user['business_id'],(int)$user['id']]);
+    $box=$s->fetch();$s->closeCursor();return $box?:null;
 }
-/** En modo estricto no se permite vender sin token registrado, tampoco al administrador. */
 function titoResolveTerminal(PDO $db,array $user,?Request $request): ?array {
-    $terminal=titoTerminalFromRequest($db,$user,$request);
-    if(!$terminal&&titoTerminalEnforced($db,(int)$user['business_id']))
-        fail('Debes activar esta caja desde Más → Identificación de caja antes de registrar ventas.',403);
-    return $terminal;
+    return titoTerminalFromRequest($db,$user,$request);
 }
 
+/** Sucursal de la cuenta: asignación explícita, turno propio existente o
+ * una única sucursal con gavetas propias. Nunca inferir Local 1. */
 function titoSaleLocation(PDO $db,array $user,mixed $requested=null,bool $requireExplicitForNewBranch=false,?Request $request=null): int {
     $biz=(int)($user['business_id']??0);$uid=(int)($user['id']??0);
     if($biz<1||$uid<1)fail('Sesión no válida.',401);
     $st=$db->prepare('SELECT role,sales_warehouse_id FROM users WHERE id=? AND business_id=? AND is_active=1');
     $st->execute([$uid,$biz]);$actor=$st->fetch();$st->closeCursor();
-    if(!$actor)fail('Usuario inactivo o ajeno a la empresa.',403);
-    $role=(string)$actor['role'];
-    if(!in_array($role,['admin','cashier'],true))fail('Rol no autorizado.',403);
-    $local=titoLocalLocationId($db,$biz);
-    $assigned=$actor['sales_warehouse_id']!==null?(int)$actor['sales_warehouse_id']:$local;
-    $terminal=titoResolveTerminal($db,$user,$request);
-    if($terminal){
-        $deviceLocation=(int)$terminal['warehouse_id'];
-        if($requested!==null && (!is_int($requested)||$requested!==$deviceLocation))
-            fail('La sucursal solicitada no coincide con la caja registrada.',403);
-        return $deviceLocation;
+    if(!$actor||!in_array($actor['role'],['admin','cashier'],true))fail('Usuario inactivo o no autorizado.',403);
+    $selected=(int)($actor['sales_warehouse_id']??0);
+    if(!$selected && titoCashReady($db)){
+        $st=$db->prepare("SELECT cs.warehouse_id FROM cash_sessions cs JOIN cash_drawers d ON d.id=cs.drawer_id AND d.business_id=cs.business_id AND d.warehouse_id=cs.warehouse_id WHERE cs.business_id=? AND cs.cashier_id=? AND cs.status='open' AND d.is_active=1 AND d.assigned_cashier_id=?");
+        $st->execute([$biz,$uid,$uid]);$active=$st->fetchColumn();$st->closeCursor();
+        if($active!==false)$selected=(int)$active;
+        if(!$selected){
+            $st=$db->prepare("SELECT DISTINCT d.warehouse_id FROM cash_drawers d JOIN warehouses w ON w.id=d.warehouse_id AND w.business_id=d.business_id WHERE d.business_id=? AND d.assigned_cashier_id=? AND d.is_active=1 AND w.is_active=1 AND w.is_sales_location=1 LIMIT 2");
+            $st->execute([$biz,$uid]);$locations=$st->fetchAll(PDO::FETCH_COLUMN);$st->closeCursor();
+            if(count($locations)===1)$selected=(int)$locations[0];
+        }
     }
-    if($requireExplicitForNewBranch && $role==='cashier' && $assigned!==$local && $requested===null)
-        fail('Actualiza Tito POS para vender desde tu sucursal asignada.',409);
+    if(!$selected)fail('Solicita al administrador que asigne tu sucursal de venta y una gaveta.',409);
     if($requested!==null){
         if(!is_int($requested)||$requested<1)fail('Sucursal de venta inválida.',422);
-        if($role!=='admin'&&$requested!==$assigned)fail('No puedes vender en otra sucursal.',403);
-        $selected=$requested;
-    }else{
-        $selected=$assigned;
+        if($requested!==$selected)fail('La sucursal solicitada no corresponde a tu sucursal operativa.',403);
     }
     $st=$db->prepare('SELECT id FROM warehouses WHERE id=? AND business_id=? AND is_sales_location=1 AND is_active=1');
     $st->execute([$selected,$biz]);$valid=$st->fetchColumn();$st->closeCursor();
@@ -240,12 +232,13 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
     // Consultar estado no cambia inventario y funciona también con política estricta.
     $group->get('/account/terminal-status',static function(Request $request,Response $response): Response {
         $user=$request->getAttribute('currentUser');$db=db();
-        $ready=titoTerminalSchemaReady($db);$enforced=titoTerminalEnforced($db,(int)$user['business_id']);
-        // Si el terminal guardado fue revocado, la API lo comunica claramente.
-        $terminal=null;$invalid=false;
-        try{$terminal=titoTerminalFromRequest($db,$user,$request);}
-        catch(HttpError $e){if($e->status!==403)throw $e;$invalid=true;}
-        return respond($response,['feature_ready'=>$ready,'enforced'=>$enforced,'terminal'=>$terminal?:null,'invalid_terminal'=>$invalid]);
+        $location=null;$error=null;
+        try{
+            $id=titoSaleLocation($db,$user,null,false,$request);
+            $s=$db->prepare('SELECT id AS warehouse_id,name AS warehouse_name FROM warehouses WHERE id=? AND business_id=?');
+            $s->execute([$id,(int)$user['business_id']]);$location=$s->fetch();$s->closeCursor();
+        }catch(HttpError $e){if($e->status!==409)throw $e;$error=$e->getMessage();}
+        return respond($response,['feature_ready'=>true,'access_mode'=>'user','enforced'=>false,'location'=>$location?:null,'location_error'=>$error,'terminal'=>null,'invalid_terminal'=>false]);
     });
     $group->get('/terminals',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$db=db();
@@ -262,119 +255,13 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         return respond($response,['terminals'=>$st->fetchAll(),'registry_ready'=>$registry,'drawer_link_ready'=>$drawerReady,'permanent_ready'=>$registry&&titoTerminalPermanentReady($db),'enforced'=>titoTerminalEnforced($db,(int)$admin['business_id'])]);
     });
     $group->post('/terminals/pair',static function(Request $request,Response $response): Response {
-        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['warehouse_id','kind','label','terminal_id','drawer_id','cashier_id']))fail('Campos inesperados.',422);
-        $db=db();$registry=titoTerminalRegistryReady($db);$drawerReady=$registry&&titoTerminalDrawerReady($db);$target=$b['terminal_id']??null;
-        if($target!==null&&(!$registry||!is_int($target)||$target<1||array_keys($b)!==['terminal_id']))fail('Registro de caja inválido o SQL 081 pendiente.',422);
-        $wid=$b['warehouse_id']??null;$kind=$b['kind']??null;$label=null;
-        if($target===null){
-            if(!is_int($wid)||$wid<1||!in_array($kind,titoTerminalKinds($db),true))fail('Sucursal o tipo de caja inválido.',422);
-            $label=requireString($b,'label',80);
-        }
-        try{
-            $db->beginTransaction();
-            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);
-            if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);
-            if($target!==null){
-                $st=$db->prepare('SELECT warehouse_id,kind,label FROM pos_terminals WHERE business_id=? AND id=? AND archived_at IS NULL FOR UPDATE');
-                $st->execute([$biz,$target]);$row=$st->fetch();$st->closeCursor();if(!$row)fail('Caja inexistente o dada de baja.',404);
-                $wid=(int)$row['warehouse_id'];$kind=$row['kind'];$label=$row['label'];
-                if($drawerReady){
-                    $st=$db->prepare("SELECT d.id FROM pos_terminals t JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id JOIN users u ON u.id=d.assigned_cashier_id AND u.business_id=d.business_id AND u.is_active=1 AND u.role IN ('admin','cashier') WHERE t.id=? AND t.business_id=? AND d.is_active=1");
-                    $st->execute([$target,$biz]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('Asigna una gaveta con responsable a esta caja antes de generar el QR.',409);
-                }
-                if(!in_array($kind,titoTerminalKinds($db),true))fail('Modalidad no disponible; completa SQL 082.',503);
-                $st=$db->prepare('UPDATE pos_terminal_pairings SET cancelled_at=UTC_TIMESTAMP() WHERE business_id=? AND target_terminal_id=? AND redeemed_at IS NULL AND cancelled_at IS NULL');
-                $st->execute([$biz,$target]);
-            }
-            $st=$db->prepare('SELECT id FROM warehouses WHERE business_id=? AND id=? AND is_sales_location=1 AND is_active=1');
-            $st->execute([$biz,$wid]);if($st->fetchColumn()===false)fail('La sucursal no existe o está inactiva.',422);
-            if($registry&&$target===null){
-                $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND warehouse_id=? AND LOWER(TRIM(label))=LOWER(TRIM(?)) AND archived_at IS NULL LIMIT 1');
-                $st->execute([$biz,$wid,$label]);if($st->fetchColumn()!==false)fail('Ya existe una caja con ese nombre en esta sucursal. Genera un QR desde su registro.',409);
-                $st=$db->prepare("INSERT INTO pos_terminals(business_id,warehouse_id,activated_by,kind,label,token_hash,expires_at,registered_only) VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(),1)");
-                $st->execute([$biz,$wid,(int)$admin['id'],$kind,$label,hash('sha256',random_bytes(32))]);$target=(int)$db->lastInsertId();
-                if($drawerReady)titoAssignTerminalDrawer($db,$biz,$target,$wid,$label,(int)$admin['id'],$b);
-            }
-            $st=$db->prepare("SELECT COUNT(*) FROM pos_terminal_pairings WHERE business_id=? AND redeemed_at IS NULL AND expires_at>UTC_TIMESTAMP()".($registry?" AND cancelled_at IS NULL":""));
-            $st->execute([$biz]);if((int)$st->fetchColumn()>=5)fail('Hay demasiadas activaciones pendientes. Utiliza o deja vencer las existentes.',409);
-            $code=bin2hex(random_bytes(16));$hash=hash('sha256',$code);
-            if($registry){
-                $st=$db->prepare("INSERT INTO pos_terminal_pairings(business_id,warehouse_id,created_by,kind,label,code_hash,expires_at,target_terminal_id) VALUES(?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE),?)");
-                $st->execute([$biz,$wid,(int)$admin['id'],$kind,$label,$hash,$target]);
-            }else{
-                $st=$db->prepare("INSERT INTO pos_terminal_pairings(business_id,warehouse_id,created_by,kind,label,code_hash,expires_at) VALUES(?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE))");
-                $st->execute([$biz,$wid,(int)$admin['id'],$kind,$label,$hash]);
-            }
-            $db->commit();
-            return respond($response,['ok'=>true,'code'=>$code,'expires_in_seconds'=>300,'warehouse_id'=>$wid,'kind'=>$kind,'terminal_id'=>$target,'label'=>$label],201);
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        fail('La autorización por dispositivo ya no está disponible. Ingresa con tu usuario.',410);
     });
     $group->post('/account/terminal-activate',static function(Request $request,Response $response): Response {
-        $user=$request->getAttribute('currentUser');$biz=(int)$user['business_id'];
-        $b=requestBody($request);
-        if(array_keys($b)!==['code']||!is_string($b['code'])||!preg_match('/^[a-f0-9]{32}$/D',$b['code']))
-            fail('Código de activación inválido.',422);
-        $db=db();
-        try{
-            $db->beginTransaction();
-            $registry=titoTerminalRegistryReady($db);
-            if($registry){$st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);$st->closeCursor();}
-            $hash=hash('sha256',$b['code']);
-            $st=$db->prepare('SELECT id,warehouse_id,kind,label,expires_at,redeemed_at'.($registry?',target_terminal_id,cancelled_at':'').' FROM pos_terminal_pairings WHERE business_id=? AND code_hash=? FOR UPDATE');
-            $st->execute([$biz,$hash]);$pair=$st->fetch();$st->closeCursor();
-            if(!$pair||$pair['redeemed_at']!==null||($pair['cancelled_at']??null)!==null||strtotime($pair['expires_at'].' UTC')<=time())
-                fail('El código no existe, ya fue utilizado o venció.',403);
-            $st=$db->prepare('SELECT id,name FROM warehouses WHERE business_id=? AND id=? AND is_sales_location=1 AND is_active=1');
-            $st->execute([$biz,(int)$pair['warehouse_id']]);$location=$st->fetch();$st->closeCursor();
-            if(!$location)fail('Sucursal de activación no disponible.',409);
-            // Si este mismo navegador estaba vinculado a otra sucursal,
-            // revocar su token anterior al activar el nuevo; no deja dos
-            // sucursales vigentes desde el mismo almacenamiento local.
-            $previous=trim($request->getHeaderLine('X-Tito-Terminal'));
-            if(preg_match('/^[a-f0-9]{64}$/D',$previous)){
-                $st=$db->prepare('UPDATE pos_terminals SET revoked_at=UTC_TIMESTAMP(),revoked_by=? WHERE business_id=? AND token_hash=? AND revoked_at IS NULL');
-                $st->execute([(int)$user['id'],$biz,hash('sha256',$previous)]);
-            }
-            $token=bin2hex(random_bytes(32));
-            if(!in_array($pair['kind'],titoTerminalKinds($db),true))fail('Modalidad de activación no disponible.',409);
-            $hours=$pair['kind']==='permanent'?null:($pair['kind']==='fixed'?24*90:12);
-            // DATETIME no admite infinito: fecha técnica máxima, no un plazo de renovación.
-            $expiry=$hours===null?"'9999-12-31 23:59:59'":"DATE_ADD(UTC_TIMESTAMP(),INTERVAL $hours HOUR)";
-            $target=$registry?(int)($pair['target_terminal_id']??0):0;
-            if(titoTerminalDrawerReady($db)){
-                if($target<1)fail('Código antiguo: solicita un QR de una caja con gaveta asignada.',409);
-                $st=$db->prepare("SELECT d.id FROM pos_terminals t JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id JOIN users u ON u.id=d.assigned_cashier_id AND u.business_id=d.business_id AND u.is_active=1 AND u.role IN ('admin','cashier') WHERE t.id=? AND t.business_id=? AND d.is_active=1");
-                $st->execute([$target,$biz]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('El administrador debe asignar una gaveta a esta caja antes de activarla.',409);
-            }
-            if($target>0){
-                $st=$db->prepare('SELECT id FROM pos_terminals WHERE business_id=? AND id=? AND warehouse_id=? AND archived_at IS NULL FOR UPDATE');
-                $st->execute([$biz,$target,(int)$pair['warehouse_id']]);if($st->fetchColumn()===false)fail('Caja dada de baja o no disponible.',409);$st->closeCursor();
-                $st=$db->prepare("UPDATE pos_terminals SET activated_by=?,activated_at=UTC_TIMESTAMP(),token_hash=?,expires_at=$expiry,revoked_at=NULL,revoked_by=NULL,registered_only=0 WHERE business_id=? AND id=?");
-                $st->execute([(int)$user['id'],hash('sha256',$token),$biz,$target]);$terminalId=$target;
-            }else{
-                $st=$db->prepare("INSERT INTO pos_terminals(business_id,warehouse_id,activated_by,kind,label,token_hash,expires_at)
-                    VALUES(?,?,?,?,?,?,$expiry)");
-                $st->execute([$biz,(int)$pair['warehouse_id'],(int)$user['id'],$pair['kind'],$pair['label'],hash('sha256',$token)]);
-                $terminalId=(int)$db->lastInsertId();
-            }
-            $st=$db->prepare('UPDATE pos_terminal_pairings SET redeemed_at=UTC_TIMESTAMP(),redeemed_by=? WHERE id=? AND redeemed_at IS NULL');
-            $st->execute([(int)$user['id'],(int)$pair['id']]);
-            if($st->rowCount()!==1)throw new RuntimeException('El código ya fue utilizado.');
-            $db->commit();
-            return respond($response,['ok'=>true,'terminal_token'=>$token,'terminal'=>[
-                'id'=>$terminalId,'warehouse_id'=>(int)$pair['warehouse_id'],'warehouse_name'=>$location['name'],
-                'label'=>$pair['label'],'kind'=>$pair['kind'],'expires_in_hours'=>$hours,'permanent'=>$hours===null
-            ]],201);
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        fail('La autorización por dispositivo ya no está disponible. Ingresa con tu usuario.',410);
     });
     $group->post('/account/terminal-revoke-self',static function(Request $request,Response $response): Response {
-        $user=$request->getAttribute('currentUser');$db=db();
-        $terminal=titoTerminalFromRequest($db,$user,$request);
-        if(!$terminal)fail('No hay caja registrada en este navegador.',409);
-        $st=$db->prepare('UPDATE pos_terminals SET revoked_at=UTC_TIMESTAMP(),revoked_by=? WHERE id=? AND business_id=? AND revoked_at IS NULL');
-        $st->execute([(int)$user['id'],(int)$terminal['id'],(int)$user['business_id']]);
-        return respond($response,['ok'=>true]);
+        fail('La autorización por dispositivo ya no está disponible. Ingresa con tu usuario.',410);
     });
     $group->post('/terminals/{id:[0-9]+}/revoke',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$db=db();$biz=(int)$admin['business_id'];$id=(int)$args['id'];$registry=titoTerminalRegistryReady($db);
@@ -484,24 +371,7 @@ function registerTerminalRoutes(RouteCollectorProxy $group): void {
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/terminals/enforcement',static function(Request $request,Response $response): Response {
-        $admin=adminOnly($request);$b=requestBody($request);
-        if(array_keys($b)!==['enabled']||!is_bool($b['enabled']))fail('Configuración inválida.',422);
-        $biz=(int)$admin['business_id'];$db=db();
-        try{
-            $db->beginTransaction();
-            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');
-            $st->execute([$biz]);if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);
-            if($b['enabled']){
-                $st=$db->prepare("SELECT COUNT(*) FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id
-                    WHERE t.business_id=? AND t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP() AND w.is_sales_location=1 AND w.is_active=1");
-                $st->execute([$biz]);if((int)$st->fetchColumn()===0)
-                    fail('Activa al menos una caja antes de exigir la identificación en todas las ventas.',409);
-            }
-            $st=$db->prepare('INSERT INTO pos_terminal_policy(business_id,enforce_registered_terminal,changed_by) VALUES(?,?,?) ON DUPLICATE KEY UPDATE enforce_registered_terminal=VALUES(enforce_registered_terminal),changed_by=VALUES(changed_by),changed_at=UTC_TIMESTAMP()');
-            $st->execute([$biz,$b['enabled']?1:0,(int)$admin['id']]);
-            $db->commit();
-            return respond($response,['ok'=>true,'enforced'=>$b['enabled']]);
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        fail('La autorización por dispositivo ya no está disponible. Ingresa con tu usuario.',410);
     });
 }
 
@@ -525,13 +395,18 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
         $warehouseId=$body['warehouse_id'];$db=db();
         try{
             $db->beginTransaction();
-            $st=$db->prepare("SELECT id,sales_warehouse_id FROM users WHERE id=? AND business_id=? AND role='cashier' AND is_active=1 FOR UPDATE");
+            $st=$db->prepare("SELECT id,sales_warehouse_id FROM users WHERE id=? AND business_id=? AND role IN ('admin','cashier') AND is_active=1 FOR UPDATE");
             $st->execute([$uid,$biz]);$cashier=$st->fetch();$st->closeCursor();
             if(!$cashier)fail('Cajero no encontrado o inactivo.',404);
             $st=$db->prepare('SELECT id FROM warehouses WHERE id=? AND business_id=? AND is_sales_location=1 AND is_active=1');
             $st->execute([$warehouseId,$biz]);$ok=$st->fetchColumn();$st->closeCursor();
             if($ok===false)fail('Solo puedes asignar una sucursal activa de este negocio.',422);
             if((int)$cashier['sales_warehouse_id']!==$warehouseId){
+                if(titoCashReady($db)){
+                    $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND cashier_id=? AND status='open' AND warehouse_id<>? FOR UPDATE");
+                    $st->execute([$biz,$uid,$warehouseId]);$open=$st->fetchColumn();$st->closeCursor();
+                    if($open!==false)fail('Cierra el turno de la sucursal anterior antes de reasignar el usuario.',409);
+                }
                 $st=$db->prepare('UPDATE users SET sales_warehouse_id=? WHERE id=? AND business_id=?');
                 $st->execute([$warehouseId,$uid,$biz]);
                 // Evita que la caja siga vendiendo con una sesión de otra sucursal.

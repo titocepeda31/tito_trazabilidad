@@ -23,9 +23,9 @@ function salesPointRecord(PDO $db,array $u,Request $request,int $sale,int $wareh
     if(!$db->inTransaction())throw new RuntimeException('Trazabilidad de punto de venta requiere transacción.');
     salesPointReady($db);
     $terminal=titoTerminalFromRequest($db,$u,$request);
-    if(!$terminal)return; // Ventas heredadas quedan explícitamente sin atribución.
+    if(!$terminal)return; // Gavetas heredadas sin caja comercial quedan explícitamente sin atribución.
     $biz=(int)$u['business_id'];$tid=(int)$terminal['id'];
-    if((int)$terminal['warehouse_id']!==$warehouse)fail('La ubicación de despacho no coincide con la caja registrada.',403);
+    if((int)$terminal['warehouse_id']!==$warehouse)fail('La ubicación de despacho no coincide con la caja del turno.',403);
     $s=$db->prepare('SELECT m.sales_point_id FROM sales_point_terminals m WHERE m.business_id=? AND m.terminal_id=? FOR UPDATE');$s->execute([$biz,$tid]);$pid=$s->fetchColumn();
     if($pid===false)return;
     $p=salesPointLock($db,$biz,(int)$pid);
@@ -39,7 +39,7 @@ function registerSalesPointRoutes(RouteCollectorProxy $group): void {
         $u=adminOnly($request);$db=db();$biz=(int)$u['business_id'];salesPointReady($db);
         $s=$db->prepare('SELECT p.id,p.branch_id,p.code,p.name,p.is_active,b.name AS branch_name,(SELECT COUNT(*) FROM sales_point_terminals m WHERE m.business_id=p.business_id AND m.sales_point_id=p.id) AS terminal_count,(SELECT COUNT(*) FROM sale_point_snapshots h WHERE h.business_id=p.business_id AND h.sales_point_id=p.id) AS sale_count FROM sales_points p JOIN branches b ON b.id=p.branch_id AND b.business_id=p.business_id WHERE p.business_id=? ORDER BY p.is_active DESC,b.name,p.name');$s->execute([$biz]);$points=$s->fetchAll();
         $s=$db->prepare('SELECT id,name,code,is_active FROM branches WHERE business_id=? ORDER BY name');$s->execute([$biz]);$branches=$s->fetchAll();
-        $s=$db->prepare("SELECT t.id,t.label,t.kind,w.name AS dispatch_name,m.sales_point_id,(t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP() AND w.is_active=1 AND w.is_sales_location=1) AS is_active FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id LEFT JOIN sales_point_terminals m ON m.terminal_id=t.id AND m.business_id=t.business_id WHERE t.business_id=? AND ((t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP()) OR m.terminal_id IS NOT NULL) ORDER BY t.id DESC");$s->execute([$biz]);
+        $s=$db->prepare("SELECT t.id,t.label,t.kind,w.name AS dispatch_name,m.sales_point_id,(d.is_active=1 AND t.archived_at IS NULL AND w.is_active=1 AND w.is_sales_location=1) AS is_active FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id LEFT JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id LEFT JOIN sales_point_terminals m ON m.terminal_id=t.id AND m.business_id=t.business_id WHERE t.business_id=? AND ((d.id IS NOT NULL AND t.archived_at IS NULL) OR m.terminal_id IS NOT NULL) ORDER BY t.id DESC");$s->execute([$biz]);
         return respond($response,['points'=>$points,'branches'=>$branches,'terminals'=>$s->fetchAll()]);
     });
     $save=static function(Request $request,Response $response,array $args=[]): Response {
@@ -75,7 +75,7 @@ function registerSalesPointRoutes(RouteCollectorProxy $group): void {
         $pid=$b['sales_point_id'];$db->beginTransaction();
         try{
             // Mismo orden terminal -> vínculo -> punto que en el registro de venta.
-            $s=$db->prepare("SELECT t.id,(t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP() AND w.is_active=1 AND w.is_sales_location=1) AS active FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id WHERE t.business_id=? AND t.id=? FOR UPDATE");
+            $s=$db->prepare("SELECT t.id,(d.is_active=1 AND t.archived_at IS NULL AND w.is_active=1 AND w.is_sales_location=1) AS active FROM pos_terminals t JOIN warehouses w ON w.id=t.warehouse_id AND w.business_id=t.business_id LEFT JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id WHERE t.business_id=? AND t.id=? FOR UPDATE");
             $s->execute([$biz,$tid]);$t=$s->fetch();if(!$t)fail('Terminal no encontrado.',404);
             $s=$db->prepare('SELECT business_id,sales_point_id FROM sales_point_terminals WHERE terminal_id=? FOR UPDATE');$s->execute([$tid]);$old=$s->fetch();
             if($old&&(int)$old['business_id']!==$biz)fail('Vínculo inconsistente.',409);

@@ -182,6 +182,12 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     }catch(e){notify('No se pudo crear la gaveta: '+e.message,'error');}
     finally{setBusy(false);}
   }
+  async function updateDrawer(d,body){
+    if(busy)return;
+    setBusy(true);
+    try{await request('/cash/drawers/'+d.id+'/update',{method:'POST',body});notify('Caja actualizada.','success');await refresh();}
+    catch(e){notify(e.message,'error');}finally{setBusy(false);}
+  }
   async function assignDrawer(id,cashierId){
     if(busy)return;
     const cashier=cashiers.find(u=>Number(u.id)===cashierId);
@@ -368,19 +374,19 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     </section>}
 
     {showDrawers&&<section className="panel pad">
-      <h3>{integratedDrawers?'Gavetas de las cajas':'Registrar gaveta física'}</h3>
+      <h3>{integratedDrawers?'Gavetas de las cajas':'Crear caja con gaveta'}</h3>
       {integratedDrawers?<div className="warning-box"><p>La gaveta se asigna desde su caja. Para crear una nueva, vincular una existente o cambiar el responsable, entra a Cajas y gavetas.</p><button type="button" className="primary" onClick={()=>onSectionChange?.('devices')}>Gestionar cajas y gavetas</button></div>:<>
       <p className="helper">Cada gaveta tiene un código único por local. Asígnala al usuario que venderá desde ese local (puede ser un administrador). Crear una gaveta no abre un turno ni cambia el efectivo.</p>
-      {!terminalReady&&<p className="helper">Puedes administrar gavetas sin identificar este navegador. Para abrir un turno sí necesitas activar el dispositivo.</p>}
+      {!terminalReady&&<p className="helper">Puedes administrar cajas sin turno abierto. Para abrir tu turno necesitas una sucursal y una gaveta asignadas.</p>}
       <form className="formstack" onSubmit={createDrawer}>
         <label>Sucursal<select value={drawerLocation} disabled={busy} onChange={e=>setDrawerLocation(e.target.value)}>{locations.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
         <label>Cajero responsable<select value={assignedCashier} disabled={busy} onChange={e=>setAssignedCashier(e.target.value)}>{cashiers.map(u=><option key={u.id} value={u.id}>{u.email} · {u.role}</option>)}</select></label>
         <label>Nombre<input required maxLength={100} placeholder="Ej. Gaveta del mostrador 1" value={drawerName} onChange={e=>setDrawerName(e.target.value)}/></label>
         <label>Código<input required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]*" placeholder="CAJA-01" value={drawerCode} onChange={e=>setDrawerCode(e.target.value)}/></label>
-        <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier}>Crear y asignar gaveta</button>
+        <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier}>Crear caja y asignar gaveta</button>
       </form>
       </>}
-      <div className="inline-actions"><button type="button" className="ghost" onClick={()=>onSectionChange?.(terminalReady?'turns':'devices')}>{terminalReady?'Ir a abrir mi turno':'Identificar dispositivo'}</button></div>
+      <div className="inline-actions"><button type="button" className="ghost" onClick={()=>onSectionChange?.('turns')}>Ir a abrir mi turno</button></div>
       <h4>Gavetas existentes</h4>
       {adminDrawers.map(d=><div className="cash-history-row" key={d.id}>
         <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small>{integratedDrawers&&<small>{d.terminal_id?'Caja asociada: '+d.terminal_label+' · #'+d.terminal_id:'Sin caja vinculada'}</small>}</div>
@@ -389,6 +395,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
           <option value="">Seleccionar cajero</option>
           {cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}
         </select>}
+        {!integratedDrawers&&<div className="inline-actions"><button type="button" className="ghost mini" disabled={busy} onClick={()=>{const name=window.prompt('Nombre de la caja',d.name);if(name?.trim()&&name.trim()!==d.name)void updateDrawer(d,{name:name.trim()});}}>Editar nombre</button><button type="button" className="ghost mini" disabled={busy||Number(d.active_sessions)>0} onClick={()=>{if(window.confirm('¿Cambiar estado de esta caja? Se conserva su historial.'))void updateDrawer(d,{is_active:Number(d.is_active)!==1});}}>{Number(d.is_active)===1?'Desactivar':'Activar'}</button></div>}
       </div>)}
       <p className="helper">Una gaveta abierta no puede reasignarse hasta cerrar su turno y rendir el dinero.</p>
     </section>}

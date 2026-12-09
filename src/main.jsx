@@ -41,7 +41,6 @@ import useCashierApprovalQueue from './useCashierApprovalQueue.js';
 import CashierRemoteQueue from './CashierRemoteQueue.jsx';
 import useApprovalPushNavigation from './useApprovalPushNavigation.js';
 import PasswordField from './PasswordField.jsx';
-import TerminalPanel from './TerminalPanel.jsx';
 import {terminalVerified,cashSessionVerified,mustVerifyTerminalBeforeMutation} from './terminalSalesGate.js';
 import CashSessionsPanel from './CashSessionsPanel.jsx';
 import {openSaleVoucher} from './saleVoucher.js';
@@ -187,7 +186,7 @@ function App() {
   const [traceUnitId,setTraceUnitId]=useState(null);
   const [creatingSaleClient,setCreatingSaleClient]=useState(false),[saleClientResult,setSaleClientResult]=useState(null);
   const [newSaleRequest,setNewSaleRequest] = useState(0);
-  const [terminalVersion,setTerminalVersion]=useState(0);
+  const terminalVersion=0;
   const [terminalStatus,setTerminalStatus]=useState(null);
   const [terminalChecking,setTerminalChecking]=useState(true);
   const [cashChecking,setCashChecking]=useState(true);
@@ -195,15 +194,12 @@ function App() {
   const [cashStatusError,setCashStatusError]=useState('');
   const [directCashClose,setDirectCashClose]=useState(false);
   const [cashSection,setCashSection]=useState('turns');
-  function goCash(section='turns',close=false){setCashSection(section);setDirectCashClose(close);setPage(section==='devices'?'terminal':'caja');}
+  function goCash(section='turns',close=false){setCashSection(section);setDirectCashClose(close);setPage('caja');}
   useEffect(()=>{if(page!=='caja')setDirectCashClose(false);},[page]);
-  // QR de un solo uso en fragmento local: no se envía en solicitudes HTTP.
+  // Descartar enlaces de activación heredados; ya no autorizan ventas.
   useEffect(()=>{
-    const match=window.location.hash.match(/^#tito_activate=([0-9a-fA-F]{32})$/);
-    if(match){
-      sessionStorage.setItem('tito_pending_terminal_activation',match[1].toLowerCase());
-      window.history.replaceState(null,'',window.location.pathname+window.location.search);
-    }
+    sessionStorage.removeItem('tito_pending_terminal_activation');
+    if(/^#tito_activate=/.test(window.location.hash))window.history.replaceState(null,'',window.location.pathname+window.location.search);
   },[]);
   const [products, setProducts] = useState([]);
   const [sales, setSales] = useState([]);
@@ -231,8 +227,8 @@ function App() {
         const status=await api('/account/terminal-status',{token});
         setTerminalStatus(status);
         if(!terminalVerified(status)){
-          setCashStatus(null);setPage('terminal');
-          throw new ApiError('Identifica este computador o celular con el QR/código de su sucursal antes de vender.',403);
+          setCashStatus(null);goCash('turns');
+          throw new ApiError('Verifica tu sucursal asignada antes de vender. Solicita ayuda al administrador.',403);
         }
         const cash=await api('/cash/current',{token});
         setCashStatus(cash);
@@ -271,11 +267,8 @@ function App() {
     api('/account/terminal-status',{token}).then(status=>{
       if(!alive)return;
       setTerminalStatus(status);setTerminalChecking(false);
-      if(user?.role==='cashier' && status?.feature_ready===true && !status.terminal){
-        setPage('terminal');
-      }
+
     }).catch(()=>{if(alive){setTerminalStatus(null);setTerminalChecking(false);}});
-    if(sessionStorage.getItem('tito_pending_terminal_activation'))setPage('terminal');
     return ()=>{alive=false;};
   },[token,terminalVersion,page==='vender',page==='caja']);
   // Revalidar gaveta del cajero al entrar a Vender/Rendición, sin dar
@@ -292,7 +285,7 @@ function App() {
       if(alive){setCashStatus(null);setCashStatusError(e.message||'No se pudo comprobar la caja.');setCashChecking(false);}
     });
     return ()=>{alive=false;};
-  },[token,terminalVersion,page==='vender',page==='caja',terminalStatus?.terminal?.id]);
+  },[token,terminalVersion,page==='vender',page==='caja',terminalStatus?.location?.warehouse_id]);
 
   useEffect(()=>{
     if(!token||user?.custom_role){setStaffPermissions({can_approve_discounts:false,can_sell_credit:false});return;}
@@ -392,7 +385,7 @@ function App() {
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
-  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash(isAdmin?'devices':terminalCanSell?'turns':'devices');else setPage(key);setMenuQuery('');}
+  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -446,28 +439,26 @@ function App() {
         {page==='importar' && <><ImportPanel request={request} refresh={()=>refresh(false)} notify={notify} />{isAdmin&&<details className="panel pad"><summary>Consultar borradores de precios (opcional, no modifica inventario)</summary><ProductPriceDraftEntry request={request} mode="file"/></details>}</>}
         {page==='recepciones' && isAdmin && <ReceiptsPanel products={products} request={request} onChange={()=>refresh(false)} notify={notify} />}
         {page==='bodegas' && isAdmin && <WarehousesPanel request={request} notify={notify} onChange={()=>refresh(false)} />}
-        {(page==='terminal'||page==='caja')&&<section className="panel pad" style={{marginBottom:16}}><div className="section-intro"><div><h2>Gestión de cajas</h2><p className="helper">1. Registra caja y gaveta juntas · 2. Activa el dispositivo · 3. Abre el turno para vender.</p></div></div><div className="inline-actions" role="group" aria-label="Secciones de gestión de cajas" style={{flexWrap:'wrap',gap:8}}>{[{key:'devices',label:isAdmin?'Cajas y gavetas':'Dispositivo'},...(isAdmin?[{key:'drawers',label:'Consulta de gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:'Historial'}].map(tab=><button type="button" key={tab.key} aria-pressed={(page==='terminal'?'devices':cashSection)===tab.key} className={(page==='terminal'?'devices':cashSection)===tab.key?'primary':'ghost'} onClick={()=>goCash(tab.key)}>{tab.label}</button>)}<button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div></section>}
-        {page==='terminal' && <TerminalPanel request={request} notify={notify} isAdmin={isAdmin} onActivated={activated=>{setTerminalStatus(null);setTerminalVersion(n=>n+1);if(activated)goCash('turns');}} />}
-        {(page==='vender'||(page==='caja'&&!(isAdmin&&cashSection==='drawers')))&&(!terminalCanSell||terminalChecking)&&<section className="panel pad" role="status">
-          <p className="eyebrow">SUCURSAL SIN IDENTIFICAR</p>
-          <h2>{terminalStatus?.feature_ready===true?'Activa este dispositivo antes de operar':'Verificando autorización de sucursal…'}</h2>
-          <p className="muted">El sistema no asignará Local 1 automáticamente. Para vender o abrir una gaveta es necesario un código QR de la sucursal emitido por el administrador.</p>
-          {terminalStatus?.invalid_terminal&&<p className="warning-box">La autorización anterior venció o fue revocada. Solicita un código nuevo.</p>}
-          <button type="button" className="primary" onClick={()=>goCash('devices')}>{isAdmin?'Identificar equipo o crear QR':'Ingresar código de identificación'}</button>
-          <p className="helper">Si todavía no tienes el código, pídeselo al administrador. Los productos y el historial permanecen disponibles.</p>
+        {page==='caja'&&<section className="panel pad" style={{marginBottom:16}}><div className="section-intro"><div><h2>Gestión de cajas</h2><p className="helper">1. Asigna una caja y su responsable · 2. Inicia sesión · 3. Abre el turno para vender. No se requiere QR.</p></div></div><div className="inline-actions" role="group" aria-label="Secciones de gestión de cajas" style={{flexWrap:'wrap',gap:8}}>{[...(isAdmin?[{key:'drawers',label:'Cajas y gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:'Historial'}].map(tab=><button type="button" key={tab.key} aria-pressed={cashSection===tab.key} className={cashSection===tab.key?'primary':'ghost'} onClick={()=>goCash(tab.key)}>{tab.label}</button>)}<button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div></section>}
+        {(page==='vender'||(page==='caja'&&cashSection==='turns'))&&(!terminalCanSell||terminalChecking)&&<section className="panel pad" role="status">
+          <p className="eyebrow">SUCURSAL DE VENTA</p>
+          <h2>{terminalChecking?'Verificando tu sucursal…':'No se pudo confirmar tu sucursal'}</h2>
+          <p className="muted">{terminalStatus?.location_error||'La sucursal se verifica con tu cuenta. No necesitas registrar este equipo.'}</p>
+          {isAdmin&&<button type="button" className="primary" onClick={()=>goCash('drawers')}>Gestionar cajas y responsables</button>}
+          <p className="helper">Solicita al administrador que asigne tu sucursal y gaveta si aún no tienes una.</p>
         </section>}
-        {page==='caja'&&((terminalCanSell&&!terminalChecking)||(isAdmin&&cashSection==='drawers'))&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} section={cashSection} onSectionChange={section=>goCash(section)} terminalReady={terminalCanSell&&!terminalChecking} terminalWarehouseId={terminalStatus?.terminal?.warehouse_id??null} />}
+        {page==='caja'&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} section={cashSection} onSectionChange={section=>goCash(section==='devices'?'drawers':section)} terminalReady={terminalCanSell&&!terminalChecking} terminalWarehouseId={terminalStatus?.location?.warehouse_id??null} />}
         {page==='vender'&&terminalCanSell&&!terminalChecking&&!salesScreenReady&&<section className="panel pad" role="status">
           <p className="eyebrow">TURNO DE CAJA</p>
           <h2>{cashChecking&&!cashStatusError?'Comprobando tu gaveta…':'Abre tu gaveta antes de vender'}</h2>
           <p className="muted">{cashStatusError?'No fue posible validar la caja: '+cashStatusError:
             cashStatus?.session?.status==='open'?'Tu turno pertenece a otra sucursal. Cierra o regulariza la gaveta antes de operar desde este terminal.':
-            'La identificación del dispositivo no abre una gaveta ni registra dinero. Cada cajero necesita su propio turno y fondo inicial.'}</p>
+            'Cada cajero necesita su propio turno y fondo inicial. Puedes operar desde cualquier equipo después de iniciar sesión.'}</p>
           {!cashChecking&&cashStatus&&!cashStatus.drawers?.length&&cashStatus.session?.status!=='open'&&<p className="warning-box">No tienes una gaveta asignada a tu usuario en esta sucursal. {isAdmin?'Puedes crearla o asignártela desde Gestión de cajas.':'Solicita al administrador que te asigne una gaveta.'}</p>}
-          <div className="inline-actions" style={{flexWrap:'wrap'}}><button type="button" className="primary" onClick={()=>goCash('turns')}>Abrir caja</button>{isAdmin&&<button type="button" className="ghost" onClick={()=>goCash(cashStatus?.linked_drawer_id!=null?'devices':'drawers')}>Crear o asignar gaveta</button>}</div>
+          <div className="inline-actions" style={{flexWrap:'wrap'}}><button type="button" className="primary" onClick={()=>goCash('turns')}>Abrir caja</button>{isAdmin&&<button type="button" className="ghost" onClick={()=>goCash('drawers')}>Crear o asignar gaveta</button>}</div>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.terminal.id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}
@@ -1346,7 +1337,7 @@ function UsersPanel({request,notify,ownId}) {
   }
   return <>
     <div className="section-intro"><div><p className="eyebrow">ACCESOS</p><h2>Usuarios</h2><p className="muted">Asigna administradores y cajeros; los permisos se aplican en la API.</p></div><button className="primary" onClick={()=>setShowNew(true)}>+ Nuevo usuario</button></div>
-    <section className="panel"><div className="table-wrap"><table><thead><tr><th>Correo</th><th>Rol</th><th>Sucursal de caja</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><strong>{u.email}</strong>{Number(u.id)===ownId&&<small className="sub">Tu cuenta</small>}</td><td><select aria-label={'Rol de '+u.email} value={u.role} disabled={busy||Number(u.id)===ownId} onChange={e=>update(u.id,{role:e.target.value},'¿Cambiar el rol de '+u.email+'?') }><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></td><td>{u.role==='cashier'?<select aria-label={'Sucursal asignada a '+u.email} value={u.sales_warehouse_id||salesLocations.find(w=>w.code==='local')?.id||''} disabled={busy||Number(u.is_active)!==1||!salesLocations.length} onChange={e=>changeSalesLocation(u,Number(e.target.value))}>{salesLocations.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select>:<span className="muted">Todas</span>}</td><td><span className={'pill '+(Number(u.is_active)?'green':'amber')}>{Number(u.is_active)?'Activo':'Desactivado'}</span></td><td><div className="inline-actions"><button className="ghost mini" disabled={busy||Number(u.id)===ownId} onClick={()=>update(u.id,{is_active:!Number(u.is_active)},'¿Cambiar el estado de '+u.email+'?')}>{Number(u.is_active)?'Desactivar':'Activar'}</button><button className="ghost mini" disabled={busy} onClick={()=>setResetUser(u)}>Contraseña</button></div></td></tr>)}</tbody></table>{loading&&<Empty text="Cargando usuarios…"/>}{!loading&&!users.length&&<Empty text="No hay usuarios registrados."/>}</div></section>
+    <section className="panel"><div className="table-wrap"><table><thead><tr><th>Correo</th><th>Rol</th><th>Sucursal de caja</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><strong>{u.email}</strong>{Number(u.id)===ownId&&<small className="sub">Tu cuenta</small>}</td><td><select aria-label={'Rol de '+u.email} value={u.role} disabled={busy||Number(u.id)===ownId} onChange={e=>update(u.id,{role:e.target.value},'¿Cambiar el rol de '+u.email+'?') }><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></td><td>{<select aria-label={'Sucursal asignada a '+u.email} value={u.sales_warehouse_id||''} disabled={busy||Number(u.is_active)!==1||!salesLocations.length} onChange={e=>changeSalesLocation(u,Number(e.target.value))}><option value="" disabled>Automática si tiene una sola sucursal de caja</option>{salesLocations.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select>}</td><td><span className={'pill '+(Number(u.is_active)?'green':'amber')}>{Number(u.is_active)?'Activo':'Desactivado'}</span></td><td><div className="inline-actions"><button className="ghost mini" disabled={busy||Number(u.id)===ownId} onClick={()=>update(u.id,{is_active:!Number(u.is_active)},'¿Cambiar el estado de '+u.email+'?')}>{Number(u.is_active)?'Desactivar':'Activar'}</button><button className="ghost mini" disabled={busy} onClick={()=>setResetUser(u)}>Contraseña</button></div></td></tr>)}</tbody></table>{loading&&<Empty text="Cargando usuarios…"/>}{!loading&&!users.length&&<Empty text="No hay usuarios registrados."/>}</div></section>
     <section className="panel pad staff-delegation-panel">
       <h3>Permisos especiales para cajeros</h3>
       <p className="muted">El administrador decide quién puede aprobar precios especiales y quién puede registrar ventas a crédito. No entrega acceso para cambiar precios del catálogo, autorizar clientes nuevos, modificar límites de crédito ni gestionar usuarios.</p>

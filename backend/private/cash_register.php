@@ -35,16 +35,12 @@ function titoCashRequired(PDO $db,int $businessId): bool {
  * Si el cajero posee sesión en otra sucursal, se bloquea siempre, incluso
  * con el modo obligatorio desactivado: nunca mezclar efectivo entre locales.
  */
+/** RT-001: el turno propio determina la gaveta; no se vincula al equipo. */
 function titoCashDrawerForTerminal(PDO $db,array $user,?Request $request): ?int {
-    if(!titoTerminalDrawerReady($db))return null;
-    $terminal=titoTerminalFromRequest($db,$user,$request);
-    if(!$terminal)return null; // compatibilidad sin terminal bajo política anterior
-    $st=$db->prepare("SELECT d.id FROM pos_terminals t JOIN cash_drawers d ON d.id=t.cash_drawer_id AND d.business_id=t.business_id AND d.warehouse_id=t.warehouse_id WHERE t.business_id=? AND t.id=? AND d.is_active=1 AND d.assigned_cashier_id=?");
-    $st->execute([(int)$user['business_id'],(int)$terminal['id'],(int)$user['id']]);$drawer=$st->fetchColumn();$st->closeCursor();
-    return $drawer===false?0:(int)$drawer;
+    return null;
 }
 function titoCashSessionForSale(PDO $db,array $user,int $warehouseId,?Request $request=null): ?int {
-    if(!titoCashReady($db))return null;
+    if(!titoCashReady($db))fail('Gestión de caja no instalada.',503);
     if(!$db->inTransaction())throw new RuntimeException('Las ventas con caja requieren transacción.');
     $businessId=(int)$user['business_id'];$userId=(int)$user['id'];
     $linked=titoCashDrawerForTerminal($db,$user,$request);
@@ -54,8 +50,7 @@ function titoCashSessionForSale(PDO $db,array $user,int $warehouseId,?Request $r
        WHERE cs.business_id=? AND cs.cashier_id=? AND cs.status='open' FOR UPDATE");
     $st->execute([$businessId,$userId]);$session=$st->fetch();$st->closeCursor();
     if(!$session){
-        if($linked!==null||titoCashRequired($db,$businessId))fail('Abre una sesión de caja antes de registrar esta venta.',409);
-        return null; // Compatibilidad gradual con cajas anteriores al módulo.
+        fail('Abre tu turno de caja antes de registrar esta venta.',409);
     }
     if($linked!==null&&(int)$session['drawer_id']!==$linked)fail('Tu turno abierto corresponde a otra caja. Ciérralo antes de vender aquí.',409);
     if((int)$session['warehouse_id']!==$warehouseId)fail('La gaveta activa pertenece a otra sucursal. Cierra o entrega tu turno antes de vender aquí.',409);
@@ -176,7 +171,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $params=[$biz,$warehouseId,(int)$u['id']];if($linked!==null)$params[]=$linked;
         $st->execute($params);$drawers=$st->fetchAll();$st->closeCursor();
         return respond($response,[
-          'warehouse_id'=>$warehouseId,'required'=>titoCashRequired($db,$biz),'linked_drawer_id'=>$linked,
+          'warehouse_id'=>$warehouseId,'required'=>true,'linked_drawer_id'=>$linked,
           'drawers'=>$drawers,'session'=>$sid===false?null:titoCashBalance($db,$biz,(int)$sid)
         ]);
     });
@@ -213,11 +208,11 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             LEFT JOIN users u ON u.id=cd.assigned_cashier_id AND u.business_id=cd.business_id
             ".$boxJoin." WHERE cd.business_id=? ORDER BY cd.id DESC LIMIT 100");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>$integrated]);
+        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>false]);
     });
     $group->post('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$b=requestBody($request);
-        if(titoTerminalDrawerReady(db()))fail('Registra la gaveta desde la caja a la que pertenece, en Gestión de cajas → Dispositivos.',409);
+        if(!titoTerminalDrawerReady(db())||!titoTerminalRegistryReady(db()))fail('Falta instalar el esquema de cajas (SQL 081 y 083).',503);
         if(array_diff(array_keys($b),['warehouse_id','code','name','cashier_id']))fail('Campos de gaveta inesperados.',422);
         $warehouseId=$b['warehouse_id']??null;
         if(!is_int($warehouseId)||$warehouseId<1)fail('Sucursal inválida.',422);
@@ -230,10 +225,46 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $st=$db->prepare("SELECT id FROM users WHERE id=? AND business_id=? AND role IN ('admin','cashier') AND is_active=1");
         $st->execute([$cashierId,$biz]);if($st->fetchColumn()===false)fail('Cajero inexistente o inactivo en esta empresa.',422);
         try{
+            $db->beginTransaction();
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
             $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by) VALUES(?,?,?,?,?,?)');
             $st->execute([$biz,$warehouseId,strtoupper($code),$name,$cashierId,(int)$admin['id']]);
-        }catch(PDOException $e){if((int)($e->errorInfo[1]??0)===1062)fail('Ya existe ese código de gaveta en el local.',409);throw $e;}
-        return respond($response,['ok'=>true,'drawer_id'=>(int)$db->lastInsertId()],201);
+            $drawerId=(int)$db->lastInsertId();
+            // Identidad lógica para conservar referencias de puntos comerciales.
+            // El hash aleatorio no tiene credencial de cliente ni se entrega.
+            $kind=titoTerminalPermanentReady($db)?'permanent':'fixed';
+            $st=$db->prepare("INSERT INTO pos_terminals(business_id,warehouse_id,activated_by,kind,label,token_hash,expires_at,registered_only,cash_drawer_id) VALUES(?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY),1,?)");
+            $st->execute([$biz,$warehouseId,(int)$admin['id'],$kind,mb_substr($name,0,80),hash('sha256',random_bytes(32)),$drawerId]);
+            $boxId=(int)$db->lastInsertId();$db->commit();
+            return respond($response,['ok'=>true,'drawer_id'=>$drawerId,'box_id'=>$boxId],201);
+        }catch(Throwable $e){
+            if($db->inTransaction())$db->rollBack();
+            if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('Ya existe ese código de caja en el local.',409);
+            throw $e;
+        }
+    });
+    $group->post('/cash/drawers/{id:[0-9]+}/update',static function(Request $request,Response $response,array $args): Response {
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$b=requestBody($request);$db=db();
+        if(!$b||array_diff(array_keys($b),['name','is_active']))fail('Campos de caja inválidos.',422);
+        $name=array_key_exists('name',$b)?requireString($b,'name',100):null;
+        if(array_key_exists('is_active',$b)&&!is_bool($b['is_active']))fail('Estado inválido.',422);
+        try{
+            $db->beginTransaction();
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
+            $st=$db->prepare('SELECT id,name,is_active FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');$st->execute([$id,$biz]);$row=$st->fetch();$st->closeCursor();
+            if(!$row)fail('Caja no encontrada.',404);
+            $active=array_key_exists('is_active',$b)?(int)$b['is_active']:(int)$row['is_active'];
+            if(!$active){
+                $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND drawer_id=? AND status='open' FOR UPDATE");$st->execute([$biz,$id]);$open=$st->fetchColumn();$st->closeCursor();
+                if($open!==false)fail('Cierra el turno antes de desactivar la caja.',409);
+            }
+            $name=$name??$row['name'];
+            $st=$db->prepare('UPDATE cash_drawers SET name=?,is_active=? WHERE id=? AND business_id=?');$st->execute([$name,$active,$id,$biz]);
+            if(titoTerminalDrawerReady($db)){
+                $st=$db->prepare('UPDATE pos_terminals SET label=? WHERE business_id=? AND cash_drawer_id=?');$st->execute([mb_substr($name,0,80),$biz,$id]);
+            }
+            $db->commit();return respond($response,['ok'=>true,'drawer_id'=>$id]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/cash/drawers/{id:[0-9]+}/assign',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$drawerId=(int)$args['id'];

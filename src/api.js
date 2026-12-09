@@ -15,7 +15,7 @@ export async function api(path, { token, method = 'GET', body, signal } = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
-      headers: { 'Accept': 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(token&&localStorage.getItem(TERMINAL_KEY) ? { 'X-Tito-Terminal': localStorage.getItem(TERMINAL_KEY) } : {}) },
+      headers: { 'Accept': 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       cache: 'no-store',
       signal

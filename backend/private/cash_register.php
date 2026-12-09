@@ -177,7 +177,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
     });
     $group->get('/cash/history',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];
-        $sql="SELECT cs.id,cs.opened_at,cs.closed_at,cs.status,cs.opening_clp,
+        $sql="SELECT cs.id,cs.drawer_id,cs.warehouse_id,cs.opened_at,cs.closed_at,cs.status,cs.opening_clp,
           cs.closing_expected_clp,cs.closing_counted_clp,cs.closing_difference_clp,
           cd.name AS drawer_name,w.name AS warehouse_name,us.email AS cashier_email
           FROM cash_sessions cs JOIN cash_drawers cd ON cd.id=cs.drawer_id
@@ -202,11 +202,12 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $boxFields=$integrated?',t.id AS terminal_id,t.label AS terminal_label':'';
         $boxJoin=$integrated?' LEFT JOIN pos_terminals t ON t.cash_drawer_id=cd.id AND t.business_id=cd.business_id AND t.archived_at IS NULL':'';
         $st=$db->prepare("SELECT cd.id,cd.warehouse_id,cd.code,cd.name,cd.is_active,cd.assigned_cashier_id,
-            w.name AS warehouse_name,u.email AS assigned_email,
-            (SELECT COUNT(*) FROM cash_sessions cs WHERE cs.drawer_id=cd.id AND cs.business_id=cd.business_id AND cs.status='open') AS active_sessions".$boxFields."
+            w.name AS warehouse_name,u.email AS assigned_email,u.is_active AS assigned_user_active,
+            (SELECT COUNT(*) FROM cash_sessions cs WHERE cs.drawer_id=cd.id AND cs.business_id=cd.business_id AND cs.status='open') AS active_sessions,
+            (SELECT cs.id FROM cash_sessions cs WHERE cs.drawer_id=cd.id AND cs.business_id=cd.business_id AND cs.status='open' ORDER BY cs.id DESC LIMIT 1) AS active_session_id".$boxFields."
             FROM cash_drawers cd JOIN warehouses w ON w.id=cd.warehouse_id AND w.business_id=cd.business_id
             LEFT JOIN users u ON u.id=cd.assigned_cashier_id AND u.business_id=cd.business_id
-            ".$boxJoin." WHERE cd.business_id=? ORDER BY cd.id DESC LIMIT 100");
+            ".$boxJoin." WHERE cd.business_id=? ORDER BY cd.id DESC");
         $st->execute([(int)$admin['business_id']]);
         return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>false]);
     });

@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,pesos} from './api.js';
 import {printCashReport} from './cashSessionReport.js';
+import {drawerStatus,filterDrawerGroups,drawerFilterOptions,drawerTurnId} from './cashDrawerFilters.js';
+import './cash-drawers.css';
 
 const intClp=value=>{
   const text=String(value??'').trim();
@@ -22,14 +24,17 @@ function SalesSummary({session}){
 }
 
 /**
- * La sesión sigue al cajero; los equipos identificados siguen determinando la
- * sucursal y NO trasladan físicamente los billetes.
+ * La sesión sigue al cajero y a su gaveta, no al dispositivo.
+ * La rendición siempre representa el efectivo físico.
  */
 export default function CashSessionsPanel({request,notify,isAdmin,userId,initialClose=false,onCashStatusChanged,section='turns',onSectionChange,terminalReady=true,terminalWarehouseId=null}){
   const [current,setCurrent]=useState(null);
   const [locations,setLocations]=useState([]);
   const [cashiers,setCashiers]=useState([]);
   const [adminDrawers,setAdminDrawers]=useState([]);
+  const [drawerFilters,setDrawerFilters]=useState({warehouse:'',status:'',cashier:'',query:''});
+  const [showCreateDrawer,setShowCreateDrawer]=useState(false);
+  const [historyDrawer,setHistoryDrawer]=useState(null);
   const [integratedDrawers,setIntegratedDrawers]=useState(false);
   const [assignedCashier,setAssignedCashier]=useState('');
   const [history,setHistory]=useState([]);
@@ -71,8 +76,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   async function refresh(){
     setLoading(true);
     try{
-      // El administrador puede gestionar gavetas aunque este navegador no
-      // tenga autorización de terminal. Nunca asumir una sucursal operativa.
+      // Administración independiente del turno propio del usuario.
       const jobs=[terminalReady?request('/cash/current'):Promise.resolve(null),request('/cash/history')];
       if(isAdmin)jobs.push(request('/warehouses'),request('/users'),request('/cash/drawers'));
       const results=await Promise.allSettled(jobs);
@@ -199,47 +203,27 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     }catch(e){notify('No se pudo reasignar la gaveta: '+e.message,'error');}
     finally{setBusy(false);}
   }
-  async function toggleRequired(){
-    if(busy||!current)return;
-    const required=!current.required;
-    const warning=required
-      ?'Al activar la exigencia, NINGÚN usuario podrá vender, cobrar fiados ni devolver efectivo sin su gaveta abierta. Verifica primero que todos los cajeros tengan una gaveta asignada y probada. ¿Activar?'
-      :'¿Desactivar temporalmente la exigencia? Las operaciones sin un turno de caja ya no quedarán incluidas en la cuadratura.';
-    if(!window.confirm(warning))return;
-    setBusy(true);
-    try{
-      await request('/cash/policy',{method:'POST',body:{required}});
-      notify(required?'Ahora se exige turno de caja abierto.':'Modo gradual reactivado.','success');
-      await refresh();
-    }catch(e){notify('No se pudo cambiar la política de caja: '+e.message,'error');}
-    finally{setBusy(false);}
-  }
   const showTurns=section==='turns',showDrawers=section==='drawers'&&isAdmin,showHistory=section==='history';
   const session=current?.session?.status==='open'?current.session:null;
   const activeRows=history.filter(row=>row.status==='open');
-  const closedRows=history.filter(row=>row.status==='closed');
+  const closedRows=history.filter(row=>row.status==='closed'&&(!historyDrawer||Number(row.drawer_id)===Number(historyDrawer.id)));
+  const drawerOptions=drawerFilterOptions(adminDrawers);
+  const drawerGroups=filterDrawerGroups(adminDrawers,drawerFilters);
+  const filteredCount=drawerGroups.reduce((n,g)=>n+g.drawers.length,0);
+  const pendingDrawers=adminDrawers.filter(d=>Number(d.active_sessions)>0).length;
   const selected=detail?.session;
   const detailIsOpen=selected?.status==='open';
   const owner=selected&&Number(selected.cashier_id)===Number(userId);
-  const canClose=detailIsOpen&&(isAdmin||owner)&&!(owner&&current&&!session);
+  const canClose=detailIsOpen&&(isAdmin||owner);
   const canWithdraw=detailIsOpen&&isAdmin;
 
   return <div className="cash-management">
     <div className="section-intro"><div>
-      <h2>{showDrawers?'Gavetas y responsables':showHistory?'Historial de rendiciones':'Turnos activos'}</h2>
-      <p className="muted">La sesión acompaña al cajero entre terminales de la misma sucursal; la gaveta física y el dinero deben permanecer bajo su custodia.</p>
+      <h2>{showDrawers?'Cajas y gavetas':showHistory?'Historial de rendiciones':'Turnos activos'}</h2>
+      <p className="muted">La sesión pertenece al cajero y su caja. No depende del computador o celular utilizado.</p>
     </div><button type="button" className="ghost mini" disabled={loading||busy} onClick={refresh}>{loading?'Cargando…':'Actualizar'}</button></div>
 
-    {current?.required?<p className="warning-box">Este negocio exige un turno abierto para registrar ventas. Si cambias de sucursal, cierra o entrega formalmente tu gaveta.</p>:<p className="helper">Modo gradual: las ventas realizadas sin un turno abierto todavía pueden registrarse, pero NO aparecerán en una rendición de caja. Antes de habilitarla, comprueba que cada empleado tenga su gaveta y que los cobros y devoluciones se registren correctamente.</p>}
-
-    {showDrawers&&current&&<section className="panel pad">
-      <h3>Política de rendición del negocio</h3>
-      <p className="helper">{current.required?'Todas las ventas y cobros requieren un turno abierto.':'Actualmente las ventas sin caja abierta siguen permitidas para facilitar la transición.'}</p>
-      <button className="ghost" type="button" disabled={busy} onClick={toggleRequired}>
-        {current.required?'Volver temporalmente a modo gradual':'Exigir turno abierto para operar'}
-      </button>
-      <p className="helper">La activación no crea fondos de efectivo. Registra gavetas, asígnalas a cada usuario y abre sus turnos antes de exigir este control.</p>
-    </section>}
+    {showTurns&&<p className="helper">Para vender o cobrar necesitas un turno abierto de tu sucursal.</p>}
 
     {pendingAction&&<div className="warning-box">
       <strong>Operación pendiente de confirmar: {pendingAction.action}</strong>
@@ -291,7 +275,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       {!loading&&current&&(current.drawers||[]).length===0&&<div className="warning-box">No tienes una gaveta asignada en este local. {isAdmin?<button type="button" className="ghost mini" onClick={()=>onSectionChange?.(current.linked_drawer_id!=null?'devices':'drawers')}>Crear o asignar gaveta</button>:'Pide al administrador que te asigne una.'}</div>}
     </section>)}
 
-    {selected&&(showTurns||showHistory)&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
+    {selected&&(showTurns||showHistory||showDrawers)&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
       <h3>Rendición del turno #{selected.id}</h3>
       <p className="helper">{selected.cashier_email} · {selected.drawer_name} · {selected.warehouse_name}</p>
       {canClose&&<form ref={closeRef} tabIndex={-1} style={{scrollMarginTop:20,border:"1px solid #b7dfd1",borderRadius:10,padding:16,margin:"14px 0"}} className="formstack" onSubmit={e=>{
@@ -374,7 +358,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     </section>}
 
     {showDrawers&&<section className="panel pad">
-      <h3>{integratedDrawers?'Gavetas de las cajas':'Crear caja con gaveta'}</h3>
+      <div className="drawer-list-head"><div><h3>Cajas por bodega</h3><p className="helper">{adminDrawers.length} cajas · {pendingDrawers} con turno pendiente de rendición</p></div><button type="button" className="primary" aria-expanded={showCreateDrawer} disabled={busy||integratedDrawers} onClick={()=>setShowCreateDrawer(v=>!v)}>{showCreateDrawer?'Cerrar formulario':'+ Nueva caja'}</button></div>
+      {showCreateDrawer&&<div className="drawer-create"><h4>Crear caja con gaveta</h4>
       {integratedDrawers?<div className="warning-box"><p>La gaveta se asigna desde su caja. Para crear una nueva, vincular una existente o cambiar el responsable, entra a Cajas y gavetas.</p><button type="button" className="primary" onClick={()=>onSectionChange?.('devices')}>Gestionar cajas y gavetas</button></div>:<>
       <p className="helper">Cada gaveta tiene un código único por local. Asígnala al usuario que venderá desde ese local (puede ser un administrador). Crear una gaveta no abre un turno ni cambia el efectivo.</p>
       {!terminalReady&&<p className="helper">Puedes administrar cajas sin turno abierto. Para abrir tu turno necesitas una sucursal y una gaveta asignadas.</p>}
@@ -386,22 +371,47 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier}>Crear caja y asignar gaveta</button>
       </form>
       </>}
-      <div className="inline-actions"><button type="button" className="ghost" onClick={()=>onSectionChange?.('turns')}>Ir a abrir mi turno</button></div>
-      <h4>Gavetas existentes</h4>
-      {adminDrawers.map(d=><div className="cash-history-row" key={d.id}>
-        <div><strong>{d.name} · {d.code}</strong><small>{d.warehouse_name} · Responsable actual: {d.assigned_email||'Sin asignar'}</small>{integratedDrawers&&<small>{d.terminal_id?'Caja asociada: '+d.terminal_label+' · #'+d.terminal_id:'Sin caja vinculada'}</small>}</div>
-        {!integratedDrawers&&<select aria-label={'Asignar gaveta '+d.name} value={d.assigned_cashier_id||''} disabled={busy||Number(d.active_sessions)>0}
-          onChange={e=>assignDrawer(Number(d.id),Number(e.target.value))}>
-          <option value="">Seleccionar cajero</option>
-          {cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}
-        </select>}
-        {!integratedDrawers&&<div className="inline-actions"><button type="button" className="ghost mini" disabled={busy} onClick={()=>{const name=window.prompt('Nombre de la caja',d.name);if(name?.trim()&&name.trim()!==d.name)void updateDrawer(d,{name:name.trim()});}}>Editar nombre</button><button type="button" className="ghost mini" disabled={busy||Number(d.active_sessions)>0} onClick={()=>{if(window.confirm('¿Cambiar estado de esta caja? Se conserva su historial.'))void updateDrawer(d,{is_active:Number(d.is_active)!==1});}}>{Number(d.is_active)===1?'Desactivar':'Activar'}</button></div>}
-      </div>)}
+      </div>}
+      {integratedDrawers&&<p className="warning-box">Actualiza la API para administrar las cajas sin registro de dispositivos.</p>}
+      <div className="drawer-filter-grid">
+        <label>Buscar<input type="search" placeholder="Nombre, código o responsable" value={drawerFilters.query} onChange={e=>setDrawerFilters(f=>({...f,query:e.target.value}))}/></label>
+        <label>Bodega<select value={drawerFilters.warehouse} onChange={e=>setDrawerFilters(f=>({...f,warehouse:e.target.value}))}><option value="">Todas las bodegas</option>{drawerOptions.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+        <label>Estado<select value={drawerFilters.status} onChange={e=>setDrawerFilters(f=>({...f,status:e.target.value}))}><option value="">Todos los estados</option><option value="open">Turno abierto</option><option value="available">Disponible</option><option value="inactive">Desactivada</option><option value="unassigned">Sin responsable activo</option></select></label>
+        <label>Responsable<select value={drawerFilters.cashier} onChange={e=>setDrawerFilters(f=>({...f,cashier:e.target.value}))}><option value="">Todos</option>{drawerOptions.cashiers.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+      </div>
+      <div className="drawer-list-head"><p className="helper" role="status">{filteredCount} de {adminDrawers.length} cajas</p><button type="button" className="ghost mini" onClick={()=>setDrawerFilters({warehouse:'',status:'',cashier:'',query:''})}>Limpiar filtros</button></div>
+      {!filteredCount&&<p className="helper">{loading?'Cargando cajas…':'No hay cajas que coincidan con los filtros.'}</p>}
+      {drawerGroups.map(group=><section key={group.id} className="drawer-warehouse">
+        <div className="drawer-list-head"><h4>{group.name}</h4><span className="helper">{group.drawers.length} cajas · {group.drawers.filter(d=>Number(d.active_sessions)>0).length} con turno abierto</span></div>
+        <div className="drawer-card-grid">{group.drawers.map(d=>{
+          const state=drawerStatus(d),turnId=drawerTurnId(d,history);
+          const open=Number(d.active_sessions)>0;
+          const active=Number(d.is_active)===1;
+          const title=d.terminal_label||d.name;
+          return <article key={d.id} className="drawer-card">
+            <div className="drawer-list-head"><strong>{title}</strong><span className={'drawer-state drawer-state-'+state.key}>{state.label}</span></div>
+            <div className="drawer-meta"><span>Gaveta</span><strong>{d.name}</strong><span>Código</span><strong>{d.code}</strong><span>Responsable</span><strong>{d.assigned_email||'Sin asignar'}</strong></div>
+            {open&&<div className="drawer-pending"><strong>Rendición pendiente{turnId?' · Turno #'+turnId:''}</strong><p className="helper">Recuperable desde cualquier equipo autorizado por usuario.</p><button type="button" className="primary mini" disabled={busy||Boolean(pendingAction)} onClick={()=>turnId?void viewDetail(turnId,'close'):onSectionChange?.('turns')}>{turnId?'Recuperar y rendir':'Ver turnos activos'}</button></div>}
+            {!integratedDrawers&&<label>Reasignar responsable<select aria-label={'Asignar caja '+title} value={d.assigned_cashier_id||''} disabled={busy||open}
+              onChange={e=>assignDrawer(Number(d.id),Number(e.target.value))}>
+              <option value="">Seleccionar cajero</option>
+              {d.assigned_cashier_id&&!cashiers.some(u=>Number(u.id)===Number(d.assigned_cashier_id))&&<option value={d.assigned_cashier_id} disabled>{d.assigned_email||'Responsable no disponible'} (inactivo/no disponible)</option>}
+              {cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}
+            </select></label>}
+            <div className="drawer-actions">
+              {!integratedDrawers&&<><button type="button" className="ghost mini" disabled={busy} onClick={()=>{const name=window.prompt('Nombre de la caja',title);if(name?.trim()&&name.trim()!==title)void updateDrawer(d,{name:name.trim()});}}>Editar nombre</button><button type="button" className="ghost mini" disabled={busy||open} onClick={()=>{if(window.confirm(active?'¿Desactivar esta caja? Se conserva su historial.':'¿Reactivar esta caja?'))void updateDrawer(d,{is_active:!active});}}>{active?'Desactivar':'Reactivar'}</button></>}
+              <button type="button" className="ghost mini" disabled={busy} onClick={()=>{setHistoryDrawer({id:d.id,name:title});setDetail(null);onSectionChange?.('history');}}>Historial reciente</button>
+            </div>
+            {open&&<small className="helper">Para reasignar o desactivar, primero cierra la rendición.</small>}
+          </article>;
+        })}</div>
+      </section>)}
       <p className="helper">Una gaveta abierta no puede reasignarse hasta cerrar su turno y rendir el dinero.</p>
     </section>}
 
     {(showHistory||(showTurns&&isAdmin))&&<section className="panel pad">
       <h3>{showHistory?'Turnos cerrados recientes':'Turnos abiertos recientes de la empresa'}</h3>
+      {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>setHistoryDrawer(null)}>Ver todas las cajas</button></div>}
       {!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
         {(showHistory?closedRows:activeRows).map(s=><div className="cash-history-row" key={s.id}>
           <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small></div>

@@ -24,6 +24,22 @@ function titoCashReady(PDO $db): bool {
     $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('cash_sessions','cash_drawers','cash_movements','cash_policy')");
     return $ready=((int)$st->fetchColumn()===4);
 }
+/** SQL 084: NULL significa sin configuración, nunca equivale a $0. */
+function titoCashFundReady(PDO $db): bool {
+    static $ready=null;
+    if($ready!==null)return $ready;
+    $st=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='cash_drawers' AND COLUMN_NAME IN ('default_opening_clp','opening_fund_set_by','opening_fund_set_at')) OR (TABLE_NAME='cash_sessions' AND COLUMN_NAME IN ('opening_authorized_by','opening_authorized_at')))");
+    $ready=(int)$st->fetchColumn()===5;$st->closeCursor();return $ready;
+}
+function titoCashFixedFund(array $drawer,int $received,mixed $confirmed): int {
+    if($drawer['default_opening_clp']===null||empty($drawer['opening_fund_set_by'])||empty($drawer['opening_fund_set_at']))
+        fail('El administrador debe configurar el fondo fijo antes de abrir caja.',409);
+    $authorized=(int)$drawer['default_opening_clp'];
+    titoCashInt($authorized,'Fondo autorizado');
+    if($confirmed!==true)fail('Confirma haber recibido físicamente el fondo autorizado.',422);
+    if($received!==$authorized)fail('El fondo recibido no coincide con el autorizado. Solicita al administrador que regularice el fondo antes de abrir.',409);
+    return $authorized;
+}
 function titoCashRequired(PDO $db,int $businessId): bool {
     if(!titoCashReady($db))return false;
     $st=$db->prepare('SELECT require_open_session FROM cash_policy WHERE business_id=?');
@@ -110,10 +126,11 @@ function titoCashRegisterExternal(PDO $db,int $businessId,int $actorId,?int $ses
        $kind,$amount*$sign,$sourceId,$actorId,$label.$sourceId]);
 }
 function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
+    $fundFields=titoCashFundReady($db)?",cs.opening_authorized_by,cs.opening_authorized_at,(SELECT email FROM users au WHERE au.id=cs.opening_authorized_by AND au.business_id=cs.business_id) AS opening_authorized_email":"";
     $st=$db->prepare("SELECT cs.id,cs.business_id,cs.warehouse_id,cs.drawer_id,cs.cashier_id,cs.status,
       cs.opening_clp,cs.opened_at,cs.closed_at,cs.closing_counted_clp,cs.closing_expected_clp,
       cs.closing_difference_clp,cs.closing_reason,cd.code AS drawer_code,cd.name AS drawer_name,
-      w.name AS warehouse_name,u.email AS cashier_email
+      w.name AS warehouse_name,u.email AS cashier_email".$fundFields."
       FROM cash_sessions cs JOIN cash_drawers cd ON cd.id=cs.drawer_id AND cd.business_id=cs.business_id
       JOIN warehouses w ON w.id=cs.warehouse_id AND w.business_id=cs.business_id
       JOIN users u ON u.id=cs.cashier_id AND u.business_id=cs.business_id
@@ -167,11 +184,12 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND cashier_id=? AND status='open'");
         $st->execute([$biz,(int)$u['id']]);$sid=$st->fetchColumn();$st->closeCursor();
         $linked=titoCashDrawerForTerminal($db,$u,$request);
-        $st=$db->prepare('SELECT id,code,name FROM cash_drawers WHERE business_id=? AND warehouse_id=? AND assigned_cashier_id=? AND is_active=1'.($linked!==null?' AND id=?':'').' ORDER BY name');
+        $fundReady=titoCashFundReady($db);
+        $st=$db->prepare('SELECT id,code,name'.($fundReady?',default_opening_clp,opening_fund_set_by,opening_fund_set_at':'').' FROM cash_drawers WHERE business_id=? AND warehouse_id=? AND assigned_cashier_id=? AND is_active=1'.($linked!==null?' AND id=?':'').' ORDER BY name');
         $params=[$biz,$warehouseId,(int)$u['id']];if($linked!==null)$params[]=$linked;
         $st->execute($params);$drawers=$st->fetchAll();$st->closeCursor();
         return respond($response,[
-          'warehouse_id'=>$warehouseId,'required'=>true,'linked_drawer_id'=>$linked,
+          'warehouse_id'=>$warehouseId,'required'=>true,'linked_drawer_id'=>$linked,'fixed_fund_ready'=>$fundReady,
           'drawers'=>$drawers,'session'=>$sid===false?null:titoCashBalance($db,$biz,(int)$sid)
         ]);
     });
@@ -199,7 +217,9 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
     });
     $group->get('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$db=db();$integrated=titoTerminalDrawerReady($db)&&titoTerminalRegistryReady($db);
+        $fundReady=titoCashFundReady($db);
         $boxFields=$integrated?',t.id AS terminal_id,t.label AS terminal_label':'';
+        if($fundReady)$boxFields.=',cd.default_opening_clp,cd.opening_fund_set_by,cd.opening_fund_set_at';
         $boxJoin=$integrated?' LEFT JOIN pos_terminals t ON t.cash_drawer_id=cd.id AND t.business_id=cd.business_id AND t.archived_at IS NULL':'';
         $st=$db->prepare("SELECT cd.id,cd.warehouse_id,cd.code,cd.name,cd.is_active,cd.assigned_cashier_id,
             w.name AS warehouse_name,u.email AS assigned_email,u.is_active AS assigned_user_active,
@@ -209,12 +229,14 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             LEFT JOIN users u ON u.id=cd.assigned_cashier_id AND u.business_id=cd.business_id
             ".$boxJoin." WHERE cd.business_id=? ORDER BY cd.id DESC");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>false]);
+        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>false,'fixed_fund_ready'=>$fundReady]);
     });
     $group->post('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$b=requestBody($request);
         if(!titoTerminalDrawerReady(db())||!titoTerminalRegistryReady(db()))fail('Falta instalar el esquema de cajas (SQL 081 y 083).',503);
-        if(array_diff(array_keys($b),['warehouse_id','code','name','cashier_id']))fail('Campos de gaveta inesperados.',422);
+        if(!titoCashFundReady(db()))fail('Falta aplicar SQL 084 de fondo fijo.',503);
+        $fund=titoCashInt($b['default_opening_clp']??null,'Fondo fijo');
+        if(array_diff(array_keys($b),['warehouse_id','code','name','cashier_id','default_opening_clp']))fail('Campos de gaveta inesperados.',422);
         $warehouseId=$b['warehouse_id']??null;
         if(!is_int($warehouseId)||$warehouseId<1)fail('Sucursal inválida.',422);
         $code=requireString($b,'code',32);$name=requireString($b,'name',100);$cashierId=$b['cashier_id']??null;
@@ -228,8 +250,8 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         try{
             $db->beginTransaction();
             $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
-            $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by) VALUES(?,?,?,?,?,?)');
-            $st->execute([$biz,$warehouseId,strtoupper($code),$name,$cashierId,(int)$admin['id']]);
+            $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by,default_opening_clp,opening_fund_set_by,opening_fund_set_at) VALUES(?,?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+            $st->execute([$biz,$warehouseId,strtoupper($code),$name,$cashierId,(int)$admin['id'],$fund,(int)$admin['id']]);
             $drawerId=(int)$db->lastInsertId();
             // Identidad lógica para conservar referencias de puntos comerciales.
             // El hash aleatorio no tiene credencial de cliente ni se entrega.
@@ -243,6 +265,23 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('Ya existe ese código de caja en el local.',409);
             throw $e;
         }
+    });
+    // Configuración independiente: nunca altera el fondo de un turno ya abierto.
+    $group->post('/cash/drawers/{id:[0-9]+}/opening-fund',static function(Request $request,Response $response,array $args): Response {
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$b=requestBody($request);$db=db();
+        if(!titoCashFundReady($db))fail('Falta aplicar SQL 084 de fondo fijo.',503);
+        if(array_keys($b)!==['default_opening_clp'])fail('Campos de fondo fijo inválidos.',422);
+        $fund=titoCashInt($b['default_opening_clp'],'Fondo fijo');
+        try{
+            $db->beginTransaction();
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
+            $st=$db->prepare('SELECT id FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');
+            $st->execute([$id,$biz]);$found=$st->fetchColumn();$st->closeCursor();
+            if($found===false)fail('Caja no encontrada.',404);
+            $st=$db->prepare('UPDATE cash_drawers SET default_opening_clp=?,opening_fund_set_by=?,opening_fund_set_at=UTC_TIMESTAMP() WHERE business_id=? AND id=?');
+            $st->execute([$fund,(int)$a['id'],$biz,$id]);
+            $db->commit();return respond($response,['ok'=>true,'drawer_id'=>$id,'default_opening_clp'=>$fund]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/cash/drawers/{id:[0-9]+}/update',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$b=requestBody($request);$db=db();
@@ -290,11 +329,13 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
     $group->post('/cash/sessions/open',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$uid=(int)$u['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','drawer_id','opening_clp']))fail('Campos de apertura inesperados.',422);
+        if(array_diff(array_keys($b),['request_id','drawer_id','opening_clp','confirmed_receipt']))fail('Campos de apertura inesperados.',422);
         $rid=titoCashUuid($b['request_id']??null);$drawerId=$b['drawer_id']??null;
         if(!is_int($drawerId)||$drawerId<1)fail('Gaveta inválida.',422);
         $opening=titoCashInt($b['opening_clp']??null,'Fondo inicial');
-        $db=db();$warehouseId=titoSaleLocation($db,$u,null,false,$request);
+        $db=db();
+        if(!titoCashFundReady($db))fail('Falta aplicar SQL 084 de fondo fijo. Los turnos existentes se pueden rendir.',503);
+        $warehouseId=titoSaleLocation($db,$u,null,false,$request);
         try{
             $db->beginTransaction();
             // Bloquear el negocio serializa apertura concurrente antes de evaluar
@@ -303,7 +344,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             $st->execute([$biz]);if($st->fetchColumn()===false)fail('Empresa no encontrada.',404);
             $linked=titoCashDrawerForTerminal($db,$u,$request);
             if($linked!==null&&$linked!==$drawerId)fail('Selecciona la gaveta asignada a esta caja y a tu usuario.',409);
-            $st=$db->prepare('SELECT id,warehouse_id,is_active,assigned_cashier_id FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');
+            $st=$db->prepare('SELECT id,warehouse_id,is_active,assigned_cashier_id,default_opening_clp,opening_fund_set_by,opening_fund_set_at FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$drawerId,$biz]);$drawer=$st->fetch();$st->closeCursor();
             if(!$drawer||(int)$drawer['is_active']!==1||(int)$drawer['warehouse_id']!==$warehouseId||(int)$drawer['assigned_cashier_id']!==$uid)
                 fail('La gaveta no pertenece a la sucursal activa de esta caja.',409);
@@ -315,9 +356,10 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
                 $db->commit();
                 return respond($response,['ok'=>true,'session_id'=>(int)$prior['id'],'already_recorded'=>true]);
             }
-            $st=$db->prepare("INSERT INTO cash_sessions(business_id,warehouse_id,drawer_id,cashier_id,opened_by,open_request_id,opening_clp)
-              VALUES(?,?,?,?,?,?,?)");
-            $st->execute([$biz,$warehouseId,$drawerId,$uid,$uid,$rid,$opening]);
+            $authorized=titoCashFixedFund($drawer,$opening,$b['confirmed_receipt']??false);
+            $st=$db->prepare("INSERT INTO cash_sessions(business_id,warehouse_id,drawer_id,cashier_id,opened_by,open_request_id,opening_clp,opening_authorized_by,opening_authorized_at)
+              VALUES(?,?,?,?,?,?,?,?,?)");
+            $st->execute([$biz,$warehouseId,$drawerId,$uid,$uid,$rid,$authorized,(int)$drawer['opening_fund_set_by'],$drawer['opening_fund_set_at']]);
             $sid=(int)$db->lastInsertId();$db->commit();
             return respond($response,['ok'=>true,'session_id'=>$sid,'warehouse_id'=>$warehouseId],201);
         }catch(Throwable $e){

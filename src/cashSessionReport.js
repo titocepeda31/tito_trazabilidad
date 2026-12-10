@@ -7,7 +7,7 @@ export function buildCashReport({session,movements=[]}){
     drawer:str(session.drawer_name),code:str(session.drawer_code),
     branch:str(session.warehouse_name),cashier:str(session.cashier_email),
     opened:str(session.opened_at)+' UTC',closed:session.closed_at?str(session.closed_at)+' UTC':'Abierta',
-    opening:Number(session.opening_clp),cashSales:Number(session.cash_sales_clp),
+    opening:Number(session.opening_clp),openingAuthorizedBy:session.opening_authorized_by?str(session.opening_authorized_email||('Usuario #'+session.opening_authorized_by)):null,openingAuthorizedAt:session.opening_authorized_at?str(session.opening_authorized_at)+' UTC':null,cashSales:Number(session.cash_sales_clp),
     creditReceived:Number(session.credit_received_cash_clp||0)+Number(session.quote_advance_cash_clp||0),
     customerRefunds:Number(session.customer_refunds_cash_clp||0),
     creditRefunds:Number(session.credit_refunds_cash_clp||0)+Number(session.quote_advance_refund_cash_clp||0),
@@ -39,6 +39,7 @@ export async function createCashReportPdf(data,{autoPrint=false}={}){
   add('Cajero: '+r.cashier);add('Apertura: '+r.opened);add('Cierre: '+r.closed);
   add('---------------------------------');
   add('Fondo inicial: '+amount(r.opening));
+  if(r.openingAuthorizedBy){add('Autorizado por: '+r.openingAuthorizedBy);add('Autorización: '+r.openingAuthorizedAt);add('Recepción confirmada al abrir por el cajero.');}else add('Turno histórico sin autorización de fondo fijo registrada.',{size:8});
   add('Ventas en efectivo: +'+amount(r.cashSales));
   add('Abonos de fiados: +'+amount(r.creditReceived));
   add('Reembolsos por productos: -'+amount(r.customerRefunds));

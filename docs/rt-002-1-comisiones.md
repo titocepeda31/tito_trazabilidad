@@ -1,0 +1,5 @@
+# RT-002.1 — Porcentaje individual de vendedor
+Configuración administrativa en Usuarios. Porcentaje 0–100 con dos decimales; 0 explícito y sin configurar son distintos. El historial append-only es la fuente de la configuración actual, sin duplicar estado en users. Escritura bajo bloqueo del usuario, comparación de versión, motivo y actor. Admin de la misma empresa solamente; usuarios desactivados conservan historial y no se editan.
+Instalar database/086_seller_commission_history.sql tras respaldo, verificar columnas, índice y tres FK; actualizar API de cPanel. La interfaz muestra error de migración sin afectar el resto de Usuarios.
+Pruebas: dos usuarios con diferentes porcentajes, 0%, 2,5%, cambio concurrente, mismo porcentaje sin nueva fila, motivo inválido, acceso cajero y otra empresa denegados, escritorio y celular. Pruebas unitarias de validadores incluidas; pruebas DB/manuales pendientes.
+Fuera de alcance: cálculo en ventas y devoluciones, base neta/bruta pendiente, atribución cotización, tratamiento de crédito. No se gestionan pagos ni liquidaciones de comisión.

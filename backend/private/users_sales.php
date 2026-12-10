@@ -19,7 +19,66 @@ function newPasswordHash(mixed $password): string {
     return password_hash($password,PASSWORD_DEFAULT);
 }
 
+
+/** RT-002.1: un punto básico equivale a 0,01%. Null = sin configurar. */
+function titoCommissionBps(mixed $value): int {
+    if(!is_int($value)||$value<0||$value>10000)fail('La comisión debe estar entre 0% y 100%, con hasta dos decimales.',422);
+    return $value;
+}
+function titoCommissionVersion(mixed $expected, ?int $actual): void {
+    if($expected!==null&&(!is_int($expected)||$expected<1))fail('Versión inválida.',422);
+    if($expected!==$actual)fail('La comisión cambió. Actualiza antes de guardar.',409);
+}
+function titoCommissionReason(array $body): string {
+    $reason=requireString($body,'reason',250);
+    if(mb_strlen($reason)<5)fail('Indica un motivo de al menos 5 caracteres.',422);
+    return $reason;
+}
+function titoCommissionAvailable(PDO $db): void {
+    $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='seller_commission_history'");
+    $available=(int)$st->fetchColumn()===1;$st->closeCursor();
+    if(!$available)fail('Comisiones: falta instalar la migración SQL 086.',503);
+}
+function registerSellerCommissionRoutes(RouteCollectorProxy $group): void {
+    $group->get('/users/commissions',static function(Request $request,Response $response): Response {
+        $admin=adminOnly($request);$db=db();titoCommissionAvailable($db);
+        $st=$db->prepare('SELECT u.id AS user_id,h.id AS version_id,h.new_bps AS commission_bps,h.changed_at FROM users u LEFT JOIN seller_commission_history h ON h.id=(SELECT MAX(x.id) FROM seller_commission_history x WHERE x.business_id=u.business_id AND x.seller_id=u.id) WHERE u.business_id=? ORDER BY u.id DESC LIMIT 200');
+        $st->execute([(int)$admin['business_id']]);
+        return respond($response,['commissions'=>$st->fetchAll()]);
+    });
+    $group->get('/users/{id:[0-9]+}/commission-history',static function(Request $request,Response $response,array $args): Response {
+        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$db=db();titoCommissionAvailable($db);
+        $st=$db->prepare('SELECT id FROM users WHERE business_id=? AND id=?');$st->execute([$biz,$id]);$exists=$st->fetchColumn();$st->closeCursor();
+        if(!$exists)fail('Usuario no encontrado.',404);
+        $before=$request->getQueryParams()['before']??null;
+        if($before!==null&&(!is_string($before)||!ctype_digit($before)||(int)$before<1))fail('Paginación inválida.',422);
+        $st=$db->prepare('SELECT id,previous_bps,new_bps,actor_email,reason,changed_at FROM seller_commission_history WHERE business_id=? AND seller_id=?'.($before!==null?' AND id<?':'').' ORDER BY id DESC LIMIT 51');
+        $params=[$biz,$id];if($before!==null)$params[]=(int)$before;$st->execute($params);$rows=$st->fetchAll();$more=count($rows)>50;if($more)array_pop($rows);
+        return respond($response,['history'=>$rows,'next_before'=>$more?(int)$rows[count($rows)-1]['id']:null]);
+    });
+    $group->post('/users/{id:[0-9]+}/commission',static function(Request $request,Response $response,array $args): Response {
+        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$db=db();titoCommissionAvailable($db);
+        $body=requestBody($request);$bps=titoCommissionBps($body['commission_bps']??null);$reason=titoCommissionReason($body);
+        if(!array_key_exists('expected_version_id',$body))fail('Falta la versión de comisión.',422);
+        try {
+            $db->beginTransaction();
+            $st=$db->prepare('SELECT id,is_active FROM users WHERE business_id=? AND id=? FOR UPDATE');$st->execute([$biz,$id]);$target=$st->fetch();$st->closeCursor();
+            if(!$target)fail('Usuario no encontrado.',404);
+            if(!(int)$target['is_active'])fail('El usuario está desactivado.',409);
+            $st=$db->prepare('SELECT id,new_bps FROM seller_commission_history WHERE business_id=? AND seller_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');$st->execute([$biz,$id]);$previous=$st->fetch();$st->closeCursor();
+            titoCommissionVersion($body['expected_version_id'],$previous?(int)$previous['id']:null);
+            if($previous&&(int)$previous['new_bps']===$bps){$db->commit();return respond($response,['ok'=>true,'changed'=>false,'version_id'=>(int)$previous['id']]);}
+            $st=$db->prepare('SELECT email FROM users WHERE id=? AND business_id=?');$st->execute([(int)$admin['id'],$biz]);$email=$st->fetchColumn();$st->closeCursor();
+            if(!is_string($email))fail('Administrador no encontrado.',403);
+            $st=$db->prepare('INSERT INTO seller_commission_history(business_id,seller_id,previous_bps,new_bps,changed_by,actor_email,reason) VALUES(?,?,?,?,?,?,?)');
+            $st->execute([$biz,$id,$previous?(int)$previous['new_bps']:null,$bps,(int)$admin['id'],$email,$reason]);$version=(int)$db->lastInsertId();
+            $db->commit();return respond($response,['ok'=>true,'changed'=>true,'version_id'=>$version],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+}
+
 function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
+    registerSellerCommissionRoutes($group);
     $group->get('/users',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);
         $st=db()->prepare('SELECT id,email,role,is_active,sales_warehouse_id,created_at FROM users WHERE business_id=? ORDER BY id DESC LIMIT 200');

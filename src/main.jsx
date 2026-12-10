@@ -5,6 +5,7 @@ import { API_BASE, ApiError, api, newId, pesos, qtyFormat } from './api';
 import { csvParse, guessSeparator, headers, suggestMap, validateRows } from './import-utils';
 import { inChilePeriod, pageSlice } from './historyFilters.js';
 import './styles.css';
+import SellerCommissionsPanel from './SellerCommissionsPanel.jsx';
 import ReceiptsPanel from './receipts.jsx';
 import InventoryHistory from './InventoryHistory.jsx';
 import ProductLife from './ProductLife.jsx';
@@ -1338,6 +1339,7 @@ function UsersPanel({request,notify,ownId}) {
   return <>
     <div className="section-intro"><div><p className="eyebrow">ACCESOS</p><h2>Usuarios</h2><p className="muted">Asigna administradores y cajeros; los permisos se aplican en la API.</p></div><button className="primary" onClick={()=>setShowNew(true)}>+ Nuevo usuario</button></div>
     <section className="panel"><div className="table-wrap"><table><thead><tr><th>Correo</th><th>Rol</th><th>Sucursal de caja</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><strong>{u.email}</strong>{Number(u.id)===ownId&&<small className="sub">Tu cuenta</small>}</td><td><select aria-label={'Rol de '+u.email} value={u.role} disabled={busy||Number(u.id)===ownId} onChange={e=>update(u.id,{role:e.target.value},'¿Cambiar el rol de '+u.email+'?') }><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></td><td>{<select aria-label={'Sucursal asignada a '+u.email} value={u.sales_warehouse_id||''} disabled={busy||Number(u.is_active)!==1||!salesLocations.length} onChange={e=>changeSalesLocation(u,Number(e.target.value))}><option value="" disabled>Automática si tiene una sola sucursal de caja</option>{salesLocations.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select>}</td><td><span className={'pill '+(Number(u.is_active)?'green':'amber')}>{Number(u.is_active)?'Activo':'Desactivado'}</span></td><td><div className="inline-actions"><button className="ghost mini" disabled={busy||Number(u.id)===ownId} onClick={()=>update(u.id,{is_active:!Number(u.is_active)},'¿Cambiar el estado de '+u.email+'?')}>{Number(u.is_active)?'Desactivar':'Activar'}</button><button className="ghost mini" disabled={busy} onClick={()=>setResetUser(u)}>Contraseña</button></div></td></tr>)}</tbody></table>{loading&&<Empty text="Cargando usuarios…"/>}{!loading&&!users.length&&<Empty text="No hay usuarios registrados."/>}</div></section>
+    <SellerCommissionsPanel users={users} request={request} notify={notify}/>
     <section className="panel pad staff-delegation-panel">
       <h3>Permisos especiales para cajeros</h3>
       <p className="muted">El administrador decide quién puede aprobar precios especiales y quién puede registrar ventas a crédito. No entrega acceso para cambiar precios del catálogo, autorizar clientes nuevos, modificar límites de crédito ni gestionar usuarios.</p>

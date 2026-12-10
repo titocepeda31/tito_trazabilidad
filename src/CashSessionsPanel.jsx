@@ -43,6 +43,9 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [loading,setLoading]=useState(true);
   const [fixedFundReady,setFixedFundReady]=useState(false);
   const [drawerFund,setDrawerFund]=useState('');
+  const [fundReason,setFundReason]=useState('');
+  const [fundHistoryReady,setFundHistoryReady]=useState(false);
+  const [fundHistory,setFundHistory]=useState(null);
   const [editResponsible,setEditResponsible]=useState(null);
   const [drawerId,setDrawerId]=useState('');
   const [drawerLocation,setDrawerLocation]=useState('');
@@ -105,7 +108,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
           const users=(userResult.users||[]).filter(u=>Number(u.is_active)===1&&['admin','cashier'].includes(u.role)&&!u.custom_role);
           setCashiers(users);setAssignedCashier(v=>users.some(u=>String(u.id)===v)?v:String(users.find(u=>Number(u.id)===Number(userId))?.id||users[0]?.id||''));
         }
-        if(drawerResult){setAdminDrawers(drawerResult.drawers||[]);setIntegratedDrawers(drawerResult.terminal_drawer_ready===true);setFixedFundReady(drawerResult.fixed_fund_ready===true);}
+        if(drawerResult){setAdminDrawers(drawerResult.drawers||[]);setIntegratedDrawers(drawerResult.terminal_drawer_ready===true);setFixedFundReady(drawerResult.fixed_fund_ready===true);setFundHistoryReady(drawerResult.fund_history_ready===true);}
       }
       if(errors.length)notify('No se pudieron cargar algunos datos: '+errors.join(' · '),'error');
       if(detail?.session?.id){
@@ -182,24 +185,39 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   async function createDrawer(e){
     e.preventDefault();if(busy)return;
     const fund=intClp(drawerFund);
+    if(fundReason.trim().length<5){notify('Ingresa el motivo de la configuración inicial.','error');return;}
     if(!Number.isSafeInteger(fund)||fund>100000000000){notify('Configura un fondo fijo válido en pesos, incluso si es cero.','error');return;}
     setBusy(true);
     try{
-      await request('/cash/drawers',{method:'POST',body:{warehouse_id:Number(drawerLocation),code:drawerCode.trim(),name:drawerName.trim(),cashier_id:Number(assignedCashier),default_opening_clp:fund}});
-      setDrawerCode('');setDrawerName('');setDrawerFund('');setShowCreateDrawer(false);notify('Caja registrada con fondo fijo.','success');await refresh();
+      await request('/cash/drawers',{method:'POST',body:{warehouse_id:Number(drawerLocation),code:drawerCode.trim(),name:drawerName.trim(),cashier_id:Number(assignedCashier),default_opening_clp:fund,reason:fundReason.trim()}});
+      setDrawerCode('');setDrawerName('');setDrawerFund('');setFundReason('');setShowCreateDrawer(false);notify('Caja registrada con fondo fijo.','success');await refresh();
     }catch(e){notify('No se pudo crear la gaveta: '+e.message,'error');}
     finally{setBusy(false);}
   }
   async function configureFund(d){
-    if(busy||!fixedFundReady)return;
+    if(busy||!fixedFundReady||!fundHistoryReady)return;
     const raw=window.prompt('Fondo fijo en pesos para las próximas aperturas. No cambia el turno actual.',d.default_opening_clp==null?'':String(d.default_opening_clp));
     if(raw===null)return;
     const fund=intClp(raw);
     if(!Number.isSafeInteger(fund)||fund>100000000000){notify('Ingresa un fondo válido, en pesos enteros (0 permitido).','error');return;}
+    const previous=d.default_opening_clp==null?null:Number(d.default_opening_clp);
+    if(previous===fund){notify('El fondo no ha cambiado.','success');return;}
+    const reason=window.prompt('Motivo obligatorio del cambio de fondo (5 a 250 caracteres)');
+    if(reason===null)return;
+    if(reason.trim().length<5||reason.trim().length>250){notify('Ingresa un motivo válido de 5 a 250 caracteres.','error');return;}
     if(!window.confirm('¿Autorizar '+clp(fund)+' como fondo fijo para los próximos turnos?'))return;
     setBusy(true);
-    try{await request('/cash/drawers/'+d.id+'/opening-fund',{method:'POST',body:{default_opening_clp:fund}});notify('Fondo fijo actualizado para próximas aperturas.','success');await refresh();}
-    catch(e){notify(e.message,'error');}finally{setBusy(false);}
+    try{await request('/cash/drawers/'+d.id+'/opening-fund',{method:'POST',body:{default_opening_clp:fund,expected_previous_clp:previous,reason:reason.trim()}});notify('Fondo fijo actualizado y cambio registrado.','success');setFundHistory(null);await refresh();}
+    catch(e){notify(e.message,'error');await refresh();}finally{setBusy(false);}
+  }
+  async function viewFundHistory(d,before=null){
+    if(busy||!fundHistoryReady)return;
+    setBusy(true);
+    try{
+      const result=await request('/cash/drawers/'+d.id+'/fund-history'+(before?'?before_id='+encodeURIComponent(before):''));
+      setFundHistory(old=>({...result,changes:before&&Number(old?.drawer?.id)===Number(d.id)?[...old.changes,...result.changes]:result.changes}));
+    }catch(e){notify('No se pudo consultar el historial de fondos: '+e.message,'error');}
+    finally{setBusy(false);}
   }
   async function updateDrawer(d,body){
     if(busy)return;
@@ -379,7 +397,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     </section>}
 
     {showDrawers&&<section className="panel pad">
-      <div className="drawer-list-head"><div><h3>Cajas por bodega</h3><p className="helper">{adminDrawers.length} cajas · {pendingDrawers} con turno pendiente de rendición</p></div><button type="button" className="primary" aria-expanded={showCreateDrawer} disabled={busy||integratedDrawers||!fixedFundReady} onClick={()=>setShowCreateDrawer(v=>!v)}>{showCreateDrawer?'Cerrar formulario':'+ Nueva caja'}</button></div>
+      <div className="drawer-list-head"><div><h3>Cajas por bodega</h3><p className="helper">{adminDrawers.length} cajas · {pendingDrawers} con turno pendiente de rendición</p></div><button type="button" className="primary" aria-expanded={showCreateDrawer} disabled={busy||integratedDrawers||!fixedFundReady||!fundHistoryReady} onClick={()=>setShowCreateDrawer(v=>!v)}>{showCreateDrawer?'Cerrar formulario':'+ Nueva caja'}</button></div>
       {showCreateDrawer&&<div className="drawer-create"><h4>Crear caja con gaveta</h4>
       {integratedDrawers?<div className="warning-box"><p>La gaveta se asigna desde su caja. Para crear una nueva, vincular una existente o cambiar el responsable, entra a Cajas y gavetas.</p><button type="button" className="primary" onClick={()=>onSectionChange?.('devices')}>Gestionar cajas y gavetas</button></div>:<>
       <p className="helper">Cada gaveta tiene un código único por local. Asígnala al usuario que venderá desde ese local (puede ser un administrador). Crear una gaveta no abre un turno ni cambia el efectivo.</p>
@@ -390,12 +408,22 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Nombre<input required maxLength={100} placeholder="Ej. Gaveta del mostrador 1" value={drawerName} onChange={e=>setDrawerName(e.target.value)}/></label>
         <label>Código<input required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]*" placeholder="CAJA-01" value={drawerCode} onChange={e=>setDrawerCode(e.target.value)}/></label>
         <label>Fondo fijo inicial (CLP)<input required type="number" min="0" max="100000000000" step="1" placeholder="Ej. 50000" value={drawerFund} onChange={e=>setDrawerFund(e.target.value)}/></label>
-        <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier||!fixedFundReady}>Crear caja y asignar gaveta</button>
+        <label>Motivo de configuración inicial<textarea required minLength={5} maxLength={250} rows={2} value={fundReason} onChange={e=>setFundReason(e.target.value)}/></label>
+        <button className="ghost" type="submit" disabled={busy||!drawerLocation||!assignedCashier||!fixedFundReady||!fundHistoryReady}>Crear caja y asignar gaveta</button>
       </form>
       </>}
       </div>}
       {integratedDrawers&&<p className="warning-box">Actualiza la API para administrar las cajas sin registro de dispositivos.</p>}
       {!fixedFundReady&&!loading&&<p className="warning-box">Configuración de fondos no disponible. Comprueba la actualización de la API y SQL 084. Las rendiciones existentes se conservan.</p>}
+      {fixedFundReady&&!fundHistoryReady&&!loading&&<p className="warning-box">Falta instalar SQL 085 o actualizar la API. Los fondos existentes siguen disponibles; no se permiten cambios sin auditoría.</p>}
+      {fundHistory&&<section className="drawer-create" aria-label="Historial de fondos">
+        <div className="drawer-list-head"><h4>Historial de fondos · {fundHistory.drawer.name}</h4><button type="button" className="ghost mini" onClick={()=>setFundHistory(null)}>Cerrar historial</button></div>
+        <p>Fondo fijo actual: <strong>{fundHistory.drawer.default_opening_clp==null?'Sin configurar':clp(fundHistory.drawer.default_opening_clp)}</strong></p>
+        <p className="helper">Cambios registrados desde la instalación de la auditoría. Los cambios anteriores no se reconstruyen.</p>
+        {!fundHistory.changes.length&&<p className="helper">Todavía no hay modificaciones auditadas.</p>}
+        {fundHistory.changes.map(h=><div key={h.id} className="cash-history-row"><div><strong>{h.previous_clp==null?'Sin configurar':clp(h.previous_clp)} → {clp(h.new_clp)}</strong><small>{h.actor_email||('Usuario #'+h.changed_by)} · {h.changed_at} UTC</small><p style={{overflowWrap:'anywhere'}}>{h.reason}</p></div></div>)}
+        {fundHistory.next_before_id&&<button type="button" className="ghost" disabled={busy} onClick={()=>viewFundHistory(fundHistory.drawer,fundHistory.next_before_id)}>Ver cambios anteriores</button>}
+      </section>}
       <div className="drawer-filter-grid">
         <label>Buscar<input type="search" placeholder="Nombre, código o responsable" value={drawerFilters.query} onChange={e=>setDrawerFilters(f=>({...f,query:e.target.value}))}/></label>
         <label>Bodega<select value={drawerFilters.warehouse} onChange={e=>setDrawerFilters(f=>({...f,warehouse:e.target.value}))}><option value="">Todas las bodegas</option>{drawerOptions.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
@@ -422,8 +450,9 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
               {cashiers.map(u=><option key={u.id} value={u.id}>{u.email}</option>)}
             </select></label>}
             <div className="drawer-actions">
-              {!integratedDrawers&&<><button type="button" className="ghost mini" disabled={busy||!fixedFundReady} onClick={()=>configureFund(d)}>{d.default_opening_clp==null?'Configurar fondo':'Cambiar fondo'}</button><button type="button" className="ghost mini" disabled={busy||open} onClick={()=>setEditResponsible(v=>v===d.id?null:d.id)}>{editResponsible===d.id?'Cancelar cambio':'Cambiar responsable'}</button><button type="button" className="ghost mini" disabled={busy} onClick={()=>{const name=window.prompt('Nombre de la caja',title);if(name?.trim()&&name.trim()!==title)void updateDrawer(d,{name:name.trim()});}}>Editar nombre</button><button type="button" className="ghost mini" disabled={busy||open} onClick={()=>{if(window.confirm(active?'¿Desactivar esta caja? Se conserva su historial.':'¿Reactivar esta caja?'))void updateDrawer(d,{is_active:!active});}}>{active?'Desactivar':'Reactivar'}</button></>}
-              <button type="button" className="ghost mini" disabled={busy} onClick={()=>{setHistoryDrawer({id:d.id,name:title});setDetail(null);onSectionChange?.('history');}}>Historial reciente</button>
+              {!integratedDrawers&&<><button type="button" className="ghost mini" disabled={busy||!fixedFundReady||!fundHistoryReady} onClick={()=>configureFund(d)}>{d.default_opening_clp==null?'Configurar fondo':'Cambiar fondo'}</button><button type="button" className="ghost mini" disabled={busy||open} onClick={()=>setEditResponsible(v=>v===d.id?null:d.id)}>{editResponsible===d.id?'Cancelar cambio':'Cambiar responsable'}</button><button type="button" className="ghost mini" disabled={busy} onClick={()=>{const name=window.prompt('Nombre de la caja',title);if(name?.trim()&&name.trim()!==title)void updateDrawer(d,{name:name.trim()});}}>Editar nombre</button><button type="button" className="ghost mini" disabled={busy||open} onClick={()=>{if(window.confirm(active?'¿Desactivar esta caja? Se conserva su historial.':'¿Reactivar esta caja?'))void updateDrawer(d,{is_active:!active});}}>{active?'Desactivar':'Reactivar'}</button></>}
+              <button type="button" className="ghost mini" disabled={busy} onClick={()=>{setHistoryDrawer({id:d.id,name:title});setDetail(null);onSectionChange?.('history');}}>Historial de rendiciones</button>
+              <button type="button" className="ghost mini" disabled={busy||!fundHistoryReady} onClick={()=>viewFundHistory(d)}>Historial de fondos</button>
             </div>
             {open&&<small className="helper">Para reasignar o desactivar, primero cierra la rendición.</small>}
           </article>;

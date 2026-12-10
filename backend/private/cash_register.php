@@ -31,6 +31,27 @@ function titoCashFundReady(PDO $db): bool {
     $st=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='cash_drawers' AND COLUMN_NAME IN ('default_opening_clp','opening_fund_set_by','opening_fund_set_at')) OR (TABLE_NAME='cash_sessions' AND COLUMN_NAME IN ('opening_authorized_by','opening_authorized_at')))");
     $ready=(int)$st->fetchColumn()===5;$st->closeCursor();return $ready;
 }
+/** RT-001.3: no se permite modificar fondos sin poder registrar la auditoría. */
+function titoCashFundHistoryReady(PDO $db): bool {
+    $st=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cash_drawer_fund_history' AND COLUMN_NAME IN ('id','business_id','drawer_id','previous_clp','new_clp','changed_by','actor_email','reason','changed_at')");
+    $ready=(int)$st->fetchColumn()===9;$st->closeCursor();return $ready;
+}
+function titoCashFundReason(array $body): string {
+    $reason=requireString($body,'reason',250);
+    if(mb_strlen($reason)<5)fail('Ingresa un motivo de al menos 5 caracteres.',422);
+    return $reason;
+}
+function titoCashFundPrevious(mixed $actual,mixed $expected): ?int {
+    $old=$actual===null?null:(int)$actual;
+    if($expected!==null)titoCashInt($expected,'Fondo anterior');
+    if($old!==$expected)fail('El fondo cambió desde que lo consultaste. Actualiza la pantalla antes de continuar.',409);
+    return $old;
+}
+function titoCashFundLog(PDO $db,int $biz,int $drawer,?int $old,int $new,array $actor,string $reason): void {
+    if(!$db->inTransaction())throw new RuntimeException('Auditoría de fondo sin transacción.');
+    $st=$db->prepare('INSERT INTO cash_drawer_fund_history(business_id,drawer_id,previous_clp,new_clp,changed_by,actor_email,reason,changed_at) VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+    $st->execute([$biz,$drawer,$old,$new,(int)$actor['id'],(string)$actor['email'],$reason]);
+}
 function titoCashFixedFund(array $drawer,int $received,mixed $confirmed): int {
     if($drawer['default_opening_clp']===null||empty($drawer['opening_fund_set_by'])||empty($drawer['opening_fund_set_at']))
         fail('El administrador debe configurar el fondo fijo antes de abrir caja.',409);
@@ -229,14 +250,16 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             LEFT JOIN users u ON u.id=cd.assigned_cashier_id AND u.business_id=cd.business_id
             ".$boxJoin." WHERE cd.business_id=? ORDER BY cd.id DESC");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>false,'fixed_fund_ready'=>$fundReady]);
+        return respond($response,['drawers'=>$st->fetchAll(),'terminal_drawer_ready'=>false,'fixed_fund_ready'=>$fundReady,'fund_history_ready'=>titoCashFundHistoryReady($db)]);
     });
     $group->post('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$b=requestBody($request);
         if(!titoTerminalDrawerReady(db())||!titoTerminalRegistryReady(db()))fail('Falta instalar el esquema de cajas (SQL 081 y 083).',503);
         if(!titoCashFundReady(db()))fail('Falta aplicar SQL 084 de fondo fijo.',503);
+        if(!titoCashFundHistoryReady(db()))fail('Falta aplicar SQL 085 de auditoría de fondos.',503);
         $fund=titoCashInt($b['default_opening_clp']??null,'Fondo fijo');
-        if(array_diff(array_keys($b),['warehouse_id','code','name','cashier_id','default_opening_clp']))fail('Campos de gaveta inesperados.',422);
+        $reason=titoCashFundReason($b);
+        if(array_diff(array_keys($b),['warehouse_id','code','name','cashier_id','default_opening_clp','reason']))fail('Campos de gaveta inesperados.',422);
         $warehouseId=$b['warehouse_id']??null;
         if(!is_int($warehouseId)||$warehouseId<1)fail('Sucursal inválida.',422);
         $code=requireString($b,'code',32);$name=requireString($b,'name',100);$cashierId=$b['cashier_id']??null;
@@ -253,6 +276,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by,default_opening_clp,opening_fund_set_by,opening_fund_set_at) VALUES(?,?,?,?,?,?,?,?,UTC_TIMESTAMP())');
             $st->execute([$biz,$warehouseId,strtoupper($code),$name,$cashierId,(int)$admin['id'],$fund,(int)$admin['id']]);
             $drawerId=(int)$db->lastInsertId();
+            titoCashFundLog($db,$biz,$drawerId,null,$fund,$admin,$reason);
             // Identidad lógica para conservar referencias de puntos comerciales.
             // El hash aleatorio no tiene credencial de cliente ni se entrega.
             $kind=titoTerminalPermanentReady($db)?'permanent':'fixed';
@@ -266,20 +290,38 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             throw $e;
         }
     });
+    $group->get('/cash/drawers/{id:[0-9]+}/fund-history',static function(Request $request,Response $response,array $args): Response {
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();
+        if(!titoCashFundReady($db)||!titoCashFundHistoryReady($db))fail('Falta aplicar SQL 084/085 de fondos.',503);
+        $st=$db->prepare('SELECT id,name,default_opening_clp,opening_fund_set_by,opening_fund_set_at FROM cash_drawers WHERE id=? AND business_id=?');
+        $st->execute([$id,$biz]);$drawer=$st->fetch();$st->closeCursor();
+        if(!$drawer)fail('Caja no encontrada.',404);
+        $before=$request->getQueryParams()['before_id']??null;
+        if($before!==null&&(!is_string($before)||!preg_match('/^[1-9][0-9]{0,17}$/D',$before)))fail('Cursor de historial inválido.',422);
+        $st=$db->prepare('SELECT id,previous_clp,new_clp,changed_by,actor_email,reason,changed_at FROM cash_drawer_fund_history WHERE business_id=? AND drawer_id=?'.($before!==null?' AND id<?':'').' ORDER BY id DESC LIMIT 51');
+        $st->execute($before!==null?[$biz,$id,$before]:[$biz,$id]);$rows=$st->fetchAll();$st->closeCursor();
+        $more=count($rows)>50;if($more)array_pop($rows);
+        return respond($response,['drawer'=>$drawer,'changes'=>$rows,'next_before_id'=>$more?(string)$rows[count($rows)-1]['id']:null]);
+    });
     // Configuración independiente: nunca altera el fondo de un turno ya abierto.
     $group->post('/cash/drawers/{id:[0-9]+}/opening-fund',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$b=requestBody($request);$db=db();
         if(!titoCashFundReady($db))fail('Falta aplicar SQL 084 de fondo fijo.',503);
-        if(array_keys($b)!==['default_opening_clp'])fail('Campos de fondo fijo inválidos.',422);
-        $fund=titoCashInt($b['default_opening_clp'],'Fondo fijo');
+        if(!titoCashFundHistoryReady($db))fail('Falta aplicar SQL 085 de auditoría de fondos.',503);
+        if(array_diff(array_keys($b),['default_opening_clp','expected_previous_clp','reason'])||!array_key_exists('expected_previous_clp',$b))fail('Campos de fondo fijo inválidos.',422);
+        $fund=titoCashInt($b['default_opening_clp']??null,'Fondo fijo');
+        $reason=titoCashFundReason($b);
         try{
             $db->beginTransaction();
             $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
-            $st=$db->prepare('SELECT id FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');
-            $st->execute([$id,$biz]);$found=$st->fetchColumn();$st->closeCursor();
-            if($found===false)fail('Caja no encontrada.',404);
+            $st=$db->prepare('SELECT id,default_opening_clp FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');
+            $st->execute([$id,$biz]);$found=$st->fetch();$st->closeCursor();
+            if(!$found)fail('Caja no encontrada.',404);
+            $old=titoCashFundPrevious($found['default_opening_clp'],$b['expected_previous_clp']);
+            if($old===$fund){$db->commit();return respond($response,['ok'=>true,'unchanged'=>true,'drawer_id'=>$id,'default_opening_clp'=>$fund]);}
             $st=$db->prepare('UPDATE cash_drawers SET default_opening_clp=?,opening_fund_set_by=?,opening_fund_set_at=UTC_TIMESTAMP() WHERE business_id=? AND id=?');
             $st->execute([$fund,(int)$a['id'],$biz,$id]);
+            titoCashFundLog($db,$biz,$id,$old,$fund,$a,$reason);
             $db->commit();return respond($response,['ok'=>true,'drawer_id'=>$id,'default_opening_clp'=>$fund]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });

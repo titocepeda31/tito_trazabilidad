@@ -2,12 +2,15 @@ import React, {useEffect,useMemo,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 
 import ReceiptXmlImport,{CompactSerialInput} from './ReceiptXmlImport.jsx';
+import IncomingPurchasesPanel,{useIncomingPurchases,pendingPurchases} from './IncomingPurchasesPanel.jsx';
 
 const storageKey='tito_pending_receipt';
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
 
 export default function ReceiptsPanel({products,request,onChange,notify}){
   const [supplier,setSupplier]=useState('');
+  const [showIncoming,setShowIncoming]=useState(false),[incomingId,setIncomingId]=useState('');
+  const incoming=useIncomingPurchases(request);
   const [warehouses,setWarehouses]=useState([]),[warehouseId,setWarehouseId]=useState(''),[warehouseError,setWarehouseError]=useState('');
   const [suppliers,setSuppliers]=useState([]),[supplierError,setSupplierError]=useState(''),[costSupplier,setCostSupplier]=useState(''),[costProduct,setCostProduct]=useState(''),[costs,setCosts]=useState(null),[costError,setCostError]=useState(''),[costBusy,setCostBusy]=useState(false);
   const [docType,setDocType]=useState('sin_documento');
@@ -81,8 +84,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       const result=await request('/receipts',{method:'POST',body});
       sessionStorage.removeItem(storageKey);setPending(null);
       notify(result.already_recorded?'La recepción ya estaba registrada; no se duplicó el stock.':'Recepción #'+result.receipt_id+' registrada. Stock actualizado.'+(result.new_products_created?' '+result.new_products_created+' producto(s) nuevo(s) creados.':''),'success');
-      setLines([]);setXml(null);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');
-      await Promise.all([load(),onChange()]);
+      setLines([]);setXml(null);setSupplier('');setWarehouseId('');setIncomingId('');setDocNumber('');setDocType('sin_documento');setSearch('');
+      await Promise.all([load(),onChange(),incoming.load()]);
     }catch(error){
       notify('No se pudo confirmar el resultado: '+error.message+'. Reintenta exactamente el mismo envío o verifica el historial antes de descartarlo.','error');
     }finally{setBusy(false);}
@@ -117,7 +120,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       });
     }
     if(xml&&!window.confirm('¿Estás seguro de guardar la recepción de '+items.length+' producto(s) de la factura '+doc+'? Confirma que recibiste físicamente todas las cantidades, que son mercadería y que los productos, costos y series son correctos. Se crearán '+items.filter(i=>i.new_product).length+' producto(s) nuevo(s) y se actualizará el stock.'))return;
-    const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items,...(xml?{xml_base64:xml.raw}:{})};
+    const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items,...(incomingId?{incoming_purchase_id:Number(incomingId)}:{}),...(xml?{xml_base64:xml.raw}:{})};
     try{sessionStorage.setItem(storageKey,JSON.stringify(body));}catch{notify('No se pudo guardar el intento local. Libera espacio o recarga antes de enviar.','error');return;}
     setPending(body);
     send(body);
@@ -134,19 +137,22 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     sessionStorage.removeItem(storageKey);setPending(null);
   }
 
+  if(showIncoming)return <IncomingPurchasesPanel request={request} notify={notify} products={products} suppliers={suppliers} warehouses={warehouses} onBack={()=>{setShowIncoming(false);void incoming.load();}} onReceive={h=>{setSupplier(String(h.supplier_id));setWarehouseId(String(h.warehouse_id));setIncomingId(String(h.id));setShowIncoming(false);void incoming.load();}}/>;
+  const matchingOrders=pendingPurchases(incoming.rows).filter(h=>Number(h.supplier_id)===Number(supplier)&&Number(h.warehouse_id)===Number(warehouseId));
   return <div className="receipts-page">
-    <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div></div>
-    {!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
+    <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div><button type="button" className="ghost" disabled={locked||lines.length>0||!!xml} onClick={()=>setShowIncoming(true)}>Mercadería por recibir</button></div>
+    {!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);if(Number(supplier)!==Number(v.supplierId))setIncomingId('');setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
     {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked} onClick={()=>{setXml(null);setLines([]);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
     <section className="panel pad receipt-form">
       <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p></div></div>
       {pending&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación</strong><p>No crees otra recepción hasta verificar el resultado en el historial. Puedes reintentar con el mismo identificador; el servidor evita duplicar el stock.</p><div className="receipt-buttons"><button className="primary" disabled={busy} type="button" onClick={()=>send(pending)}>{busy?'Verificando…':'Reintentar mismo registro'}</button><button className="ghost" disabled={busy} onClick={discard}>Descartar tras verificar</button></div></div>}
       <form className="formstack" onSubmit={submit}>
         <div className="receipt-fields">
-          <label>Proveedor<select required value={supplier} disabled={locked||!!xml} aria-invalid={Boolean(supplierError)} onChange={e=>{setSupplier(e.target.value);setSupplierError('');}}><option value="">Seleccionar proveedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}{s.tax_id?' · '+s.tax_id:''}</option>)}</select>{supplierError&&<small className="role-field-error" role="alert">{supplierError}</small>}</label>
+          <label>Proveedor<select required value={supplier} disabled={locked||!!xml} aria-invalid={Boolean(supplierError)} onChange={e=>{setSupplier(e.target.value);setIncomingId('');setSupplierError('');}}><option value="">Seleccionar proveedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}{s.tax_id?' · '+s.tax_id:''}</option>)}</select>{supplierError&&<small className="role-field-error" role="alert">{supplierError}</small>}</label>
           {!suppliers.length&&<p className="helper">Crea un proveedor activo en Fabricantes y proveedores. <button type="button" className="ghost mini" onClick={loadSuppliers} disabled={locked}>Actualizar proveedores</button></p>}
-          <label>Bodega de destino<select required value={warehouseId} disabled={locked} aria-invalid={Boolean(warehouseError)} onChange={e=>{setWarehouseId(e.target.value);setWarehouseError('');}}><option value="">Seleccionar bodega</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>{warehouseError&&<small className="role-field-error" role="alert">{warehouseError}</small>}</label>
+          <label>Bodega de destino<select required value={warehouseId} disabled={locked} aria-invalid={Boolean(warehouseError)} onChange={e=>{setWarehouseId(e.target.value);setIncomingId('');setWarehouseError('');}}><option value="">Seleccionar bodega</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>{warehouseError&&<small className="role-field-error" role="alert">{warehouseError}</small>}</label>
           {!warehouses.length&&<p className="helper">No hay ubicaciones activas disponibles. <button type="button" className="ghost mini" disabled={locked} onClick={loadWarehouses}>Actualizar bodegas</button></p>}
+          {(incoming.available||incomingId)&&<label>Compra pendiente relacionada<select value={incomingId} disabled={locked} onChange={e=>setIncomingId(e.target.value)}><option value="">Recepción sin compra previa</option>{incomingId&&!matchingOrders.some(h=>String(h.id)===incomingId)&&<option value={incomingId}>Compra seleccionada</option>}{matchingOrders.map(h=><option key={h.id} value={h.id}>{h.purchase_reference}</option>)}</select></label>}
           <label>Fecha de recepción<input type="date" required value={date} disabled={locked} onChange={e=>setDate(e.target.value)}/></label>
           <label>Documento<select value={docType} disabled={locked||!!xml} onChange={e=>{setDocType(e.target.value);setDocNumber('');}}><option value="sin_documento">Sin documento</option><option value="factura">Factura</option><option value="guia">Guía de despacho</option><option value="boleta">Boleta</option></select></label>
           {docType!=='sin_documento'&&<label>Número de documento<input required maxLength={80} value={docNumber} disabled={locked||!!xml} onChange={e=>setDocNumber(e.target.value)} placeholder="Ej. 15234"/></label>}

@@ -40,8 +40,10 @@ export default function WarehousesPanel({request,notify,onChange}){
   const [busy,setBusy]=useState(false);
   const [creating,setCreating]=useState(false);
   const [locationName,setLocationName]=useState('');
+  const [locationType,setLocationType]=useState('storage');
   const [editing,setEditing]=useState(null);
   const [editName,setEditName]=useState('');
+  const [editSales,setEditSales]=useState(false);
   const [renaming,setRenaming]=useState(false);
   const [pending,setPending]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{return null;}});
   const locked=busy||renaming||Boolean(pending);
@@ -106,8 +108,8 @@ export default function WarehousesPanel({request,notify,onChange}){
     if(!window.confirm('Crear '+locationName.trim()+' con stock inicial en cero?'))return;
     setCreating(true);
     try{
-      await request('/warehouses',{method:'POST',body:{name:locationName.trim(),type:'storage'}});
-      setLocationName('');
+      await request('/warehouses',{method:'POST',body:{name:locationName.trim(),type:locationType}});
+      setLocationName('');setLocationType('storage');
       notify('Ubicación creada con stock en cero. Puedes trasladar mercadería entre ubicaciones.','success');
       await load();
     }catch(err){notify('No se pudo crear la ubicación: '+err.message,'error');}
@@ -118,12 +120,13 @@ export default function WarehousesPanel({request,notify,onChange}){
     if(locked||creating||!editing)return;
     const name=editName.trim();
     if(name.length<2){notify('Indica un nombre de al menos 2 caracteres.','error');return;}
-    if(name===editing.name){setEditing(null);return;}
+    if(name===editing.name&&editSales===(Number(editing.is_sales_location)===1)){setEditing(null);return;}
+    if(editSales!==(Number(editing.is_sales_location)===1)&&!window.confirm(editSales?'¿Habilitar ventas en esta ubicación? Aún necesitarás configurar cajas y usuarios.':'¿Dejar esta ubicación exclusivamente para almacenamiento?'))return;
     setRenaming(true);
     try{
-      await request('/warehouses/'+editing.id+'/rename',{method:'POST',body:{name}});
+      await request('/warehouses/'+editing.id+'/configuration',{method:'POST',body:{name,sales_enabled:editSales,expected_name:editing.name,expected_sales_enabled:Number(editing.is_sales_location)===1}});
       setEditing(null);
-      notify('Nombre actualizado. Las existencias no cambiaron.','success');
+      notify('Configuración actualizada. Las existencias no cambiaron.','success');
       await load();
       await onChange?.();
     }catch(err){notify(err.message,'error');}
@@ -148,6 +151,7 @@ export default function WarehousesPanel({request,notify,onChange}){
     if(!window.confirm('Trasladar '+lines.length+' producto(s) de '+from.name+' a '+to.name+' sin modificar el stock total?'))return;
     sessionStorage.setItem(pendingKey,JSON.stringify(body));setPending(body);send(body);
   }
+  if(editing)return <div className="warehouses-page"><button className="ghost mini" disabled={renaming} onClick={()=>setEditing(null)}>← Volver a bodegas</button><div className="section-intro" style={{marginTop:18}}><div><p className="eyebrow">INVENTARIO FÍSICO</p><h2>Configurar ubicación</h2><p className="muted">{editing.name}</p></div></div><section className="panel pad"><form className="formstack" onSubmit={renameLocation} style={{maxWidth:560}}><label>Nombre<input value={editName} maxLength={120} minLength={2} required disabled={renaming} onChange={e=>setEditName(e.target.value)}/></label><label>Tipo de operación<select value={editSales?'sales':'storage'} disabled={renaming} onChange={e=>setEditSales(e.target.value==='sales')}><option value="storage">Solo almacenamiento</option><option value="sales">Almacenamiento y ventas</option></select></label><p className="helper">{editSales?'Permite configurar cajas y asignar vendedores. No crea cajas automáticamente.':'Permite recibir, almacenar y trasladar productos, pero no registrar ventas desde esta ubicación.'}</p><p className="helper">No se modifican existencias ni movimientos anteriores.</p><div className="inline-actions"><button className="primary" disabled={locked||creating}>{renaming?'Guardando…':'Guardar cambios'}</button><button type="button" className="ghost" disabled={renaming} onClick={()=>setEditing(null)}>Cancelar</button></div></form></section></div>;
   return <div className="warehouses-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO FÍSICO</p><h2>Bodegas y ubicaciones de inventario</h2><p className="muted">Controla existencias físicas y traslados de mercadería entre ubicaciones.</p></div></div>
     <section className="panel pad">
@@ -155,11 +159,12 @@ export default function WarehousesPanel({request,notify,onChange}){
       <p className="helper">Registra bodegas, depósitos u otras ubicaciones físicas de mercadería. Las nuevas ubicaciones comienzan con stock cero. Las sucursales se administran en Empresas y sucursales.</p>
       <form className="formstack" onSubmit={createLocation}>
         <label>Nombre de la ubicación<input value={locationName} maxLength="120" required disabled={locked||creating} onChange={e=>setLocationName(e.target.value)} placeholder="Ej. Bodega central"/></label>
+        <label>Tipo de operación<select value={locationType} disabled={locked||creating} onChange={e=>setLocationType(e.target.value)}><option value="storage">Solo almacenamiento</option><option value="sales">Almacenamiento y ventas</option></select></label>
         <button className="primary" type="submit" disabled={locked||creating}>{creating?'Creando…':'+ Crear ubicación'}</button>
       </form>
     </section>
     <div className="warehouse-cards">
-      {warehouses.map(w=><div className="panel pad warehouse-card" key={w.id}><div className="warehouse-icon">▤</div><div><strong>{w.name}</strong><p className="muted">Ubicación de inventario</p><button type="button" className="ghost mini" disabled={locked||creating} aria-label={'Editar nombre de '+w.name} onClick={()=>{setEditing(w);setEditName(w.name);}}>Editar nombre</button></div><div className="warehouse-sum">{stocks.filter(p=>qtyAt(p,w)>0).length}<small>productos con existencias</small></div></div>)}
+      {warehouses.map(w=><div className="panel pad warehouse-card" key={w.id}><div className="warehouse-icon">▤</div><div><strong>{w.name}</strong><p className="muted">{Number(w.is_active)!==1?'Inactiva':Number(w.is_sales_location)===1?'Almacenamiento y ventas':'Solo almacenamiento'}</p><button type="button" className="ghost mini" disabled={locked||creating} aria-label={'Configurar '+w.name} onClick={()=>{setEditing(w);setEditName(w.name);setEditSales(Number(w.is_sales_location)===1);}}>Configurar</button></div><div className="warehouse-sum">{stocks.filter(p=>qtyAt(p,w)>0).length}<small>productos con existencias</small></div></div>)}
     </div>
     <p className="helper warehouse-explainer">El resumen cuenta productos con existencias por ubicación. Cada ubicación nueva empieza en cero y recibe productos mediante traslados, sin modificar el stock total de la empresa.</p>
     <section className="panel pad warehouse-transfer">
@@ -214,7 +219,6 @@ export default function WarehousesPanel({request,notify,onChange}){
       <WarehousePagination scope="historial de traslados" pagination={visibleTransfers} pageSize={transferPageSize} onChangePage={setTransferPage} onChangeSize={n=>{setTransferPageSize(n);setTransferPage(1);}}/>
       <p className="warehouse-data-limit">La API devuelve los últimos 100 traslados. Estas páginas organizan los registros cargados; el historial anterior requiere paginación en el servidor.</p>
     </section>
-    {editing&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!renaming)setEditing(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Editar nombre de ubicación"><div className="modal-head"><h3>Editar ubicación</h3><button type="button" className="ghost close" aria-label="Cerrar" disabled={renaming} onClick={()=>setEditing(null)}>×</button></div><p className="muted">Solo se cambia el nombre. Se conservan existencias, código, asignaciones y movimientos registrados.</p><form className="formstack" onSubmit={renameLocation}><label>Nombre de la ubicación<input autoFocus value={editName} maxLength={120} minLength={2} required disabled={renaming} onChange={e=>setEditName(e.target.value)}/></label><div className="receipt-buttons"><button className="primary" disabled={locked||creating}>{renaming?'Guardando…':'Guardar cambios'}</button><button type="button" className="ghost" disabled={renaming} onClick={()=>setEditing(null)}>Cancelar</button></div></form></div></div>}
     {selected&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Detalle traslado"><div className="modal-head"><h3>Traslado #{selected.transfer.id}</h3><button className="ghost close" onClick={()=>setSelected(null)}>×</button></div><p><strong>Trayecto:</strong> {selected.transfer.source_name} → {selected.transfer.target_name}</p><p><strong>Motivo:</strong> {selected.transfer.note}</p><p><strong>Registró:</strong> {selected.transfer.actor_email}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Antes origen</th><th>Después origen</th><th>Antes destino</th><th>Después destino</th></tr></thead><tbody>{selected.items.map(i=><tr key={i.product_id}><td>{i.name}{i.serial_numbers?.length>0&&<small className="sub">Series: {i.serial_numbers.join(', ')}</small>}</td><td>{qtyFormat(i.quantity)}</td><td>{qtyFormat(i.source_before)}</td><td>{qtyFormat(i.source_after)}</td><td>{qtyFormat(i.target_before)}</td><td>{qtyFormat(i.target_after)}</td></tr>)}</tbody></table></div></div></div>}
   </div>;
 }

@@ -32,6 +32,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-      - run: node --test tests/dteSandboxFile.test.js tests/userSalesGate.test.js tests/cashDrawerFilters.test.js
+      - run: node --test tests/dteSandboxFile.test.js tests/userSalesGate.test.js tests/cashDrawerFilters.test.js tests/quoteDates.test.js
       - run: npm run build
 

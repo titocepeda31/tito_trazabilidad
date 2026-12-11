@@ -1,0 +1,6 @@
+import React from 'react';
+export default function PosCustomerRut({value,onChange,onLookup,status,error,customer,required,disabled,reservation,onCreate}){
+ return <div className="formstack pos-customer-rut"><label>RUT del cliente<input value={value} placeholder="12.345.678-5" maxLength={25} disabled={disabled} onChange={e=>onChange(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(value.trim())onLookup();}}}/></label>
+ {customer?<p className="helper" role="status"><strong>{customer.name}</strong>{customer.rut?' · '+customer.rut:''}</p>:reservation?<p className="helper">Cliente de la reserva.</p>:status==='loading'||status==='waiting'?<p className="helper" role="status">Buscando cliente…</p>:status==='missing'?<div><p className="helper">Cliente no registrado.</p><button type="button" className="ghost mini" disabled={disabled} onClick={onCreate}>+ Crear cliente</button></div>:status==='error'?<div><p className="warning-box" role="alert">{error}</p><button type="button" className="ghost mini" disabled={disabled} onClick={onLookup}>Reintentar búsqueda</button></div>:<p className="helper">{required?'Esta venta requiere identificar al cliente.':'Sin RUT: consumidor final.'}</p>}
+ </div>;
+}

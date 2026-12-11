@@ -1,5 +1,8 @@
 <?php
 declare(strict_types=1);
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Slim\Routing\RouteCollectorProxy;
 
 /** Proyección bajo bloqueo para salidas; también utilizable en lecturas coherentes.
  * Usar las reservas existentes: sin tabla nueva ni modificación de stock al recibir.
@@ -44,4 +47,29 @@ function advanceGuardLegacySaleMutation(PDO $db,int $biz,int $saleId):void {
     $s=$db->prepare("SELECT id FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND status='pending' LIMIT 1 FOR UPDATE");
     $s->execute([$biz,$saleId]);$found=$s->fetchColumn();$s->closeCursor();
     if($found)fail('Venta con entrega pendiente: requiere regularización de su compromiso antes de anular o devolver.',409);
+}
+
+/** Activación explícita, por empresa, exclusivamente para pruebas.
+ * No habilita emisión tributaria real ni modifica permisos de venta.
+ */
+function advanceSalesDevEnabled(int $biz):bool {
+    return getenv('TITO_ADVANCE_SALES_DEV_'.$biz)==='1'&&dteSaleTestEnabled($biz)&&!dteCommercialEmissionEnabled($biz);
+}
+function advanceSaleRequest(array $b,bool $hasSerial,?int $reservation,?int $client):bool {
+    $value=$b['deferred_delivery']??false;
+    if(!is_bool($value))fail('Modalidad de entrega inválida.',422);
+    if(!$value)return false;
+    if($hasSerial||$reservation!==null||$client===null||($b['customer_mode']??null)!=='registered'||!in_array($b['payment_method']??null,['efectivo','transferencia'],true)||isset($b['discount_approval_token'])||isset($b['discount_request_id']))fail('Venta anticipada de prueba: cliente registrado, contado, sin series ni otra reserva o autorización de descuento.',422);
+    return true;
+}
+function advanceSaleCommitment(PDO $db,int $biz,int $sale):?array{
+    $s=$db->prepare("SELECT id,status FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND status='pending' LIMIT 1");$s->execute([$biz,$sale]);$r=$s->fetch();$s->closeCursor();return $r?:null;
+}
+function advanceRequireInvoiceType(PDO $db,int $biz,int $sale,int $type):void{
+    if(advanceSaleCommitment($db,$biz,$sale)&&$type!==33)fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
+}
+function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
+    $group->get('/sales/advance-settings',static function(Request $request,Response $response):Response{
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>advanceSalesDevEnabled($biz),'environment'=>'development','deferred_entire_cart'=>true]);
+    });
 }

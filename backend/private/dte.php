@@ -49,6 +49,7 @@ function dteCommercialReference(PDO $db,int $biz,int $sale,array $lines,int $tot
     return ['snapshot_id'=>(int)$r['id'],'quote_id'=>$r['quote_id']===null?null:(int)$r['quote_id'],'quote_version_id'=>$r['quote_version_id']===null?null:(int)$r['quote_version_id'],'operation_unit'=>$r['operation_unit'],'settlement_date'=>$r['settlement_date'],'uf_rate_id'=>$r['uf_rate_id']===null?null:(int)$r['uf_rate_id'],'clp_per_uf'=>$r['clp_per_uf'],'agreed_total_uf'=>$uf,'total_clp'=>$total,'snapshot_sha256'=>hash('sha256',$r['snapshot_json'])];
 }
 function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):array{
+    advanceRequireInvoiceType($db,$biz,$sale,$type);
     $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.client_id AS credit_client_id,a.status AS credit_status,a.original_total_clp AS credit_original_total_clp,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);

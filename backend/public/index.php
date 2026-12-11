@@ -344,7 +344,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]+($deferred?['deferred_delivery'=>true,'reservation_id'=>(int)$commitment['id'],'invoice_status'=>'pending']:[]));
             }
             posRequireCustomerChoice($b,$clientId);
-            if($deferred&&!advanceSalesDevEnabled($biz))fail('La venta anticipada está deshabilitada fuera de la prueba controlada.',403);
+            if($deferred&&(!advanceSalesDevEnabled($biz)||!dteSaleTestReady($db)))fail('La venta anticipada está deshabilitada fuera de la prueba controlada.',403);
             $commercial=null;$commercialLines=[];
             if($commercialRaw!==null){
                 $input=[];foreach($wanted as $pid=>$spec)$input[]=['product_id'=>$pid,'quantity'=>$spec['quantity']];
@@ -426,6 +426,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                     move($db,$biz,$id,$saleId,$uid,'sale',number_format(-(float)$qty,3,'.',''),$next,'Venta registrada');}
             }
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
+            if($deferred&&($total<1||$total>1000000))fail('El entorno DTE de prueba admite ventas de hasta $1.000.000 CLP.',422);
             $st=$db->prepare('UPDATE sales SET total_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$saleId,$biz]);
             titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$saleId,$requestId,$total,$payment);

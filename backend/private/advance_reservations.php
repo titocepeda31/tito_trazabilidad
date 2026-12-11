@@ -56,7 +56,7 @@ function advanceSalesDevEnabled(int $biz):bool {
     return getenv('TITO_ADVANCE_SALES_DEV_'.$biz)==='1'&&dteSaleTestEnabled($biz)&&!dteCommercialEmissionEnabled($biz);
 }
 function advanceSaleRequest(array $b,bool $hasSerial,?int $reservation,?int $client):bool {
-    $value=$b['deferred_delivery']??false;
+    $value=array_key_exists('deferred_delivery',$b)?$b['deferred_delivery']:false;
     if(!is_bool($value))fail('Modalidad de entrega inválida.',422);
     if(!$value)return false;
     if($hasSerial||$reservation!==null||$client===null||($b['customer_mode']??null)!=='registered'||!in_array($b['payment_method']??null,['efectivo','transferencia'],true)||isset($b['discount_approval_token'])||isset($b['discount_request_id']))fail('Venta anticipada de prueba: cliente registrado, contado, sin series ni otra reserva o autorización de descuento.',422);
@@ -70,6 +70,6 @@ function advanceRequireInvoiceType(PDO $db,int $biz,int $sale,int $type):void{
 }
 function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
     $group->get('/sales/advance-settings',static function(Request $request,Response $response):Response{
-        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>advanceSalesDevEnabled($biz),'environment'=>'development','deferred_entire_cart'=>true]);
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>advanceSalesDevEnabled($biz)&&dteSaleTestReady(db()),'environment'=>'development','deferred_entire_cart'=>true]);
     });
 }

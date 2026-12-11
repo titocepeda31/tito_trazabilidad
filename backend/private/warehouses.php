@@ -45,6 +45,7 @@ function titoTerminalDrawerReady(PDO $db): bool {
 }
 // Se invoca con la empresa bloqueada, dentro de una transacción.
 function titoAssignTerminalDrawer(PDO $db,int $biz,int $tid,int $wid,string $label,int $actor,array $body): int {
+    $s=$db->prepare('SELECT id FROM warehouses WHERE business_id=? AND id=? AND is_active=1 AND is_sales_location=1 FOR UPDATE');$s->execute([$biz,$wid]);$validLocation=$s->fetchColumn()!==false;$s->closeCursor();if(!$validLocation)fail('La ubicación no está habilitada para ventas.',409);
     $drawer=$body['drawer_id']??null;$cashier=$body['cashier_id']??null;
     if(($drawer!==null&&(!is_int($drawer)||$drawer<1))||!is_int($cashier)||$cashier<1)fail('Selecciona un responsable válido y una gaveta disponible o automática.',422);
     $st=$db->prepare("SELECT id FROM users WHERE business_id=? AND id=? AND is_active=1 AND role IN ('admin','cashier')");
@@ -394,7 +395,7 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
             fail('Sucursal inválida.',422);
         $warehouseId=$body['warehouse_id'];$db=db();
         try{
-            $db->beginTransaction();
+            $db->beginTransaction();originLockCompany($db,$biz);
             $st=$db->prepare("SELECT id,sales_warehouse_id FROM users WHERE id=? AND business_id=? AND role IN ('admin','cashier') AND is_active=1 FOR UPDATE");
             $st->execute([$uid,$biz]);$cashier=$st->fetch();$st->closeCursor();
             if(!$cashier)fail('Cajero no encontrado o inactivo.',404);
@@ -438,7 +439,7 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
         if(array_diff(array_keys($b),['name','type']))fail('Campos no permitidos.',422);
         $name=requireString($b,'name',120);
         $type=$b['type']??'storage';
-        if($type!=='storage')fail('Este módulo solo permite crear ubicaciones de inventario.',422);
+        if(!in_array($type,['storage','sales'],true))fail('Tipo de operación inválido.',422);
         $db=db();
         try {
             $db->beginTransaction();
@@ -453,7 +454,7 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
             if($st->fetchColumn())fail('Ya existe una ubicación con ese nombre.',409);
             $code='ub_'.bin2hex(random_bytes(10));
             $st=$db->prepare('INSERT INTO warehouses(business_id,code,name,is_sales_location,is_active) VALUES(?,?,?,?,1)');
-            $st->execute([$biz,$code,$name,0]);
+            $st->execute([$biz,$code,$name,(int)($type==='sales')]);
             $warehouseId=(int)$db->lastInsertId();
             // Los productos anteriores comienzan con cero en la nueva ubicación.
             // Las altas simultáneas están cubiertas por el trigger de products.
@@ -463,7 +464,37 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
             $st->execute([$warehouseId,$biz,$biz]);
             if((int)$st->fetchColumn()!==0)throw new RuntimeException('No se crearon todos los saldos iniciales.');
             $db->commit();
-            return respond($response,['ok'=>true,'warehouse'=>['id'=>$warehouseId,'code'=>$code,'name'=>$name,'is_sales_location'=>0,'is_active'=>1],'sales_enabled'=>false],201);
+            return respond($response,['ok'=>true,'warehouse'=>['id'=>$warehouseId,'code'=>$code,'name'=>$name,'is_sales_location'=>(int)($type==='sales'),'is_active'=>1],'sales_enabled'=>$type==='sales'],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    // Administrar capacidad de venta sin mover stock ni modificar historia.
+    $group->post('/warehouses/{id:[0-9]+}/configuration',static function(Request $request,Response $response,array $args): Response {
+        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$body=requestBody($request);$db=db();
+        if(count($body)!==4||array_diff(array_keys($body),['name','sales_enabled','expected_name','expected_sales_enabled']))fail('Configuración inválida.',422);
+        $name=requireString($body,'name',120);
+        if(mb_strlen($name)<2||!is_bool($body['sales_enabled']??null)||!is_bool($body['expected_sales_enabled']??null)||!is_string($body['expected_name']??null))fail('Configuración inválida.',422);
+        $enabled=$body['sales_enabled'];
+        try{
+            $db->beginTransaction();originLockCompany($db,$biz);
+            $s=$db->prepare('SELECT id,name,is_active,is_sales_location FROM warehouses WHERE business_id=? AND id=? FOR UPDATE');
+            $s->execute([$biz,$id]);$old=$s->fetch();$s->closeCursor();if(!$old)fail('Ubicación no encontrada.',404);
+            if($old['name']!==$body['expected_name']||((int)$old['is_sales_location']===1)!==$body['expected_sales_enabled'])fail('La configuración cambió. Actualiza antes de guardar.',409);
+            if((int)$old['is_active']!==1&&$enabled)fail('La ubicación debe estar activa para habilitar ventas.',409);
+            if((int)$old['is_sales_location']===1&&!$enabled){
+                // Conservador: nunca deshabilitar con referencias operativas activas.
+                if(!titoCashReady($db)||!titoTerminalRegistryReady($db))fail('No se pudo verificar la configuración de caja.',503);
+                $guards=[
+                    ["SELECT id FROM cash_sessions WHERE business_id=? AND warehouse_id=? AND status='open' LIMIT 1 FOR UPDATE",'Cierra los turnos abiertos de esta ubicación.'],
+                    ["SELECT id FROM users WHERE business_id=? AND sales_warehouse_id=? AND is_active=1 LIMIT 1 FOR UPDATE",'Reasigna los usuarios activos de esta ubicación.'],
+                    ["SELECT id FROM cash_drawers WHERE business_id=? AND warehouse_id=? AND is_active=1 LIMIT 1 FOR UPDATE",'Desactiva o reasigna las cajas activas de esta ubicación.'],
+                    ["SELECT id FROM pos_terminals WHERE business_id=? AND warehouse_id=? AND archived_at IS NULL LIMIT 1 FOR UPDATE",'Da de baja las cajas registradas de esta ubicación.'],
+                    ["SELECT id FROM serial_reservations WHERE business_id=? AND warehouse_id=? AND status='pending' LIMIT 1 FOR UPDATE",'Resuelve las reservas pendientes de esta ubicación.']
+                ];
+                foreach($guards as [$sql,$message]){$s=$db->prepare($sql);$s->execute([$biz,$id]);$found=$s->fetchColumn()!==false;$s->closeCursor();if($found)fail($message,409);}
+            }
+            $s=$db->prepare('SELECT id FROM warehouses WHERE business_id=? AND id<>? AND LOWER(name)=LOWER(?) LIMIT 1');$s->execute([$biz,$id,$name]);$duplicate=$s->fetchColumn()!==false;$s->closeCursor();if($duplicate)fail('Ya existe una ubicación con ese nombre.',409);
+            $s=$db->prepare('UPDATE warehouses SET name=?,is_sales_location=? WHERE business_id=? AND id=?');$s->execute([$name,(int)$enabled,$biz,$id]);
+            $db->commit();return respond($response,['ok'=>true,'warehouse'=>['id'=>$id,'name'=>$name,'is_sales_location'=>(int)$enabled]]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/warehouses/{id:[0-9]+}/rename',static function(Request $request,Response $response,array $args): Response {

@@ -273,6 +273,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         try{
             $db->beginTransaction();
             $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->closeCursor();
+            $st=$db->prepare('SELECT id FROM warehouses WHERE id=? AND business_id=? AND is_sales_location=1 AND is_active=1 FOR UPDATE');$st->execute([$warehouseId,$biz]);$valid=$st->fetchColumn()!==false;$st->closeCursor();if(!$valid)fail('La ubicación no está habilitada para ventas.',409);
             $st=$db->prepare('INSERT INTO cash_drawers(business_id,warehouse_id,code,name,assigned_cashier_id,created_by,default_opening_clp,opening_fund_set_by,opening_fund_set_at) VALUES(?,?,?,?,?,?,?,?,UTC_TIMESTAMP())');
             $st->execute([$biz,$warehouseId,strtoupper($code),$name,$cashierId,(int)$admin['id'],$fund,(int)$admin['id']]);
             $drawerId=(int)$db->lastInsertId();

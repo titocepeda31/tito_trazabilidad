@@ -190,12 +190,14 @@ export default function WarehousesPanel({request,notify,onChange}){
     <nav className="warehouse-view-tabs" aria-label="Secciones de bodegas">{[['warehouses','Bodegas'],['stock','Existencias'],['transfers','Traslados']].map(([key,label])=><button key={key} type="button" aria-current={tab===key?'page':undefined} className={tab===key?'active':''} disabled={busy} onClick={()=>setTab(key)}>{label}</button>)}</nav>
     {pending&&<div className="receipt-alert warehouse-pending"><strong>Hay un traslado por confirmar.</strong><button type="button" className="ghost mini" disabled={busy} onClick={openTransfer}>Revisar traslado</button></div>}
     {tab==='warehouses'&&<section className="panel warehouse-section warehouse-list-section">
+      <div className="panel-heading warehouse-section-heading"><div><h3>Listado de bodegas</h3></div></div>
       <div className="table-wrap warehouse-table-wrap">
         <table><thead><tr><th>Bodega</th><th>Tipo de operación</th><th>Productos con existencias</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>{warehouses.map(w=><tr key={w.id}><td><strong>{w.name}</strong></td><td>{Number(w.is_sales_location)===1?'Almacenamiento y ventas':'Solo almacenamiento'}</td><td>{stocks.filter(p=>qtyAt(p,w)>0).length}</td><td>{Number(w.is_active)===1?'Activa':'Inactiva'}</td><td><button type="button" className="ghost mini" disabled={locked||creating} aria-label={'Configurar '+w.name} onClick={()=>{setEditing(w);setEditName(w.name);setEditSales(Number(w.is_sales_location)===1);}}>Configurar</button></td></tr>)}</tbody>
         </table>
         {!warehouses.length&&<div className="warehouse-empty">{busy?'Cargando bodegas…':'Aún no hay bodegas registradas.'}</div>}
       </div>
+      <footer className="warehouse-pagination"><span className="warehouse-pagination-total">{warehouses.length} {warehouses.length===1?'bodega':'bodegas'}</span></footer>
     </section>}
     {tab==='stock'&&<>    <section className="panel warehouse-section warehouse-stock-section">
       <div className="panel-heading warehouse-section-heading">

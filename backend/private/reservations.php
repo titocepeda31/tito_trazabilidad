@@ -65,7 +65,13 @@ function registerReservationRoutes(RouteCollectorProxy $group): void {
         $s=$db->prepare("SELECT r.id,r.quote_id,r.client_id,r.client_name,r.warehouse_id,r.status,r.note,r.sale_id,r.created_at,r.closed_at,r.cancel_reason,r.expires_on,(r.created_by=? OR ?=1) AS can_cancel FROM serial_reservations r WHERE r.business_id=? AND r.warehouse_id=? ORDER BY (r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?)) DESC,r.id DESC LIMIT 100");
         $s->execute([(int)$u['id'],($u['role']??'')==='admin'?1:0,$biz,$wid,reservationToday()]);$rows=$s->fetchAll();$s->closeCursor();
         $s=$db->prepare('SELECT i.product_id,i.quantity,i.dispatched_quantity,(i.quantity-i.dispatched_quantity) AS remaining_quantity,p.name,p.sku,p.sale_unit,EXISTS(SELECT 1 FROM serial_product_controls c WHERE c.business_id=i.business_id AND c.product_id=i.product_id) AS serial_control FROM serial_reservation_items i JOIN products p ON p.id=i.product_id AND p.business_id=i.business_id WHERE i.business_id=? AND i.reservation_id=? ORDER BY i.product_id');
-        foreach($rows as &$r){$s->execute([$biz,$r['id']]);$r['items']=$s->fetchAll();$s->closeCursor();}unset($r);
+        $projections=[];$stock=$db->prepare('SELECT qty FROM warehouse_stocks WHERE business_id=? AND warehouse_id=? AND product_id=?');
+        foreach($rows as &$r){$s->execute([$biz,$r['id']]);$r['items']=$s->fetchAll();$s->closeCursor();
+            if($r['status']!=='pending'||$r['sale_id']===null||$r['quote_id']!==null)continue;
+            foreach($r['items'] as &$item){$pid=(int)$item['product_id'];if(!isset($projections[$pid])){$stock->execute([$biz,$wid,$pid]);$physical=$stock->fetchColumn();$stock->closeCursor();$projections[$pid]=advanceProjectionForStock($db,$biz,$pid,$wid,$physical===false?'0':$physical);}
+                $line=$projections[$pid]['lines'][(int)$r['id']]??null;$item['allocated_quantity']=$line===null?null:$line['allocated']/1000;$item['pending_stock_quantity']=$line===null?null:$line['uncovered']/1000;
+            }unset($item);
+        }unset($r);
         return respond($response,['reservations'=>array_map('reservationEffective',$rows)]);
     });
     $group->post('/sales/reservations',static function(Request $request,Response $response): Response {

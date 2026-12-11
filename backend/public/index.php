@@ -14,6 +14,7 @@ require __DIR__ . '/../private/http.php';
 require __DIR__ . '/../private/import_products.php';
 require __DIR__ . '/../private/product_labels.php';
 require __DIR__ . '/../private/users_sales.php';
+require __DIR__ . '/../private/commission_monthly_report.php';
 require __DIR__ . '/../private/access_roles.php';
 require __DIR__ . '/../private/organization.php';
 require __DIR__ . '/../private/sales_points.php';
@@ -456,6 +457,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     registerUserAndSaleDetailRoutes($group);
+    registerCommissionMonthlyReportRoutes($group);
     registerAccessRoleRoutes($group);
     registerOrganizationRoutes($group);
     registerSalesPointRoutes($group);

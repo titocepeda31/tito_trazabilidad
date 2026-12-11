@@ -6,6 +6,7 @@ import { csvParse, guessSeparator, headers, suggestMap, validateRows } from './i
 import { inChilePeriod, pageSlice } from './historyFilters.js';
 import './styles.css';
 import {useSellerCommissions,pct as commissionPct} from './SellerCommissionsPanel.jsx';
+import CommissionMonthlyReport from './CommissionMonthlyReport.jsx';
 import ReceiptsPanel from './receipts.jsx';
 import InventoryHistory from './InventoryHistory.jsx';
 import ProductLife from './ProductLife.jsx';
@@ -1273,6 +1274,7 @@ function UsersPanel({request,notify,ownId}) {
   const listHeading=useRef(null);
   const returnFocus=useRef(false);
   const [showActivity,setShowActivity]=useState(false);
+  const [showCommissionReport,setShowCommissionReport]=useState(false);
   const [activityLoading,setActivityLoading]=useState(false);
   const [activityError,setActivityError]=useState('');
   const [filter,setFilter]=useState('');
@@ -1371,9 +1373,10 @@ function UsersPanel({request,notify,ownId}) {
     }catch(e){notify(e.message,'error');}
     finally{setBusy(false);}
   }
+  if(showCommissionReport)return <CommissionMonthlyReport request={request} onBack={()=>setShowCommissionReport(false)}/>;
   return <>
     {!managedId&&!showActivity&&!showNew&&<>
-    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div><div className="inline-actions"><button type="button" className="ghost" onClick={openActivity}>Actividad de permisos</button><button className="primary" onClick={()=>setShowNew(true)}>+ Nuevo usuario</button></div></div>
+    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div><div className="inline-actions"><button type="button" className="ghost" onClick={()=>setShowCommissionReport(true)}>Reporte de comisiones</button><button type="button" className="ghost" onClick={openActivity}>Actividad de permisos</button><button className="primary" onClick={()=>setShowNew(true)}>+ Nuevo usuario</button></div></div>
     <section className="panel users-unified">
       <div className="users-toolbar"><input aria-label="Buscar usuario" placeholder="Buscar por correo…" value={filter} onChange={e=>setFilter(e.target.value)}/><small>{filtered.length} de {users.length} usuarios</small><button className="ghost mini" disabled={loading||userBusy||commissions.loading} onClick={refreshUsers}>Actualizar</button></div>
       {commissions.error&&<p className="warning-box" role="alert">Comisiones: {commissions.error}</p>}

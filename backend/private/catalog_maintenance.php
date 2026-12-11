@@ -70,6 +70,7 @@ function registerCatalogMaintenanceRoutes(RouteCollectorProxy $group): void {
             $st->execute([$id,$biz]);$sale=$st->fetch();$st->closeCursor();
             if(!$sale)fail('Venta no encontrada.',404);
             if($sale['status']!=='completed')fail('Esta venta ya fue anulada.',409);
+            advanceGuardLegacySaleMutation($db,$biz,$id);
             $check=$db->prepare('SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1');$check->execute([$biz,$id]);if($check->fetchColumn())fail('Venta con devoluciones previas; no se puede anular íntegramente.',409);$check->closeCursor();
             $check=$db->prepare('SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=? LIMIT 1');$check->execute([$biz,$id]);if($check->fetchColumn())fail('Anula esta venta mediante el módulo de cuentas por cobrar.',409);$check->closeCursor();
             $saleLocation=$sale['warehouse_id']===null?titoLocalLocationId($db,$biz):(int)$sale['warehouse_id'];

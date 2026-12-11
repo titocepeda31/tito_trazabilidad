@@ -21,17 +21,17 @@ function dashboardDateRange(string $period,DateTimeImmutable $now):array {
 }
 function dashboardStock(PDO $db,int $biz,string $today):array {
     // Sale-eligible locations only. Reserve by product and warehouse, never subtract globally.
-    $balance="SELECT p.id,p.name,p.sku,p.sale_unit,w.id AS warehouse_id,w.name AS warehouse_name,COALESCE(ws.qty,0) AS stock,COALESCE(r.reserved,0) AS reserved
+    $balance="SELECT p.id,p.name,p.sku,p.sale_unit,w.id AS warehouse_id,w.name AS warehouse_name,COALESCE(ws.qty,0) AS stock,COALESCE(r.reserved,0) AS committed,LEAST(GREATEST(COALESCE(ws.qty,0),0),COALESCE(r.reserved,0)) AS reserved,COALESCE(r.ordinary_reserved,0) AS ordinary_reserved
       FROM products p CROSS JOIN warehouses w
       LEFT JOIN warehouse_stocks ws ON ws.business_id=p.business_id AND ws.product_id=p.id AND ws.warehouse_id=w.id
-      LEFT JOIN (SELECT i.product_id,s.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS reserved
+      LEFT JOIN (SELECT i.product_id,s.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS reserved,SUM(CASE WHEN s.sale_id IS NOT NULL AND s.quote_id IS NULL THEN 0 ELSE i.quantity-i.dispatched_quantity END) AS ordinary_reserved
                  FROM serial_reservation_items i JOIN serial_reservations s ON s.id=i.reservation_id AND s.business_id=i.business_id
-                 WHERE i.business_id=? AND s.status='pending' AND (s.expires_on IS NULL OR s.expires_on>=?)
+                 WHERE i.business_id=? AND s.status='pending' AND ((s.sale_id IS NOT NULL AND s.quote_id IS NULL) OR s.expires_on IS NULL OR s.expires_on>=?)
                  GROUP BY i.product_id,s.warehouse_id) r ON r.product_id=p.id AND r.warehouse_id=w.id
       WHERE p.business_id=? AND p.is_active=1 AND w.business_id=p.business_id AND w.is_active=1 AND w.is_sales_location=1";
     $args=[$biz,$today,$biz];
-    $byUnit=dashboardRows($db,"SELECT b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.stock-b.reserved,0)) AS available,SUM(CASE WHEN b.reserved>b.stock OR b.stock<0 THEN 1 ELSE 0 END) AS inconsistent_locations FROM ($balance) b GROUP BY b.sale_unit ORDER BY b.sale_unit",$args);
-    $low="SELECT b.id,b.name,b.sku,b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.stock-b.reserved,0)) AS available FROM ($balance) b GROUP BY b.id,b.name,b.sku,b.sale_unit HAVING SUM(GREATEST(b.stock-b.reserved,0))<=5";
+    $byUnit=dashboardRows($db,"SELECT b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.committed-b.stock,0)) AS uncovered,SUM(GREATEST(b.stock-b.committed,0)) AS available,SUM(CASE WHEN b.ordinary_reserved>b.stock OR b.stock<0 THEN 1 ELSE 0 END) AS inconsistent_locations FROM ($balance) b GROUP BY b.sale_unit ORDER BY b.sale_unit",$args);
+    $low="SELECT b.id,b.name,b.sku,b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.committed-b.stock,0)) AS uncovered,SUM(GREATEST(b.stock-b.committed,0)) AS available FROM ($balance) b GROUP BY b.id,b.name,b.sku,b.sale_unit HAVING SUM(GREATEST(b.stock-b.committed,0))<=5";
     $lowCount=dashboardCount($db,"SELECT COUNT(*) AS n FROM ($low) t",$args);
     $lowRows=dashboardRows($db,$low.' ORDER BY available ASC,b.name,b.id LIMIT 8',$args);
     $blocked=dashboardCount($db,"SELECT COUNT(*) AS n FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id LEFT JOIN products p ON p.id=i.product_id AND p.business_id=i.business_id LEFT JOIN warehouses w ON w.id=r.warehouse_id AND w.business_id=r.business_id WHERE i.business_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) AND (i.quantity>i.dispatched_quantity) AND (p.id IS NULL OR p.is_active<>1 OR w.id IS NULL OR w.is_active<>1 OR w.is_sales_location<>1)",[$biz,$today]);

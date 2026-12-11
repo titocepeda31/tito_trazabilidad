@@ -1,0 +1,93 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * RT-003: reglas puras de cumplimiento de ventas anticipadas.
+ * Todas las cantidades son enteros en milésimas de unidad, no flotantes.
+ * No escribe BD, emite DTE, registra pagos ni altera reservas existentes.
+ * El adaptador futuro debe leer/bloquear el estado en una sola transacción.
+ */
+function advanceQuantity(int $n):int {
+    if($n<0||$n>1000000000000)throw new InvalidArgumentException('Cantidad fuera de rango.');
+    return $n;
+}
+function advanceLineBalance(int $sold,int $dispatched,int $allocated):array {
+    advanceQuantity($sold);advanceQuantity($dispatched);advanceQuantity($allocated);
+    if($sold===0||$dispatched>$sold||$allocated>$sold-$dispatched)throw new InvalidArgumentException('Saldo de entrega inconsistente.');
+    return ['sold'=>$sold,'dispatched'=>$dispatched,'allocated'=>$allocated,'pending'=>$sold-$dispatched,'uncovered'=>$sold-$dispatched-$allocated];
+}
+/** Distribuye stock libre sin tocar las reservas físicas previas.
+ * El llamador debe ordenar las líneas en una política explícita y estable
+ * (propuesta FIFO por compromiso, identificador como desempate).
+ * Una asignación nunca es una salida física ni una nueva venta.
+ */
+function advanceAllocate(int $physical,int $ordinaryReserved,array $lines):array {
+    advanceQuantity($physical);advanceQuantity($ordinaryReserved);
+    if($ordinaryReserved>$physical)throw new InvalidArgumentException('Reservas físicas exceden stock.');
+    $free=$physical-$ordinaryReserved;$out=[];
+    foreach($lines as $row){
+        $id=$row['id']??null;if(!is_int($id)||$id<1||isset($out[$id]))throw new InvalidArgumentException('Línea inválida o repetida.');
+        $b=advanceLineBalance($row['sold'],$row['dispatched'],$row['allocated']);
+        if($b['allocated']>$free)throw new InvalidArgumentException('Asignaciones exceden stock físico.');
+        $free-=$b['allocated'];$out[$id]=$b;
+    }
+    $added=0;
+    foreach($out as $id=>$b){
+        $n=min($free,$b['uncovered']);
+        $out[$id]=advanceLineBalance($b['sold'],$b['dispatched'],$b['allocated']+$n)+['new_allocation'=>$n];
+        $free-=$n;$added+=$n;
+    }
+    return ['physical'=>$physical,'ordinary_reserved'=>$ordinaryReserved,'free'=>$free,'new_allocation'=>$added,'lines'=>$out];
+}
+/** Validación de una entrega parcial: consume únicamente su propia asignación.
+ * La futura persistencia debe descontar stock y registrar la entrega una sola vez,
+ * con series reales y DTE de traslado coordinado; no repetir venta o comisión.
+ */
+function advanceApplyDispatch(int $physical,int $sold,int $dispatched,int $allocated,int $quantity):array {
+    advanceQuantity($physical);advanceQuantity($quantity);
+    $b=advanceLineBalance($sold,$dispatched,$allocated);
+    if($quantity===0||$quantity>$b['allocated']||$allocated>$physical)throw new InvalidArgumentException('Entrega supera unidades asignadas.');
+    return ['physical'=>$physical-$quantity]+advanceLineBalance($sold,$dispatched+$quantity,$allocated-$quantity);
+}
+
+/** SQL DECIMAL(14,3), conversion exacta. */
+function advanceMilli(mixed $value):int {
+    if(is_int($value))$value=(string)$value;
+    if(!is_string($value)||!preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,3}))?$/D',$value,$m))throw new InvalidArgumentException('Cantidad decimal inválida.');
+    return advanceQuantity((int)$m[1]*1000+(int)str_pad($m[2]??'',3,'0'));
+}
+/** A una reserva con venta vinculada, sin cotización, y aún pendiente,
+ * se le da el tratamiento de compromiso anticipado. Las reservas ordinarias
+ * previamente constituidas conservan sus unidades; FIFO entre anticipadas.
+ * No persiste asignaciones duplicadas: la cobertura se deriva del stock
+ * actual y de la demanda bajo el mismo bloqueo de empresa.
+ */
+function advanceStockProjection(int $physical,array $rows):array {
+    $ordinary=0;$regular=[];$future=[];
+    foreach($rows as $row){
+        $id=(int)$row['id'];if($id<1||isset($regular[$id])||isset($future[$id]))throw new InvalidArgumentException('Reserva duplicada o inválida.');
+        $n=advanceMilli($row['quantity']);$done=advanceMilli($row['dispatched_quantity']);
+        $b=advanceLineBalance($n,$done,0);
+        if($row['sale_id']!==null&&$row['quote_id']===null){
+            if($row['expires_on']!==null)throw new InvalidArgumentException('Compromiso de venta no puede vencer.');
+            $future[$id]=['id'=>$id,'sold'=>$n,'dispatched'=>$done,'allocated'=>0];
+        }else{$ordinary+=$b['pending'];advanceQuantity($ordinary);$regular[$id]=$b['pending'];}
+    }
+    // IDs son la secuencia estable de creación, dentro de la empresa.
+    ksort($future,SORT_NUMERIC);
+    $out=advanceAllocate($physical,$ordinary,array_values($future));
+    $out['regular']=$regular;$out['committed']=$ordinary;$out['uncovered']=0;
+    foreach($out['lines'] as $b){$out['committed']+=$b['pending'];$out['uncovered']+=$b['uncovered'];advanceQuantity($out['committed']);}
+    $out['reserved_physical']=$physical-$out['free'];
+    return $out;
+}
+/** Las salidas normales sólo consumen stock libre. El despacho antiguo de
+ * una reserva física puede utilizar su propio saldo, nunca el de otra.
+ * Las facturadas requieren su ruta de entrega específica (aún no habilitada).
+ */
+function advanceOrdinaryWithdrawalAllowed(array $projection,int $quantity,?int $reservationId):bool {
+    advanceQuantity($quantity);
+    if($quantity===0)return false;
+    return $reservationId===null?$quantity<=$projection['free']:
+        isset($projection['regular'][$reservationId])&&$quantity<=$projection['regular'][$reservationId];
+}

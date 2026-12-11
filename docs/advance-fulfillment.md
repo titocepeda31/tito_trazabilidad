@@ -1,0 +1,19 @@
+# RT-003 · Venta facturada y pendiente de despacho
+## Alcance confirmado 11-12-2026
+Roberto: factura inmediatamente, guía al despachar, inventario no negativo, reserva hasta recibir stock, sin autorización adicional. No exigir compra previa. No confundir venta con entrega. Mantener permisos normales de POS.
+## Auditoría de integración actual (main c59d887)
+- POST /sales en backend/public/index.php exige stock global y series por unidad y registra salida, pago y comisión en la misma operación. No basta eliminar validación de stock: separar reconocimiento comercial de cumplimiento físico.
+- serial_reservations / serial_reservation_items (012,020,021,022) soportan cantidades y saldo, pero serialReservedQuantity suma todo el saldo vigente como reserva física y las rutas de cancelación/despacho actuales no conocen compromisos facturados. No reutilizar directamente el despacho genérico ni dejar expirar una venta facturada. Revisar cada guardia de stock, vistas y mutaciones.
+- quote_dispatches (021) vincula cada entrega parcial a una venta distinta (sale_id único). No sirve tal cual para una factura única y múltiples entregas. Mantener comportamiento anterior; distinguir cumplimiento de venta facturada, relación uno a muchos, sin fabricar cotizaciones.
+- dte_dispatch_guide_drafts (058) FK a quote_dispatches y unicidad de guía activa por venta; dte_dispatch_guides.php usa líneas completas de venta. dteGuideInvoiceState y flujo 069/070 contemplan guía previa a factura, no factura previa con entregas parciales. Revisar modelo y referencias, recuperación/idempotencia, contrato OpenFactura y requisitos SII antes de habilitar. No emitir documento real con este cambio.
+- Recepción existente debe asignar solo unidades recibidas físicamente, en transacción y por empresa/bodega/producto. Factura de compra ingresada antes de recepción no crea stock ficticio.
+## Propuesta de reglas
+Por línea: cantidad vendida, entregada, asignada físicamente y pendiente sin cobertura. Stock disponible = físico menos reservas ordinarias y asignaciones físicas. Mantener compromisos facturados sin vencimiento; prioridad FIFO entre compromisos como propuesta (no confirmada). Reutilizar identidad/cliente/producto/venta/reserva actuales cuando sea posible; no crear otro maestro. Series reales solo al asignar/despachar según diseño. Cantidades en milésimas, sin stock negativo.
+Ejemplo: facturar 4 sin stock -> físico 0, pendientes 4; recibir 10 -> físico 10, asignadas 4, libre 6; entregar 2 -> físico 8, asignadas 2, libre 6; entregar 2 -> físico 6, pendiente 0. No cobrar ni facturar nuevamente al entregar. Pagos, impuestos, costo histórico, comisión, devoluciones y anulación necesitan decisiones y guardas explícitas; no inferir cobro inmediato de factura inmediata.
+## Entrega de esta rama
+advance_fulfillment.php y advance_fulfillment_test.php: funciones puras de balance, asignación y salida; sin rutas, cambios de tablas ni activación en POS. No es implementación funcional del flujo completo. La integración deberá ser atómica, con bloqueo de empresa, filas, aislamiento y reintentos. Verificar BD real y esquema antes de elegir migración; SQL 088 apartada, no ejecutar. No fusionar ni desplegar.
+## Fases de implementación
+1. Inventario de rutas/guardas/triggers y esquema real; diseño persistente mínimo compatible, estados de venta facturada y entrega pendiente, manejo emisión incierta. Mantener funcionalidad actual.
+2. Registro de venta anticipada desde POS con cliente real, precios, permiso normal y factura (modo demo primero), vínculo a compromiso duradero; sin descuento físico por lo no entregado.
+3. Recepción parcial/asignación, disponibilidad, series, lista de despachos pendientes, pruebas concurrencia y reintentos.
+4. Guía referenciada a factura original y entrega parcial sin doble venta; validar contrato/tributación, recuperación, anulaciones/devoluciones y costos. Pruebas integradas antes de despliegue.

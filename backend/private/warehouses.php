@@ -529,6 +529,9 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
         foreach($stocks as $index=>$product){
             $stocks[$index]['locations']=[];
             $stocks[$index]['reserved_locations']=[];
+            $stocks[$index]['physical_reserved_locations']=[];
+            $stocks[$index]['uncovered_locations']=[];
+            $stocks[$index]['available_locations']=[];
             $indexes[(int)$product['product_id']]=$index;
         }
         if($indexes){
@@ -543,9 +546,10 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
             }
         }
         if($indexes){
-            $r=db()->prepare("SELECT i.product_id,r.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS qty FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) GROUP BY i.product_id,r.warehouse_id");$r->execute([$biz,reservationToday()]);
+            $r=db()->prepare("SELECT i.product_id,r.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS qty FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND r.status='pending' AND ((r.sale_id IS NOT NULL AND r.quote_id IS NULL) OR r.expires_on IS NULL OR r.expires_on>=?) GROUP BY i.product_id,r.warehouse_id");$r->execute([$biz,reservationToday()]);
             foreach($r->fetchAll() as $row)if(isset($indexes[(int)$row['product_id']]))$stocks[$indexes[(int)$row['product_id']]]['reserved_locations'][(string)$row['warehouse_id']]=(float)$row['qty'];
         }
+        foreach($stocks as &$row){$locations=array_unique(array_merge(array_keys($row['locations']),array_keys($row['reserved_locations'])));foreach($locations as $wid){$physical=max(0,(float)($row['locations'][$wid]??0));$committed=max(0,(float)($row['reserved_locations'][$wid]??0));$row['physical_reserved_locations'][$wid]=min($physical,$committed);$row['uncovered_locations'][$wid]=max(0,$committed-$physical);$row['available_locations'][$wid]=max(0,$physical-$committed);}}unset($row);
         return respond($response,['stocks'=>$stocks]);
     });
     $group->get('/warehouse-transfers',static function(Request $request,Response $response): Response {

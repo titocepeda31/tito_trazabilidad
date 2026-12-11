@@ -16,6 +16,8 @@ require __DIR__ . '/../private/product_labels.php';
 require __DIR__ . '/../private/users_sales.php';
 require __DIR__ . '/../private/commission_monthly_report.php';
 require __DIR__ . '/../private/pos_clients.php';
+require __DIR__ . '/../private/advance_fulfillment.php';
+require __DIR__ . '/../private/advance_reservations.php';
 require __DIR__ . '/../private/access_roles.php';
 require __DIR__ . '/../private/organization.php';
 require __DIR__ . '/../private/sales_points.php';

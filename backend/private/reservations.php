@@ -16,13 +16,15 @@ function reservationDate(mixed $v): string {
 }
 function reservationExpired(?string $date): bool {return $date!==null&&$date<reservationToday();}
 function reservationEffective(array $r): array {
-    $r['effective_status']=$r['status']==='pending'&&reservationExpired($r['expires_on']??null)?'expired':$r['status'];
+    $r['advance_commitment']=$r['status']==='pending'&&!empty($r['sale_id'])&&empty($r['quote_id']);
+    $r['effective_status']=$r['status']==='pending'&&!$r['advance_commitment']&&reservationExpired($r['expires_on']??null)?'expired':$r['status'];
+    if($r['advance_commitment'])$r['can_cancel']=0;
     return $r;
 }
 // Todas las mutaciones de reservas y salidas serializadas toman bloqueo de empresa.
 // Nombre histórico: ahora suma reservas de cualquier producto.
 function serialReservedQuantity(PDO $db,int $biz,int $pid,int $wid,?int $except=null): float {
-    $s=$db->prepare("SELECT (i.quantity-i.dispatched_quantity) AS quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) AND (? IS NULL OR r.id<>?) FOR UPDATE");
+    $s=$db->prepare("SELECT (i.quantity-i.dispatched_quantity) AS quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND ((r.sale_id IS NOT NULL AND r.quote_id IS NULL) OR r.expires_on IS NULL OR r.expires_on>=?) AND (? IS NULL OR r.id<>?) FOR UPDATE");
     $s->execute([$biz,$pid,$wid,reservationToday(),$except,$except]);$rows=$s->fetchAll();$s->closeCursor();return reservationRemainingTotal($rows);
 }
 function reservationRemainingTotal(array $rows): float {
@@ -37,12 +39,15 @@ function reservationRemainingTotal(array $rows): float {
 }
 function serialRequireFree(PDO $db,int $biz,int $pid,int $wid,float $qty,?int $except=null): void {
     $s=$db->prepare('SELECT qty FROM warehouse_stocks WHERE business_id=? AND product_id=? AND warehouse_id=? FOR UPDATE');$s->execute([$biz,$pid,$wid]);$physical=$s->fetchColumn();$s->closeCursor();
-    if($physical===false||$qty>(float)$physical-serialReservedQuantity($db,$biz,$pid,$wid,$except)+0.00001)fail('Stock libre insuficiente: existen unidades comprometidas en reservas.',409);
+    if($physical===false)fail('Stock de bodega no configurado.',409);
+    $projection=advanceProjectionForStock($db,$biz,$pid,$wid,$physical,true);
+    if(!advanceOrdinaryWithdrawalAllowed($projection,(int)round($qty*1000),$except))fail('Stock libre insuficiente: existen unidades comprometidas en reservas.',409);
 }
 function reservationId(mixed $v): int {if(!is_int($v)||$v<1)fail('Reserva inválida.',422);return $v;}
 function reservationLockForSale(PDO $db,int $biz,int $rid,int $client,int $wid,array $wanted): void {
-    $s=$db->prepare('SELECT client_id,warehouse_id,status,quote_id,expires_on FROM serial_reservations WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$rid]);$row=$s->fetch();$s->closeCursor();
+    $s=$db->prepare('SELECT client_id,warehouse_id,status,quote_id,expires_on,sale_id FROM serial_reservations WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$rid]);$row=$s->fetch();$s->closeCursor();
     if(!$row||$row['status']!=='pending'||(int)$row['client_id']!==$client||(int)$row['warehouse_id']!==$wid)fail('Reserva no vigente o no corresponde a cliente y bodega.',409);
+    if($row['sale_id']!==null)fail('La venta ya está registrada: no generar otra venta al despachar.',409);
     if(reservationExpired($row['expires_on']))fail('Reserva vencida: su saldo ya no está comprometido.',409);
     if($row['quote_id']!==null)fail('Despacha esta reserva desde la cotización #'.$row['quote_id'].' para conservar sus precios.',409);
     $s=$db->prepare('SELECT product_id,quantity FROM serial_reservation_items WHERE business_id=? AND reservation_id=? ORDER BY product_id FOR UPDATE');$s->execute([$biz,$rid]);$lines=$s->fetchAll();$s->closeCursor();
@@ -92,8 +97,9 @@ function registerReservationRoutes(RouteCollectorProxy $group): void {
     $group->post('/sales/reservations/{id:[0-9]+}/cancel',static function(Request $request,Response $response,array $args): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$uid=(int)$u['id'];$id=(int)$args['id'];$b=requestBody($request);$reason=requireString($b,'reason',250);if(mb_strlen($reason)<3)fail('Indica motivo.',422);
         $db=db();try{$db->beginTransaction();originLockCompany($db,$biz);
-            $s=$db->prepare('SELECT warehouse_id,created_by,status,quote_id,expires_on FROM serial_reservations WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();
+            $s=$db->prepare('SELECT warehouse_id,created_by,status,quote_id,expires_on,sale_id FROM serial_reservations WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();
             if(!$r)fail('Reserva no encontrada.',404);titoSaleLocation($db,$u,(int)$r['warehouse_id'],true,$request);
+            if($r['status']==='pending'&&$r['sale_id']!==null&&$r['quote_id']===null)fail('No se puede cancelar una reserva de venta facturada desde este flujo.',409);
             if($r['quote_id']!==null)fail('Cancela la reserva desde su cotización #'.$r['quote_id'].'.',409);
             if((int)$r['created_by']!==$uid&&($u['role']??'')!=='admin')fail('Solo autor o administrador puede cancelar.',403);
             if(in_array($r['status'],['cancelled','expired'],true)){$db->commit();return respond($response,['ok'=>true]);}if($r['status']!=='pending')fail('Reserva ya despachada.',409);

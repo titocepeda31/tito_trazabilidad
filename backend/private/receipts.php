@@ -74,10 +74,11 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
         $admin=adminOnly($request);
         $db=db();$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];
         receiptSupplierReady($db);receiptWarehouseReady($db);$b=requestBody($request);
-        foreach(array_keys($b) as $key){if(!in_array($key,['request_id','supplier_id','supplier_name','warehouse_id','document_type','document_number','received_at','items','xml_base64'],true))fail('Campo desconocido: '.$key,422);}
+        foreach(array_keys($b) as $key){if(!in_array($key,['request_id','supplier_id','supplier_name','warehouse_id','document_type','document_number','received_at','items','xml_base64','incoming_purchase_id'],true))fail('Campo desconocido: '.$key,422);}
         $rid=$b['request_id']??null;
         if(!is_string($rid)||!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',$rid))fail('Identificador de recepción inválido.',422);
         // ID para nuevas recepciones. Conserva el protocolo de intentos heredados pendientes.
+        $incomingPurchase=originId($b['incoming_purchase_id']??null,'incoming_purchase_id');
         $supplierId=array_key_exists('supplier_id',$b)?originId($b['supplier_id'],'supplier_id'):null;
         if(array_key_exists('supplier_id',$b)&&$supplierId===null)throw new HttpError('Selecciona un proveedor.',422,'supplier_id');
         if($supplierId!==null&&array_key_exists('supplier_name',$b))fail('Usa el identificador de proveedor o el nombre heredado, no ambos.',422);
@@ -152,6 +153,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
         $canonical=['supplier_name'=>$supplier,'document_type'=>$dtype,'document_number'=>$doc,'received_at'=>$date,'existing_items'=>$specs,'new_items'=>$newSpecs];
         if($supplierId!==null){unset($canonical['supplier_name']);$canonical=['supplier_id'=>$supplierId]+$canonical;}
         if($requestedWarehouse!==null)$canonical['warehouse_id']=$requestedWarehouse;
+        if($incomingPurchase!==null)$canonical['incoming_purchase_id']=$incomingPurchase;
         if($xmlDoc!==null)$canonical['xml_sha256']=$xmlDoc['sha256'];
         if($xmlDoc!==null)$canonical['xml_item_order']=$items;
         $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
@@ -253,6 +255,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('UPDATE goods_receipts SET total_cost_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$receiptId,$biz]);
             if($xmlDoc!==null)receiptXmlPersist($db,$biz,$receiptId,$supplierId,$xmlDoc,$xmlRaw,$items,$newProductIds);
+            if($incomingPurchase!==null)incomingApplyReceipt($db,$biz,$incomingPurchase,$receiptId,$supplierId,$warehouseId,$specs,$newSpecs);
             $db->commit();
             return respond($response,['ok'=>true,'receipt_id'=>$receiptId,'total_cost_clp'=>$total,'received_items'=>count($specs)+count($newSpecs),'new_products_created'=>count($newSpecs)],201);
         }catch(Throwable $e){

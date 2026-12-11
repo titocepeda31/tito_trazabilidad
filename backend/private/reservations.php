@@ -22,7 +22,8 @@ function reservationEffective(array $r): array {
 // Todas las mutaciones de reservas y salidas serializadas toman bloqueo de empresa.
 // Nombre histórico: ahora suma reservas de cualquier producto.
 function serialReservedQuantity(PDO $db,int $biz,int $pid,int $wid,?int $except=null): float {
-    $s=$db->prepare("SELECT (i.quantity-i.dispatched_quantity) AS quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) AND (? IS NULL OR r.id<>?) FOR UPDATE");
+    $physical=incomingPhysicalExpression($db);
+    $s=$db->prepare("SELECT ($physical) AS quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) AND (? IS NULL OR r.id<>?) FOR UPDATE");
     $s->execute([$biz,$pid,$wid,reservationToday(),$except,$except]);$rows=$s->fetchAll();$s->closeCursor();return reservationRemainingTotal($rows);
 }
 function reservationRemainingTotal(array $rows): float {

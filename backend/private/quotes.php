@@ -212,7 +212,8 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         if($reservation){
             $reservation=reservationEffective($reservation);
             $quote['reservation_expires_on']=$reservation['expires_on'];
-            $s=db()->prepare('SELECT product_id,quantity,dispatched_quantity,(quantity-dispatched_quantity) AS remaining_quantity FROM serial_reservation_items WHERE business_id=? AND reservation_id=? ORDER BY product_id');
+            $extra=incomingPendingColumn(db())?'incoming_pending_quantity':'0';
+            $s=db()->prepare('SELECT product_id,quantity,dispatched_quantity,(quantity-dispatched_quantity) AS remaining_quantity,'.$extra.' AS incoming_pending_quantity FROM serial_reservation_items WHERE business_id=? AND reservation_id=? ORDER BY product_id');
             $s->execute([$biz,$reservation['id']]);$reservation['items']=$s->fetchAll();$s->closeCursor();
         }
         $s=db()->prepare('SELECT d.id,d.reservation_id,d.sale_id,d.total_clp,d.created_at,s.status AS sale_status,ca.id AS credit_account_id FROM quote_dispatches d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id LEFT JOIN credit_accounts ca ON ca.sale_id=s.id AND ca.business_id=s.business_id WHERE d.business_id=? AND d.quote_id=? ORDER BY d.id');
@@ -401,8 +402,9 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
     // Reserva completa de cotización normal, serializada o mixta. Sin caja, salida física ni selección de series.
     $group->post('/quotes/{id:[0-9]+}/reserve',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$qid=(int)$args['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','revision','warehouse_id','note','expires_on']))fail('Campos no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','revision','warehouse_id','note','expires_on','incoming_purchase_id']))fail('Campos no permitidos.',422);
         [$rid,$revision,$hash]=quoteCommand($b);
+        $purchase=originId($b['incoming_purchase_id']??null,'incoming_purchase_id');
         $wid=originId($b['warehouse_id']??null,'warehouse_id');if($wid===null)fail('Selecciona bodega.',422);
         $note=$b['note']??'';if(!is_string($note)||mb_strlen(trim($note))>250)fail('Observación inválida.',422);$note=trim($note);
         $db=db();$db->beginTransaction();
@@ -419,6 +421,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if($q['client_id']===null)fail('Selecciona un cliente registrado.',422);
             $s=$db->prepare('SELECT id FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$s->execute([$biz,(int)$q['client_id']]);$active=$s->fetchColumn();$s->closeCursor();if(!$active)fail('Cliente inactivo.',409);
             $wid=titoSaleLocation($db,$a,$wid,true,$request);
+            if($purchase!==null){$incoming=incomingHeader($db,$biz,$purchase);if((int)$incoming['warehouse_id']!==$wid)fail('La compra pendiente debe llegar a la bodega de esta reserva.',409);}
             $s=$db->prepare("SELECT id FROM serial_reservations WHERE business_id=? AND quote_id=? AND status='pending' FOR UPDATE");$s->execute([$biz,$qid]);$pending=$s->fetchColumn();$s->closeCursor();if($pending)fail('Esta cotización ya tiene reserva pendiente.',409);
             $s=$db->prepare('SELECT product_id,quantity,sale_unit FROM quote_items WHERE quote_id=? ORDER BY product_id');$s->execute([$qid]);$items=$s->fetchAll();$s->closeCursor();if(!$items)fail('Cotización sin productos.',409);
             $lock=$db->prepare('SELECT stock_qty,sale_unit FROM products WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');
@@ -431,14 +434,14 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                     if($p['sale_unit']!=='unidad'||$qty>500)fail('Los productos serializados requieren cantidades enteras de hasta 500 unidades por línea.',422);
                     serialReconcile($db,$biz,$pid,(float)$p['stock_qty']);
                 }
-                serialRequireFree($db,$biz,$pid,$wid,$qty);
+                if($purchase===null)serialRequireFree($db,$biz,$pid,$wid,$qty);else incomingRequireFree($db,$biz,$purchase,$pid,$qty);
             }
             $s=$db->prepare('INSERT INTO serial_reservations(business_id,warehouse_id,client_id,client_name,created_by,request_id,payload_hash,note,quote_id,expires_on) VALUES(?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$wid,$q['client_id'],$q['customer_name'],$uid,$rid,$hash,$note,$qid,$expiry]);$resId=(int)$db->lastInsertId();
             $s=$db->prepare('INSERT INTO serial_reservation_items(reservation_id,business_id,product_id,quantity) VALUES(?,?,?,?)');
-            foreach($items as $i)$s->execute([$resId,$biz,(int)$i['product_id'],$i['quantity']]);
+            foreach($items as $i){$s->execute([$resId,$biz,(int)$i['product_id'],$i['quantity']]);if($purchase!==null)incomingLinkReservation($db,$biz,$purchase,$resId,(int)$i['product_id'],$i['quantity']);}
             $s=$db->prepare("UPDATE quotes SET status='reserved',revision=revision+1 WHERE business_id=? AND id=? AND status='accepted'");$s->execute([$biz,$qid]);if($s->rowCount()!==1)fail('La cotización cambió.',409);
-            quoteEvent($db,$biz,$qid,$uid,'reserved','accepted','reserved',$note?:null,['reservation_id'=>$resId,'warehouse_id'=>$wid,'total_clp'=>(int)$q['total_clp'],'expires_on'=>$expiry],$rid,$hash);
+            quoteEvent($db,$biz,$qid,$uid,'reserved','accepted','reserved',$note?:null,['reservation_id'=>$resId,'warehouse_id'=>$wid,'total_clp'=>(int)$q['total_clp'],'expires_on'=>$expiry,'incoming_purchase_id'=>$purchase],$rid,$hash);
             $db->commit();return respond($response,['ok'=>true,'quote_id'=>$qid,'reservation_id'=>$resId],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -574,7 +577,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if($credit&&$due<quoteToday())fail('La fecha de compromiso no puede ser anterior a hoy.',422);
             $from=$resId===null?'accepted':'reserved';
             if($quote['status']!==$from)fail('Se requiere cotización aceptada o su reserva pendiente, según la operación.',409);
-            $reserved=[];$delivered=[];$remaining=[];$isFinal=true;
+            $reserved=[];$delivered=[];$remaining=[];$incomingPending=[];$isFinal=true;
             if($resId!==null){
                 if($dispatch===null)fail('Actualiza la página para seleccionar las cantidades pendientes del despacho.',409);
                 if((int)$quote['revision']!==$dispatchRevision)fail('La reserva cambió. Recarga la cotización antes de despachar.',409);
@@ -582,8 +585,9 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $s->execute([$biz,$qid,$resId]);$r=$s->fetch();$s->closeCursor();
                 if(!$r||$warehouse!==(int)$r['warehouse_id']||(int)$r['client_id']!==(int)$quote['client_id'])fail('La reserva no corresponde a cotización, cliente o bodega.',409);
                 if(reservationExpired($r['expires_on']))fail('Reserva vencida. Su saldo fue liberado; no se puede despachar.',409);
-                $s=$db->prepare('SELECT product_id,quantity,dispatched_quantity FROM serial_reservation_items WHERE business_id=? AND reservation_id=? ORDER BY product_id FOR UPDATE');
-                $s->execute([$biz,$resId]);foreach($s->fetchAll() as $r){$pid=(int)$r['product_id'];$reserved[$pid]=(float)$r['quantity'];$delivered[$pid]=(float)$r['dispatched_quantity'];$remaining[$pid]=round($reserved[$pid]-$delivered[$pid],3);if($remaining[$pid]<0)fail('Saldo de reserva inconsistente.',409);}$s->closeCursor();
+                $extra=incomingPendingColumn($db)?'incoming_pending_quantity':'0';
+                $s=$db->prepare('SELECT product_id,quantity,dispatched_quantity,'.$extra.' AS incoming_pending_quantity FROM serial_reservation_items WHERE business_id=? AND reservation_id=? ORDER BY product_id FOR UPDATE');
+                $s->execute([$biz,$resId]);foreach($s->fetchAll() as $r){$pid=(int)$r['product_id'];$reserved[$pid]=(float)$r['quantity'];$delivered[$pid]=(float)$r['dispatched_quantity'];$incomingPending[$pid]=(float)$r['incoming_pending_quantity'];$remaining[$pid]=round($reserved[$pid]-$delivered[$pid],3);if($remaining[$pid]<0)fail('Saldo de reserva inconsistente.',409);}$s->closeCursor();
                 if(!$reserved)fail('Reserva sin productos.',409);
             }
             if($quote['client_id']===null)fail('La cotización debe tener un cliente registrado.',422);
@@ -607,6 +611,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 foreach($items as $item){
                     $pid=(int)$item['product_id'];$original=(float)$item['quantity'];$qty=$dispatch[$pid]??0.0;
                     if(!isset($reserved[$pid])||abs($reserved[$pid]-$original)>0.00001||$qty>$remaining[$pid]+0.00001)fail('Cantidad superior al saldo reservado o reserva inconsistente.',409);
+                    if(!incomingDispatchAllowed($reserved[$pid],$delivered[$pid],$incomingPending[$pid]??0,$qty))fail('Parte de la reserva sigue pendiente de recepción. Solo puedes entregar mercadería recibida.',409);
                     if($remaining[$pid]-$qty>0.00001)$isFinal=false;
                     if($qty<=0)continue;
                     // Redondeo acumulado: la suma de entregas completas coincide con el subtotal pactado.

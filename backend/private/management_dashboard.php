@@ -21,10 +21,11 @@ function dashboardDateRange(string $period,DateTimeImmutable $now):array {
 }
 function dashboardStock(PDO $db,int $biz,string $today):array {
     // Sale-eligible locations only. Reserve by product and warehouse, never subtract globally.
+    $physical=incomingPhysicalExpression($db);
     $balance="SELECT p.id,p.name,p.sku,p.sale_unit,w.id AS warehouse_id,w.name AS warehouse_name,COALESCE(ws.qty,0) AS stock,COALESCE(r.reserved,0) AS reserved
       FROM products p CROSS JOIN warehouses w
       LEFT JOIN warehouse_stocks ws ON ws.business_id=p.business_id AND ws.product_id=p.id AND ws.warehouse_id=w.id
-      LEFT JOIN (SELECT i.product_id,s.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS reserved
+      LEFT JOIN (SELECT i.product_id,s.warehouse_id,SUM($physical) AS reserved
                  FROM serial_reservation_items i JOIN serial_reservations s ON s.id=i.reservation_id AND s.business_id=i.business_id
                  WHERE i.business_id=? AND s.status='pending' AND (s.expires_on IS NULL OR s.expires_on>=?)
                  GROUP BY i.product_id,s.warehouse_id) r ON r.product_id=p.id AND r.warehouse_id=w.id

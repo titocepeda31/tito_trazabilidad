@@ -22,6 +22,7 @@ require __DIR__ . '/../private/origin_catalog.php';
 require __DIR__ . '/../private/serials.php';
 require __DIR__ . '/../private/serial_opening.php';
 require __DIR__ . '/../private/reservations.php';
+require __DIR__ . '/../private/incoming_purchases.php';
 require __DIR__ . '/../private/platform.php';
 require __DIR__ . '/../private/catalog_maintenance.php';
 require __DIR__ . '/../private/receipt_xml.php';
@@ -518,6 +519,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerCatalogMaintenanceRoutes($group);
     registerLabelRoutes($group);
     registerGoodsReceiptRoutes($group);
+    registerIncomingPurchaseRoutes($group);
     registerReceiptXmlRoutes($group);
     registerInventoryReportRoutes($group);
     registerQuoteRoutes($group);

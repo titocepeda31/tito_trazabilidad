@@ -7,7 +7,7 @@ import QuoteConversionPanel from './QuoteConversionPanel.jsx';
 import QuoteFollowupsPanel from './QuoteFollowupsPanel.jsx';
 import QuoteAdvancesPanel from './QuoteAdvancesPanel.jsx';
 
-const defaultDate=()=>{const d=new Date();d.setDate(d.getDate()+7);return d.toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});};
+import {defaultQuoteDate as defaultDate,quoteDateInChile} from './quoteDates.js';
 const storage='tito_pending_quote';
 const statusNames={draft:'Borrador',sent:'Enviada',accepted:'Aceptada',rejected:'Rechazada',expired:'Vencida',reserved:'Reservada',reservation_expired:'Reserva vencida',partial_closed:'Cerrada parcialmente',converted:'Convertida'};
 const statusOf=q=>q.effective_status||q.status;
@@ -72,6 +72,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
   function submit(e){
     e.preventDefault();if(locked)return;
     if(!customer?.id){notify('Selecciona un cliente registrado.','error');return;}
+    if(!valid||valid<quoteDateInChile()){notify('La vigencia no puede ser anterior a hoy.','error');return;}
     if(items.length===0){notify('Agrega productos.','error');return;}
     const lines=[];
     for(const i of items){
@@ -112,12 +113,12 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
     if(recipientEmail.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())){notify('Corrige el correo del destinatario.','error');return;}
     openQuoteEmail(selected,businessName,recipientEmail);
   }
-  function openNew(){setEditing(null);setSelected(null);setOperationUnit(commercialEnabled?commercialSettings?.default_unit||'CLP':'CLP');setReview(null);setScreen('new');}
+  function openNew(){setEditing(null);setSelected(null);setValid(defaultDate());setOperationUnit(commercialEnabled?commercialSettings?.default_unit||'CLP':'CLP');setReview(null);setScreen('new');}
   function openEdit(){
     if(!selected||selected.quote.status!=='draft'||busy)return;
     const q=selected.quote;setEditing({id:Number(q.id),revision:Number(q.revision),commercial:Boolean(q.commercial)});setOperationUnit(q.commercial?.operation_unit||'CLP');setReview(null);
     setCustomer(q.client_id?{id:Number(q.client_id),name:q.customer_name,rut:q.customer_rut}:null);
-    setContact(q.customer_contact||'');setValid(q.valid_until);setNotes(q.notes||'');setSearch('');
+    setContact(q.customer_contact||'');setValid(defaultDate());setNotes(q.notes||'');setSearch('');
     setItems(selected.items.map(i=>({product_id:Number(i.product_id),name:i.product_name_snapshot,unit:i.sale_unit,original_unit:q.commercial?.lines?.find(x=>Number(x.product_id)===Number(i.product_id))?.original_unit||'CLP',original_final_amount:q.commercial?.lines?.find(x=>Number(x.product_id)===Number(i.product_id))?.original_final_amount||i.list_price_clp,list_price_clp:Number(i.list_price_clp),quantity:String(i.quantity),unit_price_clp:String(i.unit_price_clp),discount_reason:i.discount_reason||'',commercialDiscount:q.commercial?.lines?.find(x=>Number(x.product_id)===Number(i.product_id))?.discount_basis_points?String(q.commercial.lines.find(x=>Number(x.product_id)===Number(i.product_id)).discount_basis_points/100):'',commercialDiscountReason:i.discount_reason||''})));
     setScreen('new');
   }
@@ -168,7 +169,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
         <div className="receipt-fields">
           <QuoteClientPicker request={request} value={customer} onChange={c=>{setCustomer(c);setContact('');}} disabled={locked}/><p className="helper">Si el cliente no existe, regístralo primero en Clientes.</p>
           <label>Contacto (opcional)<input maxLength="120" disabled={locked} value={contact} onChange={e=>setContact(e.target.value)} placeholder="Teléfono o correo"/></label>
-          <label>Válida hasta<input required type="date" disabled={locked} value={valid} onChange={e=>setValid(e.target.value)}/></label>
+          <label>Válida hasta<input required type="date" min={quoteDateInChile()} disabled={locked} value={valid} onChange={e=>setValid(e.target.value)}/><small className="helper">{editing?'Se propone renovar por 7 días desde hoy; puedes ajustar la fecha antes de guardar.':'Vigencia sugerida: 7 días desde hoy.'}</small></label>
           {commercialEnabled&&<label>Unidad de la cotización<select disabled={locked||Boolean(editing)} value={operationUnit} onChange={e=>setOperationUnit(e.target.value)}>{[...new Set([...units,operationUnit])].map(u=><option key={u} value={u}>{u==='UF'?'Unidad de Fomento (UF)':'Pesos chilenos (CLP)'}</option>)}</select></label>}
           {mixed&&<p className="warning-box">Se registrarán el precio original de cada producto y la tasa UF de hoy. El importe principal queda acordado en {operationUnit}; el otro es referencial. Descuentos comerciales por línea disponibles para administradores; anticipos tras aceptación, reservas comerciales pendientes. La conversión íntegra al contado requiere SQL 042. {editing?'Revisar importes vuelve a calcular el borrador; se conserva la versión previa.':''}</p>}
           <label>Observaciones<input maxLength="500" disabled={locked} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Plazo, condiciones..."/></label>
@@ -184,7 +185,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
     </section></>}
     {screen==='list'&&<section className="panel"><div className="panel-heading pad"><div><h3>Últimas cotizaciones</h3><p>Historial del negocio</p></div><button type="button" className="ghost" disabled={loading} onClick={refresh}>↻ Actualizar</button></div><div className="toolbar"><input type="search" aria-label="Buscar cotizaciones" placeholder="N.º, cliente o RUT" value={quoteQuery} onChange={e=>setQuoteQuery(e.target.value)}/><label>Estado<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Todos</option>{Object.entries(statusNames).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div><div className="table-wrap"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Creación</th><th>Validez</th><th>Estado</th><th>Total</th><th></th></tr></thead><tbody>{shown.map(q=><tr key={q.id}><td>#{q.id}</td><td>{q.customer_name}<small className="sub">{q.customer_rut||(!q.client_id?'Histórica · sin vínculo':'')}</small></td><td>{String(q.created_at).slice(0,16)}</td><td>{q.valid_until}</td><td>{statusNames[statusOf(q)]||q.status}</td><td>{quoteTotalLabel(q)}{q.commercial&&<small className="sub">{q.commercial.operation_unit==='UF'?'Ref. '+pesos(q.total_clp):'CLP'}</small>}</td><td><button type="button" className="ghost mini" disabled={busy} onClick={()=>view(q.id)}>Ver</button></td></tr>)}</tbody></table>{!shown.length&&!loading&&<p className="receipt-no-data">No se encontraron cotizaciones en las últimas 100.</p>}</div></section>}
     {screen==='detail'&&selected&&<section className="panel pad quote-detail"><div className="quote-detail-actions"><h3>Detalle de cotización #{selected.quote.id}</h3><button className="ghost" type="button" onClick={()=>{setSelected(null);setScreen('list');}}>← Volver a cotizaciones</button></div><div className="quote-print">
-      <div className="quote-print-header"><h1>Cotización #{selected.quote.id}</h1><strong>Tito POS</strong></div>
+      <div className="quote-print-header"><h1>Cotización #{selected.quote.id}</h1><strong>{businessName||'Negocio'}</strong></div>
       <p><strong>Cliente:</strong> {selected.quote.customer_name}{selected.quote.customer_rut?' · '+selected.quote.customer_rut:''}</p>{!selected.quote.client_id&&<p className="helper">Cotización histórica sin cliente vinculado. No se asigna automáticamente.</p>}<p><strong>Contacto:</strong> {selected.quote.customer_contact||'—'}</p><p><strong>Emisión:</strong> {String(selected.quote.created_at).slice(0,10)} · <strong>Vigencia:</strong> {selected.quote.valid_until}</p><p><strong>Estado:</strong> {selected.quote.status==='converted'?(selected.dispatches?.length?'Completamente despachada':'Convertida en venta #'+selected.quote.converted_sale_id):statusNames[statusOf(selected.quote)]}</p>
       <table><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th></tr></thead><tbody>{selected.items.map(i=><tr key={i.id}><td>{i.product_name_snapshot}</td><td>{qtyFormat(i.quantity)} {i.sale_unit}</td><td>{quoteLineLabel(selected.quote,i)}</td><td>{quoteLineLabel(selected.quote,i,true)}</td></tr>)}</tbody></table>
       <div className="receipt-total"><span><strong>Total</strong></span><strong>{quoteTotalLabel(selected.quote)}</strong></div>{selected.quote.commercial&&<p className="helper">{quoteReferenceLabel(selected.quote)}</p>}

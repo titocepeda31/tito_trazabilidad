@@ -77,6 +77,40 @@ function registerSellerCommissionRoutes(RouteCollectorProxy $group): void {
     });
 }
 
+
+// RT-002.2: captura transaccional al vender. No modificar sold_by (operador de caja).
+function titoSaleCommissionAmount(int $total,int $bps): int {
+    if($total<0||$total>1000000000000)fail('Total fuera del rango de comisión.',422);
+    titoCommissionBps($bps);
+    return intdiv($total*$bps+5000,10000);
+}
+function titoRecordSaleCommission(PDO $db,int $biz,int $saleId,int $operator,int $total,?int $quoteId=null): void {
+    if(!$db->inTransaction())throw new LogicException('La comisión requiere la transacción de venta.');
+    titoCommissionAvailable($db);
+    $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sale_commission_snapshots'");
+    $available=(int)$st->fetchColumn()===1;$st->closeCursor();
+    if(!$available)fail('Falta instalar la migración SQL 087 antes de registrar ventas.',503);
+    $seller=$operator;
+    if($quoteId!==null){
+        $st=$db->prepare('SELECT created_by FROM quotes WHERE business_id=? AND id=? FOR UPDATE');
+        $st->execute([$biz,$quoteId]);$owner=$st->fetchColumn();$st->closeCursor();
+        if(!$owner)fail('No se pudo identificar al autor de la cotización.',409);
+        $seller=(int)$owner;
+    }
+    // Mismo bloqueo que la configuración: una venta obtiene una única versión vigente.
+    // Un vendedor desactivado conserva el derecho histórico a su cotización.
+    $st=$db->prepare('SELECT email FROM users WHERE business_id=? AND id=? FOR UPDATE');
+    $st->execute([$biz,$seller]);$email=$st->fetchColumn();$st->closeCursor();
+    if(!is_string($email))fail('Vendedor de comisión no encontrado en la empresa.',409);
+    $st=$db->prepare('SELECT id,new_bps FROM seller_commission_history WHERE business_id=? AND seller_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');
+    $st->execute([$biz,$seller]);$version=$st->fetch();$st->closeCursor();
+    $bps=$version?(int)$version['new_bps']:null;
+    // Null significa sin configuración: jamás inferir 0% ni aplicar una tasa futura.
+    $amount=$bps===null?null:titoSaleCommissionAmount($total,$bps);
+    $st=$db->prepare('INSERT INTO sale_commission_snapshots(business_id,sale_id,seller_id,seller_email,quote_id,rate_version_id,rate_bps,base_total_clp,commission_clp) VALUES(?,?,?,?,?,?,?,?,?)');
+    $st->execute([$biz,$saleId,$seller,$email,$quoteId,$version?(int)$version['id']:null,$bps,$total,$amount]);
+}
+
 function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
     registerSellerCommissionRoutes($group);
     $group->get('/users',static function(Request $request,Response $response): Response {

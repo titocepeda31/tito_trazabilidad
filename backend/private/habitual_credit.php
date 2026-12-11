@@ -353,6 +353,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $accountId=(int)$db->lastInsertId();
             if($creditMode==='UF_INDEXED')creditUFOpen($db,$biz,$accountId,$saleId,$uid);
             warrantyRecordSale($db,$biz,$saleId,$clientId);
+            titoRecordSaleCommission($db,$biz,$saleId,$uid,$total);
             if(($admin['role']??'')==='cashier'){
                 titoStaffEvent($db,$biz,$uid,'credit_sale',$saleId,$clientId,$total,'Venta a crédito delegada, cliente #'.$clientId);
             }

@@ -417,6 +417,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$saleId,$requestId,$total,$payment);
             if($reservationId!==null)reservationComplete($db,$biz,$reservationId,$saleId,$uid);
             warrantyRecordSale($db,$biz,$saleId,$clientId);
+            titoRecordSaleCommission($db,$biz,$saleId,$uid,$total);
             $db->commit();
             return respond($response,['ok'=>true,'sale_id'=>$saleId,'total_clp'=>$total,'warehouse_id'=>$saleLocation],201);
         }catch(Throwable $e){

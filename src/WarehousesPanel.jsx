@@ -189,10 +189,14 @@ export default function WarehousesPanel({request,notify,onChange}){
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2 ref={heading} tabIndex={-1}>Bodegas</h2></div>{tab==='warehouses'&&<button type="button" className="primary" disabled={locked||creating} onClick={()=>{setLocationName('');setLocationType('storage');setScreen('create');}}>+ Nueva bodega</button>}</div>
     <nav className="warehouse-view-tabs" aria-label="Secciones de bodegas">{[['warehouses','Bodegas'],['stock','Existencias'],['transfers','Traslados']].map(([key,label])=><button key={key} type="button" aria-current={tab===key?'page':undefined} className={tab===key?'active':''} disabled={busy} onClick={()=>setTab(key)}>{label}</button>)}</nav>
     {pending&&<div className="receipt-alert warehouse-pending"><strong>Hay un traslado por confirmar.</strong><button type="button" className="ghost mini" disabled={busy} onClick={openTransfer}>Revisar traslado</button></div>}
-    {tab==='warehouses'&&<>    <div className="warehouse-cards">
-      {warehouses.map(w=><div className="panel pad warehouse-card" key={w.id}><div className="warehouse-icon">▤</div><div><strong>{w.name}</strong><p className="muted">{Number(w.is_active)!==1?'Inactiva':Number(w.is_sales_location)===1?'Almacenamiento y ventas':'Solo almacenamiento'}</p><button type="button" className="ghost mini" disabled={locked||creating} aria-label={'Configurar '+w.name} onClick={()=>{setEditing(w);setEditName(w.name);setEditSales(Number(w.is_sales_location)===1);}}>Configurar</button></div><div className="warehouse-sum">{stocks.filter(p=>qtyAt(p,w)>0).length}<small>productos con existencias</small></div></div>)}
-    </div>
-{!warehouses.length&&<p className="muted">{busy?'Cargando bodegas…':'Aún no hay bodegas registradas.'}</p>}</>}
+    {tab==='warehouses'&&<section className="panel warehouse-section warehouse-list-section">
+      <div className="table-wrap warehouse-table-wrap">
+        <table><thead><tr><th>Bodega</th><th>Tipo de operación</th><th>Productos con existencias</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>{warehouses.map(w=><tr key={w.id}><td><strong>{w.name}</strong></td><td>{Number(w.is_sales_location)===1?'Almacenamiento y ventas':'Solo almacenamiento'}</td><td>{stocks.filter(p=>qtyAt(p,w)>0).length}</td><td>{Number(w.is_active)===1?'Activa':'Inactiva'}</td><td><button type="button" className="ghost mini" disabled={locked||creating} aria-label={'Configurar '+w.name} onClick={()=>{setEditing(w);setEditName(w.name);setEditSales(Number(w.is_sales_location)===1);}}>Configurar</button></td></tr>)}</tbody>
+        </table>
+        {!warehouses.length&&<div className="warehouse-empty">{busy?'Cargando bodegas…':'Aún no hay bodegas registradas.'}</div>}
+      </div>
+    </section>}
     {tab==='stock'&&<>    <section className="panel warehouse-section warehouse-stock-section">
       <div className="panel-heading warehouse-section-heading">
         <div><h3>Existencias por bodega</h3></div>

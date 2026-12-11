@@ -15,6 +15,7 @@ require __DIR__ . '/../private/import_products.php';
 require __DIR__ . '/../private/product_labels.php';
 require __DIR__ . '/../private/users_sales.php';
 require __DIR__ . '/../private/commission_monthly_report.php';
+require __DIR__ . '/../private/pos_clients.php';
 require __DIR__ . '/../private/access_roles.php';
 require __DIR__ . '/../private/organization.php';
 require __DIR__ . '/../private/sales_points.php';
@@ -336,6 +337,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 if($prior['direct_payload_hash']===null&&!$hasSerial&&$clientId!==null)fail('No se puede reasignar el cliente de una venta ya registrada.',409);
                 $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]);
             }
+            posRequireCustomerChoice($b,$clientId);
             $commercial=null;$commercialLines=[];
             if($commercialRaw!==null){
                 $input=[];foreach($wanted as $pid=>$spec)$input[]=['product_id'=>$pid,'quantity'=>$spec['quantity']];
@@ -458,6 +460,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     });
     registerUserAndSaleDetailRoutes($group);
     registerCommissionMonthlyReportRoutes($group);
+    registerPosClientRoutes($group);
     registerAccessRoleRoutes($group);
     registerOrganizationRoutes($group);
     registerSalesPointRoutes($group);

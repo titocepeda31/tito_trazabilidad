@@ -3,7 +3,7 @@ import {pesos} from './api.js';
 import {makeInstallments,installmentPayload} from './creditInstallments.js';
 export const emptyCreditPlan=()=>({pie:'',method:'transferencia',reference:'',count:'3',first:'',rows:[]});
 export default function CreditInstallmentForm({form,onChange,total,today,disabled}){
- const change=(key,value)=>onChange({...form,[key]:value});
+ const change=(key,value)=>onChange({...form,[key]:value,...(['count','first'].includes(key)?{rows:[]}:{})});
  const payload=installmentPayload(form,total,today);
  const balance=Math.max(0,total-Number(form.pie||0));
  return <div className="panel pad formstack"><h4>Pie inicial y cuotas</h4><p className="helper">Registra únicamente el dinero recibido. El saldo financiado queda fijo en pesos, sin intereses automáticos.</p>

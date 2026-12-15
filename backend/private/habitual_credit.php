@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/credit_installments.php';
 
 /** Ventas al fiado: no son pagos recibidos, no son documentos SII. */
 function titoCreditUuid(mixed $value): string {
@@ -251,9 +252,12 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         return respond($response,['account'=>$account,'payments'=>$st->fetchAll()]);
     });
 
+    $group->get('/credit/installment-settings',static function(Request $request,Response $response): Response {
+        $a=titoStaffRequire($request,'can_sell_credit');return respond($response,['available'=>($a['role']??'')==='admin'&&creditPlanReady(db())]);
+    });
     $group->post('/credit/sales',static function(Request $request,Response $response): Response {
         $admin=titoStaffRequire($request,'can_sell_credit');$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial','credit_mode']))fail('Campos de venta a crédito no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial','credit_mode','installment_plan']))fail('Campos de venta a crédito no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);
         $clientId=filter_var($b['client_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if($clientId===false)fail('Cliente inválido.',422);
@@ -261,12 +265,14 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $notes=titoCreditString($b,'notes',250);
         $commercialRaw=$b['commercial']??null;
         $creditMode=creditUFMode($b['credit_mode']??'CLP_FIXED');
+        $plan=array_key_exists('installment_plan',$b)?creditPlanParse($b['installment_plan']):null;
+        if($plan!==null){if(($admin['role']??'')!=='admin')fail('El calendario de cuotas requiere administración.',403);if($creditMode!=='CLP_FIXED')fail('Las cuotas de esta modalidad son fijas en pesos.',422);if($due!==$plan['installments'][0]['due_on'])fail('Fecha de compromiso distinta de la primera cuota.',422);}
         if($creditMode==='UF_INDEXED'&&(!is_array($commercialRaw)||($commercialRaw['operation_unit']??null)!=='UF'||$due===null))fail('Crédito reajustable requiere venta en UF y fecha de vencimiento.',422);
         if(array_key_exists('commercial',$b)&&(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!in_array($commercialRaw['operation_unit']??null,['CLP','UF'],true)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected'])))fail('Confirmación comercial inválida.',422);
         $items=titoCreditLines($b['items']??null,$commercialRaw!==null);
         $db=db();
         $saleLocation=titoSaleLocation($db,$admin,$b['warehouse_id']??null,true,$request);
-        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];if($creditMode!=='CLP_FIXED')$canonical[]=['credit_mode'=>$creditMode];
+        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];if($creditMode!=='CLP_FIXED')$canonical[]=['credit_mode'=>$creditMode];if($plan!==null)$canonical[]=['installment_plan'=>$plan,'actor_id'=>$uid];
         $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
@@ -324,8 +330,10 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             }
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
             if($total<=0)fail('Una venta a crédito debe tener importe positivo.',422);
+            if($plan!==null){if(!creditPlanReady($db))fail('Falta instalar el calendario de cuotas.',503);creditPlanCheck($plan,$total,quoteToday());}
+            $financed=$total-($plan['initial_payment_clp']??0);
             $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
-            if($outstanding+$total>(int)$client['credit_limit_clp'])fail('El crédito supera el límite autorizado. Revisa abonos o actualiza el límite del cliente.',409);
+            if($outstanding+$financed>(int)$client['credit_limit_clp'])fail('El crédito supera el límite autorizado. Revisa abonos o actualiza el límite del cliente.',409);
             // payment_method='otro' para compatibilidad con el esquema actual.
             // La fuente de verdad de "pendiente" es credit_accounts, NO sales.payment_method.
             $st=$db->prepare("INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id) VALUES(?,?,?,'otro',?,?,?)");
@@ -353,6 +361,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $st->execute([$biz,$clientId,$saleId,$uid,$rid,$hash,$total,$due,$notes]);
             $accountId=(int)$db->lastInsertId();
             if($creditMode==='UF_INDEXED')creditUFOpen($db,$biz,$accountId,$saleId,$uid);
+            if($plan!==null)creditPlanStore($db,$biz,$uid,$accountId,(int)$cashSessionId,$rid,$plan);
             warrantyRecordSale($db,$biz,$saleId,$clientId);
             titoRecordSaleCommission($db,$biz,$saleId,$uid,$total);
             if(($admin['role']??'')==='cashier'){
@@ -362,7 +371,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             if(($admin['role']??'')==='cashier'){
                 titoStaffNotifyAdmins($db,$biz,'Tito POS - Fiado registrado','El cajero registró la venta a crédito #'.$saleId.'. Monto CLP: '.number_format($total,0,',','.').'. Revisa cuentas por cobrar.');
             }
-            return respond($response,['ok'=>true,'sale_id'=>$saleId,'account_id'=>$accountId,'total_clp'=>$total,'balance_clp'=>$total,'warehouse_id'=>$saleLocation],201);
+            return respond($response,['ok'=>true,'sale_id'=>$saleId,'account_id'=>$accountId,'total_clp'=>$total,'balance_clp'=>$financed,'warehouse_id'=>$saleLocation],201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
             throw $e;

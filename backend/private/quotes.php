@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/quote_presentation.php';
 
 /** Cotizaciones internas no tributarias. */
 function quoteCreationActor(Request $request): array {
@@ -242,7 +243,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if($advances['uf_enabled'])$advances['uf']=quoteAdvanceUFBook(db(),$biz,$id,$quote['commercial'],$advances);
             }
         }
-        return respond($response,['quote'=>quoteEffective($quote),'items'=>$items,'events'=>$events,'reservation'=>$reservation?:null,'dispatches'=>$dispatches,'advances'=>$advances]);
+        return respond($response,['quote'=>quoteEffective($quote),'items'=>$items,'events'=>$events,'reservation'=>$reservation?:null,'dispatches'=>$dispatches,'advances'=>$advances,'presentation'=>$admin['role']==='admin'?quotePresentation(db(),$biz):null]);
     });
     $group->post('/quotes',static function(Request $request,Response $response): Response {
         $admin=quoteCreationActor($request);

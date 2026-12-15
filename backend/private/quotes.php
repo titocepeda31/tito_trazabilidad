@@ -7,6 +7,10 @@ use Slim\Routing\RouteCollectorProxy;
 
 /** Cotizaciones internas no tributarias. */
 function quoteCreationActor(Request $request): array {
+    // RT-005: el vendedor/cajero estándar puede crear a precio de lista.
+    // No se amplían permisos de lectura global, edición, conversión ni roles personalizados.
+    $current=$request->getAttribute('currentUser');
+    if(is_array($current)&&($current['role']??null)==='cashier'&&array_key_exists('custom_role',$current)&&$current['custom_role']===null&&($current['branch_scope']??null)==='all')return $current;
     $actor=accessRequire($request,'quotes.create');
     if($actor['role']!=='admin'&&(!in_array('inventory.view',$actor['permissions'],true)||!in_array('quotes.view',$actor['permissions'],true)||$actor['branch_scope']!=='all'))fail('No tienes permisos para crear cotizaciones.',403);
     return $actor;

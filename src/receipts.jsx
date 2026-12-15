@@ -1,4 +1,4 @@
-import React, {useEffect,useMemo,useState} from 'react';
+import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 
 import ReceiptXmlImport,{CompactSerialInput} from './ReceiptXmlImport.jsx';
@@ -10,7 +10,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const [supplier,setSupplier]=useState('');
   const [warehouses,setWarehouses]=useState([]),[warehouseId,setWarehouseId]=useState(''),[warehouseError,setWarehouseError]=useState('');
   const [suppliers,setSuppliers]=useState([]),[supplierError,setSupplierError]=useState(''),[costSupplier,setCostSupplier]=useState(''),[costProduct,setCostProduct]=useState(''),[costs,setCosts]=useState(null),[costError,setCostError]=useState(''),[costBusy,setCostBusy]=useState(false);
-  const [docType,setDocType]=useState('sin_documento');
+  const [docType,setDocType]=useState('factura');
   const [docNumber,setDocNumber]=useState('');
   const [date,setDate]=useState(localDate);
   const [search,setSearch]=useState('');
@@ -19,6 +19,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const [xml,setXml]=useState(null);
   const [mode,setMode]=useState('manual');
   const [review,setReview]=useState(null);
+  const sending=useRef(false);
   const [receipts,setReceipts]=useState([]);
   const [selected,setSelected]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -81,16 +82,16 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   function remove(id){setLines(a=>a.filter(l=>l.line_key!==id));}
 
   async function send(body){
-    setBusy(true);
+    if(sending.current)return;sending.current=true;setBusy(true);
     try{
       const result=await request('/receipts',{method:'POST',body});
       sessionStorage.removeItem(storageKey);setPending(null);
       notify(result.already_recorded?'La recepción ya estaba registrada; no se duplicó el stock.':'Recepción #'+result.receipt_id+' registrada. Stock actualizado.'+(result.new_products_created?' '+result.new_products_created+' producto(s) nuevo(s) creados.':''),'success');
-      setLines([]);setXml(null);setReview(null);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');setMode('manual');
+      setLines([]);setXml(null);setReview(null);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('factura');setSearch('');setMode('manual');
       await Promise.all([load(),onChange()]);
     }catch(error){
       notify('No se pudo confirmar el resultado: '+error.message+'. Reintenta exactamente el mismo envío o verifica el historial antes de descartarlo.','error');
-    }finally{setBusy(false);}
+    }finally{sending.current=false;setBusy(false);}
   }
   function submit(e){
     e.preventDefault();
@@ -125,7 +126,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     setReview({body,total,rows:lines.map(l=>({key:l.line_key,name:(l.new_product||l.product).name,quantity:l.quantity,cost:l.unit_cost_clp,serials:String(l.serialText||'').split(/\r?\n/).filter(v=>v.trim()).length,isNew:Boolean(l.new_product)})),supplier:suppliers.find(p=>Number(p.id)===s)?.name,warehouse:warehouses.find(w=>Number(w.id)===destination)?.name});
   }
   function confirmReview(){
-    if(locked||!review)return;
+    if(locked||sending.current||!review)return;
     const body=review.body;
     try{sessionStorage.setItem(storageKey,JSON.stringify(body));}catch{notify('No se pudo guardar el intento local. Libera espacio o recarga antes de enviar.','error');return;}
     setPending(body);setReview(null);void send(body);
@@ -174,7 +175,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
             <div className="receipt-item-title"><div><strong>{product.name}</strong>{np&&<span className="receipt-new-label">Nuevo</span>}<small>{product.sku||product.barcode||(np?'SKU interno automático':'Sin código')} · Stock actual {np?'0':qtyFormat(l.product.stock_qty)} {unit}</small>{np&&<small>Precio de venta: {pesos(product.price_clp)}</small>}</div><button className="ghost mini" type="button" disabled={locked||!!xml} onClick={()=>remove(l.line_key)}>Quitar</button></div>
             <div className="receipt-item-values">
               <label>Cantidad ({unit})<input type="number" required min={unit==='unidad'?'1':'0.001'} step={unit==='unidad'?'1':'0.001'} max="1000000000" value={l.quantity} disabled={locked||!!xml} onChange={e=>change(l.line_key,'quantity',e.target.value)}/></label>
-              <label>Costo unitario (CLP)<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
+              <label>Costo unitario (CLP){xml?' neto XML':''}<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
               {(np?np.serial_control===true:Number(l.product.serial_control)===1)&&(xml?<div style={{maxWidth:260}}><small className="sub">Números de serie</small><CompactSerialInput quantity={l.quantity} value={l.serialText} disabled={locked} onChange={v=>change(l.line_key,'serialText',v)}/></div>:<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>)}
               <div className="receipt-line-total"><small>Subtotal</small><strong>{pesos(Number(l.quantity)*Number(l.unit_cost_clp))}</strong></div>
             </div>
@@ -182,11 +183,11 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
           })}
         </div>}
         <div className="receipt-total"><span>Total costo de recepción</span><strong>{pesos(total)}</strong></div>
-        <p className="helper">Los costos son datos internos. Esta pantalla no emite ni registra documentos tributarios ante el SII.</p>
+        <p className="helper">Los costos son datos internos. En ingreso manual verifica la base del costo con el documento; no se guarda un desglose tributario manual. Esta pantalla no emite documentos ante el SII.</p>
         <button type="submit" className="primary wide" disabled={locked||!lines.length}>{busy?'Registrando…':`Revisar recepción de ${lines.length} producto(s)`}</button>
       </fieldset></form>
     </section>}
-    {review&&<section className="panel pad formstack"><h3>Revisar recepción antes de confirmar</h3><p className="helper">No se ha actualizado el inventario. Confirma que recibiste físicamente todas las cantidades.</p><p><strong>Proveedor:</strong> {review.supplier} · <strong>Bodega:</strong> {review.warehouse}</p><p>{review.body.document_type} {review.body.document_number||''} · Fecha de recepción: {review.body.received_at}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Series</th><th>Subtotal</th></tr></thead><tbody>{review.rows.map(r=><tr key={r.key}><td>{r.name}{r.isNew&&<small className="sub">Nuevo producto</small>}</td><td>{qtyFormat(r.quantity)}</td><td>{pesos(r.cost)}</td><td>{r.serials||'—'}</td><td>{pesos(Math.round(Number(r.quantity)*Number(r.cost)))}</td></tr>)}</tbody></table></div><div className="receipt-total"><span>Costo de recepción</span><strong>{pesos(review.total)}</strong></div><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>setReview(null)}>Volver a editar</button><button type="button" className="primary" disabled={locked} onClick={confirmReview}>Confirmar ingreso y actualizar stock</button></div></section>}
+    {review&&<section className="panel pad formstack"><h3>Revisar recepción antes de confirmar</h3><p className="helper">No se ha actualizado el inventario. Confirma que recibiste físicamente todas las cantidades.</p><p><strong>Proveedor:</strong> {review.supplier} · <strong>Bodega:</strong> {review.warehouse}</p><p>{review.body.document_type} {review.body.document_number||''} · Fecha de recepción: {review.body.received_at}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Series</th><th>Subtotal</th></tr></thead><tbody>{review.rows.map(r=><tr key={r.key}><td>{r.name}{r.isNew&&<small className="sub">Nuevo producto</small>}</td><td>{qtyFormat(r.quantity)}</td><td>{pesos(r.cost)}</td><td>{r.serials||'—'}{review.body.items[review.rows.indexOf(r)]?.serial_numbers?.length>0&&<small className="sub">{review.body.items[review.rows.indexOf(r)].serial_numbers.join(', ')}</small>}</td><td>{pesos(Math.round(Number(r.quantity)*Number(r.cost)))}</td></tr>)}</tbody></table></div><div className="receipt-total"><span>Costo de recepción</span><strong>{pesos(review.total)}</strong></div><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>setReview(null)}>Volver a editar</button><button type="button" className="primary" disabled={locked} onClick={confirmReview}>Confirmar ingreso y actualizar stock</button></div></section>}
     <section className="panel"><div className="panel-heading pad"><div><h3>Últimas recepciones</h3><p>Historial de ingresos realizados.</p></div><button className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>
       <div className="table-wrap"><table><thead><tr><th>#</th><th>Fecha recepción</th><th>Proveedor</th><th>Bodega de ingreso</th><th>Documento</th><th>Productos</th><th>Costo total</th><th></th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td><strong>#{r.id}</strong></td><td>{r.received_at}</td><td>{r.supplier_name}<small className="sub">{r.supplier_id?'Proveedor vinculado':'Registro heredado'}</small></td><td>{r.warehouse_name||'Sin registro histórico'}</td><td>{r.document_type==='sin_documento'?'Sin documento':r.document_type+' '+(r.document_number||'')}</td><td>{r.item_count}</td><td><strong>{pesos(r.total_cost_clp)}</strong></td><td><button type="button" className="ghost mini" disabled={busy} onClick={()=>view(r.id)}>Ver</button></td></tr>)}</tbody></table>{!loading&&!receipts.length&&<p className="muted receipt-no-data">No hay recepciones registradas.</p>}</div>
     </section>

@@ -1,8 +1,10 @@
-import {qtyFormat} from './api.js';
+import {quoteVatBreakdown,quoteVatNote} from './quoteVat.js';
+import {qtyFormat,pesos} from './api.js';
 import {quoteTotalLabel,quoteLineLabel,quoteReferenceLabel} from './quoteCurrency.js';
 
 const safeText=value=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
 const discountLabel=(quote,item)=>{const l=quote.commercial?.lines?.find(x=>Number(x.product_id)===Number(item.product_id));return l?.discount_basis_points?' (incluye '+(l.discount_basis_points/100).toLocaleString('es-CL')+'% de descuento)':'';};
+const taxLines=({quote,items})=>{const b=quoteVatBreakdown(quote.total_clp,quote.commercial?.lines||items);if(!b)return [];return [...(quote.commercial?.operation_unit==='UF'?['Equivalencia referencial CLP:']:[]),'Neto'+(b.estimated?' estimado':'')+': '+pesos(b.net),'IVA'+(b.estimated?' estimado':' incluido')+': '+pesos(b.vat),quoteVatNote(b)];};
 const quoteLines=({quote,items},businessName)=>[
   safeText(businessName||'Negocio'),
   'COTIZACIÓN #'+quote.id,
@@ -13,6 +15,7 @@ const quoteLines=({quote,items},businessName)=>[
   '',
   ...items.map(i=>safeText(i.product_name_snapshot)+' — '+qtyFormat(i.quantity)+' '+safeText(i.sale_unit)+' x '+quoteLineLabel(quote,i)+' = '+quoteLineLabel(quote,i,true)+discountLabel(quote,i)),
   '',
+  ...taxLines({quote,items}),
   'TOTAL: '+quoteTotalLabel(quote),
   quoteReferenceLabel(quote),
   quote.notes?'Observaciones: '+safeText(quote.notes):'',
@@ -65,6 +68,7 @@ export async function createQuotePdf(data,businessName){
   }
   nextPage(18);
   doc.setDrawColor(204,220,225);doc.line(margin,y,194,y);y+=8;
+  for(const line of taxLines(data))write(line,9);
   write('TOTAL COTIZADO: '+quoteTotalLabel(quote),15,true,[11,120,91]);
   if(quote.commercial)write(quoteReferenceLabel(quote),9);
   if(quote.notes){y+=4;write('Observaciones: '+quote.notes);}

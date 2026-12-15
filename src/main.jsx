@@ -13,6 +13,7 @@ import ReceiptsPanel from './receipts.jsx';
 import InventoryHistory from './InventoryHistory.jsx';
 import ProductLife from './ProductLife.jsx';
 import QuotesPanel from './QuotesPanel.jsx';
+import {SellerQuotePanel} from './RoleQuoteForm.jsx';
 import ReturnsPanel from './ReturnsPanel.jsx';
 import ServiceCasesPanel from './ServiceCasesPanel.jsx';
 import WarrantiesPanel from './WarrantiesPanel.jsx';
@@ -386,7 +387,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','cotizaciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
@@ -478,6 +479,7 @@ function App() {
         {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
+        {page==='cotizaciones' && user?.role==='cashier' && !user?.custom_role && <SellerQuotePanel request={request}/> }
         {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}
         {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Encuentra las funciones agrupadas por proceso.</p></div></div><MenuSearch value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={moreGroups}/>{moreGroups.map(g=><section key={g.key} style={{marginBottom:24}}><h3 style={{marginBottom:10}}>{g.label}</h3><div className="more-menu">{g.items.map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>selectMenuModule(m.key)}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></section>)}</div>}
       </main></div>

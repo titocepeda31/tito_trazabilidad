@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/supplier_contacts.php';
 
 function originReady(PDO $db): void {
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('manufacturers','brands','suppliers','product_origins','product_suppliers','origin_catalog_events')");
@@ -41,6 +42,7 @@ function originEvent(PDO $db,array $u,string $type,int $id,array $data): void {
     $s->execute([(int)$u['business_id'],(int)$u['id'],$type,$id,json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
 }
 function registerOriginCatalogRoutes(RouteCollectorProxy $group): void {
+    registerSupplierContactRoutes($group);
     $group->get('/origin-catalog',static function(Request $request,Response $response): Response {
         $u=adminOnly($request);$db=db();originReady($db);$biz=(int)$u['business_id'];$out=[];
         foreach(['manufacturers','brands','suppliers'] as $table){

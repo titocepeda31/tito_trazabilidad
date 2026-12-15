@@ -48,6 +48,7 @@ import PasswordField from './PasswordField.jsx';
 import {terminalVerified,cashSessionVerified,mustVerifyTerminalBeforeMutation} from './terminalSalesGate.js';
 import CashSessionsPanel from './CashSessionsPanel.jsx';
 import {openSaleVoucher} from './saleVoucher.js';
+import {resolveScannedProduct} from './barcodeScan.js';
 
 // onesignal:managed v1 - verificación de SDK solo en desarrollo.
 if (import.meta.env.DEV) installOneSignalDevVerification();
@@ -914,7 +915,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   function prepareDispatch(r){if(lock||busy||cart.length){notify('Vacía el carrito antes de preparar una reserva.','error');return;}const rows=r.items.map(i=>({item:i,product:saleProducts.find(p=>Number(p.id)===Number(i.product_id))}));if(rows.some(x=>!x.product)){notify('No se pudo cargar uno de los productos reservados.','error');return;}setDispatchReservation(r);setOperationUnit('CLP');setCustomerMode('registered');setSerialClients([{id:r.client_id,name:r.client_name}]);setSerialClient(String(r.client_id));setPayment('efectivo');setCart(rows.map(({product})=>({product,quantity:'0',unitPrice:Number(product.price_clp),discountReason:'Precio negociado',serials:[],available:[],serialSearch:'',serialWarehouse:saleLocationId,serialBusy:true})));for(const {product} of rows)void findSaleSeries(product.id,saleLocationId);}
   function toggleSaleSeries(id,n,checked){setCart(c=>c.map(x=>{if(x.product.id!==id)return x;const serials=checked?[...new Set([...x.serials,n])]:x.serials.filter(s=>s!==n);return {...x,serials,quantity:String(serials.length)};}));}
 
-  function scan(e) {if(e.key!=='Enter')return;e.preventDefault();const code=search.trim();if(!code)return;const found=saleProducts.find(p=>String(p.barcode??'')===code||String(p.sku??'')===code);if(found)add(found);else notify('No existe un producto con ese código.','error');}
+  function scan(e) {if(e.key!=='Enter')return;e.preventDefault();if(lock||dispatchReservation)return;const result=resolveScannedProduct(products,search);if(result.status==='empty')return;if(result.status==='ambiguous'){notify('El código coincide con más de un producto del catálogo cargado. Selecciona el producto manualmente y revisa los códigos.','error');return;}if(result.status==='missing'){notify('No existe un producto con ese código en el catálogo cargado.','error');return;}const found=saleProducts.find(p=>Number(p.id)===Number(result.product.id));if(found)add(found);else notify('El producto no está disponible para esta venta.','error');}
   function changeQty(id,raw){if(lock)return;setCart(c=>c.map(x=>x.product.id===id?{...x,quantity:raw}:x));}
   function stepQty(id,delta){if(lock)return;setCart(c=>c.map(x=>x.product.id===id?{...x,quantity:String(Math.max(1,Math.round((Number(x.quantity)||0)+delta)))}:x));}
   function removeFromCart(id){if(lock||dispatchReservation)return;setCart(c=>c.filter(x=>x.product.id!==id));}

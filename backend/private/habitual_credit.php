@@ -115,6 +115,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $st=$db->prepare('SELECT id,name,phone,notes,client_type,rut,business_activity,address,commune,contact_name,billing_email,is_active,created_at FROM habitual_clients'.$where.' ORDER BY name,id LIMIT 25 OFFSET '.$offset);
         $st->execute($params);return respond($response,['clients'=>$st->fetchAll(),'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/25))]);
     });
+    registerClientCommercialSummaryRoutes($group);
     // Historial por identidad de cliente; nunca inferir vínculos por nombre o RUT.
     $group->get('/clients/commercial/{id:[0-9]+}/history',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$cid=(int)$args['id'];$db=db();$q=$request->getQueryParams();
@@ -122,7 +123,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         if(!is_string($tab)||!in_array($tab,['quotes','reservations','sales','products','series','returns','assessments','followups','receivables','service','warranties','repair_warranties','replacements','free_exchanges','replacement_coverages'],true)||$page===false)fail('Filtro inválido.',422);
         $s=$db->prepare('SELECT id,name,rut,is_active FROM habitual_clients WHERE business_id=? AND id=?');$s->execute([$biz,$cid]);$client=$s->fetch();$s->closeCursor();if(!$client)fail('Cliente no encontrado.',404);
         // Para ventas históricas sin client_id, usar únicamente un vínculo explícito existente (serie o cuenta de crédito).
-        $saleScope="s.business_id=? AND (s.client_id=? OR (s.client_id IS NULL AND (EXISTS(SELECT 1 FROM serial_sale_snapshots ss WHERE ss.business_id=s.business_id AND ss.sale_id=s.id AND ss.client_id=?) OR EXISTS(SELECT 1 FROM credit_accounts ca WHERE ca.business_id=s.business_id AND ca.sale_id=s.id AND ca.client_id=?))))";
+        $saleScope=clientCommercialSaleScope();
         $params=[$biz,$cid,$cid,$cid];$offset=($page-1)*25;
         switch($tab){
             case 'replacement_coverages':

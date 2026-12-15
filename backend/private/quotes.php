@@ -4,9 +4,14 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/quote_presentation.php';
 
 /** Cotizaciones internas no tributarias. */
 function quoteCreationActor(Request $request): array {
+    // RT-005: el vendedor/cajero estándar puede crear a precio de lista.
+    // No se amplían permisos de lectura global, edición, conversión ni roles personalizados.
+    $current=$request->getAttribute('currentUser');
+    if(is_array($current)&&($current['role']??null)==='cashier'&&array_key_exists('custom_role',$current)&&$current['custom_role']===null&&($current['branch_scope']??null)==='all')return $current;
     $actor=accessRequire($request,'quotes.create');
     if($actor['role']!=='admin'&&(!in_array('inventory.view',$actor['permissions'],true)||!in_array('quotes.view',$actor['permissions'],true)||$actor['branch_scope']!=='all'))fail('No tienes permisos para crear cotizaciones.',403);
     return $actor;
@@ -18,6 +23,18 @@ function quoteEffective(array $q): array {
     $q['effective_status']=in_array($q['status'],['sent','accepted'],true)&&$q['valid_until']<quoteToday()?'expired':$q['status'];
     if($q['status']==='reserved'&&reservationExpired($q['reservation_expires_on']??null))$q['effective_status']='reservation_expired';
     return $q;
+}
+/** RT-016: reopen only commercial quotes without financial or fulfillment history. */
+function quoteMayReopen(string $status,bool $linkedSale,bool $reservation,bool $dispatch,bool $advance): bool {
+    return in_array($status,['sent','accepted','rejected'],true)&&!$linkedSale&&!$reservation&&!$dispatch&&!$advance;
+}
+function quoteReopenGuard(PDO $db,int $biz,int $qid,array $q): void {
+    $exists=[];
+    foreach(['serial_reservations','quote_dispatches','quote_advance_movements'] as $table){
+        $s=$db->prepare("SELECT 1 FROM {$table} WHERE business_id=? AND quote_id=? LIMIT 1 FOR UPDATE");
+        $s->execute([$biz,$qid]);$exists[]=(bool)$s->fetchColumn();$s->closeCursor();
+    }
+    if(!quoteMayReopen($q['status'],!empty($q['converted_sale_id']),...$exists))fail('No se puede reabrir una cotización con ventas, reservas, despachos o anticipos registrados.',409);
 }
 function quoteEvent(PDO $db,int $biz,int $qid,int $uid,string $type,?string $from,string $to,?string $note=null,?array $details=null,?string $rid=null,?string $hash=null): void {
     $s=$db->prepare('INSERT INTO quote_events(business_id,quote_id,actor_id,event_type,from_status,to_status,note,details_json,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
@@ -226,7 +243,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if($advances['uf_enabled'])$advances['uf']=quoteAdvanceUFBook(db(),$biz,$id,$quote['commercial'],$advances);
             }
         }
-        return respond($response,['quote'=>quoteEffective($quote),'items'=>$items,'events'=>$events,'reservation'=>$reservation?:null,'dispatches'=>$dispatches,'advances'=>$advances]);
+        return respond($response,['quote'=>quoteEffective($quote),'items'=>$items,'events'=>$events,'reservation'=>$reservation?:null,'dispatches'=>$dispatches,'advances'=>$advances,'presentation'=>$admin['role']==='admin'?quotePresentation(db(),$biz):null]);
     });
     $group->post('/quotes',static function(Request $request,Response $response): Response {
         $admin=quoteCreationActor($request);
@@ -379,15 +396,22 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$qid=(int)$args['id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['request_id','revision','status','note']))fail('Campos no permitidos.',422);
         [$rid,$revision,$hash]=quoteCommand($b);$to=$b['status']??null;$note=$b['note']??null;
-        if(!in_array($to,['sent','accepted','rejected'],true))fail('Estado inválido.',422);
+        if(!in_array($to,['draft','sent','accepted','rejected'],true))fail('Estado inválido.',422);
         if($note!==null&&(!is_string($note)||mb_strlen(trim($note))>500))fail('Observación inválida.',422);
         $note=$note===null?null:(trim($note)?:null);
         if($to==='rejected'&&$note===null)fail('Registra el motivo del rechazo.',422);
+        if($to==='draft'&&($note===null||mb_strlen($note)<3))fail('Registra el motivo de la reapertura.',422);
         $db=db();$db->beginTransaction();
         try{
             originLockCompany($db,$biz);$q=quoteLock($db,$biz,$qid);
             if(quoteReplay($db,$biz,$qid,$uid,$rid,$hash)){$db->commit();return respond($response,['ok'=>true,'quote_id'=>$qid,'already_recorded'=>true]);}
             if((int)$q['revision']!==$revision)fail('Cotización modificada; recarga.',409);
+            if($to==='draft'){
+                quoteReopenGuard($db,$biz,$qid,$q);
+                $s=$db->prepare("UPDATE quotes SET status='draft',revision=revision+1 WHERE business_id=? AND id=?");$s->execute([$biz,$qid]);
+                quoteEvent($db,$biz,$qid,$uid,'reopened',$q['status'],'draft',$note,['previous_revision'=>$revision,'previous_total_clp'=>(int)$q['total_clp'],'previous_valid_until'=>$q['valid_until']],$rid,$hash);
+                $db->commit();return respond($response,['ok'=>true,'quote_id'=>$qid,'revision'=>$revision+1]);
+            }
             $allowed=['draft'=>['sent'],'sent'=>['accepted','rejected']];
             if(!in_array($to,$allowed[$q['status']]??[],true))fail('Cambio de estado no permitido.',409);
             if($q['valid_until']<quoteToday())fail('Cotización vencida; no puede enviarse ni aceptarse/rechazarse en este flujo.',409);

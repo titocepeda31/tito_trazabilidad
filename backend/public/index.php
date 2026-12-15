@@ -91,6 +91,7 @@ require __DIR__ . '/../private/bank_reconciliation.php';
 require __DIR__ . '/../private/bank_card_settlements.php';
 require __DIR__ . '/../private/bank_statement_import.php';
 require __DIR__ . '/../private/direct_commercial_sales.php';
+require __DIR__ . '/../private/client_commercial_summary.php';
 require __DIR__ . '/../private/habitual_credit.php';
 require __DIR__ . '/../private/client_import.php';
 require __DIR__ . '/../private/credit_operations.php';

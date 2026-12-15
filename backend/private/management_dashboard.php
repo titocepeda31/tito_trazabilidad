@@ -3,6 +3,8 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/dashboard_profit.php';
+require_once __DIR__.'/dashboard_operations.php';
 
 function dashboardRows(PDO $db,string $sql,array $params):array {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
@@ -50,6 +52,14 @@ function dashboardPostSale(PDO $db,int $biz):array {
     return ['case_states'=>$cases,'original_activation'=>$original,'replacement_activation'=>$replacements,'replacement_review_pending'=>$review];
 }
 function registerDashboardRoutes(RouteCollectorProxy $group):void {
+    $group->get('/reports/management-operations',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];
+        if($request->getQueryParams())fail('Consulta inválida.',422);
+        $db=db();$now=new DateTimeImmutable('now',new DateTimeZone('America/Santiago'));
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$db->beginTransaction();
+        try{$result=dashboardOperations($db,$biz,$now);$db->commit();return respond($response,$result);}
+        catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->get('/reports/management-dashboard',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();$period=$p['period']??'month';
         if(array_diff(array_keys($p),['period'])||!in_array($period,['today','week','month','all_time'],true))fail('Período inválido.',422);
@@ -65,18 +75,24 @@ function registerDashboardRoutes(RouteCollectorProxy $group):void {
             // Pipeline is a current snapshot; amount is original quote total, not balance to dispatch.
             $pipeline=dashboardRows($db,"SELECT CASE WHEN q.status IN ('sent','accepted') AND q.valid_until<? THEN 'expired' WHEN q.status='reserved' AND EXISTS(SELECT 1 FROM serial_reservations r WHERE r.business_id=q.business_id AND r.quote_id=q.id AND r.status='pending' AND r.expires_on<?) THEN 'reservation_expired' ELSE q.status END AS effective_status,COUNT(*) AS n,COALESCE(SUM(q.total_clp),0) AS original_total_clp FROM quotes q WHERE q.business_id=? GROUP BY effective_status ORDER BY effective_status",[$today,$today,$biz]);
             $overdueTasks=dashboardCount($db,"SELECT COUNT(*) AS n FROM quote_followups WHERE business_id=? AND status='pending' AND kind='task' AND due_on<?",[$biz,$today]);
-            $due=['accounts_open'=>0,'accounts_overdue'=>0,'overdue_clp'=>0];
+            $due=['accounts_open'=>0,'accounts_overdue'=>0,'overdue_clp'=>0,'accounts_collected'=>0,'collected_accounts_clp'=>0];
             foreach(creditPortfolioRows($db,$biz) as $account){
                 if($account['balance_clp']===null)fail('Falta UF de hoy para calcular cartera vencida.',409);
                 $balance=(int)$account['balance_clp'];$open=$balance>0||($account['credit_mode']==='UF_INDEXED'&&(int)$account['uf_balance']['remaining_micros']>0);
                 if($open){$due['accounts_open']++;if($account['due_date']!==null&&$account['due_date']<$today){$due['accounts_overdue']++;$due['overdue_clp']+=$balance;}}
+                elseif($account['status']==='active'&&(int)$account['paid_clp']>0&&($account['credit_mode']==='UF_INDEXED'||(int)$account['net_total_clp']>0)){
+                    $due['accounts_collected']++;
+                    $paid=max(0,(int)$account['paid_clp']-(int)$account['refunded_clp']);
+                    $due['collected_accounts_clp']+=$account['credit_mode']==='UF_INDEXED'?$paid:min($paid,(int)$account['net_total_clp']);
+                }
             }
             $trend=[];$utc=new DateTimeZone('UTC');
             for($i=6;$i>=0;$i--){$day=$now->setTime(0,0)->modify('-'.$i.' days');$next=$day->modify('+1 day');$r=dashboardOne($db,"SELECT COUNT(*) AS n,COALESCE(SUM(total_clp),0) AS gross_clp FROM sales WHERE business_id=? AND status='completed' AND created_at>=? AND created_at<?",[$biz,$day->setTimezone($utc)->format('Y-m-d H:i:s'),$next->setTimezone($utc)->format('Y-m-d H:i:s')]);$trend[]=['day'=>$day->format('Y-m-d'),'n'=>(int)$r['n'],'gross_clp'=>(int)$r['gross_clp']];}
+            try{$profit=dashboardProfit($db,$biz,$start,$end);}catch(PDOException $e){error_log('RT-009: consulta de utilidad no disponible. SQLSTATE '.$e->getCode());$profit=['available'=>false,'reason'=>'No se pudo consultar la utilidad con el esquema disponible.'];}
             $stock=dashboardStock($db,$biz,$today);$pos=dashboardPostSale($db,$biz);
             $cashOpen=titoCashReady($db)?dashboardCount($db,"SELECT COUNT(*) AS n FROM cash_sessions WHERE business_id=? AND status='open'",[$biz]):null;
             $db->commit();
-            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
+            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'profitability'=>$profit,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

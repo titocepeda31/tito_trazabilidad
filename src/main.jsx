@@ -185,6 +185,9 @@ function App() {
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('tito_user') || 'null'); } catch { return null; } });
   const [staffPermissions,setStaffPermissions] = useState({can_approve_discounts:false,can_sell_credit:false});
   const [page, setPage] = useState('inicio');
+  const [managementTarget,setManagementTarget]=useState(null);
+  useEffect(()=>{setManagementTarget(old=>old&&old.page!==page?null:old);},[page]);
+  useEffect(()=>{setManagementTarget(null);},[token]);
   const [collapsedMenu,setCollapsedMenu]=useState({});
   const [menuQuery,setMenuQuery]=useState('');
   useEffect(()=>{setMenuQuery('');},[token]);
@@ -430,7 +433,7 @@ function App() {
       </aside>
       <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>setPage('aprobaciones')}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
       <main className="main-content">
-        {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={p=>{if(p==='trazabilidad')setTraceUnitId(null);setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
+        {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={(p,id)=>{setManagementTarget(Number.isSafeInteger(id)&&id>0?{page:p,id}:null);if(p==='dte'){setDteSaleId(id||null);setDteIssue(false);}if(p==='trazabilidad')setTraceUnitId(null);if(p==='caja')goCash('turns');else setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
         {page==='inicio' && !isAdmin && <><div className="section-intro"><div><p className="eyebrow">RESUMEN GENERAL</p><h2>Tu negocio, en orden.</h2><p className="muted">Productos y movimientos registrados en Tito POS.</p></div><button className="primary" onClick={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}>+ Nueva venta</button></div>
           <div className="stats-grid"><Stat label="Productos listados" value={products.length} detail="API entrega máximo 1000" ico="▤"/><Stat label="Stock bajo (≤5)" value={critical.length} detail="Productos para revisar" ico="!" warning={critical.length>0}/><Stat label="Valor de inventario" value={pesos(stockValue)} detail="Estimado a precio de venta CLP; excluye UF pendientes" ico="$"/><Stat label="Ventas de hoy" value={salesToday.length} detail="Hora local de Chile (últimas 100 ventas)" ico="✓"/></div>
           {isAdmin&&<FinancialSummary request={request} notify={notify}/>}
@@ -477,10 +480,10 @@ function App() {
         {page==='cuenta' && <AccountPanel user={user} request={request} notify={notify} onPasswordChanged={()=>{endSession();setPage('inicio');notify('Contraseña actualizada. Inicia sesión nuevamente.','success');}} />}
         {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
-        {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify}/>}
+        {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify} initialCase={managementTarget?.page==='servicio'?managementTarget.id:null}/>}
         {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
-        {page==='clientes' && isAdmin && <ClientsPanel request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
-        {page==='cotizaciones' && isAdmin && <QuotesPanel products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
+        {page==='clientes' && isAdmin && <ClientsPanel initialCollection={managementTarget?.page==='clientes'?managementTarget.id:null} request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
+        {page==='cotizaciones' && isAdmin && <QuotesPanel initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='cotizaciones' && user?.role==='cashier' && !user?.custom_role && <SellerQuotePanel request={request}/> }
         {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}
         {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Encuentra las funciones agrupadas por proceso.</p></div></div><MenuSearch value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={moreGroups}/>{moreGroups.map(g=><section key={g.key} style={{marginBottom:24}}><h3 style={{marginBottom:10}}>{g.label}</h3><div className="more-menu">{g.items.map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>selectMenuModule(m.key)}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></section>)}</div>}

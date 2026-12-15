@@ -4,13 +4,12 @@ import {qtyFormat,pesos} from './api.js';
 import {quoteTotalLabel,quoteLineLabel,quoteReferenceLabel} from './quoteCurrency.js';
 
 const safeText=value=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
-const discountLabel=(quote,item)=>{const l=quote.commercial?.lines?.find(x=>Number(x.product_id)===Number(item.product_id));return l?.discount_basis_points?' (incluye '+(l.discount_basis_points/100).toLocaleString('es-CL')+'% de descuento)':'';};
 const taxLines=({quote,items})=>{const b=quoteVatBreakdown(quote.total_clp,quote.commercial?.lines||items);if(!b)return [];return [...(quote.commercial?.operation_unit==='UF'?['Equivalencia referencial CLP:']:[]),'Neto'+(b.estimated?' estimado':'')+': '+pesos(b.net),'IVA'+(b.estimated?' estimado':' incluido')+': '+pesos(b.vat),quoteVatNote(b)];};
 const quoteLines=(data,businessName)=>{
  const {quote}=data,m=quotePresentationModel(data,businessName);
  return [m.name,m.legal,m.rut?'RUT: '+m.rut:'',m.address,m.contact,'COTIZACIÓN #'+quote.id,
  'Cliente: '+safeText(quote.customer_name),quote.customer_rut?'RUT cliente: '+safeText(quote.customer_rut):'',
- 'Contacto: '+safeText(quote.customer_contact||'No indicado'),'Vigencia: '+safeText(quote.valid_until),m.seller?'Vendedor: '+m.seller:'',m.revision?'Revisión: '+m.revision:'',
+ 'Contacto: '+safeText(quote.customer_contact||'No indicado'),'Vigencia: '+safeText(quote.valid_until),m.seller?'Vendedor: '+m.seller:'',m.revision?'Revisión: '+m.revision:'',m.status?'Estado: '+m.status:'',
  ...m.rows.map(i=>safeText(i.product_name_snapshot)+' — '+qtyFormat(i.quantity)+' '+safeText(i.sale_unit)+' x '+quoteLineLabel(quote,i)+' = '+quoteLineLabel(quote,i,true)+(i.discountLabel?' (descuento incluido '+i.discountLabel+')':'')),
  ...taxLines(data),'TOTAL: '+quoteTotalLabel(quote),quoteReferenceLabel(quote),quote.notes?'Observaciones: '+safeText(quote.notes):'',
  ...(m.bankLines.length?['Datos de transferencia',...m.bankLines]:[]),m.conditions,m.terms].filter(Boolean);
@@ -41,7 +40,7 @@ export async function createQuotePdf(data,businessName){
  function rule(){ensure(6);doc.setDrawColor(205,219,223);doc.line(left,y,right,y);y+=6;}
  if(m.logo){try{const image=doc.getImageProperties(m.logo),scale=Math.min(40/image.width,22/image.height);doc.addImage(m.logo,m.logo.startsWith('data:image/png')?'PNG':'JPEG',left,y-4,image.width*scale,image.height*scale);y+=image.height*scale+3;}catch{}}
  write(m.name,19,true,accent);if(m.legal&&m.legal!==m.name)write(m.legal,10,true);write(m.rut?'RUT '+m.rut:'',9);write(m.address,9);write(m.contact,9);
- rule();write('COTIZACIÓN #'+quote.id,18,true);write('Emisión: '+safeText(quote.created_at).slice(0,10)+'   |   Vigencia: '+safeText(quote.valid_until),10,true);write('Cliente: '+safeText(quote.customer_name),11,true);write(quote.customer_rut?'RUT cliente: '+quote.customer_rut:'');write(quote.customer_contact?'Contacto: '+quote.customer_contact:'');write(m.seller?'Vendedor: '+m.seller:'',9);write(m.revision?'Revisión: '+m.revision:'',9);y+=4;
+ rule();write('COTIZACIÓN #'+quote.id,18,true);write('Emisión: '+safeText(quote.created_at).slice(0,10)+'   |   Vigencia: '+safeText(quote.valid_until),10,true);write('Cliente: '+safeText(quote.customer_name),11,true);write(quote.customer_rut?'RUT cliente: '+quote.customer_rut:'');write(quote.customer_contact?'Contacto: '+quote.customer_contact:'');write(m.seller?'Vendedor: '+m.seller:'',9);write(m.revision?'Revisión: '+m.revision:'',9);write(m.status?'Estado: '+m.status:'',9);y+=4;
  const col=[left,left+82,left+109,left+145],cw=[82,27,36,33];
  function tableHead(){ensure(10);doc.setFillColor(...accent);doc.rect(left,y-5,width,9,'F');font(9,true,[255,255,255]);['Producto','Cantidad','Precio unit.','Subtotal'].forEach((v,i)=>doc.text(v,col[i]+2,y));y+=8;}
  tableHead();

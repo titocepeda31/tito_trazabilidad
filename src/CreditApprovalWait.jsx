@@ -3,10 +3,11 @@ import {pesos} from './api.js';
 const labels={pending:'Esperando autorización',approved:'Crédito autorizado',rejected:'Solicitud rechazada',expired:'Autorización vencida',completed:'Venta ya registrada',cancelled:'Solicitud cancelada'};
 export default function CreditApprovalWait({body,request,busy,onFinish,onClear}){
  const [approval,setApproval]=useState(null),[error,setError]=useState(''),[working,setWorking]=useState(false),[missing,setMissing]=useState(false);
+ const busyRef=useRef(busy);busyRef.current=busy;
  const ref=useRef(request),inFlight=useRef(false),mounted=useRef(false);ref.current=request;
  const path='/credit/approvals/mine/'+encodeURIComponent(body.request_id);
  async function check(create=false){
-   if(inFlight.current||busy)return;inFlight.current=true;setWorking(true);setError('');
+   if(inFlight.current||busyRef.current)return;inFlight.current=true;setWorking(true);setError('');
    try{
      let r;
      try{r=await ref.current(path);}catch(e){if(e.status!==404)throw e;if(!create){if(mounted.current)setMissing(true);return;}r=await ref.current('/credit/sales',{method:'POST',body:{...body,approval_action:'request'}});}

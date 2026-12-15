@@ -349,7 +349,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
             if($outstanding+$financed>(int)$client['credit_limit_clp'])fail('El crédito supera el límite autorizado. Revisa abonos o actualiza el límite del cliente.',409);
             if($cashier){
-                $snapshot=creditApprovalSnapshot($client,$total,$saleLocation,$plan,$due,$notes,$validated);
+                $snapshot=creditApprovalSnapshot($client,$total,$saleLocation,$plan,$due,$notes,$validated,$serialItems,$commercialRaw);
                 if($ask){
                     $s=$db->prepare("INSERT INTO credit_sale_approvals(business_id,cashier_id,client_id,warehouse_id,cash_session_id,request_id,payload_hash,snapshot_json,expires_at) VALUES(?,?,?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 24 HOUR))");
                     $s->execute([$biz,$uid,$clientId,$saleLocation,$cashSessionId,$rid,$hash,json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);

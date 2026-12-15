@@ -514,11 +514,11 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
     $group->post('/quotes/{id:[0-9]+}/convert',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected']))fail('Campos inesperados.',422);
+        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected','installments']))fail('Campos inesperados.',422);
         $payment=$b['payment_method']??null;
         if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','credito'],true))fail('Medio de pago inválido.',422);
         $advance=titoCreditUnsigned($b['advance_apply_clp']??0,'anticipo a aplicar');
-        $credit=$payment==='credito';$due=null;$initial=0;$initialMethod=null;$initialRef=null;
+        $credit=$payment==='credito';$due=null;$initial=0;$initialMethod=null;$initialRef=null;$installments=null;
         if($advance>0&&!$credit)fail('Para aplicar anticipo selecciona liquidación con cuenta por cobrar.',422);
         if($credit){
             $due=reservationDate($b['due_date']??null);
@@ -528,7 +528,12 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if(!in_array($initialMethod,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de abono inválido.',422);
                 $initialRef=titoCreditString($b,'initial_payment_reference',120);
             }elseif(isset($b['initial_payment_method'])||isset($b['initial_payment_reference']))fail('No indiques medio ni referencia sin abono.',422);
-        }elseif(array_intersect(array_keys($b),['due_date','initial_payment_clp','initial_payment_method','initial_payment_reference']))fail('Condiciones de pago a plazo no corresponden a venta al contado.',422);
+            if(array_key_exists('installments',$b)){
+                $installments=creditPlanParseSchedule($b['installments']);
+                if($due!==$installments[0]['due_on'])fail('El vencimiento debe coincidir con la primera cuota.',422);
+                if($initial>0&&$initialMethod==='transferencia'&&$initialRef===null)fail('Ingresa la referencia del abono por transferencia.',422);
+            }
+        }elseif(array_intersect(array_keys($b),['due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','installments']))fail('Condiciones de pago a plazo no corresponden a venta al contado.',422);
         $warehouse=originId($b['warehouse_id']??null,'warehouse_id');
         $resId=array_key_exists('reservation_id',$b)?reservationId($b['reservation_id']):null;
         $dispatch=null;$dispatchRequest=null;$dispatchRevision=null;$dispatchHash=null;
@@ -562,6 +567,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $canonical=[$warehouse,$payment,$series];if($resId!==null)$canonical[]=$resId;
         if($credit)$canonical[]=['due_date'=>$due,'initial_payment_clp'=>$initial,'initial_payment_method'=>$initialMethod,'initial_payment_reference'=>$initialRef];
         if($advance>0)$canonical[]=['advance_apply_clp'=>$advance];
+        if($installments!==null)$canonical[]=['installments'=>$installments];
         $commercialExpected=$b['commercial_expected']??null;
         if($commercialExpected!==null&&(!is_string($commercialExpected)||!preg_match('/^[a-f0-9]{64}$/D',$commercialExpected)))fail('Confirmación comercial inválida.',422);
         if($commercialExpected!==null)$canonical[]=['commercial_expected'=>$commercialExpected];
@@ -666,7 +672,12 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             if($advance>$advanceAvailable)fail('Anticipo disponible insuficiente.',409);
             if($advanceAvailable>0&&$advance!==min($advanceAvailable,$expected))fail('Aplica primero el anticipo disponible a esta entrega para evitar doble cobro.',409);
             if($credit&&($expected<=0||$initial+$advance>$expected||($advance===0&&$initial===$expected)))fail('Importe de liquidación inválido.',422);
-            if($credit&&$commercial&&$expected-$initial-$advance>0)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial-$advance);
+            if($installments!==null){
+                if(!creditPlanReady($db))fail('Falta instalar el calendario de cuotas.',503);
+                creditPlanCheck(['initial_payment_clp'=>$initial+$advance,'installments'=>$installments],$expected,quoteToday());
+                if($initial>0&&$initialMethod==='efectivo'&&$cashSessionId===null)fail('Abre un turno antes de recibir efectivo.',409);
+            }
+            if($credit&&($commercial||$installments!==null)&&$expected-$initial-$advance>0)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial-$advance);
             // Cada entrega registra una venta independiente; cotización y reserva están bloqueadas.
             $rid=sprintf('%08x-%04x-4%03x-%04x-%012x',random_int(0,0xffffffff),random_int(0,0xffff),random_int(0,0xfff),random_int(0x8000,0xbfff),random_int(0,0xffffffffffff));
             $st=$db->prepare('INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id,client_id,client_name_snapshot,client_rut_snapshot,customer_mode) VALUES(?,?,?,?,0,?,?,?,?,?,?)');
@@ -705,11 +716,12 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $st=$db->prepare('INSERT INTO credit_accounts(business_id,client_id,sale_id,created_by,request_id,payload_hash,original_total_clp,due_date,notes) VALUES(?,?,?,?,?,?,?,?,?)');
                 $st->execute([$biz,$quote['client_id'],$sid,$uid,$rid,$dispatchHash??$conversionHash,$total,$due,'Venta comercial desde cotización #'.$qid]);
                 $accountId=(int)$db->lastInsertId();
+                $advancePaymentId=null;$paymentId=null;
                 if($advance>0){
                     $applyRid=titoCashSourceRequestId('quote_advance_apply',$sid);
                     $applyHash=hash('sha256',json_encode([$qid,$accountId,$advance],JSON_THROW_ON_ERROR));
                     $st=$db->prepare("INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id,advance_quote_id) VALUES(?,?,?,?,?,?,'otro',?,NULL,?)");
-                    $st->execute([$biz,$accountId,$uid,$applyRid,$applyHash,$advance,'Aplicación anticipo cotización #'.$qid,$qid]);
+                    $st->execute([$biz,$accountId,$uid,$applyRid,$applyHash,$advance,'Aplicación anticipo cotización #'.$qid,$qid]);$advancePaymentId=(int)$db->lastInsertId();
                 }
                 if($initial>0){
                     $paymentHash=hash('sha256',json_encode([$accountId,$initial,$initialMethod,$initialRef],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
@@ -717,6 +729,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                     $st->execute([$biz,$accountId,$uid,$rid,$paymentHash,$initial,$initialMethod,$initialRef,$cashSessionId]);$paymentId=(int)$db->lastInsertId();
                     if($initialMethod==='efectivo')titoCashRegisterExternal($db,$biz,$uid,$cashSessionId,'credit_payment',$paymentId,$initial);
                 }
+                if($installments!==null)creditPlanStoreCalendar($db,$biz,$uid,$accountId,$paymentId??$advancePaymentId,$initial>0?$initial:$advance,$installments);
             }else titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$sid,$rid,$total,$payment);
             if($resId!==null){
                 $s=$db->prepare('UPDATE serial_reservation_items SET dispatched_quantity=dispatched_quantity+? WHERE business_id=? AND reservation_id=? AND product_id=? AND dispatched_quantity+?<=quantity');
@@ -726,7 +739,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if($isFinal)reservationComplete($db,$biz,$resId,$sid,$uid);
             }
             warrantyRecordSale($db,$biz,$sid,$quote['client_id']===null?null:(int)$quote['client_id']);
-            quoteEvent($db,$biz,$qid,$uid,$isFinal?'converted':'partial_dispatch',$from,$to,null,['sale_id'=>$sid,'reservation_id'=>$resId,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'payment_method'=>$payment,'credit_account_id'=>$accountId,'due_date'=>$due,'initial_payment_clp'=>$initial,'advance_applied_clp'=>$advance,'commercial_settlement'=>$settlement,'serial_items'=>$series,'items'=>array_map(static fn($i)=>['product_id'=>$i['product_id'],'quantity'=>$i['quantity'],'subtotal_clp'=>$i['subtotal_clp']],$items)],$dispatchRequest,$dispatchHash??$conversionHash);
+            quoteEvent($db,$biz,$qid,$uid,$isFinal?'converted':'partial_dispatch',$from,$to,null,['sale_id'=>$sid,'reservation_id'=>$resId,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'payment_method'=>$payment,'credit_account_id'=>$accountId,'due_date'=>$due,'initial_payment_clp'=>$initial,'advance_applied_clp'=>$advance,'installments'=>$installments,'commercial_settlement'=>$settlement,'serial_items'=>$series,'items'=>array_map(static fn($i)=>['product_id'=>$i['product_id'],'quantity'=>$i['quantity'],'subtotal_clp'=>$i['subtotal_clp']],$items)],$dispatchRequest,$dispatchHash??$conversionHash);
             titoRecordSaleCommission($db,$biz,$sid,$uid,$total,$qid);
             $db->commit();
             return respond($response,['ok'=>true,'quote_id'=>$qid,'sale_id'=>$sid,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'complete'=>$isFinal,'credit_account_id'=>$accountId,'balance_clp'=>$credit?$total-$initial-$advance:0],201);

@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {pesos,qtyFormat} from './api.js';
 import ClientReceivablePanel from './ClientReceivablePanel.jsx';
+import ClientCommercialSummary from './ClientCommercialSummary.jsx';
 const quoteStates={draft:'Borrador',sent:'Enviada',accepted:'Aceptada',rejected:'Rechazada',expired:'Vencida',reserved:'Reservada',reservation_expired:'Reserva vencida',partial_closed:'Cerrada parcialmente',converted:'Convertida'};
 const resStates={pending:'Pendiente',expired:'Vencida',cancelled:'Cancelada',dispatched:'Despachada'};
 const saleStates={completed:'Registrada',voided:'Anulada'};
@@ -33,6 +34,7 @@ export default function ClientHistoryPanel({client,request,onBack}){
  const cols=tabs.find(t=>t[0]===tab)[2];
  if(account)return <ClientReceivablePanel key={account.id} accountId={account.id} client={client} request={request} onBack={()=>{setAccount(null);void load('receivables',page);}}/>;
  return <div className="clients-page"><div className="section-intro"><div><button type="button" className="text-button" onClick={onBack}>← Volver a clientes</button><p className="eyebrow">GESTIÓN COMERCIAL / CLIENTES</p><h2>Historial comercial</h2><p>{client.name}{client.rut?' · '+client.rut:''}</p></div></div>
+ <ClientCommercialSummary clientId={client.id} request={request} onNavigate={t=>void load(t,1)}/>
  <section className="panel pad formstack"><div className="inline-actions" style={{flexWrap:'wrap'}}>{tabs.map(([v,t])=><button type="button" key={v} className={tab===v?'primary':'ghost'} aria-pressed={tab===v} onClick={()=>void load(v,1)}>{t}</button>)}</div><p className="helper">Registros asociados a la identidad del cliente. No incluye documentos históricos sin vínculo; las anulaciones y devoluciones se muestran como historial, no como propiedad actual del equipo.</p>
  {error&&<p role="alert" className="warning-box">{error}</p>}{busy&&<p>Cargando historial…</p>}
  {!busy&&!error&&<><div className="table-wrap"><table><thead><tr>{cols.map(([k,l])=><th key={k}>{l}</th>)}{tab==='receivables'&&<th>Detalle</th>}</tr></thead><tbody>{rows.map((r,i)=><tr key={r.id??(r.sale_id+'-'+r.unit_id+'-'+i)}>{cols.map(([k,l,f])=><td key={k}>{f?f(r[k],r):r[k]??'—'}</td>)}{tab==='receivables'&&<td><button type="button" className="ghost mini" onClick={()=>setAccount(r)}>Ver / abonar</button></td>}</tr>)}</tbody></table>{!rows.length&&<p className="muted">No hay registros vinculados en esta página.</p>}</div><div className="list-pagination"><span>Página {page} · hasta 25 registros</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={page<=1} onClick={()=>void load(tab,page-1)}>Anterior</button><button type="button" className="ghost mini" disabled={!more} onClick={()=>void load(tab,page+1)}>Siguiente</button><button type="button" className="ghost mini" onClick={()=>void load(tab,page)}>Actualizar</button></div></div></>}

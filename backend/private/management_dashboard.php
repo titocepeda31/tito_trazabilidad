@@ -65,11 +65,16 @@ function registerDashboardRoutes(RouteCollectorProxy $group):void {
             // Pipeline is a current snapshot; amount is original quote total, not balance to dispatch.
             $pipeline=dashboardRows($db,"SELECT CASE WHEN q.status IN ('sent','accepted') AND q.valid_until<? THEN 'expired' WHEN q.status='reserved' AND EXISTS(SELECT 1 FROM serial_reservations r WHERE r.business_id=q.business_id AND r.quote_id=q.id AND r.status='pending' AND r.expires_on<?) THEN 'reservation_expired' ELSE q.status END AS effective_status,COUNT(*) AS n,COALESCE(SUM(q.total_clp),0) AS original_total_clp FROM quotes q WHERE q.business_id=? GROUP BY effective_status ORDER BY effective_status",[$today,$today,$biz]);
             $overdueTasks=dashboardCount($db,"SELECT COUNT(*) AS n FROM quote_followups WHERE business_id=? AND status='pending' AND kind='task' AND due_on<?",[$biz,$today]);
-            $due=['accounts_open'=>0,'accounts_overdue'=>0,'overdue_clp'=>0];
+            $due=['accounts_open'=>0,'accounts_overdue'=>0,'overdue_clp'=>0,'accounts_collected'=>0,'collected_accounts_clp'=>0];
             foreach(creditPortfolioRows($db,$biz) as $account){
                 if($account['balance_clp']===null)fail('Falta UF de hoy para calcular cartera vencida.',409);
                 $balance=(int)$account['balance_clp'];$open=$balance>0||($account['credit_mode']==='UF_INDEXED'&&(int)$account['uf_balance']['remaining_micros']>0);
                 if($open){$due['accounts_open']++;if($account['due_date']!==null&&$account['due_date']<$today){$due['accounts_overdue']++;$due['overdue_clp']+=$balance;}}
+                elseif($account['status']==='active'&&(int)$account['paid_clp']>0&&($account['credit_mode']==='UF_INDEXED'||(int)$account['net_total_clp']>0)){
+                    $due['accounts_collected']++;
+                    $paid=max(0,(int)$account['paid_clp']-(int)$account['refunded_clp']);
+                    $due['collected_accounts_clp']+=$account['credit_mode']==='UF_INDEXED'?$paid:min($paid,(int)$account['net_total_clp']);
+                }
             }
             $trend=[];$utc=new DateTimeZone('UTC');
             for($i=6;$i>=0;$i--){$day=$now->setTime(0,0)->modify('-'.$i.' days');$next=$day->modify('+1 day');$r=dashboardOne($db,"SELECT COUNT(*) AS n,COALESCE(SUM(total_clp),0) AS gross_clp FROM sales WHERE business_id=? AND status='completed' AND created_at>=? AND created_at<?",[$biz,$day->setTimezone($utc)->format('Y-m-d H:i:s'),$next->setTimezone($utc)->format('Y-m-d H:i:s')]);$trend[]=['day'=>$day->format('Y-m-d'),'n'=>(int)$r['n'],'gross_clp'=>(int)$r['gross_clp']];}

@@ -86,7 +86,7 @@ export default function QuoteConversionPanel({data,request,notify,locations,init
     if(Object.values(series).some(a=>a.length)&&!window.confirm('Cambiar de bodega eliminará las series seleccionadas. ¿Continuar?'))return;
     setWarehouse(Number(v));setSeries({});setError('');
   }
-  const reviewRows=activeItems.map(i=>({id:i.product_id,name:i.product_name_snapshot,quantity:Number(i.quantity),unit:i.sale_unit,unit_price_clp:Number(i.unit_price_clp),subtotal_clp:Number(isDispatch?dispatchSubtotal(i):i.subtotal_clp),tax_treatment:i.tax_treatment,serials:series[i.product_id]||[]}));
+  const reviewRows=activeItems.map(i=>({id:i.product_id,name:i.product_name_snapshot,quantity:Number(i.quantity),unit:i.sale_unit,unit_price_clp:Number(i.unit_price_clp),subtotal_clp:Number(isDispatch?dispatchSubtotal(data.items.find(original=>Number(original.product_id)===Number(i.product_id))):i.subtotal_clp),tax_treatment:i.tax_treatment,serials:series[i.product_id]||[]}));
   const snapshot=[data.quote.id,data.quote.revision,mode,warehouse,payment,reviewRows,dueDate,initialAmount,initialMethod,initialRef,advanceApply,dispatchTotal,settlement?.expected,planned,creditPlan,planAvailable];
   const snapshotKey=saleReviewKeyOf(snapshot),draftOpen=saleReviewMatches(reviewKey,snapshot);
   useEffect(()=>{if(reviewKey!==null&&reviewKey!==snapshotKey)setReviewKey(null);},[reviewKey,snapshotKey]);

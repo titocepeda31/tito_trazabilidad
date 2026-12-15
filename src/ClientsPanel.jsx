@@ -16,7 +16,8 @@ const dateChile=s=>{
   return Number.isFinite(d.valueOf())?d.toLocaleDateString('es-CL',{timeZone:'America/Santiago'}):String(s);
 };
 export default function ClientsPanel(props){
-  const [tab,setTab]=useState(props.initialCollection?'credit':'commercial'),[editing,setEditing]=useState(false);
+  const [tab,setTab]=useState(props.initialCollection||props.initialAlerts?'credit':'commercial'),[editing,setEditing]=useState(false);
+  useEffect(()=>{if(props.initialAlerts&&!props.createForSale){setEditing(false);setTab('credit');}},[props.initialAlerts,props.createForSale]);
   return <>{!editing&&!props.createForSale&&<div className="role-nav" aria-label="Gestión de clientes">
     <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
     <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>

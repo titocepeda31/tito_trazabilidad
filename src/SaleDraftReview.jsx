@@ -3,7 +3,7 @@ import {pesos,qtyFormat} from './api.js';
 import QuoteVatSummary from './QuoteVatSummary.jsx';
 import {salePaymentLabel} from './saleDraft.js';
 import {quoteVatBreakdown,quoteVatNote} from './quoteVat.js';
-export default function SaleDraftReview({businessName,customer,warehouse,payment,documentLabel,rows,total,reference=false,ufLabel,creditLabel,discount,source,onBack,onConfirm,disabled=false}){
+export default function SaleDraftReview({businessName,customer,warehouse,payment,documentLabel,rows,total,reference=false,ufLabel,creditLabel,discount,source,onBack,onConfirm,confirmLabel='Confirmar venta',disabled=false}){
   const [printing,setPrinting]=useState(false),[error,setError]=useState('');
   async function download(){
     if(printing)return;setPrinting(true);setError('');
@@ -36,6 +36,6 @@ export default function SaleDraftReview({businessName,customer,warehouse,payment
     {discount>0&&<p>Descuento incluido: {pesos(discount)}</p>}
     <QuoteVatSummary total={total} lines={rows} reference={reference}/>{ufLabel&&<p>{ufLabel}</p>}
     {error&&<p role="alert">{error}</p>}
-    <div className="inline-actions"><button type="button" className="ghost" disabled={disabled||printing} onClick={download}>{printing?'Preparando…':'Descargar borrador PDF'}</button><button type="button" className="ghost" disabled={disabled} onClick={onBack}>Volver a editar</button><button type="button" className="primary" disabled={disabled} onClick={onConfirm}>Confirmar venta</button></div>
+    <div className="inline-actions"><button type="button" className="ghost" disabled={disabled||printing} onClick={download}>{printing?'Preparando…':'Descargar borrador PDF'}</button><button type="button" className="ghost" disabled={disabled} onClick={onBack}>Volver a editar</button><button type="button" className="primary" disabled={disabled} onClick={onConfirm}>{confirmLabel}</button></div>
   </section>;
 }

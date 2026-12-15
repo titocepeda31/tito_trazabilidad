@@ -1,0 +1,28 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {pesos} from './api.js';
+import {emptyMixedPayment,mixedMethods,mixedPaymentDraft} from './mixedPayments.js';
+export default function MixedPaymentPreview({total,request,canCredit,disabled=false,cartKey}){
+ const [rows,setRows]=useState(()=>[emptyMixedPayment(),emptyMixedPayment('debito')]);
+ const [financed,setFinanced]=useState('0'),[checked,setChecked]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const sequence=useRef(0);
+ const draft=mixedPaymentDraft(rows,total,canCredit?financed:'0');
+ const key=JSON.stringify([cartKey,total,rows,canCredit?financed:'0']);
+ useEffect(()=>{sequence.current++;setChecked(null);setError('');setBusy(false);return()=>{sequence.current++;};},[key]);
+ const sum=rows.reduce((s,r)=>s+(Number(r.amount)||0),0),debt=canCredit?Number(financed)||0:0;
+ const edit=(i,k,v)=>setRows(prev=>prev.map((r,j)=>j===i?{...r,[k]:v}:r));
+ async function validate(){
+   if(!draft||busy)return;const id=++sequence.current;setBusy(true);setError('');setChecked(null);
+   try{const data=await request('/sales/mixed-payment-preview',{method:'POST',body:{total_clp:draft.total_clp,financed_clp:draft.financed_clp,payments:draft.payments}});if(id!==sequence.current)return;if(data.preview_only!==true||data.sale_enabled!==false||!data.plan)throw Error('Respuesta de revisión inválida.');setChecked(data.plan);}
+   catch(e){if(id===sequence.current)setError(e.message);}finally{if(id===sequence.current)setBusy(false);}
+ }
+ return <section className="panel pad formstack"><h3>Pagos mixtos · vista previa</h3><p className="warning-box">En revisión: no registra ventas, dinero, deuda ni movimientos de stock. No recibas pagos usando esta vista.</p>
+ <div className="table-wrap"><table><thead><tr><th>Medio</th><th>Monto CLP</th><th>Referencia</th><th></th></tr></thead><tbody>{rows.map((r,i)=><tr key={i}><td><select aria-label={'Medio '+(i+1)} value={r.method} disabled={disabled||busy} onChange={e=>edit(i,'method',e.target.value)}>{Object.entries(mixedMethods).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></td><td><input aria-label={'Monto '+(i+1)} type="number" min="1" step="1" value={r.amount} disabled={disabled||busy} onChange={e=>edit(i,'amount',e.target.value)}/></td><td><input aria-label={'Referencia '+(i+1)} placeholder={r.method==='efectivo'?'Opcional':'Obligatoria'} maxLength={120} value={r.reference} disabled={disabled||busy} onChange={e=>edit(i,'reference',e.target.value)}/></td><td><button type="button" className="ghost mini" disabled={disabled||busy||rows.length<=1} onClick={()=>setRows(old=>old.filter((_,j)=>j!==i))}>Quitar</button></td></tr>)}</tbody></table></div>
+ <button type="button" className="ghost" disabled={disabled||busy||rows.length>=12} onClick={()=>setRows(old=>[...old,emptyMixedPayment('transferencia')])}>+ Añadir medio</button>
+ {canCredit&&<label>Saldo a financiar (crédito directo, no tarjeta)<input type="number" min="0" step="1" max={Math.max(0,total-1)} disabled={disabled||busy} value={financed} onChange={e=>setFinanced(e.target.value)}/></label>}
+ <div className="receipt-total"><span>Total de referencia del carrito</span><strong>{pesos(total)}</strong></div>
+ <p>Pagos propuestos: {pesos(sum)} · Crédito directo: {pesos(debt)} · Diferencia: {pesos(total-sum-debt)}</p>
+ {!draft&&<p className="helper">Completa montos positivos y referencias de pagos no efectivos. La suma debe coincidir exactamente con el total; usa el flujo habitual si pagas con un solo medio sin deuda.</p>}
+ <button type="button" className="primary wide" disabled={disabled||busy||!draft} onClick={validate}>{busy?'Validando…':'Validar distribución (sin cobrar)'}</button>
+ {error&&<p role="alert" className="warning-box">{error}</p>}{checked&&<div role="status"><strong>Distribución válida para revisión</strong><p>Efectivo: {pesos(checked.cash_clp)} · Otros medios: {pesos(checked.noncash_clp)} · Deuda propuesta: {pesos(checked.financed_clp)}</p><p className="helper">La API validó la distribución sobre el total de referencia; no confirmó precios, stock, cupo, autorización ni pagos reales. Ninguna venta fue registrada.</p></div>}
+ </section>;
+}

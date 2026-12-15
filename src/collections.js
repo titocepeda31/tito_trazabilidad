@@ -16,7 +16,7 @@ export function collectionSummary(rows,today){
     if(['pending','partial','overdue'].includes(state)){
       result.open++;
       if(a.balance_clp===null){result.missingUF++;if(state==='overdue')result.missingOverdueUF++;}
-      else{result.outstanding+=n(a.balance_clp);if(state==='overdue')result.overdueAmount+=n(a.balance_clp);}
+      else{result.outstanding+=n(a.balance_clp);if(state==='overdue')result.overdueAmount+=n(a.installment_plan?.overdue_clp??a.balance_clp);}
       if(state==='overdue')result.overdue++;
     }
     if(state==='paid'){

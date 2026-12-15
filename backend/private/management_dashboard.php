@@ -4,6 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/dashboard_profit.php';
+require_once __DIR__.'/dashboard_operations.php';
 
 function dashboardRows(PDO $db,string $sql,array $params):array {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
@@ -51,6 +52,14 @@ function dashboardPostSale(PDO $db,int $biz):array {
     return ['case_states'=>$cases,'original_activation'=>$original,'replacement_activation'=>$replacements,'replacement_review_pending'=>$review];
 }
 function registerDashboardRoutes(RouteCollectorProxy $group):void {
+    $group->get('/reports/management-operations',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];
+        if($request->getQueryParams())fail('Consulta inválida.',422);
+        $db=db();$now=new DateTimeImmutable('now',new DateTimeZone('America/Santiago'));
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$db->beginTransaction();
+        try{$result=dashboardOperations($db,$biz,$now);$db->commit();return respond($response,$result);}
+        catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->get('/reports/management-dashboard',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();$period=$p['period']??'month';
         if(array_diff(array_keys($p),['period'])||!in_array($period,['today','week','month','all_time'],true))fail('Período inválido.',422);

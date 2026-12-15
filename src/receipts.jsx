@@ -17,6 +17,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const [showNew,setShowNew]=useState(false);
   const [lines,setLines]=useState([]);
   const [xml,setXml]=useState(null);
+  const [mode,setMode]=useState('manual');
+  const [review,setReview]=useState(null);
   const [receipts,setReceipts]=useState([]);
   const [selected,setSelected]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -25,6 +27,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     try{return JSON.parse(sessionStorage.getItem(storageKey)||'null');}catch{return null;}
   });
   const locked=busy||Boolean(pending);
+  const modeLocked=locked||Boolean(review)||Boolean(xml)||lines.length>0;
+  function chooseMode(next){if(modeLocked)return;setMode(next);if(next==='manual')setDocType('factura');}
 
   const results=useMemo(()=>products.filter(p=>[p.name,p.sku,p.barcode].some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))).filter(p=>!lines.some(l=>!l.new_product&&l.product_id===Number(p.id))).slice(0,8),[products,search,lines]);
   const total=lines.reduce((s,l)=>s+Math.round(Number(l.quantity)*Number(l.unit_cost_clp)),0);
@@ -59,6 +63,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     const barcode=String(f.get('barcode')||'').trim()||null;
     const price=Number(f.get('price_clp'));
     const unit=String(f.get('sale_unit')||'unidad');
+    const serialControl=f.get('serial_control')==='on';if(serialControl&&unit!=='unidad'){notify('El control por serie requiere unidad.','error');return;}
     if(!name||name.length>120||!Number.isInteger(price)||price<0||price>1000000000){notify('Revisa el nombre y precio del producto.','error');return;}
     if(products.some(p=>p.name.trim().toLocaleLowerCase('es-CL')===name.toLocaleLowerCase('es-CL'))||
        lines.some(l=>l.new_product?.name.toLocaleLowerCase('es-CL')===name.toLocaleLowerCase('es-CL'))){
@@ -68,7 +73,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
        (sku&&p.sku===sku)||(barcode&&p.barcode===barcode)))){
       notify('Ya existe un producto con el mismo SKU o código de barras.','error');return;
     }
-    setLines(a=>[...a,{line_key:'new-'+newId(),new_product:{name,sku,barcode,price_clp:price,sale_unit:unit},quantity:'1',unit_cost_clp:''}]);
+    setLines(a=>[...a,{line_key:'new-'+newId(),new_product:{name,sku,barcode,price_clp:price,sale_unit:unit,...(serialControl?{serial_control:true}:{})},quantity:'1',unit_cost_clp:''}]);
     setShowNew(false);setSearch('');
     notify('Producto nuevo agregado a esta recepción. Se creará al confirmar el ingreso.','info');
   }
@@ -81,7 +86,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       const result=await request('/receipts',{method:'POST',body});
       sessionStorage.removeItem(storageKey);setPending(null);
       notify(result.already_recorded?'La recepción ya estaba registrada; no se duplicó el stock.':'Recepción #'+result.receipt_id+' registrada. Stock actualizado.'+(result.new_products_created?' '+result.new_products_created+' producto(s) nuevo(s) creados.':''),'success');
-      setLines([]);setXml(null);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');
+      setLines([]);setXml(null);setReview(null);setSupplier('');setWarehouseId('');setDocNumber('');setDocType('sin_documento');setSearch('');setMode('manual');
       await Promise.all([load(),onChange()]);
     }catch(error){
       notify('No se pudo confirmar el resultado: '+error.message+'. Reintenta exactamente el mismo envío o verifica el historial antes de descartarlo.','error');
@@ -89,7 +94,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   }
   function submit(e){
     e.preventDefault();
-    if(locked)return;
+    if(locked||review)return;
     if(!lines.length){notify('Agrega al menos un producto.','error');return;}
     const s=Number(supplier);
     if(!s||!suppliers.some(p=>Number(p.id)===s)){setSupplierError('Selecciona un proveedor activo del catálogo.');return;}
@@ -116,11 +121,14 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         quantity:qty,unit_cost_clp:cost,...(controlled?{serial_numbers:serials}:{})
       });
     }
-    if(xml&&!window.confirm('¿Estás seguro de guardar la recepción de '+items.length+' producto(s) de la factura '+doc+'? Confirma que recibiste físicamente todas las cantidades, que son mercadería y que los productos, costos y series son correctos. Se crearán '+items.filter(i=>i.new_product).length+' producto(s) nuevo(s) y se actualizará el stock.'))return;
     const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items,...(xml?{xml_base64:xml.raw}:{})};
+    setReview({body,total,rows:lines.map(l=>({key:l.line_key,name:(l.new_product||l.product).name,quantity:l.quantity,cost:l.unit_cost_clp,serials:String(l.serialText||'').split(/\r?\n/).filter(v=>v.trim()).length,isNew:Boolean(l.new_product)})),supplier:suppliers.find(p=>Number(p.id)===s)?.name,warehouse:warehouses.find(w=>Number(w.id)===destination)?.name});
+  }
+  function confirmReview(){
+    if(locked||!review)return;
+    const body=review.body;
     try{sessionStorage.setItem(storageKey,JSON.stringify(body));}catch{notify('No se pudo guardar el intento local. Libera espacio o recarga antes de enviar.','error');return;}
-    setPending(body);
-    send(body);
+    setPending(body);setReview(null);void send(body);
   }
 
   async function view(id){
@@ -136,12 +144,13 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
 
   return <div className="receipts-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div></div>
-    {!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
-    {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked} onClick={()=>{setXml(null);setLines([]);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
-    <section className="panel pad receipt-form">
+    <section className="panel pad formstack"><h3>¿Cómo deseas ingresar la mercadería?</h3><div className="inline-actions" role="group" aria-label="Modalidad de recepción"><button type="button" className={mode==='manual'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='manual'} onClick={()=>chooseMode('manual')}>Ingreso manual</button><button type="button" className={mode==='xml'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='xml'} onClick={()=>chooseMode('xml')}>Importar XML</button><button type="button" className={mode==='sync'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='sync'} onClick={()=>chooseMode('sync')}>Sincronizar proveedor</button></div><p className="helper">{mode==='manual'?'Ingresa el proveedor, documento y productos recibidos.':mode==='xml'?'Importa el archivo y vincula sus líneas al inventario.':'Integración pendiente de identificar el proveedor y su API. Mientras tanto puedes obtener el XML y cargarlo directamente.'}</p>{mode==='sync'&&<button type="button" className="ghost" disabled={modeLocked} onClick={()=>chooseMode('xml')}>Usar archivo XML</button>}</section>
+    {mode==='xml'&&!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
+    {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked||Boolean(review)} onClick={()=>{setXml(null);setLines([]);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
+    {(mode==='manual'||xml||pending)&&<section className="panel pad receipt-form">
       <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p></div></div>
       {pending&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación</strong><p>No crees otra recepción hasta verificar el resultado en el historial. Puedes reintentar con el mismo identificador; el servidor evita duplicar el stock.</p><div className="receipt-buttons"><button className="primary" disabled={busy} type="button" onClick={()=>send(pending)}>{busy?'Verificando…':'Reintentar mismo registro'}</button><button className="ghost" disabled={busy} onClick={discard}>Descartar tras verificar</button></div></div>}
-      <form className="formstack" onSubmit={submit}>
+      <form className="formstack" onSubmit={submit}><fieldset disabled={Boolean(review)} style={{border:0,padding:0,margin:0,minWidth:0,display:'contents'}}>
         <div className="receipt-fields">
           <label>Proveedor<select required value={supplier} disabled={locked||!!xml} aria-invalid={Boolean(supplierError)} onChange={e=>{setSupplier(e.target.value);setSupplierError('');}}><option value="">Seleccionar proveedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}{s.tax_id?' · '+s.tax_id:''}</option>)}</select>{supplierError&&<small className="role-field-error" role="alert">{supplierError}</small>}</label>
           {!suppliers.length&&<p className="helper">Crea un proveedor activo en Fabricantes y proveedores. <button type="button" className="ghost mini" onClick={loadSuppliers} disabled={locked}>Actualizar proveedores</button></p>}
@@ -174,9 +183,10 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         </div>}
         <div className="receipt-total"><span>Total costo de recepción</span><strong>{pesos(total)}</strong></div>
         <p className="helper">Los costos son datos internos. Esta pantalla no emite ni registra documentos tributarios ante el SII.</p>
-        <button type="submit" className="primary wide" disabled={locked||!lines.length}>{busy?'Registrando…':`Guardar recepción de ${lines.length} producto(s)`}</button>
-      </form>
-    </section>
+        <button type="submit" className="primary wide" disabled={locked||!lines.length}>{busy?'Registrando…':`Revisar recepción de ${lines.length} producto(s)`}</button>
+      </fieldset></form>
+    </section>}
+    {review&&<section className="panel pad formstack"><h3>Revisar recepción antes de confirmar</h3><p className="helper">No se ha actualizado el inventario. Confirma que recibiste físicamente todas las cantidades.</p><p><strong>Proveedor:</strong> {review.supplier} · <strong>Bodega:</strong> {review.warehouse}</p><p>{review.body.document_type} {review.body.document_number||''} · Fecha de recepción: {review.body.received_at}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Series</th><th>Subtotal</th></tr></thead><tbody>{review.rows.map(r=><tr key={r.key}><td>{r.name}{r.isNew&&<small className="sub">Nuevo producto</small>}</td><td>{qtyFormat(r.quantity)}</td><td>{pesos(r.cost)}</td><td>{r.serials||'—'}</td><td>{pesos(Math.round(Number(r.quantity)*Number(r.cost)))}</td></tr>)}</tbody></table></div><div className="receipt-total"><span>Costo de recepción</span><strong>{pesos(review.total)}</strong></div><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>setReview(null)}>Volver a editar</button><button type="button" className="primary" disabled={locked} onClick={confirmReview}>Confirmar ingreso y actualizar stock</button></div></section>}
     <section className="panel"><div className="panel-heading pad"><div><h3>Últimas recepciones</h3><p>Historial de ingresos realizados.</p></div><button className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>
       <div className="table-wrap"><table><thead><tr><th>#</th><th>Fecha recepción</th><th>Proveedor</th><th>Bodega de ingreso</th><th>Documento</th><th>Productos</th><th>Costo total</th><th></th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td><strong>#{r.id}</strong></td><td>{r.received_at}</td><td>{r.supplier_name}<small className="sub">{r.supplier_id?'Proveedor vinculado':'Registro heredado'}</small></td><td>{r.warehouse_name||'Sin registro histórico'}</td><td>{r.document_type==='sin_documento'?'Sin documento':r.document_type+' '+(r.document_number||'')}</td><td>{r.item_count}</td><td><strong>{pesos(r.total_cost_clp)}</strong></td><td><button type="button" className="ghost mini" disabled={busy} onClick={()=>view(r.id)}>Ver</button></td></tr>)}</tbody></table>{!loading&&!receipts.length&&<p className="muted receipt-no-data">No hay recepciones registradas.</p>}</div>
     </section>
@@ -190,6 +200,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         <label>Nombre del producto<input name="name" required maxLength="120" defaultValue={search} placeholder="Ej. Tornillo 2 pulgadas"/></label>
         <div className="field-row"><label>SKU (opcional)<input name="sku" maxLength="50" placeholder="Código interno"/></label><label>Código de barras (opcional)<input name="barcode" maxLength="50" placeholder="Código del fabricante"/></label></div>
         <div className="field-row"><label>Precio de venta (CLP)<input type="number" name="price_clp" required min="0" max="1000000000" step="1" placeholder="2500"/></label><label>Unidad<select name="sale_unit" defaultValue="unidad"><option value="unidad">Unidad</option><option value="kg">Kg</option><option value="litro">Litro</option></select></label></div>
+        <label><input type="checkbox" name="serial_control"/> Controlar por número de serie (solo unidad)</label>
         <p className="helper">El producto se crea cuando confirmes la recepción. Su cantidad y costo se ingresan en el listado junto con los demás productos. Si no tiene código, se genera un SKU interno.</p>
         <button type="submit" className="primary wide" disabled={locked}>Agregar a la recepción</button>
       </form>

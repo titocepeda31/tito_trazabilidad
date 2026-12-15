@@ -93,6 +93,7 @@ require __DIR__ . '/../private/bank_statement_import.php';
 require __DIR__ . '/../private/direct_commercial_sales.php';
 require __DIR__ . '/../private/client_commercial_summary.php';
 require __DIR__ . '/../private/habitual_credit.php';
+require __DIR__ . '/../private/mixed_payments.php';
 require __DIR__ . '/../private/client_import.php';
 require __DIR__ . '/../private/credit_operations.php';
 require __DIR__ . '/../private/product_creations.php';
@@ -282,6 +283,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $biz=(int)$user['business_id'];$uid=(int)$user['id'];
         $b=requestBody($request);
         $payment=$b['payment_method']??null;
+        if(array_intersect(array_keys($b),['payments','financed_clp','payment_lines','mixed_payments']))fail('Los pagos mixtos aún están en revisión; no se puede registrar una venta con esos campos.',422);
         if(!in_array($payment,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de pago inválido.',422);
         $requestId=$b['request_id']??null;
         if(!is_string($requestId)||!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',$requestId))fail('Identificador de venta inválido.',422);
@@ -530,6 +532,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerReplacementWarrantyRoutes($group);
     registerWarrantyRoutes($group);
     registerHabitualCreditRoutes($group);
+    registerMixedPaymentPreviewRoutes($group);
     registerCreditUFPreviewRoutes($group);
     registerMonthlyCollectionsRoutes($group);
     registerMonthlyClosureRoutes($group);

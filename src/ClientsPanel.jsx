@@ -15,14 +15,14 @@ const dateChile=s=>{
   return Number.isFinite(d.valueOf())?d.toLocaleDateString('es-CL',{timeZone:'America/Santiago'}):String(s);
 };
 export default function ClientsPanel(props){
-  const [tab,setTab]=useState('commercial'),[editing,setEditing]=useState(false);
+  const [tab,setTab]=useState(props.initialCollection?'credit':'commercial'),[editing,setEditing]=useState(false);
   return <>{!editing&&!props.createForSale&&<div className="role-nav" aria-label="Gestión de clientes">
     <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
     <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>
     <button type="button" className={tab==='credit'?'primary':'ghost'} onClick={()=>setTab('credit')}>Documentos por cobrar</button>
   </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:<LegacyCreditPanel {...props}/>}</>;
 }
-function LegacyCreditPanel({request,notify,onChange}){
+function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);
   const [accounts,setAccounts]=useState([]);
   const [loading,setLoading]=useState(true);
@@ -51,7 +51,7 @@ function LegacyCreditPanel({request,notify,onChange}){
     }catch(e){notify('No se pudieron cargar clientes y cuentas por cobrar: '+e.message,'error');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{void refresh();if(initialCollection){if(pending)notify('Hay un abono sin confirmar. Verifica el resultado antes de abrir otra cuenta.','error');else void inspect(initialCollection);}},[]);
   async function inspect(accountId){
     try{
       const result=await request('/credit/accounts/'+accountId);

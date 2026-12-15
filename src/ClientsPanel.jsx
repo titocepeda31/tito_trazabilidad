@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {newId,pesos} from './api.js';
 import CreditOperationsPanel from './CreditOperationsPanel.jsx';
+import CreditAlertsPanel from './CreditAlertsPanel.jsx';
 import CommercialClientsPanel from './CommercialClientsPanel.jsx';
 import ClientImportPanel from './ClientImportPanel.jsx';
 import {collectionStates,collectionState,collectionSummary,filterCollections} from './collections.js';
@@ -25,6 +26,7 @@ export default function ClientsPanel(props){
 function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);
   const [accounts,setAccounts]=useState([]);
+  const [alertRevision,setAlertRevision]=useState(0);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [form,setForm]=useState(null);
@@ -47,7 +49,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
     setLoading(true);
     try{
       const [c,a]=await Promise.all([request('/clients'),request('/credit/accounts')]);
-      setClients(c.clients||[]);setAccounts(a.accounts||[]);
+      setClients(c.clients||[]);setAccounts(a.accounts||[]);setAlertRevision(v=>v+1);
     }catch(e){notify('No se pudieron cargar clientes y cuentas por cobrar: '+e.message,'error');}
     finally{setLoading(false);}
   }
@@ -113,6 +115,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
         <p className="muted">Autoriza crédito para clientes de confianza y registra los abonos cuando recibas el dinero.</p></div>
       <p className="helper">Los nuevos clientes se registran en la pestaña Clientes.</p>
     </div>
+    <CreditAlertsPanel request={request} onInspect={id=>beginPayment({id})} disabled={locked} revision={alertRevision}/>
     <div className="stats-grid">
       <div className="stat-card"><div className="stat-head"><span>Saldo por cobrar</span></div><strong>{totals.missingUF?'No valorizado completo':pesos(totals.outstanding)}</strong><small>{totals.open} cuentas abiertas{totals.missingUF?' · '+totals.missingUF+' UF sin tasa disponible':''}</small></div>
       <div className="stat-card"><div className="stat-head"><span>Vencidas</span></div><strong>{totals.missingOverdueUF?'No valorizado completo':pesos(totals.overdueAmount)}</strong><small>{totals.overdue} cuentas vencidas, incluidas en saldo por cobrar.</small></div>

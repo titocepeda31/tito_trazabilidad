@@ -14,7 +14,7 @@ const storage='tito_pending_quote';
 const statusNames={draft:'Borrador',sent:'Enviada',accepted:'Aprobada',rejected:'Rechazada',expired:'Vencida',reserved:'Reservada',reservation_expired:'Reserva vencida',partial_closed:'Cerrada parcialmente',converted:'Convertida'};
 const statusOf=q=>q.effective_status||q.status;
 const eventNames={created:'Creada',reopened:'Reabierta para revisión',edited:'Borrador editado',sent:'Envío registrado',accepted:'Aceptación registrada',rejected:'Rechazo registrado',converted:'Convertida en venta',reserved:'Reserva registrada',reservation_cancelled:'Reserva cancelada',partial_dispatch:'Despacho parcial',reservation_expired:'Reserva vencida cerrada',reservation_date_changed:'Fecha límite modificada'};
-export default function QuotesPanel({products,request,notify,onSale,businessName}){
+export default function QuotesPanel({products,request,notify,onSale,businessName,initialQuote=null}){
   const [quotes,setQuotes]=useState([]);
   const [commercialSettings,setCommercialSettings]=useState(null),[commercialEnabled,setCommercialEnabled]=useState(false),[operationUnit,setOperationUnit]=useState('CLP'),[review,setReview]=useState(null),[reviewError,setReviewError]=useState(''),[reviewing,setReviewing]=useState(false);
   const [customer,setCustomer]=useState(null);
@@ -50,6 +50,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
   const total=taxLines.reduce((n,i)=>n+i.subtotal_clp,0);
   async function refresh(){setLoading(true);try{const d=await request('/quotes');setQuotes(d.quotes||[]);}catch(e){notify(e.message,'error');}finally{setLoading(false);}}
   useEffect(()=>{refresh();request('/account/sales-location').then(d=>{setSaleLocationId(Number(d.warehouse_id));setSaleLocations(d.locations||[]);}).catch(e=>notify('No fue posible cargar sucursales para cotizar: '+e.message,'error'));},[]);
+  useEffect(()=>{if(initialQuote){if(pending)notify('Hay una cotización pendiente de confirmación. Resuélvela antes de abrir otra.','error');else void view(initialQuote);}},[]);
   function add(p){if(locked)return;setItems(old=>[...old,{product_id:Number(p.id),name:p.name,unit:p.sale_unit,original_unit:p.price_unit||'CLP',original_final_amount:p.commercial_price?.final_amount||p.price_clp,list_price_clp:Number(p.price_clp),quantity:'1',unit_price_clp:String(p.price_clp),tax_treatment:p.commercial_price?.tax_treatment,discount_reason:''}]);setSearch('');}
   function edit(id,field,value){setItems(old=>old.map(i=>i.product_id===id?{...i,[field]:value}:i));}
   function editNet(id,value){setItems(old=>old.map(i=>{if(i.product_id!==id)return i;const gross=grossUnitFromNet(value,i.tax_treatment);return {...i,unit_price_clp:gross===null?'':String(gross)};}));}

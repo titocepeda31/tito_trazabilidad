@@ -3,6 +3,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/dashboard_profit.php';
 
 function dashboardRows(PDO $db,string $sql,array $params):array {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
@@ -78,10 +79,11 @@ function registerDashboardRoutes(RouteCollectorProxy $group):void {
             }
             $trend=[];$utc=new DateTimeZone('UTC');
             for($i=6;$i>=0;$i--){$day=$now->setTime(0,0)->modify('-'.$i.' days');$next=$day->modify('+1 day');$r=dashboardOne($db,"SELECT COUNT(*) AS n,COALESCE(SUM(total_clp),0) AS gross_clp FROM sales WHERE business_id=? AND status='completed' AND created_at>=? AND created_at<?",[$biz,$day->setTimezone($utc)->format('Y-m-d H:i:s'),$next->setTimezone($utc)->format('Y-m-d H:i:s')]);$trend[]=['day'=>$day->format('Y-m-d'),'n'=>(int)$r['n'],'gross_clp'=>(int)$r['gross_clp']];}
+            try{$profit=dashboardProfit($db,$biz,$start,$end);}catch(PDOException $e){error_log('RT-009: consulta de utilidad no disponible. SQLSTATE '.$e->getCode());$profit=['available'=>false,'reason'=>'No se pudo consultar la utilidad con el esquema disponible.'];}
             $stock=dashboardStock($db,$biz,$today);$pos=dashboardPostSale($db,$biz);
             $cashOpen=titoCashReady($db)?dashboardCount($db,"SELECT COUNT(*) AS n FROM cash_sessions WHERE business_id=? AND status='open'",[$biz]):null;
             $db->commit();
-            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
+            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'profitability'=>$profit,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

@@ -122,7 +122,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
     if(!selected||selected.quote.status!=='draft'||busy)return;
     const q=selected.quote;setEditing({id:Number(q.id),revision:Number(q.revision),commercial:Boolean(q.commercial)});setOperationUnit(q.commercial?.operation_unit||'CLP');setReview(null);
     setCustomer(q.client_id?{id:Number(q.client_id),name:q.customer_name,rut:q.customer_rut}:null);
-    setContact(q.customer_contact||'');setValid(q.valid_until>=quoteDateInChile()?q.valid_until:defaultDate());setNotes(q.notes||'');setSearch('');
+    setContact(q.customer_contact||'');setValid(defaultDate());setNotes(q.notes||'');setSearch('');
     setItems(selected.items.map(i=>({product_id:Number(i.product_id),name:i.product_name_snapshot,unit:i.sale_unit,original_unit:q.commercial?.lines?.find(x=>Number(x.product_id)===Number(i.product_id))?.original_unit||'CLP',original_final_amount:q.commercial?.lines?.find(x=>Number(x.product_id)===Number(i.product_id))?.original_final_amount||i.list_price_clp,list_price_clp:Number(i.list_price_clp),quantity:String(i.quantity),unit_price_clp:String(i.unit_price_clp),tax_treatment:i.tax_treatment,discount_reason:i.discount_reason||'',commercialDiscount:q.commercial?.lines?.find(x=>Number(x.product_id)===Number(i.product_id))?.discount_basis_points?String(q.commercial.lines.find(x=>Number(x.product_id)===Number(i.product_id)).discount_basis_points/100):'',commercialDiscountReason:i.discount_reason||''})));
     setScreen('new');
   }

@@ -120,12 +120,25 @@ function receiptXmlPersist(PDO $db,int $biz,int $receiptId,int $sid,array $doc,s
     $s=$db->prepare('INSERT INTO receipt_xml_sources(receipt_id,business_id,issuer_rut,recipient_rut,document_type,folio,issue_on,xml_sha256,xml_bytes,mapping_json) VALUES(?,?,?,?,?,?,?,?,?,?)');
     $s->execute([$receiptId,$biz,$doc['issuer'],$doc['recipient'],$doc['type'],$doc['folio'],$doc['issue_on'],$doc['sha256'],$raw,json_encode($mapping,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
 }
+// RT-007: invoices from manual and XML share a conservative supplier/folio guard.
+function receiptInvoiceFolio(?string $folio):?string{
+    if($folio===null)return null;
+    $v=trim($folio);if(!preg_match('/^[0-9]{1,80}$/D',$v))return null;
+    $v=ltrim($v,'0');return $v===''?null:$v;
+}
 function receiptXmlManualGuard(PDO $db,int $biz,?array $supplier,string $dtype,?string $folio):void{
-    if($dtype!=='factura'||$folio===null||!receiptXmlReady($db)||!$supplier)return;
-    $rut=receiptXmlRut($supplier['tax_id']??null);
-    if(!$rut)return;
-    $s=$db->prepare('SELECT receipt_id FROM receipt_xml_sources WHERE business_id=? AND issuer_rut=? AND folio=?');
-    $s->execute([$biz,$rut,ltrim(trim($folio),'0')]);if($s->fetchColumn())fail('Factura ya recibida desde XML.',409);
+    if($dtype!=='factura'||$folio===null||!$supplier)return;
+    $normalized=receiptInvoiceFolio($folio);
+    $rut=($supplier['tax_country']??null)==='CL'?receiptXmlRut($supplier['tax_id']??null):null;
+    if($rut!==null&&$normalized!==null&&receiptXmlReady($db)&&receiptXmlDuplicate($db,$biz,$rut,$normalized))fail('Factura ya registrada en una recepción manual o XML.',409);
+    // Reuses the supplier snapshot even when the XML feature is not installed.
+    $s=$db->prepare("SELECT h.supplier_id,h.tax_country,h.tax_id,r.document_number FROM goods_receipts r JOIN receipt_supplier_snapshots h ON h.receipt_id=r.id AND h.business_id=r.business_id WHERE r.business_id=? AND r.document_type='factura' AND (TRIM(r.document_number)=? OR TRIM(LEADING '0' FROM TRIM(r.document_number))=?) AND (h.supplier_id=? OR h.tax_country='CL')");
+    $s->execute([$biz,trim($folio),$normalized??trim($folio),(int)$supplier['id']]);$rows=$s->fetchAll();$s->closeCursor();
+    foreach($rows as $r){
+        $sameSupplier=(int)$r['supplier_id']===(int)$supplier['id']||($rut!==null&&$r['tax_country']==='CL'&&receiptXmlRut($r['tax_id'])===$rut);
+        $sameFolio=$normalized!==null?receiptInvoiceFolio($r['document_number'])===$normalized:trim((string)$r['document_number'])===trim($folio);
+        if($sameSupplier&&$sameFolio)fail('Factura ya registrada para este proveedor. Consulta el historial antes de recibir nuevamente.',409);
+    }
 }
 function receiptXmlSupplierState(array $matches):string{
     if(count($matches)===0)return 'missing';

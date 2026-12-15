@@ -79,7 +79,7 @@ function registerDashboardRoutes(RouteCollectorProxy $group):void {
             foreach(creditPortfolioRows($db,$biz) as $account){
                 if($account['balance_clp']===null)fail('Falta UF de hoy para calcular cartera vencida.',409);
                 $balance=(int)$account['balance_clp'];$open=$balance>0||($account['credit_mode']==='UF_INDEXED'&&(int)$account['uf_balance']['remaining_micros']>0);
-                if($open){$due['accounts_open']++;if($account['due_date']!==null&&$account['due_date']<$today){$due['accounts_overdue']++;$due['overdue_clp']+=$balance;}}
+                if($open){$due['accounts_open']++;if($account['due_date']!==null&&$account['due_date']<$today){$due['accounts_overdue']++;$due['overdue_clp']+=(int)($account['installment_plan']['overdue_clp']??$balance);}}
                 elseif($account['status']==='active'&&(int)$account['paid_clp']>0&&($account['credit_mode']==='UF_INDEXED'||(int)$account['net_total_clp']>0)){
                     $due['accounts_collected']++;
                     $paid=max(0,(int)$account['paid_clp']-(int)$account['refunded_clp']);

@@ -7,7 +7,7 @@ import {ReplacementCoverageSummary} from './ReplacementCoveragePanel.jsx';
 const states={received:'Ingresado',diagnosis:'Diagnóstico',repair:'Reparación',ready:'Listo para entregar',closed:'Cerrado'};
 const custody={customer:'Cliente',service:'Servicio técnico',manufacturer:'Fabricante'};
 const allowed={received:['received','diagnosis','closed'],diagnosis:['diagnosis','repair','ready','closed'],repair:['repair','diagnosis','ready'],ready:['ready','repair','closed'],closed:[]};
-export default function ServiceCasesPanel({request,notify}){
+export default function ServiceCasesPanel({request,notify,initialCase=null}){
  const [screen,setScreen]=useState('list'),[filter,setFilter]=useState('open'),[page,setPage]=useState(1),[rows,setRows]=useState([]),[more,setMore]=useState(false),[query,setQuery]=useState(''),[equipment,setEquipment]=useState([]),[selected,setSelected]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false);
  const [manufacturer,setManufacturer]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[terms,setTerms]=useState(''),[note,setNote]=useState(''),[ref,setRef]=useState(''),[holder,setHolder]=useState('customer'),[status,setStatus]=useState('diagnosis');
  const [priorRepair,setPriorRepair]=useState(''),[outcome,setOutcome]=useState(''),[repair,setRepair]=useState({});
@@ -15,7 +15,7 @@ export default function ServiceCasesPanel({request,notify}){
  const gen=useRef(0),pending=useRef(null),saving=useRef(false),locked=busy||uncertain;
  async function read(url,fn){const n=++gen.current;setLoading(true);setError('');try{const d=await request(url);if(n===gen.current)fn(d);}catch(e){if(n===gen.current)setError(e.message);}finally{if(n===gen.current)setLoading(false);}}
  function list(f=filter,p=page){setScreen('list');setFilter(f);setPage(p);return read('/service/cases?filter='+f+'&page='+p,d=>{setRows(d.rows||[]);setMore(Boolean(d.more));});}
- useEffect(()=>{void list();return()=>{gen.current++;};},[]);
+ useEffect(()=>{if(initialCase)void view(initialCase);else void list();return()=>{gen.current++;};},[]);
  function search(){return read('/service/equipment?q='+encodeURIComponent(query.trim()),d=>setEquipment(d.rows||[]));}
  function view(id){return read('/service/cases/'+id,d=>{setDetail(d);setOutcome('');setRepair({provider_kind:'internal',billing_kind:'warranty',commercial_unit:'months',legal_review_basis:'delivery'});setStatus((allowed[d.case.status]||[])[0]||'closed');setHolder(d.case.custody);setNote('');setRef('');setScreen('detail');});}
  function choose(e){setPriorRepair('');setSelected(e);setManufacturer(e.manufacturer_name||'');setStart(e.sale_date||'');setEnd('');setTerms('');setNote('');setRef('');setHolder('customer');setScreen('equipment');}

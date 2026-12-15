@@ -16,9 +16,9 @@ function quotePresentationExtras(?string $raw,?string $logo):array {
         $conditions=$config['conditions']??null;
         if(is_string($conditions)&&mb_strlen(trim($conditions))<=1000&&trim($conditions)!=='')$out['conditions']=trim($conditions);
     }
-    if(is_string($logo)&&strlen($logo)<=350000&&preg_match('~^data:image/(png|jpeg);base64,([A-Za-z0-9+/=]+)$~D',$logo,$m)){
+    if(is_string($logo)&&strlen($logo)<=100000&&preg_match('~^data:image/(png|jpeg);base64,([A-Za-z0-9+/=]+)$~D',$logo,$m)){
         $bytes=base64_decode($m[2],true);
-        if($bytes!==false&&strlen($bytes)<=250000){
+        if($bytes!==false&&strlen($bytes)<=75000){
             $info=@getimagesizefromstring($bytes);
             if($info&&$info['mime']==='image/'.$m[1]&&$info[0]>0&&$info[1]>0&&$info[0]<=1200&&$info[1]<=1200)$out['logo']=$logo;
         }

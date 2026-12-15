@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {pesos,qtyFormat,newId} from './api.js';
 import {quoteTotalLabel} from './quoteCurrency.js';
+import SaleDraftReview from './SaleDraftReview.jsx';
+import {saleReviewKeyOf,saleReviewMatches,saleDraftAmountsValid} from './saleDraft.js';
 
 const payments=[['efectivo','Efectivo'],['transferencia','Transferencia'],['tarjeta','Tarjeta'],['otro','Otro']];
 function SeriesPicker({item,warehouse,request,value,onChange,disabled}){
@@ -44,6 +46,7 @@ export default function QuoteConversionPanel({data,request,notify,locations,init
   const [warehouse,setWarehouse]=useState(Number(isDispatch?data.reservation?.warehouse_id:initialLocation)||0),[payment,setPayment]=useState('efectivo'),[series,setSeries]=useState({});
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false),[confirmedSale,setConfirmedSale]=useState(null);
   const saving=useRef(false),reserveRequest=useRef(null);
+  const [reviewKey,setReviewKey]=useState(null);
   const [note,setNote]=useState('');
   const [dueDate,setDueDate]=useState(''),[initialAmount,setInitialAmount]=useState('0'),[initialMethod,setInitialMethod]=useState('transferencia'),[initialRef,setInitialRef]=useState('');
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
@@ -75,7 +78,13 @@ export default function QuoteConversionPanel({data,request,notify,locations,init
     if(Object.values(series).some(a=>a.length)&&!window.confirm('Cambiar de bodega eliminará las series seleccionadas. ¿Continuar?'))return;
     setWarehouse(Number(v));setSeries({});setError('');
   }
+  const reviewRows=activeItems.map(i=>({id:i.product_id,name:i.product_name_snapshot,quantity:Number(i.quantity),unit:i.sale_unit,unit_price_clp:Number(i.unit_price_clp),subtotal_clp:Number(isDispatch?dispatchSubtotal(i):i.subtotal_clp),tax_treatment:i.tax_treatment,serials:series[i.product_id]||[]}));
+  const snapshot=[data.quote.id,data.quote.revision,mode,warehouse,payment,reviewRows,dueDate,initialAmount,initialMethod,initialRef,advanceApply,dispatchTotal,settlement?.expected];
+  const snapshotKey=saleReviewKeyOf(snapshot),draftOpen=saleReviewMatches(reviewKey,snapshot);
+  useEffect(()=>{if(reviewKey!==null&&reviewKey!==snapshotKey)setReviewKey(null);},[reviewKey,snapshotKey]);
+  const canReview=!isReserve&&complete&&Boolean(warehouse&&data.quote.client_id)&&saleDraftAmountsValid(reviewRows,dispatchTotal);
   async function submit(){
+    if(!isReserve&&!uncertain&&(!draftOpen||!canReview))return;
     if(saving.current||reviewing||!complete||!warehouse||confirmedSale||!data.quote.client_id)return;
     if(!uncertain&&!window.confirm(isReserve?'¿Reservar todas las unidades de la cotización #'+data.quote.id+'? No se cobrará ni descontará stock físico.':'¿Confirmar '+(isDispatch?'este despacho':'la venta completa')+' de la cotización #'+data.quote.id+' por '+pesos(dispatchTotal)+'? '+(isCredit?'Se registrará una cuenta por cobrar, con abono recibido de '+pesos(initialAmount)+'.':'Verifica cantidades y, si corresponde, las series de los equipos que entregarás.')))return;
     saving.current=true;setBusy(true);setError('');
@@ -115,7 +124,7 @@ export default function QuoteConversionPanel({data,request,notify,locations,init
       {error&&<p role="alert" className="warning-box">{error}</p>}
       {confirmedSale?<><strong>{isReserve?'Reserva':'Venta'} #{confirmedSale} registrada.</strong><button type="button" className="primary" disabled={busy} onClick={onCheck}>Consultar cotización</button></>:<>
       {!complete&&!advanceReview&&<p className="helper">{isReserve?'Revisa las cantidades: unidades enteras, hasta tres decimales para peso/volumen y máximo 500 equipos por línea serializada.':'Revisa las cantidades a entregar y selecciona exactamente las series requeridas.'}</p>}
-      <button type="button" className="primary wide" disabled={busy||reviewing||!complete||!warehouse||!data.quote.client_id} onClick={submit}>{busy?'Confirmando…':uncertain?'Reintentar la misma operación':isReserve?'Confirmar reserva':'Confirmar venta y descontar stock'}</button>
+      {isReserve||uncertain?<button type="button" className="primary wide" disabled={busy||reviewing||!complete||!warehouse||!data.quote.client_id} onClick={submit}>{busy?'Confirmando…':uncertain?'Reintentar la misma operación':'Confirmar reserva'}</button>:draftOpen&&canReview?<SaleDraftReview customer={{name:data.quote.customer_name,rut:data.quote.customer_rut}} warehouse={locations.find(w=>Number(w.id)===Number(warehouse))?.name} payment={payment} documentLabel="Registro interno / emisión posterior" rows={reviewRows} total={dispatchTotal} source={'Cotización #'+data.quote.id+(isDispatch?' · despacho parcial o total':'')} creditLabel={isCredit?'Vencimiento '+dueDate+' · Anticipo '+pesos(advanceApply)+' · Abono '+pesos(Number(initialAmount))+' · Saldo '+pesos(dispatchTotal-advanceApply-Number(initialAmount)):null} onBack={()=>setReviewKey(null)} onConfirm={submit} disabled={busy||reviewing}/>:<button type="button" className="primary wide" disabled={busy||reviewing||!canReview} onClick={()=>setReviewKey(snapshotKey)}>Revisar borrador de venta</button>}
       {(uncertain||error)&&<button type="button" className="ghost" disabled={busy} onClick={onCheck}>Consultar estado de cotización</button>}
       <p className="helper">{isReserve?'La reserva conserva los precios acordados hasta despacho, cancelación o vencimiento. No genera venta, cobro ni DTE.':isCredit?'Registra venta, cuenta por cobrar, abono recibido (si corresponde) e inventario en una sola transacción. No emite DTE.':'La confirmación registra venta y caja, series y movimientos en una sola transacción. No emite DTE.'}</p></>}
     </section>

@@ -16,7 +16,9 @@ function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array
         $method=$line['method']??null;
         if(!in_array($method,['efectivo','transferencia','debito','tarjeta_credito','otro'],true))fail('Medio de pago inválido. El crédito directo es saldo financiado, no tarjeta.',422);
         $amount=titoCreditUnsigned($line['amount_clp']??null,'componente de pago',1);
-        $reference=titoCreditString($line,'reference',120);
+        $reference=$line['reference']??null;
+        if($reference!==null&&(!is_string($reference)||mb_strlen(trim($reference))>120))fail('Referencia de pago inválida.',422);
+        $reference=$reference===null||trim($reference)===''?null:trim($reference);
         if($method!=='efectivo'&&$reference===null)fail('Indica la referencia de cada pago no efectivo.',422);
         if($sum>$total-$amount)fail('La suma de los pagos supera el total.',422);
         $sum+=$amount;if($method==='efectivo')$cash+=$amount;

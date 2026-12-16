@@ -5,6 +5,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/dashboard_profit.php';
 require_once __DIR__.'/dashboard_operations.php';
+require_once __DIR__.'/credit_alerts.php';
 
 function dashboardRows(PDO $db,string $sql,array $params):array {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
@@ -52,6 +53,16 @@ function dashboardPostSale(PDO $db,int $biz):array {
     return ['case_states'=>$cases,'original_activation'=>$original,'replacement_activation'=>$replacements,'replacement_review_pending'=>$review];
 }
 function registerDashboardRoutes(RouteCollectorProxy $group):void {
+    $group->get('/credit/alerts',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();$status=$p['status']??'all';
+        $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>1000000]]);
+        $size=filter_var($p['per_page']??20,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100]]);
+        if(array_diff(array_keys($p),['status','page','per_page'])||!in_array($status,['all','overdue','today','upcoming','undated'],true)||$page===false||$size===false)fail('Filtro de alertas inválido.',422);
+        $db=db();$now=new DateTimeImmutable('now',new DateTimeZone('America/Santiago'));$today=$now->format('Y-m-d');$through=$now->modify('+7 days')->format('Y-m-d');
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$db->beginTransaction();
+        try{$result=creditAlertPage(creditAlertRows(creditPortfolioRows($db,$biz),$today,$through),$status,$page,$size);$db->commit();return respond($response,$result+['today'=>$today,'through'=>$through,'generated_at'=>$now->format(DateTimeInterface::ATOM)]);}
+        catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->get('/reports/management-operations',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];
         if($request->getQueryParams())fail('Consulta inválida.',422);

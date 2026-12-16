@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/credit_alerts.php';
 
 // RT-022: current, read-only work queues; counts refer to each source, never a sum of obligations.
 function dashboardOperationGroup(PDO $db,string $sql,array $args,string $order):array{
@@ -7,15 +8,16 @@ function dashboardOperationGroup(PDO $db,string $sql,array $args,string $order):
     return ['available'=>true,'total'=>$total,'rows'=>dashboardRows($db,$sql." ORDER BY ".$order." LIMIT 10",$args)];
 }
 function dashboardOperationCreditRows(array $accounts,string $today,string $until):array{
-    $rows=[];
-    foreach($accounts as $a){
-        if($a['status']!=='active')continue;
-        $open=($a['credit_mode']??'CLP_FIXED')==='UF_INDEXED'?(int)($a['uf_balance']['remaining_micros']??0)>0:(int)$a['balance_clp']>0;
-        if(!$open||!$a['due_date']||$a['due_date']>$until)continue;
-        $rows[]=['id'=>(int)$a['id'],'sale_id'=>(int)$a['sale_id'],'customer'=>$a['client_name'],'due_on'=>$a['due_date'],'status'=>$a['due_date']<$today?'overdue':'upcoming','amount_clp'=>$a['balance_clp']===null?null:(int)$a['balance_clp'],'amount_uf'=>$a['uf_balance']['remaining_uf']??null,'responsible'=>$a['created_by_email']??null];
+    $alerts=creditAlertRows($accounts,$today,$until);$rows=[];
+    foreach($alerts as $r){
+        if($r['status']==='undated')continue;
+        $id=$r['account_id'];
+        if(!isset($rows[$id]))$rows[$id]=['id'=>$id,'sale_id'=>$r['sale_id'],'customer'=>$r['client_name'],'due_on'=>$r['due_on'],'status'=>$r['status']==='overdue'?'overdue':'upcoming','amount_clp'=>0,'amount_uf'=>$r['amount_uf'],'responsible'=>$r['responsible'],'due_items'=>0];
+        $row=&$rows[$id];$row['due_items']++;
+        $row['amount_clp']=$row['amount_clp']===null||$r['amount_clp']===null?null:$row['amount_clp']+$r['amount_clp'];unset($row);
     }
-    usort($rows,static fn($a,$b)=>[$a['due_on'],$a['id']]<=>[$b['due_on'],$b['id']]);
-    return ['available'=>true,'total'=>count($rows),'rows'=>array_slice($rows,0,10)];
+    $rows=array_values($rows);
+    return ['available'=>true,'total'=>count($rows),'rows'=>array_slice($rows,0,10),'alert_summary'=>creditAlertSummary($alerts)];
 }
 function dashboardOperations(PDO $db,int $biz,DateTimeImmutable $now):array{
     $today=$now->format('Y-m-d');$until=$now->modify('+7 days')->format('Y-m-d');

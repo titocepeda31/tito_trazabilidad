@@ -29,6 +29,7 @@ function bankReconSources(PDO $db,int $biz,array $w):array{
         ['customer_refund','out',"SELECT id,amount_clp,refund_method AS method,refunded_at AS event_utc,NULL AS source_status,refund_reference AS reference FROM customer_returns WHERE business_id=? AND resolution='refund' AND refund_status='confirmed' AND refunded_at>=? AND refunded_at<? AND refund_method IN ('transferencia','tarjeta')",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]]
     ];
     if(mixedPaymentReady($db)){
+        $spec[0][2].=' AND NOT EXISTS(SELECT 1 FROM sale_payment_lines p WHERE p.business_id=s.business_id AND p.sale_id=s.id)';
         // Use the original sale date, not the time a migration was installed.
         $spec[]=['sale_payment_line','in',"SELECT p.id,p.amount_clp,p.method,UNIX_TIMESTAMP(s.created_at) AS event_epoch,s.status AS source_status,p.reference,s.id AS sale_id FROM sale_payment_lines p JOIN sales s ON s.id=p.sale_id AND s.business_id=p.business_id LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND ".$range('s.created_at')." AND p.method IN ('transferencia','debito','tarjeta_credito')",$p];
     }

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/mixed_payments.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -197,6 +198,8 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
             $v=dteOne(db(),'SELECT quote_id,snapshot_json FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=?',[$biz,$id]);
             $sale['commercial']=$v?json_decode($v['snapshot_json'],true,64,JSON_THROW_ON_ERROR)+['quote_id'=>$v['quote_id']===null?null:(int)$v['quote_id']]:null;
         }
+        $sale['payment_lines']=mixedPaymentLines(db(),$biz,$id);
+        if($sale['payment_lines'])$sale['payment_method']='mixto';
         return respond($response,['sale'=>$sale,'items'=>$items]);
     });
 }

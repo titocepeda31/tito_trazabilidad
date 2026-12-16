@@ -93,6 +93,7 @@ require __DIR__ . '/../private/bank_statement_import.php';
 require __DIR__ . '/../private/direct_commercial_sales.php';
 require __DIR__ . '/../private/client_commercial_summary.php';
 require __DIR__ . '/../private/habitual_credit.php';
+require_once __DIR__ . '/../private/mixed_payments.php';
 require __DIR__ . '/../private/client_import.php';
 require __DIR__ . '/../private/credit_operations.php';
 require __DIR__ . '/../private/product_creations.php';
@@ -282,7 +283,15 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $biz=(int)$user['business_id'];$uid=(int)$user['id'];
         $b=requestBody($request);
         $payment=$b['payment_method']??null;
-        if(!in_array($payment,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de pago inválido.',422);
+        $mixed=$payment==='mixto';$mixedPlan=null;
+        if(array_intersect(array_keys($b),['payment_lines','mixed_payments']))fail('Campos de pago no permitidos.',422);
+        if($mixed){
+            if(!in_array($user['role']??null,['admin','cashier'],true))fail('Sin permisos para pagos mixtos.',403);
+            if(array_key_exists('financed_clp',$b)&&$b['financed_clp']!==0)fail('El crédito directo con pagos mixtos todavía no está habilitado.',422);
+            if(array_intersect(array_keys($b),['discount_approval_token','discount_request_id','reservation_id']))fail('Esta modalidad aún no admite descuentos autorizados remotamente ni reservas.',422);
+            $mixedPlan=mixedPaymentPlan($b['payments']??null,$b['expected_total_clp']??null,0);
+        }elseif(array_intersect(array_keys($b),['payments','financed_clp','expected_total_clp']))fail('Componentes no corresponden al medio seleccionado.',422);
+        if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','mixto'],true))fail('Medio de pago inválido.',422);
         $requestId=$b['request_id']??null;
         if(!is_string($requestId)||!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',$requestId))fail('Identificador de venta inválido.',422);
         $items=$b['items']??null;
@@ -312,7 +321,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         if($hasSerial){
             if($clientId===null)throw new HttpError('Selecciona el cliente para la venta de equipos.',422,'serial_client_id');
             if(!isset($b['commercial'])&&(isset($b['discount_approval_token'])||isset($b['discount_request_id'])))fail('La autorización de descuentos tradicionales en ventas por serie queda pendiente de integración.',422);
-            $canonical=[$uid,$payment,$b['warehouse_id']??null,$clientId,$wanted];if($reservationId!==null)$canonical[]=$reservationId;
+            $canonical=[$uid,$payment,$b['warehouse_id']??null,$clientId,$wanted];if($reservationId!==null)$canonical[]=$reservationId;if($mixed)$canonical[]=['mixed'=>$mixedPlan];
             $serialHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         }elseif(array_key_exists('serial_client_id',$b))fail('Cliente serializado sin series.',422);
         $commercialRaw=$b['commercial']??null;
@@ -326,6 +335,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         }
         $canonical=[$uid,$payment,$b['warehouse_id']??null,$mode,$clientId,$wanted,$reservationId];
         if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw];
+        if($mixed)$canonical[]=['mixed'=>$mixedPlan];
         $directHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
@@ -335,8 +345,13 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             if($prior){
                 if((int)$prior['sold_by']!==$uid||($prior['payload_hash']!==null&&(!$hasSerial||!hash_equals((string)$prior['payload_hash'],$serialHash)))||($hasSerial&&$prior['payload_hash']===null))fail('Identificador de venta reutilizado con otros datos.',409);
                 if($prior['direct_payload_hash']!==null&&!hash_equals((string)$prior['direct_payload_hash'],$directHash))fail('Identificador de venta reutilizado con otros datos.',409);
+                if($mixed&&$prior['direct_payload_hash']===null)fail('Identificador histórico no válido para pagos mixtos.',409);
                 if($prior['direct_payload_hash']===null&&!$hasSerial&&$clientId!==null)fail('No se puede reasignar el cliente de una venta ya registrada.',409);
                 $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]);
+            }
+            if($mixed){
+                if(!mixedPaymentOperationalEnabled())fail('Pagos mixtos en revisión: falta habilitar conciliación, devoluciones y DTE.',409);
+                if(!mixedPaymentReady($db))fail('Falta instalar el esquema de pagos mixtos.',503);
             }
             posRequireCustomerChoice($b,$clientId);
             $commercial=null;$commercialLines=[];
@@ -357,7 +372,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             if($reservationId!==null)reservationLockForSale($db,$biz,$reservationId,$clientId,$saleLocation,$wanted);
             $cashSessionId=titoCashSessionForSale($db,$user,$saleLocation,$request);
             $st=$db->prepare('INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id,client_id,client_name_snapshot,client_rut_snapshot,customer_mode,direct_payload_hash) VALUES (?,?,?,?,0,?,?,?,?,?,?,?)');
-            $st->execute([$biz,$uid,$requestId,$payment,$saleLocation,$cashSessionId,$clientId,$clientName,$clientRut,$mode,$directHash]);
+            $st->execute([$biz,$uid,$requestId,$mixed?'otro':$payment,$saleLocation,$cashSessionId,$clientId,$clientName,$clientRut,$mode,$directHash]);
             $saleId=(int)$db->lastInsertId();
             if($commercial)directCommercialStore($db,$biz,$saleId,$uid,$commercial);
             if($hasSerial){$s=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');$s->execute([$saleId,$biz,$clientId,$clientName,$serialHash]);}
@@ -418,7 +433,8 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
             $st=$db->prepare('UPDATE sales SET total_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$saleId,$biz]);
-            titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$saleId,$requestId,$total,$payment);
+            if($mixed)mixedPaymentStore($db,$biz,$uid,$saleId,$cashSessionId,$requestId,$total,$mixedPlan);
+            else titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$saleId,$requestId,$total,$payment);
             if($reservationId!==null)reservationComplete($db,$biz,$reservationId,$saleId,$uid);
             warrantyRecordSale($db,$biz,$saleId,$clientId);
             titoRecordSaleCommission($db,$biz,$saleId,$uid,$total);
@@ -530,6 +546,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerReplacementWarrantyRoutes($group);
     registerWarrantyRoutes($group);
     registerHabitualCreditRoutes($group);
+    registerMixedPaymentPreviewRoutes($group);
     registerCreditUFPreviewRoutes($group);
     registerMonthlyCollectionsRoutes($group);
     registerMonthlyClosureRoutes($group);

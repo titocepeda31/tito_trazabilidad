@@ -45,6 +45,8 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [loading,setLoading]=useState(true);
   const [backendMissing,setBackendMissing]=useState(false);
   const [refundTarget,setRefundTarget]=useState(null);
+  const [refundDistribution,setRefundDistribution]=useState(null),[refundParts,setRefundParts]=useState({}),[refundLoading,setRefundLoading]=useState(false),[refundError,setRefundError]=useState('');
+  const refundVersion=useRef(0);
   const [ncTarget,setNcTarget]=useState(null);
   function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale});setView('creditNote');}
   const [refundMethod,setRefundMethod]=useState('efectivo');
@@ -218,14 +220,22 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     sessionStorage.setItem(pendingKey,JSON.stringify(body));
     setPending(body);void saveReturn(body);
   }
+  async function openRefund(r){
+    const v=++refundVersion.current;setRefundTarget(r);setRefundDistribution(null);setRefundParts({});setRefundLoading(true);setRefundError('');setRefundMethod('efectivo');setRefundReference('');
+    try{const data=await request('/returns/'+r.id+'/refund-distribution');if(v!==refundVersion.current)return;if(typeof data.mixed!=='boolean'||!Array.isArray(data.payments)||data.status!=='pending'||Number(data.amount_clp)!==Number(r.amount_clp))throw Error('Estado de devolución no confirmado.');setRefundDistribution(data);}
+    catch(e){if(v===refundVersion.current)setRefundError(e.message);}finally{if(v===refundVersion.current)setRefundLoading(false);}
+  }
+  const parts=(refundDistribution?.payments||[]).map(p=>({payment_line_id:Number(p.id),amount_clp:Number(refundParts[p.id]?.amount||0),reference:(refundParts[p.id]?.reference||'').trim(),method:p.method,available:Number(p.available_clp)}));
+  const refundValid=refundDistribution&&(!refundDistribution.mixed||(parts.every(p=>Number.isSafeInteger(p.amount_clp)&&p.amount_clp>=0&&p.amount_clp<=p.available&&(!p.amount_clp||p.method==='efectivo'||p.reference.length>0))&&parts.reduce((s,p)=>s+p.amount_clp,0)===Number(refundTarget?.amount_clp)));
+  const closeRefund=()=>{if(busy)return;++refundVersion.current;setRefundTarget(null);setRefundDistribution(null);};
   async function confirmRefund(e){
     e.preventDefault();
-    if(!refundTarget||busy)return;
+    if(!refundTarget||busy||refundLoading||!refundValid)return;
     if(!window.confirm('¿Confirmas que el dinero de esta devolución YA fue reembolsado fuera de Tito POS? Esta acción solo registra el hecho.'))return;
     setBusy(true);
     try{
       await request('/returns/'+refundTarget.id+'/confirm-refund',{
-        method:'POST',body:{method:refundMethod,reference:refundReference.trim()}
+        method:'POST',body:refundDistribution.mixed?{refund_lines:parts.filter(p=>p.amount_clp>0).map(({payment_line_id,amount_clp,reference})=>({payment_line_id,amount_clp,reference:reference||null}))}:{method:refundMethod,reference:refundReference.trim()}
       });
       notify('Reembolso marcado como efectuado. No se ha enviado dinero desde Tito POS.','success');
       setRefundTarget(null);setRefundReference('');await loadHistory();
@@ -394,7 +404,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
             <td>{resolutionLabels[r.resolution]}</td>
             <td><strong>{pesos(r.amount_clp)}</strong></td>
             <td>{r.refund_status==='pending'?
-              <button className="ghost mini" type="button" disabled={busy} onClick={()=>{setRefundMethod('efectivo');setRefundReference('');setRefundTarget(r);}}>Confirmar reembolso</button>
+              <button className="ghost mini" type="button" disabled={busy} onClick={()=>{void openRefund(r);}}>Confirmar reembolso</button>
               :r.refund_status==='confirmed'?'Confirmado':'No corresponde'}</td>
             <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(r.sale_id)}>DTE de la venta</button>{r.resolution==='refund'&&Number(r.amount_clp)>0&&<button type="button" className="ghost mini" disabled={locked} onClick={()=>openNc('customer_return',r,r.sale_id)}>Nota de crédito</button>}</td>
           </tr>)}</tbody>
@@ -418,12 +428,12 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       <p className="helper pad">Para ver el saldo actualizado, abonos y posibles reembolsos pendientes, abre Más → Clientes y crédito → Cuentas por cobrar.</p>
     </section>}
 
-    {refundTarget&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setRefundTarget(null);}}>
+    {refundTarget&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closeRefund();}}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={'Confirmar reembolso de devolución '+refundTarget.id}>
-        <div className="modal-head"><h3>Confirmar reembolso #{refundTarget.id}</h3><button type="button" className="ghost close" onClick={()=>setRefundTarget(null)} aria-label="Cerrar">×</button></div>
+        <div className="modal-head"><h3>Confirmar reembolso #{refundTarget.id}</h3><button type="button" className="ghost close" onClick={closeRefund} disabled={busy} aria-label="Cerrar">×</button></div>
         <p className="warning-box">Usa esta opción únicamente después de devolver efectivamente {pesos(refundTarget.amount_clp)} al cliente por un medio externo.</p>
         <form className="formstack" onSubmit={confirmRefund}>
-          <label>Medio de devolución del dinero
+          {refundLoading?<p>Consultando pagos originales…</p>:refundError?<p role="alert">{refundError}</p>:refundDistribution?.mixed?<><p>Distribuye el importe entre los pagos originales, sin exceder sus saldos disponibles.</p><div className="table-wrap"><table><thead><tr><th>Pago original</th><th>Disponible</th><th>Reembolso CLP</th><th>Comprobante</th></tr></thead><tbody>{refundDistribution.payments.map(p=><tr key={p.id}><td>{p.method} · #{p.id}<small className="sub">{p.reference||'—'}</small></td><td>{pesos(p.available_clp)}</td><td><input aria-label={'Importe de reembolso '+p.id} type="number" min="0" max={p.available_clp} step="1" disabled={busy} value={refundParts[p.id]?.amount||''} onChange={e=>setRefundParts(old=>({...old,[p.id]:{...old[p.id],amount:e.target.value}}))}/></td><td><input aria-label={'Referencia de reembolso '+p.id} maxLength={120} disabled={busy} value={refundParts[p.id]?.reference||''} onChange={e=>setRefundParts(old=>({...old,[p.id]:{...old[p.id],reference:e.target.value}}))}/></td></tr>)}</tbody></table></div><p>Distribuido: {pesos(parts.reduce((s,p)=>s+p.amount_clp,0))} · Efectivo: {pesos(parts.filter(p=>p.method==='efectivo').reduce((s,p)=>s+p.amount_clp,0))}</p></>:refundDistribution?<><label>Medio de devolución del dinero
             <select value={refundMethod} onChange={e=>setRefundMethod(e.target.value)} disabled={busy}>
               <option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>
               <option value="tarjeta">Tarjeta</option><option value="otro">Otro</option>
@@ -432,7 +442,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
           <label>Comprobante o referencia (opcional)
             <input value={refundReference} maxLength={120} disabled={busy} onChange={e=>setRefundReference(e.target.value)} placeholder="Número de transferencia o comprobante"/>
           </label>
-          <button type="submit" className="primary wide" disabled={busy}>{busy?'Confirmando…':'Confirmar que ya se reembolsó'}</button>
+          </>:null}<button type="submit" className="primary wide" disabled={busy||refundLoading||!refundValid}>{busy?'Confirmando…':'Confirmar que ya se reembolsó'}</button>
         </form>
       </div>
     </div>}

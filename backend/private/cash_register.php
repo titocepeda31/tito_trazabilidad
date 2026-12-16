@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/mixed_refunds.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -173,9 +174,7 @@ function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
        elseif($movement['movement_type']==='withdrawal')$withdrawals-= $v;
        elseif($movement['movement_type']==='addition')$additions+=$v;
     }
-    $st=$db->prepare("SELECT s.payment_method,COUNT(*) AS n,COALESCE(SUM(s.total_clp),0) AS total
-      FROM sales s WHERE s.business_id=? AND s.cash_session_id=? GROUP BY s.payment_method");
-    $st->execute([$businessId,$sessionId]);$methodTotals=$st->fetchAll();$st->closeCursor();
+    $methodTotals=mixedPaymentCashMethodTotals($db,$businessId,$sessionId);
     $expected=(int)$session['opening_clp']+$cash+$creditReceived+$advanceCash+$additions-$withdrawals-$customerRefunds-$creditRefunds-$advanceRefund;
     $session['quote_advance_cash_clp']=$advanceCash;$session['quote_advance_refund_cash_clp']=$advanceRefund;
     $session['cash_sales_clp']=$cash;
@@ -189,9 +188,15 @@ function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
     $st=$db->prepare("SELECT method,COUNT(*) AS n,COALESCE(SUM(amount_clp),0) AS total
       FROM credit_payments WHERE business_id=? AND cash_session_id=? GROUP BY method");
     $st->execute([$businessId,$sessionId]);$session['credit_payments_by_method']=$st->fetchAll();$st->closeCursor();
-    $st=$db->prepare("SELECT refund_method AS method,COUNT(*) AS n,COALESCE(SUM(amount_clp),0) AS total
-      FROM customer_returns WHERE business_id=? AND refund_cash_session_id=? AND refund_status='confirmed' GROUP BY refund_method");
-    $st->execute([$businessId,$sessionId]);$session['customer_refunds_by_method']=$st->fetchAll();$st->closeCursor();
+    $hasMixedRefund=mixedRefundReady($db);
+    $refundSql="SELECT r.refund_method AS method,r.id AS return_id,r.amount_clp FROM customer_returns r WHERE r.business_id=? AND r.refund_cash_session_id=? AND r.refund_status='confirmed'";
+    $refundParams=[$businessId,$sessionId];
+    if($hasMixedRefund){
+        $refundSql.=" AND NOT EXISTS(SELECT 1 FROM sale_refund_lines l WHERE l.business_id=r.business_id AND l.return_id=r.id) UNION ALL SELECT p.method,r.id,l.amount_clp FROM sale_refund_lines l JOIN customer_returns r ON r.id=l.return_id AND r.business_id=l.business_id JOIN sale_payment_lines p ON p.id=l.payment_line_id AND p.business_id=l.business_id AND p.sale_id=r.sale_id WHERE r.business_id=? AND r.refund_cash_session_id=? AND r.refund_status='confirmed'";
+        array_push($refundParams,$businessId,$sessionId);
+    }
+    $st=$db->prepare("SELECT x.method,COUNT(DISTINCT x.return_id) AS n,COALESCE(SUM(x.amount_clp),0) AS total FROM ($refundSql) x GROUP BY x.method");
+    $st->execute($refundParams);$session['customer_refunds_by_method']=$st->fetchAll();$st->closeCursor();
     $st=$db->prepare("SELECT method,COUNT(*) AS n,COALESCE(SUM(amount_clp),0) AS total
       FROM credit_refunds WHERE business_id=? AND cash_session_id=? GROUP BY method");
     $st->execute([$businessId,$sessionId]);$session['credit_refunds_by_method']=$st->fetchAll();$st->closeCursor();

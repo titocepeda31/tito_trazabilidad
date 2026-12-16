@@ -1,18 +1,23 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/credit_mixed_initial.php';
 
 // RT-010: cuotas derivadas del mismo libro de abonos; no se crea una segunda deuda.
 function creditPlanReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='credit_installment_plans'");$ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
 }
 function creditPlanParse(mixed $raw):array{
-    if(!is_array($raw)||array_diff(array_keys($raw),['initial_payment_clp','initial_payment_method','initial_payment_reference','installments']))fail('Plan de cuotas inválido.',422);
+    if(!is_array($raw)||array_diff(array_keys($raw),['initial_payment_clp','initial_payment_method','initial_payment_reference','initial_payments','installments']))fail('Plan de cuotas inválido.',422);
     $pie=titoCreditUnsigned($raw['initial_payment_clp']??null,'pie inicial',1);
     $method=$raw['initial_payment_method']??null;
-    if(!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de pago inicial inválido.',422);
+    $parts=null;
+    if(array_key_exists('initial_payments',$raw)){
+        if($method!=='mixto'||($raw['initial_payment_reference']??null)!==null)fail('Pie mixto inválido.',422);
+        $parts=creditMixedPieParse($raw['initial_payments'],$pie);
+    }elseif(!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de pago inicial inválido.',422);
     $ref=titoCreditString($raw,'initial_payment_reference',120);
     if($method==='transferencia'&&$ref===null)fail('Ingresa la referencia de transferencia.',422);
-    return ['initial_payment_clp'=>$pie,'initial_payment_method'=>$method,'initial_payment_reference'=>$ref,'installments'=>creditPlanParseSchedule($raw['installments']??null)];
+    return ['initial_payment_clp'=>$pie,'initial_payment_method'=>$method,'initial_payment_reference'=>$ref,'installments'=>creditPlanParseSchedule($raw['installments']??null)]+($parts===null?[]:['initial_payments'=>$parts]);
 }
 function creditPlanParseSchedule(mixed $rows):array{
     if(!is_array($rows)||!array_is_list($rows)||count($rows)<1||count($rows)>36)fail('Selecciona entre 1 y 36 cuotas.',422);
@@ -35,6 +40,10 @@ function creditPlanCheck(array $plan,int $total,string $today):void{
 function creditPlanStore(PDO $db,int $biz,int $uid,int $accountId,int $cashSessionIdOrZero,string $requestId,array $plan):void{
     if(!$db->inTransaction())throw new RuntimeException('Plan fuera de transacción.');
     $pie=$plan['initial_payment_clp'];$method=$plan['initial_payment_method'];$ref=$plan['initial_payment_reference'];$cash=$cashSessionIdOrZero?:null;
+    if(isset($plan['initial_payments'])){
+        $pid=creditMixedPieStore($db,$biz,$uid,$accountId,$cashSessionIdOrZero,$requestId,$plan);
+        creditPlanStoreCalendar($db,$biz,$uid,$accountId,$pid,$pie,$plan['installments']);return;
+    }
     if($method==='efectivo'&&$cash===null)fail('Abre un turno de caja antes de recibir efectivo.',409);
     $hash=hash('sha256',json_encode([$accountId,$pie,$method,$ref],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
     $s=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
@@ -60,21 +69,32 @@ function creditPlanProject(array $rows,int $pie,int $paid,int $adjusted,bool $vo
     }
     return ['initial_payment_clp'=>$pie,'rows'=>$result,'next_due_on'=>$next,'balance_clp'=>$balance,'overdue_clp'=>$overdue];
 }
+// A quote advance and a mixed initial payment are distinct flows. Preserve
+// their ledger origins and reject an unsupported combination before projecting.
+function creditPlanInitialAmounts(array $p,array $parts):array{
+    $anchor=(int)$p['initial_payment_clp'];
+    $otherAdvance=(int)$p['other_advance_clp'];
+    if($parts&&($p['anchor_advance_quote_id']!==null||$otherAdvance!==0))throw new RuntimeException('Pie mixto y anticipos de cotización aún no compatibles.');
+    if(creditMixedPieAmount($parts,(int)$p['initial_payment_id'],(int)$p['payment_amount'])!==$anchor)throw new RuntimeException('Plan de cuotas inconsistente.');
+    $advance=$otherAdvance+($p['anchor_advance_quote_id']!==null?$anchor:0);
+    $pie=$anchor+$otherAdvance;
+    return ['initial_payment_clp'=>$pie,'advance_applied_clp'=>$advance,'new_initial_payment_clp'=>$pie-$advance];
+}
 function creditPlanEnrich(PDO $db,int $biz,array $accounts,string $today):array{
     if(!$accounts||!creditPlanReady($db))return $accounts;
     // Only read plans in the authorized company. The account ledger remains authoritative.
-    $s=$db->prepare('SELECT p.account_id,p.initial_payment_clp,p.installments_json,c.amount_clp AS payment_amount,c.advance_quote_id AS anchor_advance_quote_id,COALESCE((SELECT SUM(x.amount_clp) FROM credit_payments x WHERE x.business_id=p.business_id AND x.account_id=p.account_id AND x.advance_quote_id IS NOT NULL AND x.id<>p.initial_payment_id),0) AS other_advance_clp FROM credit_installment_plans p JOIN credit_payments c ON c.id=p.initial_payment_id AND c.account_id=p.account_id AND c.business_id=p.business_id WHERE p.business_id=?');
+    $s=$db->prepare('SELECT p.account_id,p.initial_payment_id,p.initial_payment_clp,p.installments_json,c.amount_clp AS payment_amount,c.advance_quote_id AS anchor_advance_quote_id,COALESCE((SELECT SUM(x.amount_clp) FROM credit_payments x WHERE x.business_id=p.business_id AND x.account_id=p.account_id AND x.advance_quote_id IS NOT NULL AND x.id<>p.initial_payment_id),0) AS other_advance_clp FROM credit_installment_plans p JOIN credit_payments c ON c.id=p.initial_payment_id AND c.account_id=p.account_id AND c.business_id=p.business_id WHERE p.business_id=?');
     $s->execute([$biz]);$plans=[];foreach($s->fetchAll() as $p)$plans[(int)$p['account_id']]=$p;$s->closeCursor();
     foreach($accounts as &$a){
         $p=$plans[(int)$a['id']]??null;if(!$p)continue;
         if((int)$a['business_id']!==$biz||($a['credit_mode']??'CLP_FIXED')!=='CLP_FIXED')throw new RuntimeException('Plan de cuotas incompatible.');
         $rows=json_decode($p['installments_json'],true,512,JSON_THROW_ON_ERROR);$anchor=(int)$p['initial_payment_clp'];
-        $pie=$anchor+(int)$p['other_advance_clp'];
-        if((int)$p['payment_amount']!==$anchor||!is_array($rows)||array_sum(array_column($rows,'amount_clp'))+$pie!==(int)$a['original_total_clp'])throw new RuntimeException('Plan de cuotas inconsistente.');
-        $plan=creditPlanProject($rows,$pie,(int)$a['paid_clp'],(int)$a['adjusted_clp'],$a['status']==='voided',$today);
-        $plan['advance_applied_clp']=(int)$p['other_advance_clp']+($p['anchor_advance_quote_id']!==null?$anchor:0);
-        $plan['new_initial_payment_clp']=$pie-$plan['advance_applied_clp'];
+        $parts=(int)$p['payment_amount']!==$anchor?creditMixedPieRead($db,$biz,(int)$a['id']):[];
+        $initial=creditPlanInitialAmounts($p,$parts);$pie=$initial['initial_payment_clp'];
+        if(!is_array($rows)||array_sum(array_column($rows,'amount_clp'))+$pie!==(int)$a['original_total_clp'])throw new RuntimeException('Plan de cuotas inconsistente.');
+        $plan=creditPlanProject($rows,$pie,(int)$a['paid_clp'],(int)$a['adjusted_clp'],$a['status']==='voided',$today)+$initial;
         if($plan['balance_clp']!==(int)$a['balance_clp'])throw new RuntimeException('Saldo del calendario no concilia con la cuenta.');
+        if($parts)$plan['initial_payments']=$parts;
         $a['original_due_date']=$a['due_date'];$a['due_date']=$plan['next_due_on'];$a['installment_plan']=$plan;
     }unset($a);
     return $accounts;

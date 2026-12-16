@@ -305,6 +305,10 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
                 $db->commit();
                 return respond($response,['ok'=>true,'sale_id'=>(int)$prior['sale_id'],'account_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['original_total_clp'],'already_recorded'=>true]);
             }
+            if(isset($plan['initial_payments'])){
+                if(!mixedPaymentOperationalEnabled())fail('Pie mixto en revisión; aún no habilitado para cobrar ni solicitar autorización real.',409);
+                if(!creditMixedPieReady($db))fail('Falta instalar SQL 096.',503);
+            }
             $approval=null;
             if($cashier){
                 if(!creditApprovalReady($db))fail('Falta instalar la autorización por venta a crédito.',503);

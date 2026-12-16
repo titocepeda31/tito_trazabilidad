@@ -28,7 +28,8 @@ export function saleVoucherContent({sale,items},businessName='Tito POS',{isCredi
     createdAt:niceDate(sale.created_at),
     branch:clean(sale.warehouse_name||'Local principal'),
     seller:clean(sale.seller_email||'—'),
-    payment:isCredit?'CRÉDITO - PAGO PENDIENTE':clean((sale.payment_method||'Sin especificar').toUpperCase()),
+    payment:isCredit?'CRÉDITO - PAGO PENDIENTE':sale.payment_lines?.length?'PAGOS MIXTOS':clean((sale.payment_method||'Sin especificar').toUpperCase()),
+    payments:(sale.payment_lines||[]).map(p=>({method:clean(({efectivo:'Efectivo',transferencia:'Transferencia',debito:'Débito',tarjeta_credito:'Tarjeta de crédito',otro:'Otro'})[p.method]||p.method),amount:money(p.amount_clp),reference:clean(p.reference)})),
     voidReason:isVoid?clean(sale.void_reason||'Sin motivo indicado'):null,
     discount,total,
     lines:items.map(i=>({
@@ -66,6 +67,7 @@ export async function createSaleVoucherPdf(data,businessName,options={}){
   add('Sucursal: '+voucher.branch,{size:8});
   add('Atendió: '+voucher.seller,{size:8});
   add('Pago: '+voucher.payment,{size:8});
+  for(const p of voucher.payments)add(p.method+': '+p.amount+(p.reference?' · '+p.reference:''),{size:8});
   divider();
   for(const item of voucher.lines){
     add(item.name,{size:9,bold:true,spaceBefore:2});

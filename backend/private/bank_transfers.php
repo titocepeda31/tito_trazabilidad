@@ -52,6 +52,32 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         foreach($rows as &$r){$r['applied_clp']=bankTransferApplied($db,$biz,(int)$r['id']);$r['remaining_clp']=(int)$r['amount_clp']-$r['applied_clp'];}unset($r);
         return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled(),'transfers'=>$rows,'total'=>$total,'page'=>$page]);
     });
+    // Read-only simulation of a proposed receipt, even while monetary writes are disabled.
+    $group->post('/credit/bank-transfers/preview',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();$b=requestBody($request);
+        if(array_diff(array_keys($b),['client_id','amount_clp','transfer_id','items']))fail('Campos no permitidos.',422);
+        $client=titoCreditUnsigned($b['client_id']??null,'cliente',1);$total=titoCreditUnsigned($b['amount_clp']??null,'transferencia',1);
+        $items=bankTransferItems($b['items']??null);$id=array_key_exists('transfer_id',$b)?titoCreditUnsigned($b['transfer_id'],'transferencia',1):null;
+        try{
+            $db->beginTransaction();originLockCompany($db,$biz);$applied=0;
+            if($id!==null){
+                if(!bankTransferReady($db))fail('Instala SQL 100.',503);
+                $s=$db->prepare('SELECT client_id,amount_clp FROM bank_transfer_receipts WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$receipt=$s->fetch();$s->closeCursor();
+                if(!$receipt||(int)$receipt['client_id']!==$client||(int)$receipt['amount_clp']!==$total)fail('Transferencia no encontrada o cambió.',409);
+                $applied=bankTransferApplied($db,$biz,$id);
+            }
+            $balances=[];$sales=[];
+            foreach($items as $item){
+                $accountId=$item['account_id'];$account=titoCreditAccountLock($db,$biz,$accountId);
+                if((int)$account['client_id']!==$client||$account['status']!=='active'||$account['sale_status']!=='completed')fail('Selecciona cuentas vigentes del mismo cliente.',409);
+                if(creditMixedPieRead($db,$biz,$accountId))fail('Cuenta con pie mixto no habilitada.',409);
+                $tot=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);$balances[$accountId]=$tot['balance_clp'];$sales[$accountId]=(int)$account['sale_id'];
+            }
+            try{$plan=bankTransferAllocationPlan($total,$applied,$items,$balances);}catch(InvalidArgumentException $e){fail($e->getMessage(),409);}
+            $rows=[];foreach($plan['allocations'] as $item){$accountId=$item['account_id'];$rows[]=$item+['sale_id'=>$sales[$accountId],'balance_before_clp'=>$balances[$accountId],'balance_after_clp'=>$balances[$accountId]-$item['amount_clp']];}
+            $db->rollBack();return respond($response,['preview_only'=>true,'allocations'=>$rows,'applied_clp'=>$plan['applied_clp'],'remaining_clp'=>$plan['remaining_clp']]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->post('/credit/bank-transfers',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);
         $b=requestBody($request);$rid=titoCreditUuid($b['request_id']??null);$p=bankTransferReceiptParse($b);$hash=bankTransferHash(['receive',$p]);

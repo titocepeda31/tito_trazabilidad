@@ -217,13 +217,16 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_reference=?');$s->execute([$biz,$p['bank_reference']]);$duplicate=$s->fetchColumn();$s->closeCursor();if($duplicate)fail('Transferencia bancaria ya registrada.',409);
             bankTransferAssertNoHistoricalReference($db,$biz,$p['bank_reference']);
             bankTransferAssertNoAmbiguousLegacyAmount($db,$biz,$p['amount_clp']);
-            // A reimport under another label/reference is ambiguous when the same physical
-            // account has another inbound entry of the same date and amount.
-            $s=$db->prepare("SELECT id,account_label FROM bank_statement_entries WHERE business_id=? AND id<>? AND direction='in' AND booked_on=? AND amount_clp=? LIMIT 501");$s->execute([$biz,$p['bank_entry_id'],$p['received_on'],$p['amount_clp']]);$similar=$s->fetchAll();$s->closeCursor();
+            // Distinct authoritative bank references identify distinct deposits even on
+            // the same day and for the same amount. An unknown account or malformed
+            // reference remains ambiguous; an alias of the same physical account
+            // with the same reference is a duplicate.
+            $s=$db->prepare("SELECT id,account_label,bank_reference FROM bank_statement_entries WHERE business_id=? AND id<>? AND direction='in' AND booked_on=? AND amount_clp=? LIMIT 501");$s->execute([$biz,$p['bank_entry_id'],$p['received_on'],$p['amount_clp']]);$similar=$s->fetchAll();$s->closeCursor();
             if(count($similar)>500)fail('Demasiados depósitos similares. Revisa la cartola.',409);
             foreach($similar as $other){
                 $key=bankTransferAccountKey($biz,(string)$other['account_label']);
-                if($key===null||$key===$p['bank_account_key'])fail('Existe otro depósito del mismo monto y fecha en una cuenta igual o no identificada. Requiere revisión bancaria.',409);
+                $reference=strtoupper(trim((string)$other['bank_reference']));
+                if($key===null||!preg_match('/^[A-Z0-9._:-]{1,120}$/D',$reference)||$reference===$p['bank_reference'])fail('Existe otro depósito de monto y fecha iguales cuya identidad no se puede distinguir. Requiere revisión bancaria.',409);
             }
             $s=$db->prepare('INSERT INTO bank_transfer_receipts(business_id,client_id,bank_entry_id,bank_account_key,bank_reference,amount_clp,received_on,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$p['client_id'],$p['bank_entry_id'],$p['bank_account_key'],$p['bank_reference'],$p['amount_clp'],$p['received_on'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$s->closeCursor();

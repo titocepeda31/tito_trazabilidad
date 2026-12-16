@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/mixed_payments.php';
+require_once __DIR__.'/mixed_refunds.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
@@ -77,7 +77,10 @@ function titoMonthlyPaymentMethods(PDO $db,int $biz,int $from,int $to):array{
     $collect('advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='receipt' AND ".$window('created_at').' GROUP BY method',$p);
     $collect('refund_advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$window('created_at').' GROUP BY method',$p);
     $collect('refund_credit_clp','SELECT method,COALESCE(SUM(amount_clp),0) amount FROM credit_refunds WHERE business_id=? AND '.$window('created_at').' GROUP BY method',$p);
-    $collect('refund_direct_clp',"SELECT refund_method AS method,COALESCE(SUM(amount_clp),0) amount FROM customer_returns WHERE business_id=? AND resolution='refund' AND refund_status='confirmed' AND refunded_at>=? AND refunded_at<? GROUP BY refund_method",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]);
+    $mixedRefund=mixedRefundReady($db);$refundParams=[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)];
+    $excludeRefund=$mixedRefund?" AND NOT EXISTS(SELECT 1 FROM sale_refund_lines l WHERE l.business_id=r.business_id AND l.return_id=r.id)":"";
+    $collect('refund_direct_clp',"SELECT r.refund_method AS method,COALESCE(SUM(r.amount_clp),0) amount FROM customer_returns r WHERE r.business_id=? AND r.resolution='refund' AND r.refund_status='confirmed' AND r.refunded_at>=? AND r.refunded_at<?".$excludeRefund." GROUP BY r.refund_method",$refundParams);
+    if($mixedRefund)$collect('refund_direct_clp',"SELECT p.method,COALESCE(SUM(l.amount_clp),0) amount FROM sale_refund_lines l JOIN customer_returns r ON r.id=l.return_id AND r.business_id=l.business_id JOIN sale_payment_lines p ON p.id=l.payment_line_id AND p.business_id=l.business_id AND p.sale_id=r.sale_id WHERE r.business_id=? AND r.resolution='refund' AND r.refund_status='confirmed' AND r.refunded_at>=? AND r.refunded_at<? GROUP BY p.method",$refundParams);
     foreach($result as &$r){$r['receipts_clp']=$r['immediate_clp']+$r['credit_clp']+$r['advances_clp'];$r['refunds_clp']=$r['refund_direct_clp']+$r['refund_credit_clp']+$r['refund_advances_clp'];$r['net_clp']=$r['receipts_clp']-$r['refunds_clp'];}unset($r);
     return array_values($result);
 }

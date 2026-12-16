@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/mixed_payments.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -173,9 +174,7 @@ function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
        elseif($movement['movement_type']==='withdrawal')$withdrawals-= $v;
        elseif($movement['movement_type']==='addition')$additions+=$v;
     }
-    $st=$db->prepare("SELECT s.payment_method,COUNT(*) AS n,COALESCE(SUM(s.total_clp),0) AS total
-      FROM sales s WHERE s.business_id=? AND s.cash_session_id=? GROUP BY s.payment_method");
-    $st->execute([$businessId,$sessionId]);$methodTotals=$st->fetchAll();$st->closeCursor();
+    $methodTotals=mixedPaymentCashMethodTotals($db,$businessId,$sessionId);
     $expected=(int)$session['opening_clp']+$cash+$creditReceived+$advanceCash+$additions-$withdrawals-$customerRefunds-$creditRefunds-$advanceRefund;
     $session['quote_advance_cash_clp']=$advanceCash;$session['quote_advance_refund_cash_clp']=$advanceRefund;
     $session['cash_sales_clp']=$cash;

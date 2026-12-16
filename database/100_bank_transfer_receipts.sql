@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_receipts (
  cancellation_payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
  UNIQUE KEY uq_transfer_cancel_request (business_id,cancellation_request_id),
  UNIQUE KEY uq_transfer_bank_entry (bank_entry_id),
- UNIQUE KEY uq_transfer_bank_reference (business_id,bank_account_key,bank_reference),
+ -- Conservative company-wide reference uniqueness until physical bank accounts are canonical.
+ UNIQUE KEY uq_transfer_bank_reference (business_id,bank_reference),
  UNIQUE KEY uq_transfer_receipt_request (business_id,request_id),
  KEY idx_transfer_client (business_id,client_id,id),
  FOREIGN KEY (business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),

@@ -4,10 +4,11 @@ import {pesos} from './api.js';
 export default function CreditBankTransfersPanel({request}){
   const [data,setData]=useState(null),[accounts,setAccounts]=useState([]),[page,setPage]=useState(1);
   const [client,setClient]=useState(''),[total,setTotal]=useState(''),[amounts,setAmounts]=useState({}),[target,setTarget]=useState(null),[preview,setPreview]=useState(null);
+  const [history,setHistory]=useState(null);
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const seq=useRef(0),operation=useRef(0);
   async function load(){
-    const v=++seq.current;setLoading(true);setError('');++operation.current;setBusy(false);setPreview(null);setTarget(null);setAmounts({});
+    const v=++seq.current;setLoading(true);setError('');++operation.current;setBusy(false);setPreview(null);setTarget(null);setAmounts({});setHistory(null);
     try{
       const [d,a]=await Promise.all([request('/credit/bank-transfers?page='+page),request('/credit/accounts')]);
       if(v!==seq.current)return;
@@ -20,6 +21,13 @@ export default function CreditBankTransfersPanel({request}){
   const selected=accounts.filter(a=>String(a.client_id)===String(client));
   const locked=loading||busy;
   function reset(){setAmounts({});setPreview(null);}
+  async function showHistory(t){
+    if(locked)return;
+    const v=++operation.current;setBusy(true);setError('');setHistory(null);
+    try{const h=await request('/credit/bank-transfers/'+Number(t.id));if(v===operation.current)setHistory(h);}
+    catch(e){if(v===operation.current)setError(e.message);}
+    finally{if(v===operation.current)setBusy(false);}
+  }
   function choose(t){setTarget(t);setClient(String(t.client_id));setTotal(String(t.amount_clp));reset();}
   function clear(){setTarget(null);setClient('');setTotal('');reset();}
   async function simulate(e){
@@ -49,7 +57,8 @@ export default function CreditBankTransfersPanel({request}){
       <button className="primary" disabled={locked||!selected.length}>Validar distribución</button>
       {preview?.preview_only&&<section><h4>Simulación validada</h4><p>Abonos propuestos: {pesos(preview.applied_clp)} · Saldo sin asignar: {pesos(preview.remaining_clp)}</p><div className="table-wrap"><table><thead><tr><th>Venta</th><th>Abono</th><th>Saldo simulado</th></tr></thead><tbody>{preview.allocations.map(a=><tr key={a.account_id}><td>#{a.sale_id}</td><td>{pesos(a.amount_clp)}</td><td>{pesos(a.balance_after_clp)}</td></tr>)}</tbody></table></div><p>Sin contabilizar.</p></section>}
     </form></>}
-    {data?.ready&&<><h4>Transferencias registradas</h4><div className="table-wrap"><table><thead><tr><th>Referencia</th><th>Cliente</th><th>Fecha</th><th>Monto</th><th>Aplicado</th><th>Disponible</th><th>Acción</th></tr></thead><tbody>{data.transfers.map(t=><tr key={t.id}><td>{t.bank_reference}</td><td>{t.client_name}</td><td>{t.received_on}</td><td>{pesos(t.amount_clp)}</td><td>{pesos(t.applied_clp)}</td><td>{pesos(t.remaining_clp)}</td><td><button className="ghost mini" type="button" disabled={locked||Number(t.remaining_clp)<=0} onClick={()=>choose(t)}>Simular</button></td></tr>)}</tbody></table></div>
+    {data?.ready&&<><h4>Transferencias registradas</h4><div className="table-wrap"><table><thead><tr><th>Referencia</th><th>Cliente</th><th>Fecha</th><th>Monto</th><th>Aplicado</th><th>Disponible</th><th>Acción</th></tr></thead><tbody>{data.transfers.map(t=><tr key={t.id}><td>{t.bank_reference}</td><td>{t.client_name}</td><td>{t.received_on}</td><td>{pesos(t.amount_clp)}</td><td>{pesos(t.applied_clp)}</td><td>{pesos(t.remaining_clp)}</td><td><button className="ghost mini" type="button" disabled={locked||Number(t.remaining_clp)<=0} onClick={()=>choose(t)}>Simular</button> <button className="ghost mini" type="button" disabled={locked} onClick={()=>void showHistory(t)}>Historial</button></td></tr>)}</tbody></table></div>
+    {history&&<section className="panel pad formstack"><div className="panel-heading"><h4>Historial · {history.transfer.bank_reference}</h4><button type="button" className="ghost mini" onClick={()=>setHistory(null)}>Cerrar</button></div><p>{history.transfer.client_name} · {history.transfer.received_on}</p><p>Monto: {pesos(history.transfer.amount_clp)} · Aplicado: {pesos(history.transfer.applied_clp)} · Sin asignar: {pesos(history.transfer.remaining_clp)}</p><div className="table-wrap"><table><thead><tr><th>Venta</th><th>Abono</th><th>Lote</th><th>Fecha</th></tr></thead><tbody>{history.allocations.map(a=><tr key={a.id}><td>#{a.sale_id}</td><td>{pesos(a.amount_clp)}</td><td>#{a.batch_id}</td><td>{a.created_at}</td></tr>)}</tbody></table></div>{!history.allocations.length&&<p>Sin abonos registrados.</p>}</section>}
     {!data.transfers.length&&<p>No hay transferencias registradas.</p>}<div className="role-nav"><button type="button" className="ghost" disabled={locked||page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {data.total} registros</span><button type="button" className="ghost" disabled={locked||page*50>=data.total} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div></>}
   </section>;
 }

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/credit_mixed_initial.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
@@ -51,6 +52,7 @@ function dteCommercialReference(PDO $db,int $biz,int $sale,array $lines,int $tot
 function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):array{
     $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.client_id AS credit_client_id,a.status AS credit_status,a.original_total_clp AS credit_original_total_clp,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
+        if(mixedPaymentLines($db,$biz,$sale)||($s['credit_account_id']!==null&&creditMixedPieRead($db,$biz,(int)$s['credit_account_id'])))fail('Venta con pagos mixtos: revisión tributaria específica pendiente; no se prepara un DTE con el marcador de pago genérico.',409);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);
     $cardEvidence=dteCardDraftGuard($db,$biz,$s,$type);
     $creditReference=null;

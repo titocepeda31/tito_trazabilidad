@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/mixed_refunds.php';
+require_once __DIR__.'/credit_refund_allocations.php';
 require_once __DIR__.'/credit_cheque_collections.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -74,10 +75,12 @@ function titoMonthlyPaymentMethods(PDO $db,int $biz,int $from,int $to):array{
     $exclude=$mixed?' AND NOT EXISTS(SELECT 1 FROM sale_payment_lines p WHERE p.business_id=s.business_id AND p.sale_id=s.id)':'';
     $collect('immediate_clp','SELECT s.payment_method AS method,COALESCE(SUM(s.total_clp),0) amount FROM sales s LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND '.$window('s.created_at').$exclude.' GROUP BY s.payment_method',$p);
     if($mixed)$collect('immediate_clp','SELECT p.method,COALESCE(SUM(p.amount_clp),0) amount FROM sale_payment_lines p JOIN sales s ON s.id=p.sale_id AND s.business_id=p.business_id LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND '.$window('s.created_at').' GROUP BY p.method ORDER BY p.method',$p);
-    $collect('credit_clp','SELECT method,COALESCE(SUM(amount_clp),0) amount FROM credit_payments WHERE business_id=? AND advance_quote_id IS NULL AND '.$window('created_at').' GROUP BY method',$p);
+    $creditPay=creditInstrumentSql($db,'payment');
+    $collect('credit_clp',"SELECT {$creditPay['method']} AS method,COALESCE(SUM(p.amount_clp),0) amount FROM {$creditPay['from']} WHERE p.business_id=? AND p.advance_quote_id IS NULL AND ".$window('p.created_at')." GROUP BY {$creditPay['method']}",$p);
     $collect('advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='receipt' AND ".$window('created_at').' GROUP BY method',$p);
     $collect('refund_advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$window('created_at').' GROUP BY method',$p);
-    $collect('refund_credit_clp','SELECT method,COALESCE(SUM(amount_clp),0) amount FROM credit_refunds WHERE business_id=? AND '.$window('created_at').' GROUP BY method',$p);
+    $creditRefund=creditInstrumentSql($db,'refund');
+    $collect('refund_credit_clp',"SELECT {$creditRefund['method']} AS method,COALESCE(SUM(p.amount_clp),0) amount FROM {$creditRefund['from']} WHERE p.business_id=? AND ".$window('p.created_at')." GROUP BY {$creditRefund['method']}",$p);
     $mixedRefund=mixedRefundReady($db);$refundParams=[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)];
     $excludeRefund=$mixedRefund?" AND NOT EXISTS(SELECT 1 FROM sale_refund_lines l WHERE l.business_id=r.business_id AND l.return_id=r.id)":"";
     $collect('refund_direct_clp',"SELECT r.refund_method AS method,COALESCE(SUM(r.amount_clp),0) amount FROM customer_returns r WHERE r.business_id=? AND r.resolution='refund' AND r.refund_status='confirmed' AND r.refunded_at>=? AND r.refunded_at<?".$excludeRefund." GROUP BY r.refund_method",$refundParams);

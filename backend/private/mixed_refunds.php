@@ -57,3 +57,15 @@ function mixedRefundConfirm(PDO $db,array $admin,\Psr\Http\Message\ServerRequest
     if($plan['cash_clp']>0)titoCashRegisterExternal($db,$biz,$uid,$session,'customer_refund',$id,$plan['cash_clp']);
     return ['refund_status'=>'confirmed'];
 }
+
+/** A complete reversal at cash-sale level reuses the return ledger, not a
+ * second stock mutation or a deletion of the historical sale. */
+function mixedFullReturnCheck(array $payments,array $saleLines,array $already,array $wanted,int $saleTotal,int $refundTotal):void{
+    if(count($payments)<2||!$saleLines||$already)fail('La devolución total mixta requiere una venta sin devoluciones previas.',409);
+    if($saleTotal<=0||array_sum(array_column($payments,'amount_clp'))!==$saleTotal||$refundTotal!==$saleTotal)fail('Los cobros y el reembolso total no concilian con la venta.',409);
+    if(count($wanted)!==count($saleLines))fail('Selecciona todas las líneas de la venta.',422);
+    foreach($saleLines as $line){
+        $id=(int)$line['id'];
+        if(!isset($wanted[$id])||abs((float)$wanted[$id]-(float)$line['quantity'])>0.000001)fail('Selecciona la cantidad completa de cada producto.',422);
+    }
+}

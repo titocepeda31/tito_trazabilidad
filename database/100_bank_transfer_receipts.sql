@@ -59,3 +59,7 @@ CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_allocations (
  FOREIGN KEY (payment_id) REFERENCES maderas7_ttrazabilidad.credit_payments(id),
  FOREIGN KEY (created_by) REFERENCES maderas7_ttrazabilidad.users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Append source only after confirming existing enum matches SQL 095. DDL commits separately.
+ALTER TABLE maderas7_ttrazabilidad.bank_reconciliation_matches
+ MODIFY COLUMN source_kind ENUM('sale','credit_payment','advance_receipt','advance_refund','credit_refund','customer_refund','sale_payment_line','sale_refund_line','bank_transfer_receipt') NOT NULL;

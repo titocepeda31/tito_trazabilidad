@@ -16,6 +16,22 @@ function bankTransferAssertOperational(PDO $db):void{
     if(!bankTransferReady($db))fail('Instala SQL 100.',503);
 }
 function bankTransferHash(array $value):string{return hash('sha256',json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));}
+// A physical bank account is identified by an administrator-configured stable alias.
+// Do not infer identity from a free-text statement label or expose account numbers.
+// TITO_BANK_ACCOUNT_ALIASES_<business_id> is a JSON object: label => stable opaque key.
+function bankTransferAccountKey(int $biz,string $label):?string{
+    $raw=getenv('TITO_BANK_ACCOUNT_ALIASES_'.$biz);
+    if($raw===false||trim($raw)==='')return null;
+    try{$map=json_decode($raw,true,32,JSON_THROW_ON_ERROR);}catch(JsonException $e){return null;}
+    if(!is_array($map)||array_is_list($map))return null;
+    $normalized=[];
+    foreach($map as $alias=>$key){
+        $alias=mb_strtoupper(trim((string)$alias),'UTF-8');
+        if($alias===''||isset($normalized[$alias])||!is_string($key)||!preg_match('/^[A-Z0-9._:-]{1,80}$/D',$key))return null;
+        $normalized[$alias]=$key;
+    }
+    return $normalized[mb_strtoupper(trim($label),'UTF-8')]??null;
+}
 function bankTransferReceiptParse(array $b):array{
     if(array_diff(array_keys($b),['request_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','bank_confirmed']))fail('Campos de transferencia no permitidos.',422);
     if(($b['bank_confirmed']??null)!==true)fail('Confirma el depósito efectivo en la cartola bancaria.',422);
@@ -59,6 +75,29 @@ function bankTransferAssertNoHistoricalReference(PDO $db,int $biz,string $refere
         $s=$db->prepare($sql);$s->execute([$biz,$reference]);$found=$s->fetchColumn();$s->closeCursor();
         if($found!==false)fail('Referencia ya presente en un cobro histórico. Revisa la conciliación antes de registrar.',409);
     }
+}
+// Exact reference-free matches are not proof of duplication. Block ambiguous unmatched
+// legacy receipts rather than silently post a second collection. No automatic migration.
+function bankTransferAssertNoAmbiguousLegacyAmount(PDO $db,int $biz,int $amount):void{
+    $sources=[
+        ['credit_payment',"SELECT p.id FROM credit_payments p WHERE p.business_id=? AND p.method='transferencia' AND p.advance_quote_id IS NULL AND p.amount_clp=? AND NULLIF(TRIM(p.reference),'') IS NULL AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id)"],
+        ['advance_receipt',"SELECT p.id FROM quote_advance_movements p WHERE p.business_id=? AND p.kind='receipt' AND p.method='transferencia' AND p.amount_clp=? AND NULLIF(TRIM(p.reference),'') IS NULL"],
+        ['sale_payment_line',"SELECT p.id FROM sale_payment_lines p WHERE p.business_id=? AND p.method='transferencia' AND p.amount_clp=? AND NULLIF(TRIM(p.reference),'') IS NULL"],
+        ['sale',"SELECT p.id FROM sales p WHERE p.business_id=? AND p.payment_method='transferencia' AND p.total_clp=? AND NOT EXISTS(SELECT 1 FROM credit_accounts c WHERE c.business_id=p.business_id AND c.sale_id=p.id) AND NOT EXISTS(SELECT 1 FROM sale_payment_lines l WHERE l.business_id=p.business_id AND l.sale_id=p.id)"]
+    ];
+    foreach($sources as [$kind,$sql]){
+        $s=$db->prepare($sql.' AND NOT EXISTS(SELECT 1 FROM bank_reconciliation_matches m WHERE m.business_id=p.business_id AND m.source_kind=? AND m.source_id=p.id AND m.active_slot=1) LIMIT 1');
+        $s->execute([$biz,$amount,$kind]);$found=$s->fetchColumn();$s->closeCursor();
+        if($found!==false)fail('Hay un cobro anterior sin referencia, del mismo monto y sin conciliación. Revisa ese origen antes de registrar el depósito.',409);
+    }
+}
+// Existing direct-sale flow has no reference. Reject an ambiguous equal-amount receipt
+// when the new subsystem has data; do not disable legacy POS before SQL 100 is installed.
+function bankTransferAssertDirectAmountAvailable(PDO $db,int $biz,int $amount):void{
+    if(!$db->inTransaction())throw new LogicException('Validación de transferencia fuera de transacción.');
+    if(!bankTransferReady($db))return;
+    $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND amount_clp=? LIMIT 1');$s->execute([$biz,$amount]);$found=$s->fetchColumn();$s->closeCursor();
+    if($found!==false)fail('Existe un depósito registrado por ese monto. Revisa Clientes → Transferencias antes de confirmar otro cobro.',409);
 }
 // Called after the existing writer has acquired the company lock and checked idempotency.
 // A reference assigned to a bank receipt may only be allocated through RT-014.
@@ -146,13 +185,22 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('SELECT id FROM habitual_clients WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$p['client_id']]);$client=$s->fetchColumn();$s->closeCursor();if(!$client)fail('Cliente no encontrado.',404);
             if(!bankReconReady($db)||!bankCardReady($db))fail('Instala conciliación bancaria y liquidaciones antes de registrar.',503);
             $s=$db->prepare('SELECT account_label,bank_reference,booked_on,direction,amount_clp FROM bank_statement_entries WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$p['bank_entry_id']]);$entry=$s->fetch();$s->closeCursor();
-            if(!$entry||$entry['direction']!=='in'||(int)$entry['amount_clp']!==$p['amount_clp']||$entry['booked_on']!==$p['received_on']||strtoupper(trim($entry['account_label']))!==$p['bank_account_key']||strtoupper(trim($entry['bank_reference']))!==$p['bank_reference'])fail('El depósito debe coincidir con un movimiento de cartola de la empresa.',409);
+            if(!$entry||$entry['direction']!=='in'||(int)$entry['amount_clp']!==$p['amount_clp']||$entry['booked_on']!==$p['received_on']||bankTransferAccountKey($biz,(string)$entry['account_label'])!==$p['bank_account_key']||strtoupper(trim($entry['bank_reference']))!==$p['bank_reference'])fail('El depósito debe coincidir con un movimiento de cartola de la empresa.',409);
             foreach(['bank_reconciliation_matches','bank_card_settlements'] as $table){
                 $s=$db->prepare("SELECT id FROM $table WHERE business_id=? AND bank_entry_id=? AND active_slot=1");$s->execute([$biz,$p['bank_entry_id']]);$used=$s->fetchColumn();$s->closeCursor();if($used)fail('Movimiento bancario ya conciliado.',409);
             }
             $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_entry_id=?');$s->execute([$biz,$p['bank_entry_id']]);$used=$s->fetchColumn();$s->closeCursor();if($used)fail('Depósito bancario ya registrado.',409);
             $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_reference=?');$s->execute([$biz,$p['bank_reference']]);$duplicate=$s->fetchColumn();$s->closeCursor();if($duplicate)fail('Transferencia bancaria ya registrada.',409);
             bankTransferAssertNoHistoricalReference($db,$biz,$p['bank_reference']);
+            bankTransferAssertNoAmbiguousLegacyAmount($db,$biz,$p['amount_clp']);
+            // A reimport under another label/reference is ambiguous when the same physical
+            // account has another inbound entry of the same date and amount.
+            $s=$db->prepare("SELECT id,account_label FROM bank_statement_entries WHERE business_id=? AND id<>? AND direction='in' AND booked_on=? AND amount_clp=? LIMIT 501");$s->execute([$biz,$p['bank_entry_id'],$p['received_on'],$p['amount_clp']]);$similar=$s->fetchAll();$s->closeCursor();
+            if(count($similar)>500)fail('Demasiados depósitos similares. Revisa la cartola.',409);
+            foreach($similar as $other){
+                $key=bankTransferAccountKey($biz,(string)$other['account_label']);
+                if($key===null||$key===$p['bank_account_key'])fail('Existe otro depósito del mismo monto y fecha en una cuenta igual o no identificada. Requiere revisión bancaria.',409);
+            }
             $s=$db->prepare('INSERT INTO bank_transfer_receipts(business_id,client_id,bank_entry_id,bank_account_key,bank_reference,amount_clp,received_on,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$p['client_id'],$p['bank_entry_id'],$p['bank_account_key'],$p['bank_reference'],$p['amount_clp'],$p['received_on'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$s->closeCursor();
             $db->commit();return respond($response,['transfer_id'=>$id,'remaining_clp'=>$p['amount_clp']],201);

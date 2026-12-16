@@ -75,6 +75,19 @@ CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_allocations (
  FOREIGN KEY (created_by) REFERENCES maderas7_ttrazabilidad.users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Reference of an ordinary immediate transfer sale. No new collection is created.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_sale_references (
+ sale_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ bank_reference VARCHAR(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_direct_transfer_ref (business_id,bank_reference),
+ FOREIGN KEY (sale_id) REFERENCES maderas7_ttrazabilidad.sales(id),
+ FOREIGN KEY (business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY (created_by) REFERENCES maderas7_ttrazabilidad.users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Append source only after confirming existing enum matches SQL 095. DDL commits separately.
 ALTER TABLE maderas7_ttrazabilidad.bank_reconciliation_matches
  MODIFY COLUMN source_kind ENUM('sale','credit_payment','advance_receipt','advance_refund','credit_refund','customer_refund','sale_payment_line','sale_refund_line','bank_transfer_receipt') NOT NULL;

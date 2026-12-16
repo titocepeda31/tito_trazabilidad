@@ -16,3 +16,20 @@ transferReject(fn()=>bankTransferAllocationPlan(100,0,[['account_id'=>2,'amount_
 transferReject(fn()=>bankTransferAllocationPlan(100,0,[['account_id'=>1,'amount_clp'=>0]],[1=>100]));
 transferReject(fn()=>bankTransferAllocationPlan(100,0,[['account_id'=>1,'amount_clp'=>'10']],[1=>100]));
 echo "OK RT-014: límites y distribución\n";
+
+require_once __DIR__.'/../private/bootstrap.php';
+require_once __DIR__.'/../private/habitual_credit.php';
+require_once __DIR__.'/../private/bank_transfers.php';
+function transferHttpReject(callable $fn):void{try{$fn();}catch(HttpError $e){return;}throw new RuntimeException('Solicitud inválida aceptada.');}
+$b=['client_id'=>1,'bank_account_key'=>'banco-01','bank_reference'=>'000a1','amount_clp'=>100,'received_on'=>'2026-12-16','bank_confirmed'=>true];
+$p=bankTransferReceiptParse($b);
+if($p['bank_reference']!=='000A1'||$p['bank_account_key']!=='BANCO-01')throw new RuntimeException('Identidad bancaria incorrecta.');
+transferHttpReject(fn()=>bankTransferReceiptParse(array_replace($b,['bank_confirmed'=>false])));
+transferHttpReject(fn()=>bankTransferReceiptParse(array_replace($b,['bank_reference'=>''])));
+transferHttpReject(fn()=>bankTransferReceiptParse(array_replace($b,['received_on'=>'2026-02-30'])));
+transferHttpReject(fn()=>bankTransferItems([['account_id'=>1,'amount_clp'=>5],['account_id'=>1,'amount_clp'=>5]]));
+$a=bankTransferItems([['account_id'=>2,'amount_clp'=>5],['account_id'=>1,'amount_clp'=>10]]);
+$c=bankTransferItems(array_reverse($a));
+if(bankTransferHash($a)!==bankTransferHash($c))throw new RuntimeException('Orden no canónico.');
+if(bankTransferOperationalEnabled())throw new RuntimeException('Activación prematura.');
+echo "OK RT-014: validación de registro y bloqueo operativo\n";

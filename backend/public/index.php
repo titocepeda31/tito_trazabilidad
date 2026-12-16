@@ -432,6 +432,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 if($controlled){serialSaleRecord($db,$user,$id,$saleLocation,$saleId,$lineId,$unitPrice,$numbers);serialReconcile($db,$biz,$id,(float)$next);}
                 move($db,$biz,$id,$saleId,$uid,'sale',number_format(-(float)$qty,3,'.',''),$next,'Venta registrada');
             }
+            if(!$mixed&&$payment==='transferencia')bankTransferAssertDirectAmountAvailable($db,$biz,$total);
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
             $st=$db->prepare('UPDATE sales SET total_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$saleId,$biz]);

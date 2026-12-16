@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/credit_refund_allocations.php';
+require_once __DIR__.'/bank_transfers.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -14,7 +15,7 @@ function titoCreditTotals(PDO $db,int $biz,int $accountId,int $original): array 
     creditUFAssertFixed($db,$biz,$accountId);
     $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_adjustments WHERE business_id=? AND account_id=?');
     $st->execute([$biz,$accountId]);$adjusted=(int)$st->fetchColumn();$st->closeCursor();
-    $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_payments WHERE business_id=? AND account_id=?');
+    $st=$db->prepare('SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_payments p WHERE p.business_id=? AND p.account_id=?'.bankTransferActivePaymentClause($db));
     $st->execute([$biz,$accountId]);$paid=(int)$st->fetchColumn();$st->closeCursor();
     $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_refunds WHERE business_id=? AND account_id=?');
     $st->execute([$biz,$accountId]);$refunded=(int)$st->fetchColumn();$st->closeCursor();

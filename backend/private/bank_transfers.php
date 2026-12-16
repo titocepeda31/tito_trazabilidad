@@ -8,8 +8,8 @@ require_once __DIR__.'/bank_transfer_allocations.php';
 // Do not enable before bank reconciliation, historical duplicate checks and reversals are integrated.
 function bankTransferOperationalEnabled():bool{return false;}
 function bankTransferReady(PDO $db):bool{
-    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at')))");
-    $ok=(int)$s->fetchColumn()===28;$s->closeCursor();return $ok;
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at')))");
+    $ok=(int)$s->fetchColumn()===29;$s->closeCursor();return $ok;
 }
 function bankTransferAssertOperational(PDO $db):void{
     if(!bankTransferOperationalEnabled())fail('Transferencias múltiples en revisión: registro y abonos todavía no habilitados.',409);
@@ -17,12 +17,12 @@ function bankTransferAssertOperational(PDO $db):void{
 }
 function bankTransferHash(array $value):string{return hash('sha256',json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));}
 function bankTransferReceiptParse(array $b):array{
-    if(array_diff(array_keys($b),['request_id','client_id','bank_account_key','bank_reference','amount_clp','received_on','bank_confirmed']))fail('Campos de transferencia no permitidos.',422);
+    if(array_diff(array_keys($b),['request_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','bank_confirmed']))fail('Campos de transferencia no permitidos.',422);
     if(($b['bank_confirmed']??null)!==true)fail('Confirma el depósito efectivo en la cartola bancaria.',422);
     $key=titoCreditString($b,'bank_account_key',80,true);$ref=titoCreditString($b,'bank_reference',120,true);
     if(!preg_match('/^[A-Za-z0-9._:-]{1,80}$/D',$key)||!preg_match('/^[A-Za-z0-9._:-]{1,120}$/D',$ref))fail('Identificadores bancarios inválidos.',422);
     $date=titoCreditDate($b['received_on']??null);if($date===null)fail('Indica la fecha del abono bancario.',422);
-    return ['client_id'=>titoCreditUnsigned($b['client_id']??null,'cliente',1),'bank_account_key'=>strtoupper($key),'bank_reference'=>strtoupper($ref),'amount_clp'=>titoCreditUnsigned($b['amount_clp']??null,'transferencia',1),'received_on'=>$date];
+    return ['bank_entry_id'=>titoCreditUnsigned($b['bank_entry_id']??null,'movimiento bancario',1),'client_id'=>titoCreditUnsigned($b['client_id']??null,'cliente',1),'bank_account_key'=>strtoupper($key),'bank_reference'=>strtoupper($ref),'amount_clp'=>titoCreditUnsigned($b['amount_clp']??null,'transferencia',1),'received_on'=>$date];
 }
 function bankTransferItems(mixed $items):array{
     if(!is_array($items)||!array_is_list($items)||count($items)<1||count($items)>100)fail('Indica entre 1 y 100 cuentas.',422);
@@ -48,7 +48,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         $q=$request->getQueryParams();if(array_diff(array_keys($q),['page']))fail('Filtro inválido.',422);
         $page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);if($page===false)fail('Página inválida.',422);
         $s=$db->prepare('SELECT COUNT(*) FROM bank_transfer_receipts WHERE business_id=?');$s->execute([$biz]);$total=(int)$s->fetchColumn();$s->closeCursor();
-        $s=$db->prepare('SELECT r.id,r.client_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz]);$rows=$s->fetchAll();$s->closeCursor();
+        $s=$db->prepare('SELECT r.id,r.client_id,r.bank_entry_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz]);$rows=$s->fetchAll();$s->closeCursor();
         foreach($rows as &$r){$r['applied_clp']=bankTransferApplied($db,$biz,(int)$r['id']);$r['remaining_clp']=(int)$r['amount_clp']-$r['applied_clp'];}unset($r);
         return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled(),'transfers'=>$rows,'total'=>$total,'page'=>$page]);
     });
@@ -87,9 +87,16 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             if($prior){if(!hash_equals($prior['payload_hash'],$hash))fail('Identificador reutilizado con otros datos.',409);$db->commit();return respond($response,['transfer_id'=>(int)$prior['id'],'already_recorded'=>true]);}
             if($p['received_on']>quoteToday())fail('La fecha bancaria no puede ser futura.',422);
             $s=$db->prepare('SELECT id FROM habitual_clients WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$p['client_id']]);$client=$s->fetchColumn();$s->closeCursor();if(!$client)fail('Cliente no encontrado.',404);
+            if(!bankReconReady($db)||!bankCardReady($db))fail('Instala conciliación bancaria y liquidaciones antes de registrar.',503);
+            $s=$db->prepare('SELECT account_label,bank_reference,booked_on,direction,amount_clp FROM bank_statement_entries WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$p['bank_entry_id']]);$entry=$s->fetch();$s->closeCursor();
+            if(!$entry||$entry['direction']!=='in'||(int)$entry['amount_clp']!==$p['amount_clp']||$entry['booked_on']!==$p['received_on']||strtoupper(trim($entry['account_label']))!==$p['bank_account_key']||strtoupper(trim($entry['bank_reference']))!==$p['bank_reference'])fail('El depósito debe coincidir con un movimiento de cartola de la empresa.',409);
+            foreach(['bank_reconciliation_matches','bank_card_settlements'] as $table){
+                $s=$db->prepare("SELECT id FROM $table WHERE business_id=? AND bank_entry_id=? AND active_slot=1");$s->execute([$biz,$p['bank_entry_id']]);$used=$s->fetchColumn();$s->closeCursor();if($used)fail('Movimiento bancario ya conciliado.',409);
+            }
+            $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_entry_id=?');$s->execute([$biz,$p['bank_entry_id']]);$used=$s->fetchColumn();$s->closeCursor();if($used)fail('Depósito bancario ya registrado.',409);
             $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_account_key=? AND bank_reference=?');$s->execute([$biz,$p['bank_account_key'],$p['bank_reference']]);$duplicate=$s->fetchColumn();$s->closeCursor();if($duplicate)fail('Transferencia bancaria ya registrada.',409);
-            $s=$db->prepare('INSERT INTO bank_transfer_receipts(business_id,client_id,bank_account_key,bank_reference,amount_clp,received_on,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?)');
-            $s->execute([$biz,$p['client_id'],$p['bank_account_key'],$p['bank_reference'],$p['amount_clp'],$p['received_on'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$s->closeCursor();
+            $s=$db->prepare('INSERT INTO bank_transfer_receipts(business_id,client_id,bank_entry_id,bank_account_key,bank_reference,amount_clp,received_on,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
+            $s->execute([$biz,$p['client_id'],$p['bank_entry_id'],$p['bank_account_key'],$p['bank_reference'],$p['amount_clp'],$p['received_on'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$s->closeCursor();
             $db->commit();return respond($response,['transfer_id'=>$id,'remaining_clp'=>$p['amount_clp']],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });

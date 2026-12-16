@@ -3,6 +3,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/credit_cheque_collections.php';
 
 // RT-012 phase 1: custody of documents, not a receipt of money.
 function creditChequeReady(PDO $db):bool{
@@ -20,9 +21,9 @@ function creditChequeParse(array $b,string $today):array{
     return ['account_id'=>titoCreditUnsigned($b['account_id']??null,'cuenta',1),'bank_name'=>$bank,'cheque_number'=>strtoupper($number),'amount_clp'=>titoCreditUnsigned($b['amount_clp']??null,'cheque',1),'cheque_on'=>$date,'expected_collection_on'=>$due];
 }
 function creditChequeTransition(string $from,string $to,?string $reference,?string $reason):void{
-    $allowed=['received'=>['deposited','cancelled','rejected'],'deposited'=>['rejected']];
-    if(!in_array($to,$allowed[$from]??[],true))fail('Cambio de estado no permitido. El cobro efectivo aún no está habilitado.',409);
-    if($to==='deposited'&&$reference===null)fail('Indica la referencia del depósito.',422);
+    $allowed=['received'=>['deposited','cancelled','rejected'],'deposited'=>['rejected','collected']];
+    if(!in_array($to,$allowed[$from]??[],true))fail('Cambio de estado no permitido.',409);
+    if(in_array($to,['deposited','collected'],true)&&$reference===null)fail('Indica la referencia bancaria del movimiento.',422);
     if(in_array($to,['rejected','cancelled'],true)&&($reason===null||mb_strlen($reason)<5))fail('Indica el motivo (al menos cinco caracteres).',422);
 }
 function creditChequeCoverage(int $balance,int $held,int $amount):void{
@@ -52,7 +53,7 @@ function registerCreditChequeRoutes(RouteCollectorProxy $group):void{
         if($needle!==null){$from.=' AND (LOCATE(?,h.name)>0 OR LOCATE(?,x.cheque_number)>0 OR CAST(c.sale_id AS CHAR)=?)';array_push($args,$needle,$needle,$needle);}
         $s=$db->prepare('SELECT COUNT(*)'.$from);$s->execute($args);$total=(int)$s->fetchColumn();$s->closeCursor();
         $offset=($page-1)*50;$s=$db->prepare('SELECT x.*,h.name AS client_name,c.sale_id,c.status AS account_status'.$from." ORDER BY x.expected_collection_on,x.id LIMIT 50 OFFSET ".$offset);$s->execute($args);$rows=$s->fetchAll();$s->closeCursor();
-        return respond($response,['ready'=>true,'cheques'=>$rows,'total'=>$total,'page'=>$page,'today'=>quoteToday()]);
+        return respond($response,['ready'=>true,'cheques'=>$rows,'total'=>$total,'page'=>$page,'today'=>quoteToday(),'collection_ready'=>creditChequeCollectionReady($db)]);
     });
     $group->get('/credit/cheques/{id:[0-9]+}/events',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();$id=(int)$args['id'];if(!creditChequeReady($db))fail('Instala SQL 098.',503);
@@ -80,17 +81,27 @@ function registerCreditChequeRoutes(RouteCollectorProxy $group):void{
     });
     $group->post('/credit/cheques/{id:[0-9]+}/status',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();$id=(int)$args['id'];if(!creditChequeReady($db))fail('Instala SQL 098.',503);
-        $b=requestBody($request);if(array_diff(array_keys($b),['request_id','status','reference','reason']))fail('Campos no permitidos.',422);
-        $rid=titoCreditUuid($b['request_id']??null);$to=$b['status']??null;if(!is_string($to)||!in_array($to,['deposited','rejected','cancelled'],true))fail('Estado no habilitado.',422);
-        $ref=titoCreditString($b,'reference',120);$reason=titoCreditString($b,'reason',250);$hash=creditChequeHash(['state',$id,$to,$ref,$reason]);
+        $b=requestBody($request);if(array_diff(array_keys($b),['request_id','status','reference','reason','collection_confirmed']))fail('Campos no permitidos.',422);
+        $rid=titoCreditUuid($b['request_id']??null);$to=$b['status']??null;if(!is_string($to)||!in_array($to,['deposited','rejected','cancelled','collected'],true))fail('Estado no habilitado.',422);
+        $ref=titoCreditString($b,'reference',120);$reason=titoCreditString($b,'reason',250);$confirmed=$b['collection_confirmed']??false;if(!is_bool($confirmed)||($to==='collected'&&!$confirmed)||($to!=='collected'&&$confirmed))fail('Confirmación de cobro inválida.',422);$canonical=['state',$id,$to,$ref,$reason];if($to==='collected')$canonical[]=$confirmed;$hash=creditChequeHash($canonical);
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
             $prior=creditChequeEventPrior($db,$biz,$rid,$hash);if($prior!==null){$db->commit();return respond($response,['cheque_id'=>$prior,'already_recorded'=>true]);}
-            $s=$db->prepare('SELECT status,account_id FROM credit_cheques WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();if(!$r)fail('Cheque no encontrado.',404);
+            $s=$db->prepare('SELECT status,account_id,amount_clp FROM credit_cheques WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();if(!$r)fail('Cheque no encontrado.',404);
             creditChequeTransition($r['status'],$to,$ref,$reason);
             if($to==='deposited'){$account=titoCreditAccountLock($db,$biz,(int)$r['account_id']);if($account['status']!=='active'||$account['sale_status']!=='completed')fail('Cuenta no vigente: revisa el documento antes de depositar.',409);}
+            $payment=null;
+            if($to==='collected'){
+                if(!creditChequeCollectionReady($db))fail('Instala SQL 099.',503);
+                $account=titoCreditAccountLock($db,$biz,(int)$r['account_id']);
+                if($account['status']!=='active'||$account['sale_status']!=='completed')fail('Cuenta no vigente: requiere regularización manual.',409);
+                if(creditMixedPieRead($db,$biz,(int)$r['account_id']))fail('Cheque en cuenta con pie mixto requiere integrar primero las reversas de ambos instrumentos.',409);
+                $tot=titoCreditTotals($db,$biz,(int)$r['account_id'],(int)$account['original_total_clp']);
+                creditChequeCollectionCheck($r['status'],(int)$r['amount_clp'],$tot['balance_clp'],$ref,$confirmed);
+                $payment=creditChequeCollectionStore($db,$biz,$uid,$id,$r,$tot['balance_clp'],$rid,$hash,$ref);
+            }
             $s=$db->prepare('UPDATE credit_cheques SET status=? WHERE business_id=? AND id=? AND status=?');$s->execute([$to,$biz,$id,$r['status']]);if($s->rowCount()!==1)fail('Estado del cheque cambió.',409);$s->closeCursor();
-            creditChequeEvent($db,$biz,$id,$uid,$rid,$hash,$r['status'],$to,$ref,$reason);$db->commit();return respond($response,['cheque_id'=>$id,'status'=>$to,'money_received'=>false]);
+            creditChequeEvent($db,$biz,$id,$uid,$rid,$hash,$r['status'],$to,$ref,$reason);$db->commit();return respond($response,['cheque_id'=>$id,'status'=>$to,'money_received'=>$payment!==null,'payment_id'=>$payment]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

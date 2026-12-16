@@ -4,6 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/mixed_refunds.php';
+require_once __DIR__.'/credit_cheque_collections.php';
 
 function bankReconReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('bank_statement_entries','bank_reconciliation_matches')");
@@ -16,7 +17,7 @@ function bankMixedSourceReady(PDO $db,string $table,string $kind='sale_payment_l
 }
 function bankReconInstrument(string $method):string{
     // Existing bank/card settlement rules and stored method enum remain compatible.
-    return in_array($method,['debito','tarjeta_credito'],true)?'tarjeta':$method;
+    return $method==='cheque'?'transferencia':(in_array($method,['debito','tarjeta_credito'],true)?'tarjeta':$method);
 }
 function bankReconSources(PDO $db,int $biz,array $w):array{
     $from=$w['from'];$to=$w['to'];$p=[$biz,$from,$to];$range=static fn($c)=>"UNIX_TIMESTAMP($c)>=? AND UNIX_TIMESTAMP($c)<?";
@@ -37,6 +38,9 @@ function bankReconSources(PDO $db,int $biz,array $w):array{
         $spec[5][2].=' AND NOT EXISTS(SELECT 1 FROM sale_refund_lines l WHERE l.business_id=customer_returns.business_id AND l.return_id=customer_returns.id)';
         $spec[]=['sale_refund_line','out',"SELECT l.id,l.amount_clp,p.method,r.refunded_at AS event_utc,NULL AS source_status,l.reference,r.sale_id FROM sale_refund_lines l JOIN customer_returns r ON r.id=l.return_id AND r.business_id=l.business_id JOIN sale_payment_lines p ON p.id=l.payment_line_id AND p.business_id=l.business_id AND p.sale_id=r.sale_id WHERE r.business_id=? AND r.refund_status='confirmed' AND r.refunded_at>=? AND r.refunded_at<? AND p.method IN ('transferencia','debito','tarjeta_credito')",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]];
     }
+    // A cleared cheque is a credit_payment with legacy method 'otro'.
+    // The regular credit_payment source excludes it; reuse its original ID.
+    if(creditChequeCollectionReady($db))$spec[]=['credit_payment','in',"SELECT p.id,p.amount_clp,'cheque' AS method,UNIX_TIMESTAMP(p.created_at) AS event_epoch,NULL AS source_status,p.reference,c.sale_id FROM credit_cheque_collections l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id WHERE l.business_id=? AND p.method='otro' AND p.advance_quote_id IS NULL AND ".$range('p.created_at'),$p];
     $rows=[];$tz=new DateTimeZone('America/Santiago');
     foreach($spec as [$kind,$dir,$sql,$params]){
         $s=$db->prepare($sql.' LIMIT 2001');$s->execute($params);$items=$s->fetchAll();$s->closeCursor();

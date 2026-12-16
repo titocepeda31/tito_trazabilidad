@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/mixed_payments.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
@@ -63,12 +64,15 @@ function titoMonthlyPaymentMethods(PDO $db,int $biz,int $from,int $to):array{
     $fields=['immediate_clp','credit_clp','advances_clp','refund_direct_clp','refund_credit_clp','refund_advances_clp'];
     foreach($methods as $m)$result[$m]=['method'=>$m]+array_fill_keys($fields,0);
     $window=static fn(string $c)=>"UNIX_TIMESTAMP($c)>=? AND UNIX_TIMESTAMP($c)<?";
-    $collect=static function(string $field,string $sql,array $params)use($db,&$result):void{
+    $collect=static function(string $field,string $sql,array $params)use($db,&$result,$fields):void{
         $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
-        foreach($rows as $r){$m=(string)($r['method']??'');if(!isset($result[$m]))$m='sin_identificar';$v=(int)$r['amount'];if($v<0)fail('Importe de cobro inconsistente.',409);$result[$m][$field]+=$v;}
+        foreach($rows as $r){$m=(string)($r['method']??'');if(!isset($result[$m])&&in_array($m,['debito','tarjeta_credito'],true))$result[$m]=['method'=>$m]+array_fill_keys($fields,0);if(!isset($result[$m]))$m='sin_identificar';$v=(int)$r['amount'];if($v<0)fail('Importe de cobro inconsistente.',409);$result[$m][$field]+=$v;}
     };
     $p=[$biz,$from,$to];
-    $collect('immediate_clp','SELECT s.payment_method AS method,COALESCE(SUM(s.total_clp),0) amount FROM sales s LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND '.$window('s.created_at').' GROUP BY s.payment_method',$p);
+    $mixed=mixedPaymentReady($db);
+    $exclude=$mixed?' AND NOT EXISTS(SELECT 1 FROM sale_payment_lines p WHERE p.business_id=s.business_id AND p.sale_id=s.id)':'';
+    $collect('immediate_clp','SELECT s.payment_method AS method,COALESCE(SUM(s.total_clp),0) amount FROM sales s LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND '.$window('s.created_at').$exclude.' GROUP BY s.payment_method',$p);
+    if($mixed)$collect('immediate_clp','SELECT p.method,COALESCE(SUM(p.amount_clp),0) amount FROM sale_payment_lines p JOIN sales s ON s.id=p.sale_id AND s.business_id=p.business_id LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND '.$window('s.created_at').' GROUP BY p.method ORDER BY p.method',$p);
     $collect('credit_clp','SELECT method,COALESCE(SUM(amount_clp),0) amount FROM credit_payments WHERE business_id=? AND advance_quote_id IS NULL AND '.$window('created_at').' GROUP BY method',$p);
     $collect('advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='receipt' AND ".$window('created_at').' GROUP BY method',$p);
     $collect('refund_advances_clp',"SELECT method,COALESCE(SUM(amount_clp),0) amount FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$window('created_at').' GROUP BY method',$p);

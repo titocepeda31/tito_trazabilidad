@@ -4,7 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
-// RT-011 fase 1: validación de distribución declarada, sin confirmar venta.
+// RT-011: validación, persistencia transaccional y lectura de componentes.
 function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array{
     $total=titoCreditUnsigned($totalRaw,'total',1);
     $financed=titoCreditUnsigned($financedRaw,'saldo financiado');
@@ -28,6 +28,54 @@ function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array
     if($sum+$financed!==$total)fail('Los pagos más el saldo financiado deben coincidir exactamente con el total.',422);
     if(count($lines)<2&&$financed===0)fail('Para un solo medio usa el flujo habitual de venta.',422);
     return ['total_clp'=>$total,'received_clp'=>$sum,'financed_clp'=>$financed,'cash_clp'=>$cash,'noncash_clp'=>$sum-$cash,'lines'=>$lines,'by_method'=>$byMethod];
+}
+// Fase 2: la ruta está cableada, pero no se habilita hasta que conciliación,
+// reversas, DTE y las pruebas integradas estén completos. No usar un flag del cliente.
+function mixedPaymentOperationalEnabled():bool{return false;}
+function mixedPaymentReady(PDO $db):bool{
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sale_payment_lines' AND COLUMN_NAME IN ('id','business_id','sale_id','line_number','method','amount_clp','reference','created_by','created_at')");
+    $ok=(int)$s->fetchColumn()===9;$s->closeCursor();return $ok;
+}
+function mixedPaymentConfirmPlan(array $plan,int $serverTotal):array{
+    // Revalidar contra el total calculado con precios/stock bloqueados en la venta.
+    if($plan['total_clp']!==$serverTotal)fail('Cambió el total de la venta. Revisa los componentes de pago.',409);
+    return mixedPaymentPlan($plan['lines'],$serverTotal,0);
+}
+function mixedPaymentStore(PDO $db,int $biz,int $uid,int $saleId,?int $cashSessionId,string $requestId,int $serverTotal,array $plan):void{
+    if(!$db->inTransaction())throw new RuntimeException('Pago mixto fuera de transacción.');
+    if($cashSessionId===null||$cashSessionId<=0)fail('Abre un turno de caja antes de confirmar pagos mixtos.',409);
+    $plan=mixedPaymentConfirmPlan($plan,$serverTotal);
+    if($plan['cash_clp']>100000000000)fail('Efectivo fuera de rango de caja.',422);
+    $s=$db->prepare('SELECT id FROM sales WHERE business_id=? AND id=? AND sold_by=? AND cash_session_id=? AND total_clp=? AND status=\'completed\' AND payment_method=\'otro\' FOR UPDATE');
+    $s->execute([$biz,$saleId,$uid,$cashSessionId,$serverTotal]);$found=$s->fetchColumn();$s->closeCursor();
+    if(!$found)throw new RuntimeException('Venta mixta no coincide con su turno o importe.');
+    $s=$db->prepare('INSERT INTO sale_payment_lines(business_id,sale_id,line_number,method,amount_clp,reference,created_by) VALUES(?,?,?,?,?,?,?)');
+    foreach($plan['lines'] as $i=>$line)$s->execute([$biz,$saleId,$i+1,$line['method'],$line['amount_clp'],$line['reference'],$uid]);
+    $s->closeCursor();
+    // Un único movimiento por venta, incluso si se ingresaron varias líneas de efectivo.
+    if($plan['cash_clp']>0)titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$saleId,$requestId,$plan['cash_clp'],'efectivo');
+}
+function mixedPaymentLines(PDO $db,int $biz,int $saleId):array{
+    if(!mixedPaymentReady($db))return [];
+    $s=$db->prepare('SELECT id,line_number,method,amount_clp,reference,created_at FROM sale_payment_lines WHERE business_id=? AND sale_id=? ORDER BY line_number');
+    $s->execute([$biz,$saleId]);$rows=$s->fetchAll();$s->closeCursor();
+    foreach($rows as &$r){$r['id']=(int)$r['id'];$r['line_number']=(int)$r['line_number'];$r['amount_clp']=(int)$r['amount_clp'];}unset($r);
+    return $rows;
+}
+function mixedPaymentCashMethodTotals(PDO $db,int $biz,int $sessionId):array{
+    if(!mixedPaymentReady($db)){
+        $sql='SELECT s.payment_method,COUNT(*) AS n,COALESCE(SUM(s.total_clp),0) AS total FROM sales s WHERE s.business_id=? AND s.cash_session_id=? GROUP BY s.payment_method';$params=[$biz,$sessionId];
+    }else{
+        // El marcador legacy "otro" no se suma junto con los componentes.
+        // Una venta con varios medios aparece una vez por cada medio; n no es aditivo.
+        $sql="SELECT x.payment_method,COUNT(DISTINCT x.sale_id) AS n,COALESCE(SUM(x.amount),0) AS total FROM (
+            SELECT s.id AS sale_id,s.payment_method,s.total_clp AS amount FROM sales s WHERE s.business_id=? AND s.cash_session_id=? AND NOT EXISTS(SELECT 1 FROM sale_payment_lines p WHERE p.business_id=s.business_id AND p.sale_id=s.id)
+            UNION ALL
+            SELECT s.id,p.method,p.amount_clp FROM sale_payment_lines p JOIN sales s ON s.id=p.sale_id AND s.business_id=p.business_id WHERE s.business_id=? AND s.cash_session_id=?
+        ) x GROUP BY x.payment_method";
+        $params=[$biz,$sessionId,$biz,$sessionId];
+    }
+    $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
 }
 function registerMixedPaymentPreviewRoutes(RouteCollectorProxy $group):void{
     $group->post('/sales/mixed-payment-preview',static function(Request $request,Response $response):Response{

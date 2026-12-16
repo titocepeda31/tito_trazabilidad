@@ -122,6 +122,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if(!$active||($uf?($q['status']!=='accepted'||$q['valid_until']<quoteToday()):($amount+$sum['available_clp']>quoteAdvanceRemainingValue($db,$biz,$q))))fail('Anticipo superior al valor pendiente de entregar o cotización no vigente.',409);
             }elseif($amount>$sum['available_clp'])fail('El reembolso supera el anticipo no aplicado.',409);
             if($uf)$ufSnapshot=quoteAdvanceUFPrepare($db,$biz,$qid,$commercial,$sum,$b,$kind,$amount);
+            if($kind==='receipt'&&$method==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
             $session=titoCashSessionForReceipt($db,$a,$request);
             $s=$db->prepare('INSERT INTO quote_advance_movements(business_id,quote_id,client_id,actor_id,kind,amount_clp,method,reference,reason,cash_session_id,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$qid,$q['client_id'],$uid,$kind,$amount,$method,$ref,$reason,$session,$rid,$hash]);$id=(int)$db->lastInsertId();
@@ -724,6 +725,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                     $st->execute([$biz,$accountId,$uid,$applyRid,$applyHash,$advance,'Aplicación anticipo cotización #'.$qid,$qid]);$advancePaymentId=(int)$db->lastInsertId();
                 }
                 if($initial>0){
+                    if($initialMethod==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$initialRef);
                     $paymentHash=hash('sha256',json_encode([$accountId,$initial,$initialMethod,$initialRef],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
                     $st=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
                     $st->execute([$biz,$accountId,$uid,$rid,$paymentHash,$initial,$initialMethod,$initialRef,$cashSessionId]);$paymentId=(int)$db->lastInsertId();

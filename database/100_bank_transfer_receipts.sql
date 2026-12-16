@@ -1,0 +1,38 @@
+-- 100: transferencias bancarias verificadas y asignaciones a abonos.
+-- Fase preparatoria; instalar solamente tras revisión y respaldo en pruebas.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_receipts (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ client_id BIGINT UNSIGNED NOT NULL,
+ bank_account_key VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ bank_reference VARCHAR(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ amount_clp BIGINT UNSIGNED NOT NULL,
+ received_on DATE NOT NULL,
+ created_by BIGINT UNSIGNED NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_transfer_bank_reference (business_id,bank_account_key,bank_reference),
+ UNIQUE KEY uq_transfer_receipt_request (business_id,request_id),
+ KEY idx_transfer_client (business_id,client_id,id),
+ FOREIGN KEY (business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY (client_id) REFERENCES maderas7_ttrazabilidad.habitual_clients(id),
+ FOREIGN KEY (created_by) REFERENCES maderas7_ttrazabilidad.users(id),
+ CHECK (amount_clp > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_allocations (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ transfer_id BIGINT UNSIGNED NOT NULL,
+ account_id BIGINT UNSIGNED NOT NULL,
+ payment_id BIGINT UNSIGNED NOT NULL,
+ created_by BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_transfer_payment (payment_id),
+ KEY idx_transfer_allocations (business_id,transfer_id,id),
+ FOREIGN KEY (business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY (transfer_id) REFERENCES maderas7_ttrazabilidad.bank_transfer_receipts(id),
+ FOREIGN KEY (account_id) REFERENCES maderas7_ttrazabilidad.credit_accounts(id),
+ FOREIGN KEY (payment_id) REFERENCES maderas7_ttrazabilidad.credit_payments(id),
+ FOREIGN KEY (created_by) REFERENCES maderas7_ttrazabilidad.users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

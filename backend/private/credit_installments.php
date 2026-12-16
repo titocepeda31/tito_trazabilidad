@@ -73,7 +73,7 @@ function creditPlanEnrich(PDO $db,int $biz,array $accounts,string $today):array{
         $p=$plans[(int)$a['id']]??null;if(!$p)continue;
         if((int)$a['business_id']!==$biz||($a['credit_mode']??'CLP_FIXED')!=='CLP_FIXED')throw new RuntimeException('Plan de cuotas incompatible.');
         $rows=json_decode($p['installments_json'],true,512,JSON_THROW_ON_ERROR);$pie=(int)$p['initial_payment_clp'];
-        $parts=creditMixedPieRead($db,$biz,(int)$a['id']);
+        $parts=(int)$p['payment_amount']!==$pie?creditMixedPieRead($db,$biz,(int)$a['id']):[];
         if(creditMixedPieAmount($parts,(int)$p['initial_payment_id'],(int)$p['payment_amount'])!==$pie||!is_array($rows)||array_sum(array_column($rows,'amount_clp'))+$pie!==(int)$a['original_total_clp'])throw new RuntimeException('Plan de cuotas inconsistente.');
         $plan=creditPlanProject($rows,$pie,(int)$a['paid_clp'],(int)$a['adjusted_clp'],$a['status']==='voided',$today);
         if($plan['balance_clp']!==(int)$a['balance_clp'])throw new RuntimeException('Saldo del calendario no concilia con la cuenta.');

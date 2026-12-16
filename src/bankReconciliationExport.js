@@ -3,7 +3,7 @@ const money=(v,label='importe')=>{
  if(v==null||v==='')throw Error('Falta '+label);
  const n=Number(v);if(!Number.isSafeInteger(n)||n<0||n>999999999999999)throw Error('Importe inválido: '+label);return n;
 };
-const kinds={sale_payment_line:'Componente de venta',sale:'Venta',credit_payment:'Abono',advance_receipt:'Anticipo',advance_refund:'Reembolso anticipo',credit_refund:'Reembolso crédito',customer_refund:'Reembolso venta'};
+const kinds={sale_refund_line:'Componente de reembolso',sale_payment_line:'Componente de venta',sale:'Venta',credit_payment:'Abono',advance_receipt:'Anticipo',advance_refund:'Reembolso anticipo',credit_refund:'Reembolso crédito',customer_refund:'Reembolso venta'};
 const direction=v=>{if(!['in','out'].includes(v))throw Error('Sentido inválido.');return v==='in'?'Ingreso':'Salida';};
 const sum=(rows,fn)=>{const v=rows.reduce((acc,r)=>acc+fn(r),0);if(!Number.isSafeInteger(v)||Math.abs(v)>999999999999999)throw Error('Total fuera de precisión de Excel.');return v;};
 const current=r=>r.active_slot!=null;

@@ -20,4 +20,19 @@ $bad=$raw;$bad['initial_payments'][0]['amount_clp']=99999;pieReject(fn()=>credit
 $bad=$raw;$bad['initial_payment_method']='efectivo';pieReject(fn()=>creditPlanParse($bad));
 pieReject(fn()=>creditPlanCheck($p,1000001,'2026-12-15'));
 pieCheck(mixedPaymentOperationalEnabled()===false,'No activar cobro antes de integración');
+
+// Regression: retain both the quote advance logic merged in #29 and the
+// mixed direct credit logic from #32.
+$anchor=['initial_payment_id'=>7,'initial_payment_clp'=>200000,'payment_amount'=>200000,'anchor_advance_quote_id'=>null,'other_advance_clp'=>0];
+$quote=array_replace($anchor,['other_advance_clp'=>200000]);
+$expected=['initial_payment_clp'=>400000,'advance_applied_clp'=>200000,'new_initial_payment_clp'=>200000];
+pieCheck(creditPlanInitialAmounts($quote,[])===$expected,'Anticipo previo más nuevo abono');
+$onlyAdvance=array_replace($anchor,['initial_payment_clp'=>400000,'payment_amount'=>400000,'anchor_advance_quote_id'=>55]);
+pieCheck(creditPlanInitialAmounts($onlyAdvance,[])===['initial_payment_clp'=>400000,'advance_applied_clp'=>400000,'new_initial_payment_clp'=>0],'Anticipo sin nuevo abono');
+$mix=array_replace($anchor,['initial_payment_clp'=>400000,'payment_amount'=>100000]);
+$parts=[['payment_id'=>7,'amount_clp'=>100000],['payment_id'=>8,'amount_clp'=>300000]];
+pieCheck(creditPlanInitialAmounts($mix,$parts)===['initial_payment_clp'=>400000,'advance_applied_clp'=>0,'new_initial_payment_clp'=>400000],'Pie mixto directo');
+pieCheck(creditPlanInitialAmounts($anchor,[])===['initial_payment_clp'=>200000,'advance_applied_clp'=>0,'new_initial_payment_clp'=>200000],'Plan previo a 096 sin cambios');
+$rejected=false;try{creditPlanInitialAmounts(array_replace($mix,['other_advance_clp'=>200000]),$parts);}catch(RuntimeException $e){$rejected=true;}pieCheck($rejected,'No permite mezclar anticipos y pie mixto no implementado');
+$rejected=false;try{creditPlanInitialAmounts($mix,[]);}catch(RuntimeException $e){$rejected=true;}pieCheck($rejected,'No permite pie sin componentes registrados');
 echo "OK pie mixto y autorización\n";

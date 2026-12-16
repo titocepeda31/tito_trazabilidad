@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {newId,pesos} from './api.js';
 
-const methodNames={efectivo:'Efectivo',transferencia:'Transferencia',tarjeta:'Tarjeta',otro:'Otro'};
+const methodNames={efectivo:'Efectivo',transferencia:'Transferencia',tarjeta:'Tarjeta',debito:'Débito',tarjeta_credito:'Tarjeta de crédito',otro:'Otro'};
 const pendingKey='tito_pending_credit_adjustment_v1';
 function renderWhen(s){
   if(!s)return '';
@@ -23,6 +23,7 @@ export default function CreditOperationsPanel({account,request,notify,onChange})
   const [voidReason,setVoidReason]=useState('');
   const [voidConfirmed,setVoidConfirmed]=useState(false);
   const [refundAmount,setRefundAmount]=useState('');
+  const [refundPayment,setRefundPayment]=useState('');
   const [refundMethod,setRefundMethod]=useState('transferencia');
   const [refundReference,setRefundReference]=useState('');
   const [pending,setPending]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{return null;}});
@@ -32,7 +33,11 @@ export default function CreditOperationsPanel({account,request,notify,onChange})
     catch(e){notify('No se pudieron consultar los ajustes de crédito: '+e.message,'error');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{void refresh();},[accountId]);
+  useEffect(()=>{setInfo(null);setRefundPayment('');setRefundAmount('');setRefundReference('');void refresh();},[accountId]);
+  const distribution=info?.refund_distribution;
+  const source=distribution?.payments?.find(p=>String(p.payment_id)===refundPayment);
+  const selectedMethod=source?.instrument==='debito'||source?.instrument==='tarjeta_credito'?'tarjeta':source?.instrument;
+  const refundLimit=Math.min(Number(account.refund_due_clp),distribution?.mixed?Number(source?.available_clp||0):Number(account.refund_due_clp));
   const active=account.status==='active';
   const lines=info?.items||[];
   const anyReturns=(info?.adjustments||[]).length>0;
@@ -46,7 +51,7 @@ export default function CreditOperationsPanel({account,request,notify,onChange})
       const path=type==='return'?'/returns':type==='void'?'/void':'/refunds';
       const result=await request('/credit/accounts/'+id+path,{method:'POST',body:payload});
       sessionStorage.removeItem(pendingKey);setPending(null);
-      setQty({});setReturnSeries({});setVoidSeries({});setReason('');setReceived(false);setVoidConfirmed(false);setVoidReason('');setRefundAmount('');setRefundReference('');
+      setQty({});setReturnSeries({});setVoidSeries({});setReason('');setReceived(false);setVoidConfirmed(false);setVoidReason('');setRefundAmount('');setRefundReference('');setRefundPayment('');
       if(type==='return')notify('Devolución de crédito registrada: '+pesos(result.amount_clp)+'. Pendiente por cobrar: '+pesos(result.balance_clp)+'. A favor del cliente: '+pesos(result.refund_due_clp)+'.','success');
       if(type==='void')notify('Venta a crédito anulada. Mercadería repuesta y deuda ajustada; verifica posibles reembolsos pendientes.','success');
       if(type==='refund')notify('Reembolso externo registrado. Saldo a devolver: '+pesos(result.refund_due_clp)+'.','success');
@@ -90,11 +95,13 @@ export default function CreditOperationsPanel({account,request,notify,onChange})
     schedule({type:'void',id:accountId,request_id:newId(),reason:voidReason.trim(),inspection_confirmed:true,serial_items:lines.filter(i=>i.serial_units?.length).map(i=>({sale_item_id:Number(i.sale_item_id),serial_numbers:voidSeries[i.sale_item_id]||[]}))});
   }
   function submitRefund(e){
-    e.preventDefault();if(!canSubmit())return;
+    e.preventDefault();if(!canSubmit()||!distribution?.ready||loading)return;
     const amount=Number(refundAmount);
     if(!Number.isSafeInteger(amount)||amount<1||amount>Number(account.refund_due_clp)){notify('Importe del reembolso superior al saldo a favor del cliente.','error');return;}
-    if(!window.confirm('¿Confirmas que YA DEVOLVISTE '+pesos(amount)+' al cliente mediante '+methodNames[refundMethod]+'? Tito POS no mueve dinero automáticamente.'))return;
-    schedule({type:'refund',id:accountId,request_id:newId(),amount_clp:amount,method:refundMethod,reference:refundReference.trim()||null});
+    if(distribution.mixed&&(!source||amount>refundLimit||(selectedMethod!=='efectivo'&&!refundReference.trim()))){notify('Selecciona el abono original, verifica su saldo y referencia.','error');return;}
+    const method=distribution.mixed?selectedMethod:refundMethod;
+    if(!window.confirm('¿Confirmas que YA DEVOLVISTE '+pesos(amount)+' al cliente mediante '+methodNames[distribution.mixed?source.instrument:method]+'? Tito POS no mueve dinero automáticamente.'))return;
+    schedule({type:'refund',id:accountId,request_id:newId(),amount_clp:amount,method,reference:refundReference.trim()||null,...(distribution.mixed?{payment_id:Number(source.payment_id)}:{})});
   }
   return <section className="credit-operations">
     <h4>Ajustes de crédito y mercadería</h4>
@@ -140,12 +147,14 @@ export default function CreditOperationsPanel({account,request,notify,onChange})
     {Number(account.refund_due_clp)>0&&<form className="formstack credit-operation-form" onSubmit={submitRefund}>
       <h4>Reembolsar saldo a favor: {pesos(account.refund_due_clp)}</h4>
       <p className="warning-box">Primero devuelve el dinero por un medio externo. Después confirma aquí el pago realizado. Esta acción NO envía dinero.</p>
-      <label>Monto efectivamente reembolsado<input type="number" min="1" step="1" max={account.refund_due_clp} value={refundAmount} disabled={busy||!!pending} onChange={e=>setRefundAmount(e.target.value)}/></label>
-      <label>Medio de reembolso<select value={refundMethod} disabled={busy||!!pending} onChange={e=>setRefundMethod(e.target.value)}>
-        {Object.entries(methodNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select></label>
+      {!distribution?.ready&&<p className="warning-box">No se ha verificado la distribución de abonos. Actualiza el historial y comprueba las migraciones.</p>}
+      {distribution?.mixed&&<><p className="helper">Registra un reembolso por abono original. Si hay varios medios, confirma cada devolución efectivamente realizada por separado.</p><label>Abono original<select value={refundPayment} disabled={busy||!!pending||!distribution.ready||loading} onChange={e=>{setRefundPayment(e.target.value);setRefundAmount('');setRefundReference('');}}><option value="">Selecciona abono</option>{distribution.payments.filter(p=>p.available_clp>0).map(p=><option key={p.payment_id} value={p.payment_id}>{methodNames[p.instrument]} · disponible {pesos(p.available_clp)} · #{p.payment_id}{p.reference?' · '+p.reference:''}</option>)}</select></label></>}
+      <label>Monto efectivamente reembolsado<input type="number" min="1" step="1" max={refundLimit} value={refundAmount} disabled={busy||!!pending||!distribution?.ready||loading||(distribution.mixed&&!source)} onChange={e=>setRefundAmount(e.target.value)}/></label>
+      {!distribution?.mixed&&<label>Medio de reembolso<select value={refundMethod} disabled={busy||!!pending||!distribution?.ready} onChange={e=>setRefundMethod(e.target.value)}>
+        {Object.entries(methodNames).filter(([key])=>!['debito','tarjeta_credito'].includes(key)).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select></label>}
       <label>Referencia del comprobante<input maxLength={120} value={refundReference} disabled={busy||!!pending} onChange={e=>setRefundReference(e.target.value)}/></label>
-      <button className="primary wide" disabled={!canSubmit()||!refundAmount}>Confirmar reembolso YA realizado</button>
+      <button className="primary wide" disabled={!canSubmit()||!refundAmount||!distribution?.ready||loading||(distribution.mixed&&(!source||Number(refundAmount)>refundLimit||(selectedMethod!=='efectivo'&&!refundReference.trim())))}>Confirmar reembolso YA realizado</button>
     </form>}
     {!!info?.adjustments?.length&&<div className="credit-operation-history">
       <h4>Devoluciones y anulaciones</h4>
@@ -153,7 +162,7 @@ export default function CreditOperationsPanel({account,request,notify,onChange})
     </div>}
     {!!info?.refunds?.length&&<div className="credit-operation-history">
       <h4>Reembolsos entregados</h4>
-      {info.refunds.map(r=><p key={r.id}><strong>{pesos(r.amount_clp)} · {methodNames[r.method]}</strong><span>{renderWhen(r.created_at)}</span><small>{r.reference||'Sin referencia'}</small></p>)}
+      {info.refunds.map(r=><p key={r.id}><strong>{pesos(r.amount_clp)} · {methodNames[r.instrument||r.method]}</strong><span>{renderWhen(r.created_at)}{r.payment_id?' · Abono #'+r.payment_id:''}</span><small>{r.reference||'Sin referencia'}</small></p>)}
     </div>}
   </section>;
 }

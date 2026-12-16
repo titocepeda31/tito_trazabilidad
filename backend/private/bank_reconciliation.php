@@ -4,6 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/mixed_refunds.php';
+require_once __DIR__.'/credit_refund_allocations.php';
 
 function bankReconReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('bank_statement_entries','bank_reconciliation_matches')");
@@ -20,12 +21,13 @@ function bankReconInstrument(string $method):string{
 }
 function bankReconSources(PDO $db,int $biz,array $w):array{
     $from=$w['from'];$to=$w['to'];$p=[$biz,$from,$to];$range=static fn($c)=>"UNIX_TIMESTAMP($c)>=? AND UNIX_TIMESTAMP($c)<?";
+    $creditPay=creditInstrumentSql($db,'payment');$creditRefund=creditInstrumentSql($db,'refund');
     $spec=[
         ['sale','in',"SELECT s.id,s.total_clp AS amount_clp,s.payment_method AS method,UNIX_TIMESTAMP(s.created_at) AS event_epoch,s.status AS source_status,NULL AS reference FROM sales s LEFT JOIN credit_accounts a ON a.sale_id=s.id AND a.business_id=s.business_id WHERE s.business_id=? AND a.id IS NULL AND ".$range('s.created_at')." AND s.payment_method IN ('transferencia','tarjeta')",$p],
-        ['credit_payment','in',"SELECT id,amount_clp,method,UNIX_TIMESTAMP(created_at) AS event_epoch,NULL AS source_status,reference FROM credit_payments WHERE business_id=? AND advance_quote_id IS NULL AND ".$range('created_at')." AND method IN ('transferencia','tarjeta')",$p],
+        ['credit_payment','in',"SELECT p.id,p.amount_clp,{$creditPay['method']} AS method,UNIX_TIMESTAMP(p.created_at) AS event_epoch,NULL AS source_status,p.reference FROM {$creditPay['from']} WHERE p.business_id=? AND p.advance_quote_id IS NULL AND ".$range('p.created_at')." AND p.method IN ('transferencia','tarjeta')",$p],
         ['advance_receipt','in',"SELECT id,amount_clp,method,UNIX_TIMESTAMP(created_at) AS event_epoch,NULL AS source_status,reference FROM quote_advance_movements WHERE business_id=? AND kind='receipt' AND ".$range('created_at')." AND method IN ('transferencia','tarjeta')",$p],
         ['advance_refund','out',"SELECT id,amount_clp,method,UNIX_TIMESTAMP(created_at) AS event_epoch,NULL AS source_status,reference FROM quote_advance_movements WHERE business_id=? AND kind='refund' AND ".$range('created_at')." AND method IN ('transferencia','tarjeta')",$p],
-        ['credit_refund','out',"SELECT id,amount_clp,method,UNIX_TIMESTAMP(created_at) AS event_epoch,NULL AS source_status,reference FROM credit_refunds WHERE business_id=? AND ".$range('created_at')." AND method IN ('transferencia','tarjeta')",$p],
+        ['credit_refund','out',"SELECT p.id,p.amount_clp,{$creditRefund['method']} AS method,UNIX_TIMESTAMP(p.created_at) AS event_epoch,NULL AS source_status,p.reference FROM {$creditRefund['from']} WHERE p.business_id=? AND ".$range('p.created_at')." AND p.method IN ('transferencia','tarjeta')",$p],
         ['customer_refund','out',"SELECT id,amount_clp,refund_method AS method,refunded_at AS event_utc,NULL AS source_status,refund_reference AS reference FROM customer_returns WHERE business_id=? AND resolution='refund' AND refund_status='confirmed' AND refunded_at>=? AND refunded_at<? AND refund_method IN ('transferencia','tarjeta')",[$biz,gmdate('Y-m-d H:i:s',$from),gmdate('Y-m-d H:i:s',$to)]]
     ];
     if(mixedPaymentReady($db)){

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/mixed_refunds.php';
+require_once __DIR__.'/credit_refund_allocations.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -185,8 +186,9 @@ function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
     $session['additions_clp']=$additions;
     $session['current_expected_clp']=$expected;
     $session['sales_by_method']=$methodTotals;
-    $st=$db->prepare("SELECT method,COUNT(*) AS n,COALESCE(SUM(amount_clp),0) AS total
-      FROM credit_payments WHERE business_id=? AND cash_session_id=? GROUP BY method");
+    $creditPay=creditInstrumentSql($db,'payment');
+    $st=$db->prepare("SELECT {$creditPay['method']} AS method,COUNT(*) AS n,COALESCE(SUM(p.amount_clp),0) AS total
+      FROM {$creditPay['from']} WHERE p.business_id=? AND p.cash_session_id=? GROUP BY {$creditPay['method']}");
     $st->execute([$businessId,$sessionId]);$session['credit_payments_by_method']=$st->fetchAll();$st->closeCursor();
     $hasMixedRefund=mixedRefundReady($db);
     $refundSql="SELECT r.refund_method AS method,r.id AS return_id,r.amount_clp FROM customer_returns r WHERE r.business_id=? AND r.refund_cash_session_id=? AND r.refund_status='confirmed'";
@@ -197,8 +199,9 @@ function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
     }
     $st=$db->prepare("SELECT x.method,COUNT(DISTINCT x.return_id) AS n,COALESCE(SUM(x.amount_clp),0) AS total FROM ($refundSql) x GROUP BY x.method");
     $st->execute($refundParams);$session['customer_refunds_by_method']=$st->fetchAll();$st->closeCursor();
-    $st=$db->prepare("SELECT method,COUNT(*) AS n,COALESCE(SUM(amount_clp),0) AS total
-      FROM credit_refunds WHERE business_id=? AND cash_session_id=? GROUP BY method");
+    $creditRefund=creditInstrumentSql($db,'refund');
+    $st=$db->prepare("SELECT {$creditRefund['method']} AS method,COUNT(*) AS n,COALESCE(SUM(p.amount_clp),0) AS total
+      FROM {$creditRefund['from']} WHERE p.business_id=? AND p.cash_session_id=? GROUP BY {$creditRefund['method']}");
     $st->execute([$businessId,$sessionId]);$session['credit_refunds_by_method']=$st->fetchAll();$st->closeCursor();
     return $session;
 }

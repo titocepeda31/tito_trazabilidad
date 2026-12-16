@@ -51,6 +51,8 @@ function bankReconSources(PDO $db,int $biz,array $w):array{
     if(creditChequeCollectionReady($db))$spec[]=['credit_payment','in',"SELECT p.id,p.amount_clp,'cheque' AS method,UNIX_TIMESTAMP(p.created_at) AS event_epoch,NULL AS source_status,p.reference,c.sale_id FROM credit_cheque_collections l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id WHERE l.business_id=? AND p.method='otro' AND p.advance_quote_id IS NULL AND ".$range('p.created_at'),$p];
     // The bank sees the full receipt once, never the individual debt applications.
     if(bankTransferReady($db)){
+        $spec[0][2]=str_replace('NULL AS reference FROM sales s','tr.bank_reference AS reference FROM sales s',$spec[0][2]);
+        $spec[0][2]=str_replace(' WHERE s.business_id=?',' LEFT JOIN bank_transfer_sale_references tr ON tr.sale_id=s.id AND tr.business_id=s.business_id WHERE s.business_id=?',$spec[0][2]);
         if(!bankTransferReconSourceReady($db))fail('Falta ampliar fuentes de conciliación de SQL 100.',503);
         $spec[1][2].=' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id)';
         $spec[]=['bank_transfer_receipt','in',"SELECT r.id,r.amount_clp,'transferencia' AS method,r.received_on AS event_day,NULL AS source_status,r.bank_reference AS reference,r.bank_entry_id FROM bank_transfer_receipts r WHERE r.business_id=? AND r.received_on>=? AND r.received_on<?",[$biz,$w['from_day'],$w['next_month_day']]];
@@ -135,6 +137,7 @@ function registerBankReconRoutes(RouteCollectorProxy $group):void{
             if(!$source||!$bank||$source['match_id']||$bank['match_id'])fail('Movimiento no disponible o ya conciliado.',409);
             if(in_array($kind,['sale_payment_line','sale_refund_line'],true)&&!bankMixedSourceReady($db,'bank_reconciliation_matches',$kind))fail('Falta SQL 094/095 para conciliar este componente.',503);
             if(($kind==='bank_transfer_receipt'&&($source['bank_entry_id']!==$bid||($bank['reserved_transfer_id']??null)!==$sid))||($kind!=='bank_transfer_receipt'&&($bank['reserved_transfer_id']??null)!==null))fail('El movimiento está reservado para su transferencia original.',409);
+            if($kind==='sale'&&$source['method']==='transferencia'&&$source['reference']!==null&&strtoupper(trim((string)$source['reference']))!==strtoupper(trim((string)$bank['bank_reference'])))fail('La referencia de la venta no coincide con el movimiento bancario.',409);
             if($source['direction']!==$bank['direction']||bankReconExpected($source,$fee)!==(int)$bank['amount_clp'])fail('Diferencia de monto o sentido; no se concilió.',409);
             $s=$db->prepare('INSERT INTO bank_reconciliation_matches(business_id,bank_entry_id,source_kind,source_id,source_amount_clp,source_method,source_direction,source_on,fee_clp,reason,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');$s->execute([$biz,$bid,$kind,$sid,$source['amount_clp'],$source['method'],$source['direction'],$source['date'],$fee,$reason,$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$db->commit();return respond($response,['ok'=>true,'match_id'=>$id],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}

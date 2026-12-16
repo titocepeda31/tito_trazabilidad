@@ -3,7 +3,7 @@ const money=(v,label='importe')=>{
  if(v==null||v==='')throw Error('Falta '+label);
  const n=Number(v);if(!Number.isSafeInteger(n)||n<0||n>999999999999999)throw Error('Importe inválido: '+label);return n;
 };
-const kinds={sale:'Venta',credit_payment:'Abono',advance_receipt:'Anticipo',advance_refund:'Reembolso anticipo',credit_refund:'Reembolso crédito',customer_refund:'Reembolso venta'};
+const kinds={sale_payment_line:'Componente de venta',sale:'Venta',credit_payment:'Abono',advance_receipt:'Anticipo',advance_refund:'Reembolso anticipo',credit_refund:'Reembolso crédito',customer_refund:'Reembolso venta'};
 const direction=v=>{if(!['in','out'].includes(v))throw Error('Sentido inválido.');return v==='in'?'Ingreso':'Salida';};
 const sum=(rows,fn)=>{const v=rows.reduce((acc,r)=>acc+fn(r),0);if(!Number.isSafeInteger(v)||Math.abs(v)>999999999999999)throw Error('Total fuera de precisión de Excel.');return v;};
 const current=r=>r.active_slot!=null;
@@ -59,7 +59,7 @@ export function buildBankReconciliationExport(data){
  summary,
  sourceSummary:sourceSummary.map(r=>[r.month,r.incoming,r.outgoing,r.count]),
  bank:entries.map(b=>[txt(b.id),txt(b.booked_on),txt(b.account_label),txt(b.bank_reference),direction(b.direction),money(b.amount_clp),b.match_id==null?'Sin identificar':'Conciliado',txt(b.match_id),txt(b.note)]),
- pending:pending.map(s=>[txt(s.date),kinds[s.kind]||txt(s.kind),txt(s.id),txt(s.method),direction(s.direction),money(s.amount_clp),txt(s.reference),txt(s.source_status)]),
+ pending:pending.map(s=>[txt(s.date),kinds[s.kind]||txt(s.kind),txt(s.id),txt(s.instrument||s.method),direction(s.direction),money(s.amount_clp),txt(s.reference),txt(s.source_status)]),
  individual:matches.map(m=>[txt(m.id),current(m)?'Vigente':'Desvinculada',monthOf(m.booked_on)===month?'Cartola del mes':'Otro mes de cartola',kinds[m.source_kind]||txt(m.source_kind),txt(m.source_id),txt(m.source_on),txt(m.booked_on),txt(m.account_label),txt(m.bank_reference),txt(m.source_method),direction(m.source_direction),money(m.source_amount_clp),money(m.fee_clp),money(m.bank_amount_clp),txt(m.created_by),txt(m.created_at),txt(m.reason),txt(m.reversed_by),txt(m.reversed_at),txt(m.reverse_reason)]),
  grouped:groups.map(g=>[txt(g.id),current(g)?'Vigente':'Desvinculada',txt(g.period_month),txt(g.booked_on),txt(g.account_label),txt(g.bank_reference),txt(g.provider_reference),g.lines.length,money(g.gross_clp),money(g.fee_clp),money(g.net_clp),txt(g.created_by),txt(g.created_at),txt(g.reason),txt(g.reversed_by),txt(g.reversed_at),txt(g.reverse_reason)]),
  lines:groups.flatMap(g=>g.lines.map(l=>[txt(g.id),current(g)?'Vigente':'Desvinculada',txt(g.period_month),kinds[l.source_kind]||txt(l.source_kind),txt(l.source_id),txt(l.source_on),money(l.amount_clp)])),

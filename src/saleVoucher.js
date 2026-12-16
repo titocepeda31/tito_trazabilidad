@@ -67,6 +67,7 @@ export async function createSaleVoucherPdf(data,businessName,options={}){
   add('Sucursal: '+voucher.branch,{size:8});
   add('Atendió: '+voucher.seller,{size:8});
   add('Pago: '+voucher.payment,{size:8});
+  for(const p of voucher.payments)add(p.method+': '+p.amount+(p.reference?' · '+p.reference:''),{size:8});
   divider();
   for(const item of voucher.lines){
     add(item.name,{size:9,bold:true,spaceBefore:2});

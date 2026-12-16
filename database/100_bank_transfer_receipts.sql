@@ -1,9 +1,11 @@
 -- 100: transferencias bancarias verificadas y asignaciones a abonos.
--- Fase preparatoria; instalar solamente tras revisión y respaldo en pruebas.
+-- Fase preparatoria; requiere cartola bancaria SQL 047 y migraciones hasta 099.
+-- Instalar solamente tras revisión y respaldo en pruebas.
 CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_receipts (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
  business_id BIGINT UNSIGNED NOT NULL,
  client_id BIGINT UNSIGNED NOT NULL,
+ bank_entry_id BIGINT UNSIGNED NOT NULL,
  bank_account_key VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  bank_reference VARCHAR(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  amount_clp BIGINT UNSIGNED NOT NULL,
@@ -12,10 +14,12 @@ CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.bank_transfer_receipts (
  request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_transfer_bank_entry (bank_entry_id),
  UNIQUE KEY uq_transfer_bank_reference (business_id,bank_account_key,bank_reference),
  UNIQUE KEY uq_transfer_receipt_request (business_id,request_id),
  KEY idx_transfer_client (business_id,client_id,id),
  FOREIGN KEY (business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ FOREIGN KEY (bank_entry_id) REFERENCES maderas7_ttrazabilidad.bank_statement_entries(id),
  FOREIGN KEY (client_id) REFERENCES maderas7_ttrazabilidad.habitual_clients(id),
  FOREIGN KEY (created_by) REFERENCES maderas7_ttrazabilidad.users(id),
  CHECK (amount_clp > 0)

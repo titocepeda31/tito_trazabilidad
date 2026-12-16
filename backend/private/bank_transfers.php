@@ -8,8 +8,8 @@ require_once __DIR__.'/bank_transfer_allocations.php';
 // Do not enable before bank reconciliation, historical duplicate checks and reversals are integrated.
 function bankTransferOperationalEnabled():bool{return false;}
 function bankTransferReady(PDO $db):bool{
-    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at')))");
-    $ok=(int)$s->fetchColumn()===29;$s->closeCursor();return $ok;
+    $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at','reversed_by','reversed_at','reverse_reason','reverse_request_id','reverse_payload_hash')))");
+    $ok=(int)$s->fetchColumn()===34;$s->closeCursor();return $ok;
 }
 function bankTransferAssertOperational(PDO $db):void{
     if(!bankTransferOperationalEnabled())fail('Transferencias múltiples en revisión: registro y abonos todavía no habilitados.',409);
@@ -38,8 +38,14 @@ function bankTransferItems(mixed $items):array{
 function bankTransferPaymentUuid():string{
     $h=bin2hex(random_bytes(16));return substr($h,0,8).'-'.substr($h,8,4).'-4'.substr($h,13,3).'-8'.substr($h,17,3).'-'.substr($h,20,12);
 }
+// SQL fragment for existing ledger readers. The original credit payment remains immutable.
+function bankTransferActivePaymentClause(PDO $db,string $alias='p'):string{
+    if(!preg_match('/^[a-z][a-z0-9_]*$/D',$alias))throw new LogicException('Alias inválido.');
+    if(!bankTransferReady($db))return '';
+    return ' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations trv WHERE trv.business_id='.$alias.'.business_id AND trv.payment_id='.$alias.'.id AND trv.reversed_at IS NOT NULL)';
+}
 function bankTransferApplied(PDO $db,int $biz,int $id):int{
-    $s=$db->prepare('SELECT COALESCE(SUM(p.amount_clp),0) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND l.transfer_id=?');$s->execute([$biz,$id]);$n=(int)$s->fetchColumn();$s->closeCursor();return $n;
+    $s=$db->prepare('SELECT COALESCE(SUM(p.amount_clp),0) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND l.transfer_id=? AND l.reversed_at IS NULL');$s->execute([$biz,$id]);$n=(int)$s->fetchColumn();$s->closeCursor();return $n;
 }
 // Legacy receipts have no canonical bank-account identifier. Reject exact normalized
 // references anywhere in the company rather than risk posting the same money twice.
@@ -69,7 +75,7 @@ function bankTransferAssertLegacyReceiptAvailable(PDO $db,int $biz,?string $refe
 }
 // Snapshot of deposits, applied money and unapplied balance; no cash movement.
 function bankTransferCompanySummary(PDO $db,int $biz):array{
-    $s=$db->prepare('SELECT COALESCE(SUM(r.amount_clp),0) AS received_clp,COALESCE(SUM(COALESCE(a.applied_clp,0)),0) AS applied_clp,COALESCE(SUM(CASE WHEN COALESCE(a.applied_clp,0)<r.amount_clp THEN 1 ELSE 0 END),0) AS pending_count,COALESCE(SUM(CASE WHEN COALESCE(a.applied_clp,0)>r.amount_clp THEN 1 ELSE 0 END),0) AS invalid_count FROM bank_transfer_receipts r LEFT JOIN (SELECT l.business_id,l.transfer_id,SUM(p.amount_clp) AS applied_clp FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? GROUP BY l.business_id,l.transfer_id) a ON a.business_id=r.business_id AND a.transfer_id=r.id WHERE r.business_id=?');$s->execute([$biz,$biz]);$row=$s->fetch();$s->closeCursor();
+    $s=$db->prepare('SELECT COALESCE(SUM(r.amount_clp),0) AS received_clp,COALESCE(SUM(COALESCE(a.applied_clp,0)),0) AS applied_clp,COALESCE(SUM(CASE WHEN COALESCE(a.applied_clp,0)<r.amount_clp THEN 1 ELSE 0 END),0) AS pending_count,COALESCE(SUM(CASE WHEN COALESCE(a.applied_clp,0)>r.amount_clp THEN 1 ELSE 0 END),0) AS invalid_count FROM bank_transfer_receipts r LEFT JOIN (SELECT l.business_id,l.transfer_id,SUM(p.amount_clp) AS applied_clp FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND l.reversed_at IS NULL GROUP BY l.business_id,l.transfer_id) a ON a.business_id=r.business_id AND a.transfer_id=r.id WHERE r.business_id=?');$s->execute([$biz,$biz]);$row=$s->fetch();$s->closeCursor();
     if((int)$row['invalid_count']>0)fail('Transferencias con distribución inconsistente. Requiere revisión.',409);
     $received=(int)$row['received_clp'];$applied=(int)$row['applied_clp'];
     return ['received_clp'=>$received,'applied_clp'=>$applied,'remaining_clp'=>$received-$applied,'pending_count'=>(int)$row['pending_count']];
@@ -81,7 +87,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         if(!bankTransferReady($db))fail('Instala SQL 100.',503);
         $db->beginTransaction();try{
             $s=$db->prepare('SELECT r.id,r.client_id,h.name AS client_name,r.bank_entry_id,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at,r.created_by FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id WHERE r.business_id=? AND r.id=?');$s->execute([$biz,$id]);$receipt=$s->fetch();$s->closeCursor();if(!$receipt)fail('Transferencia no encontrada.',404);
-            $s=$db->prepare('SELECT l.id,l.batch_id,l.account_id,c.sale_id,l.payment_id,p.amount_clp,l.created_at,l.created_by FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id JOIN credit_accounts c ON c.id=l.account_id AND c.business_id=l.business_id WHERE l.business_id=? AND l.transfer_id=? ORDER BY l.id LIMIT 1001');$s->execute([$biz,$id]);$allocations=$s->fetchAll();$s->closeCursor();
+            $s=$db->prepare('SELECT l.id,l.batch_id,l.account_id,c.sale_id,l.payment_id,p.amount_clp,l.created_at,l.created_by,l.reversed_at,l.reversed_by,l.reverse_reason FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id JOIN credit_accounts c ON c.id=l.account_id AND c.business_id=l.business_id WHERE l.business_id=? AND l.transfer_id=? ORDER BY l.id LIMIT 1001');$s->execute([$biz,$id]);$allocations=$s->fetchAll();$s->closeCursor();
             if(count($allocations)>1000)fail('Historial demasiado extenso; requiere paginación.',409);
             $receipt['applied_clp']=bankTransferApplied($db,$biz,$id);$receipt['remaining_clp']=(int)$receipt['amount_clp']-$receipt['applied_clp'];
             $db->commit();return respond($response,['transfer'=>$receipt,'allocations'=>$allocations]);
@@ -95,7 +101,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{
             $summary=bankTransferCompanySummary($db,$biz);
             $pending=($q['pending']??'0')==='1';
-            $join=' FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id LEFT JOIN (SELECT l.business_id,l.transfer_id,SUM(p.amount_clp) AS applied_clp FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? GROUP BY l.business_id,l.transfer_id) a ON a.business_id=r.business_id AND a.transfer_id=r.id WHERE r.business_id=?';
+            $join=' FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id LEFT JOIN (SELECT l.business_id,l.transfer_id,SUM(p.amount_clp) AS applied_clp FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND l.reversed_at IS NULL GROUP BY l.business_id,l.transfer_id) a ON a.business_id=r.business_id AND a.transfer_id=r.id WHERE r.business_id=?';
             if($pending)$join.=' AND COALESCE(a.applied_clp,0)<r.amount_clp';
             $s=$db->prepare('SELECT COUNT(*)'.$join);$s->execute([$biz,$biz]);$total=(int)$s->fetchColumn();$s->closeCursor();
             $s=$db->prepare('SELECT r.id,r.client_id,r.bank_entry_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at,COALESCE(a.applied_clp,0) AS applied_clp'.$join.' ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz,$biz]);$rows=$s->fetchAll();$s->closeCursor();
@@ -150,6 +156,44 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('INSERT INTO bank_transfer_receipts(business_id,client_id,bank_entry_id,bank_account_key,bank_reference,amount_clp,received_on,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$p['client_id'],$p['bank_entry_id'],$p['bank_account_key'],$p['bank_reference'],$p['amount_clp'],$p['received_on'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$s->closeCursor();
             $db->commit();return respond($response,['transfer_id'=>$id,'remaining_clp'=>$p['amount_clp']],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    // Reverse a complete application, not the bank receipt or an actual refund.
+    // Keep the original payment and audit who reversed it, when and why.
+    $group->post('/credit/bank-transfers/{id:[0-9]+}/allocations/{allocation_id:[0-9]+}/reverse',static function(Request $request,Response $response,array $args):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);
+        $id=(int)$args['id'];$allocationId=(int)$args['allocation_id'];$b=requestBody($request);
+        if(array_diff(array_keys($b),['request_id','reason']))fail('Campos no permitidos.',422);
+        $rid=titoCreditUuid($b['request_id']??null);$reason=titoCreditString($b,'reason',250,true);
+        if(mb_strlen($reason)<3)fail('Indica un motivo de reversa.',422);
+        $hash=bankTransferHash(['reverse-allocation',$id,$allocationId,$uid,$reason]);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);
+            $s=$db->prepare('SELECT id,transfer_id,reverse_payload_hash FROM bank_transfer_allocations WHERE business_id=? AND reverse_request_id=?');$s->execute([$biz,$rid]);$prior=$s->fetch();$s->closeCursor();
+            if($prior){
+                if((int)$prior['id']!==$allocationId||(int)$prior['transfer_id']!==$id||!hash_equals((string)$prior['reverse_payload_hash'],$hash))fail('Solicitud de reversa reutilizada con otros datos.',409);
+                $db->commit();return respond($response,['allocation_id'=>$allocationId,'already_reversed'=>true]);
+            }
+            $s=$db->prepare('SELECT id,client_id,amount_clp FROM bank_transfer_receipts WHERE business_id=? AND id=? FOR UPDATE');$s->execute([$biz,$id]);$receipt=$s->fetch();$s->closeCursor();if(!$receipt)fail('Transferencia no encontrada.',404);
+            $s=$db->prepare('SELECT l.id,l.account_id,l.payment_id,l.reversed_at,p.amount_clp,p.method,p.advance_quote_id,p.cash_session_id FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND l.transfer_id=? AND l.id=? FOR UPDATE');$s->execute([$biz,$id,$allocationId]);$line=$s->fetch();$s->closeCursor();
+            if(!$line)fail('Aplicación no encontrada.',404);
+            if($line['reversed_at']!==null)fail('Aplicación ya revertida.',409);
+            if($line['method']!=='transferencia'||$line['advance_quote_id']!==null||$line['cash_session_id']!==null||(int)$line['amount_clp']<=0)fail('Origen de aplicación inconsistente.',409);
+            $accountId=(int)$line['account_id'];$account=titoCreditAccountLock($db,$biz,$accountId);
+            if((int)$account['client_id']!==(int)$receipt['client_id']||$account['status']!=='active'||$account['sale_status']!=='completed'||creditMixedPieRead($db,$biz,$accountId))fail('Cuenta no habilitada para reversa de imputación.',409);
+            // Conservative first scope: never change a payment already involved in a refund,
+            // a returned sale or a posted bank match of an individual payment.
+            foreach(['credit_adjustments','credit_refunds'] as $table){
+                $s=$db->prepare('SELECT id FROM '.$table.' WHERE business_id=? AND account_id=? LIMIT 1');$s->execute([$biz,$accountId]);$found=$s->fetchColumn();$s->closeCursor();if($found!==false)fail('Cuenta con devoluciones o ajustes: requiere regularización específica.',409);
+            }
+            $s=$db->prepare("SELECT id FROM bank_reconciliation_matches WHERE business_id=? AND source_kind='credit_payment' AND source_id=? AND active_slot=1 LIMIT 1");$s->execute([$biz,(int)$line['payment_id']]);$found=$s->fetchColumn();$s->closeCursor();if($found!==false)fail('Abono conciliado individualmente: requiere revisión.',409);
+            $before=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);
+            $s=$db->prepare('UPDATE bank_transfer_allocations SET reversed_by=?,reversed_at=CURRENT_TIMESTAMP,reverse_reason=?,reverse_request_id=?,reverse_payload_hash=? WHERE business_id=? AND transfer_id=? AND id=? AND reversed_at IS NULL');$s->execute([$uid,$reason,$rid,$hash,$biz,$id,$allocationId]);if($s->rowCount()!==1)fail('La aplicación cambió; actualiza y revisa.',409);
+            $after=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);
+            if((int)$after['balance_clp']-(int)$before['balance_clp']!==(int)$line['amount_clp'])fail('La reversa no concilia con la deuda.',409);
+            $remaining=(int)$receipt['amount_clp']-bankTransferApplied($db,$biz,$id);
+            if($remaining<0||$remaining>(int)$receipt['amount_clp'])fail('Saldo de transferencia inconsistente.',409);
+            $db->commit();return respond($response,['allocation_id'=>$allocationId,'reversed_clp'=>(int)$line['amount_clp'],'balance_clp'=>(int)$after['balance_clp'],'remaining_clp'=>$remaining]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/credit/bank-transfers/{id:[0-9]+}/allocations',static function(Request $request,Response $response,array $args):Response{

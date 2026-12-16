@@ -97,7 +97,7 @@ require_once __DIR__ . '/../private/mixed_payments.php';
 require __DIR__ . '/../private/client_import.php';
 require __DIR__ . '/../private/credit_operations.php';
 require __DIR__ . '/../private/credit_cheques.php';
-require __DIR__ . '/../private/bank_transfers.php';
+require_once __DIR__ . '/../private/bank_transfers.php';
 require __DIR__ . '/../private/product_creations.php';
 require __DIR__ . '/../private/warehouses.php';
 require __DIR__ . '/../private/cash_register.php';

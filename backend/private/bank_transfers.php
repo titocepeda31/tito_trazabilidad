@@ -54,6 +54,26 @@ function bankTransferAssertNoHistoricalReference(PDO $db,int $biz,string $refere
         if($found!==false)fail('Referencia ya presente en un cobro histórico. Revisa la conciliación antes de registrar.',409);
     }
 }
+// Called after the existing writer has acquired the company lock and checked idempotency.
+// A reference assigned to a bank receipt may only be allocated through RT-014.
+function bankTransferAssertLegacyReceiptAvailable(PDO $db,int $biz,?string $reference):void{
+    if(!$db->inTransaction())throw new LogicException('Validación de transferencia fuera de transacción.');
+    if(!bankTransferReady($db))return;
+    $ref=strtoupper(trim($reference??''));
+    if($ref===''){
+        if(bankTransferOperationalEnabled())fail('Indica una referencia bancaria antes de registrar un cobro por transferencia.',422);
+        return;
+    }
+    $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_reference=? LIMIT 1');$s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
+    if($found!==false)fail('La referencia corresponde a una transferencia registrada. Usa Clientes → Transferencias para aplicar su saldo.',409);
+}
+// Snapshot of deposits, applied money and unapplied balance; no cash movement.
+function bankTransferCompanySummary(PDO $db,int $biz):array{
+    $s=$db->prepare('SELECT COALESCE(SUM(r.amount_clp),0) AS received_clp,COALESCE(SUM(COALESCE(a.applied_clp,0)),0) AS applied_clp,COALESCE(SUM(CASE WHEN COALESCE(a.applied_clp,0)<r.amount_clp THEN 1 ELSE 0 END),0) AS pending_count,COALESCE(SUM(CASE WHEN COALESCE(a.applied_clp,0)>r.amount_clp THEN 1 ELSE 0 END),0) AS invalid_count FROM bank_transfer_receipts r LEFT JOIN (SELECT l.business_id,l.transfer_id,SUM(p.amount_clp) AS applied_clp FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? GROUP BY l.business_id,l.transfer_id) a ON a.business_id=r.business_id AND a.transfer_id=r.id WHERE r.business_id=?');$s->execute([$biz,$biz]);$row=$s->fetch();$s->closeCursor();
+    if((int)$row['invalid_count']>0)fail('Transferencias con distribución inconsistente. Requiere revisión.',409);
+    $received=(int)$row['received_clp'];$applied=(int)$row['applied_clp'];
+    return ['received_clp'=>$received,'applied_clp'=>$applied,'remaining_clp'=>$received-$applied,'pending_count'=>(int)$row['pending_count']];
+}
 function registerBankTransferRoutes(RouteCollectorProxy $group):void{
     // Read-only audit of a single receipt, scoped to the authenticated company.
     $group->get('/credit/bank-transfers/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
@@ -70,12 +90,18 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
     $group->get('/credit/bank-transfers',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();$ready=bankTransferReady($db);
         if(!$ready)return respond($response,['ready'=>false,'enabled'=>false,'transfers'=>[],'total'=>0]);
-        $q=$request->getQueryParams();if(array_diff(array_keys($q),['page']))fail('Filtro inválido.',422);
+        $q=$request->getQueryParams();if(array_diff(array_keys($q),['page','pending'])||!in_array($q['pending']??'0',['0','1'],true))fail('Filtro inválido.',422);
         $page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);if($page===false)fail('Página inválida.',422);
-        $s=$db->prepare('SELECT COUNT(*) FROM bank_transfer_receipts WHERE business_id=?');$s->execute([$biz]);$total=(int)$s->fetchColumn();$s->closeCursor();
-        $s=$db->prepare('SELECT r.id,r.client_id,r.bank_entry_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz]);$rows=$s->fetchAll();$s->closeCursor();
-        foreach($rows as &$r){$r['applied_clp']=bankTransferApplied($db,$biz,(int)$r['id']);$r['remaining_clp']=(int)$r['amount_clp']-$r['applied_clp'];}unset($r);
-        return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled(),'transfers'=>$rows,'total'=>$total,'page'=>$page]);
+        $db->beginTransaction();try{
+            $summary=bankTransferCompanySummary($db,$biz);
+            $pending=($q['pending']??'0')==='1';
+            $join=' FROM bank_transfer_receipts r JOIN habitual_clients h ON h.id=r.client_id AND h.business_id=r.business_id LEFT JOIN (SELECT l.business_id,l.transfer_id,SUM(p.amount_clp) AS applied_clp FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? GROUP BY l.business_id,l.transfer_id) a ON a.business_id=r.business_id AND a.transfer_id=r.id WHERE r.business_id=?';
+            if($pending)$join.=' AND COALESCE(a.applied_clp,0)<r.amount_clp';
+            $s=$db->prepare('SELECT COUNT(*)'.$join);$s->execute([$biz,$biz]);$total=(int)$s->fetchColumn();$s->closeCursor();
+            $s=$db->prepare('SELECT r.id,r.client_id,r.bank_entry_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at,COALESCE(a.applied_clp,0) AS applied_clp'.$join.' ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz,$biz]);$rows=$s->fetchAll();$s->closeCursor();
+            foreach($rows as &$r){$r['applied_clp']=(int)$r['applied_clp'];$r['remaining_clp']=(int)$r['amount_clp']-$r['applied_clp'];}unset($r);
+            $db->commit();return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled(),'transfers'=>$rows,'total'=>$total,'page'=>$page,'summary'=>$summary]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     // Read-only simulation of a proposed receipt, even while monetary writes are disabled.
     $group->post('/credit/bank-transfers/preview',static function(Request $request,Response $response):Response{
@@ -119,7 +145,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
                 $s=$db->prepare("SELECT id FROM $table WHERE business_id=? AND bank_entry_id=? AND active_slot=1");$s->execute([$biz,$p['bank_entry_id']]);$used=$s->fetchColumn();$s->closeCursor();if($used)fail('Movimiento bancario ya conciliado.',409);
             }
             $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_entry_id=?');$s->execute([$biz,$p['bank_entry_id']]);$used=$s->fetchColumn();$s->closeCursor();if($used)fail('Depósito bancario ya registrado.',409);
-            $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_account_key=? AND bank_reference=?');$s->execute([$biz,$p['bank_account_key'],$p['bank_reference']]);$duplicate=$s->fetchColumn();$s->closeCursor();if($duplicate)fail('Transferencia bancaria ya registrada.',409);
+            $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_reference=?');$s->execute([$biz,$p['bank_reference']]);$duplicate=$s->fetchColumn();$s->closeCursor();if($duplicate)fail('Transferencia bancaria ya registrada.',409);
             bankTransferAssertNoHistoricalReference($db,$biz,$p['bank_reference']);
             $s=$db->prepare('INSERT INTO bank_transfer_receipts(business_id,client_id,bank_entry_id,bank_account_key,bank_reference,amount_clp,received_on,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$p['client_id'],$p['bank_entry_id'],$p['bank_account_key'],$p['bank_reference'],$p['amount_clp'],$p['received_on'],$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$s->closeCursor();

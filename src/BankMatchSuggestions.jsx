@@ -2,7 +2,7 @@ import React,{useMemo,useState} from 'react';
 import {pesos} from './api.js';
 import {bankMatchSuggestions} from './bankMatchSuggestions.js';
 const labels={reference:'Referencia coincidente',possible:'Posible coincidencia',ambiguous:'Varias alternativas',review:'Revisión especial · venta anulada'};
-const kinds={sale_payment_line:'Componente de venta',sale:'Venta',credit_payment:'Abono',advance_receipt:'Anticipo',advance_refund:'Reembolso anticipo',credit_refund:'Reembolso crédito',customer_refund:'Reembolso venta'};
+const kinds={sale_refund_line:'Componente de reembolso',sale_payment_line:'Componente de venta',sale:'Venta',credit_payment:'Abono',advance_receipt:'Anticipo',advance_refund:'Reembolso anticipo',credit_refund:'Reembolso crédito',customer_refund:'Reembolso venta'};
 export default function BankMatchSuggestions({sources,entries,onSelect,disabled=false}){
  const [filter,setFilter]=useState('all'),[page,setPage]=useState(1);
  const result=useMemo(()=>bankMatchSuggestions(sources,entries),[sources,entries]);

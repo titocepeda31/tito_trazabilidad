@@ -5,6 +5,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/credit_installments.php';
+require_once __DIR__.'/bank_transfers.php';
 require_once __DIR__.'/credit_approvals.php';
 require_once __DIR__.'/client_debt_history.php';
 
@@ -60,7 +61,8 @@ function titoCommercialCreditLimit(PDO $db,int $biz,int $clientId,int $balance):
     $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
     if($outstanding+$balance>(int)$client['credit_limit_clp'])fail('El saldo a financiar supera el cupo disponible del cliente.',409);
 }
-function titoCreditAccountListSql(): string {
+function titoCreditAccountListSql(?PDO $db=null): string {
+    $guard=$db?bankTransferActivePaymentClause($db):'';
     return "SELECT a.id,a.business_id,a.client_id,c.name AS client_name,a.sale_id,a.status,
     a.original_total_clp,
     COALESCE(adj.adjusted_clp,0) AS adjusted_clp,
@@ -73,7 +75,7 @@ function titoCreditAccountListSql(): string {
     FROM credit_accounts a
     JOIN habitual_clients c ON c.id=a.client_id AND c.business_id=a.business_id
     JOIN users u ON u.id=a.created_by
-    LEFT JOIN (SELECT account_id,SUM(amount_clp) AS paid_clp FROM credit_payments GROUP BY account_id) pay ON pay.account_id=a.id
+    LEFT JOIN (SELECT p.account_id,p.business_id,SUM(p.amount_clp) AS paid_clp FROM credit_payments p WHERE 1=1$guard GROUP BY p.account_id,p.business_id) pay ON pay.account_id=a.id AND pay.business_id=a.business_id
     LEFT JOIN (SELECT account_id,SUM(amount_clp) AS adjusted_clp FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id
     LEFT JOIN (SELECT account_id,SUM(amount_clp) AS refunded_clp FROM credit_refunds GROUP BY account_id) ref ON ref.account_id=a.id";
 }
@@ -144,7 +146,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
                 $sql="SELECT c.id,c.sale_id,c.status,c.custody,c.problem,c.created_at,x.serial_number,p.name AS product_name FROM service_cases c JOIN serial_units x ON x.id=COALESCE(c.physical_unit_id,c.unit_id) AND x.business_id=c.business_id JOIN products p ON p.id=x.product_id AND p.business_id=c.business_id WHERE c.business_id=? AND c.client_id=? ORDER BY c.id DESC";
                 $params=[$biz,$cid];break;
             case 'receivables':
-                $sql=titoCreditAccountListSql().' WHERE a.business_id=? AND a.client_id=? ORDER BY a.id DESC';
+                $sql=titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.client_id=? ORDER BY a.id DESC';
                 $params=[$biz,$cid];break;
             case 'credit_movements':
                 $sql="SELECT m.* FROM (SELECT p.id,p.account_id,c.sale_id,p.created_at,CASE WHEN p.advance_quote_id IS NULL THEN 'payment' ELSE 'advance' END AS kind,p.amount_clp,p.method,p.reference AS detail,u.email AS actor FROM credit_payments p JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id JOIN users u ON u.id=p.created_by AND u.business_id=p.business_id WHERE c.business_id=? AND c.client_id=? UNION ALL SELECT a.id,a.account_id,c.sale_id,a.created_at,'adjustment',a.amount_clp,a.kind,a.reason,u.email FROM credit_adjustments a JOIN credit_accounts c ON c.id=a.account_id AND c.business_id=a.business_id JOIN users u ON u.id=a.created_by AND u.business_id=a.business_id WHERE c.business_id=? AND c.client_id=? UNION ALL SELECT r.id,r.account_id,c.sale_id,r.created_at,'refund',r.amount_clp,r.method,r.reference,u.email FROM credit_refunds r JOIN credit_accounts c ON c.id=r.account_id AND c.business_id=r.business_id JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE c.business_id=? AND c.client_id=?) m ORDER BY m.created_at DESC,m.kind,m.id DESC";
@@ -178,7 +180,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         if($tab==='receivables')$rows=creditUFEnrichAccounts($db,$biz,$rows);
         if($tab==='sales'&&$rows){
             $ids=array_map(static fn($r)=>(int)$r['id'],$rows);$marks=implode(',',array_fill(0,count($ids),'?'));
-            $s=$db->prepare(titoCreditAccountListSql().' WHERE a.business_id=? AND a.client_id=? AND a.sale_id IN ('.$marks.')');$s->execute([$biz,$cid,...$ids]);$credits=$s->fetchAll();$s->closeCursor();$credits=creditUFEnrichAccounts($db,$biz,$credits);$bySale=[];
+            $s=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.client_id=? AND a.sale_id IN ('.$marks.')');$s->execute([$biz,$cid,...$ids]);$credits=$s->fetchAll();$s->closeCursor();$credits=creditUFEnrichAccounts($db,$biz,$credits);$bySale=[];
             foreach($credits as $a)$bySale[(int)$a['sale_id']]=clientDebtSaleView($a);
             foreach($rows as &$row)$row['credit']=$bySale[(int)$row['id']]??null;unset($row);
         }
@@ -243,14 +245,14 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
 
     $group->get('/credit/accounts',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];
-        $st=db()->prepare(titoCreditAccountListSql().' WHERE a.business_id=? ORDER BY a.id DESC LIMIT 200');
+        $db=db();$st=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? ORDER BY a.id DESC LIMIT 200');
         $st->execute([$biz]);
         $rows=$st->fetchAll();$st->closeCursor();
         return respond($response,['accounts'=>creditUFEnrichAccounts(db(),$biz,$rows)]);
     });
     $group->get('/credit/accounts/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$db=db();
-        $st=$db->prepare(titoCreditAccountListSql().' WHERE a.business_id=? AND a.id=? LIMIT 1');
+        $st=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.id=? LIMIT 1');
         $st->execute([$biz,$id]);$account=$st->fetch();
         if(!$account)fail('Cuenta por cobrar no encontrada.',404);
         $st->closeCursor();$account=creditUFEnrichAccounts($db,$biz,[$account])[0];

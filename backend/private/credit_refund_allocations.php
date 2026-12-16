@@ -50,3 +50,15 @@ function creditRefundLinkStore(PDO $db,int $biz,int $accountId,int $refundId,arr
     $s=$db->prepare('INSERT INTO credit_refund_payment_links(refund_id,business_id,account_id,payment_id,instrument) VALUES(?,?,?,?,?)');
     $s->execute([$refundId,$biz,$accountId,$p['payment_id'],$p['instrument']]);$s->closeCursor();
 }
+
+// One row per ledger movement; metadata joins never create a second cash flow.
+function creditInstrumentSql(PDO $db,string $kind):array{
+    if($kind==='payment'){
+        $table='credit_payments';
+        $join=creditMixedPieReady($db)?' LEFT JOIN credit_initial_payment_lines i ON i.payment_id=p.id AND i.business_id=p.business_id AND i.account_id=p.account_id':'';
+    }elseif($kind==='refund'){
+        $table='credit_refunds';
+        $join=creditRefundLinkReady($db)?' LEFT JOIN credit_refund_payment_links i ON i.refund_id=p.id AND i.business_id=p.business_id AND i.account_id=p.account_id':'';
+    }else throw new InvalidArgumentException('Libro desconocido.');
+    return ['from'=>$table.' p'.$join,'method'=>$join?'COALESCE(i.instrument,p.method)':'p.method'];
+}

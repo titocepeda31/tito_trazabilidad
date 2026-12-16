@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/credit_mixed_initial.php';
+require_once __DIR__.'/credit_refund_allocations.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -261,7 +261,11 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
         $st=$db->prepare('SELECT si.id AS sale_item_id,si.product_name_snapshot,si.quantity,si.unit_price_clp,si.subtotal_clp,p.sale_unit,COALESCE(ret.returned_qty,0) AS returned_qty FROM sale_items si JOIN credit_accounts ca ON ca.sale_id=si.sale_id AND ca.business_id=? JOIN products p ON p.id=si.product_id LEFT JOIN (SELECT ai.sale_item_id,SUM(ai.quantity) returned_qty FROM credit_adjustment_items ai GROUP BY ai.sale_item_id) ret ON ret.sale_item_id=si.id WHERE ca.id=? ORDER BY si.id');
         $st->execute([$biz,$id]);$lines=$st->fetchAll();$st->closeCursor();
         foreach($lines as &$line){$line['serial_units']=serialSaleLineUnits($db,$biz,(int)$a['sale_id'],(int)$line['sale_item_id']);}unset($line);
-        return respond($response,['adjustments'=>$adj,'refunds'=>$refunds,'items'=>$lines,'account_status'=>$a['status']]);
+        if(creditRefundLinkReady($db)&&$refunds){
+            $s=$db->prepare('SELECT refund_id,payment_id,instrument FROM credit_refund_payment_links WHERE business_id=? AND account_id=?');$s->execute([$biz,$id]);$links=[];foreach($s->fetchAll() as $link)$links[(int)$link['refund_id']]=$link;$s->closeCursor();
+            foreach($refunds as &$refund){$link=$links[(int)$refund['id']]??null;if($link)$refund+=['payment_id'=>(int)$link['payment_id'],'instrument'=>$link['instrument']];}unset($refund);
+        }
+        return respond($response,['adjustments'=>$adj,'refunds'=>$refunds,'items'=>$lines,'account_status'=>$a['status'],'refund_distribution'=>creditRefundDistribution($db,$biz,$id)]);
     });
     $group->post('/credit/accounts/{id:[0-9]+}/returns',static function(Request $request,Response $response,array $args):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$uid=(int)$u['id'];$id=(int)$args['id'];
@@ -353,13 +357,15 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
     $group->post('/credit/accounts/{id:[0-9]+}/refunds',static function(Request $request,Response $response,array $args):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$uid=(int)$u['id'];$id=(int)$args['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','amount_clp','method','reference']))fail('Campos no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','amount_clp','method','reference','payment_id']))fail('Campos no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);
         $amount=titoCreditUnsigned($b['amount_clp']??null,'reembolso',1);
         $method=$b['method']??null;
         if(!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio inválido.',422);
         $ref=titoCreditString($b,'reference',120);
-        $hash=hash('sha256',json_encode([$id,$amount,$method,$ref],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        $paymentId=array_key_exists('payment_id',$b)?titoCreditUnsigned($b['payment_id'],'abono original',1):null;
+        $canonical=[$id,$amount,$method,$ref];if($paymentId!==null)$canonical[]=$paymentId;
+        $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
@@ -373,11 +379,12 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
             }
             $tot=titoCreditTotals($db,$biz,$id,(int)$a['original_total_clp']);
             if($amount>$tot['refund_due_clp'])fail('El reembolso excede el saldo a favor del cliente.',409);
-            if(creditMixedPieRead($db,$biz,$id))fail('Reembolso de crédito con pie mixto requiere distribución por abono original; no uses un medio genérico.',409);
+            $p=creditRefundSelect(creditRefundDistribution($db,$biz,$id),$paymentId,$amount,$tot['refund_due_clp'],$method,$ref);
             $cashSessionId=titoCashSessionForReceipt($db,$u,$request);
             $st=$db->prepare('INSERT INTO credit_refunds(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$id,$uid,$rid,$hash,$amount,$method,$ref,$cashSessionId]);
             $refundId=(int)$db->lastInsertId();
+            if($p!==null)creditRefundLinkStore($db,$biz,$id,$refundId,$p);
             if($method==='efectivo')
                 titoCashRegisterExternal($db,$biz,$uid,$cashSessionId,'credit_refund',$refundId,$amount);
             $tot=titoCreditTotals($db,$biz,$id,(int)$a['original_total_clp']);

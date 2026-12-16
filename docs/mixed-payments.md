@@ -28,6 +28,10 @@ SQL 096 vincula los componentes iniciales a abonos reales de credit_payments med
 
 La devolución total de contado usa el mismo registro de devolución comercial y sus líneas, bajo bloqueo de empresa/venta. El formulario permite seleccionar todos los productos y series, exige inspección física y el servidor valida venta mixta sin devoluciones anteriores, cantidades completas e igualdad de venta/cobros/reembolso. No cambia sales.status a voided: ese estado tiene implicaciones distintas para inventario, comisiones y DTE; se conserva la venta histórica y la devolución vinculada. El dinero queda pendiente de confirmación por componente (095). Las cuentas a crédito con pie mixto no permiten reembolso por medio genérico hasta integrar límites por abono. La preparación y snapshot DTE rechazan pagos mixtos hasta definir la política tributaria correspondiente. Sin SQL nuevo. No habilita cobros.
 
+## Fase 6B: reembolso de crédito por abono original
+
+SQL 097 agrega un vínculo por reembolso de credit_refunds hacia credit_payments. Se conserva el libro real existente y su ID de conciliación, sin segundo ingreso/egreso. En cuentas con pie mixto se exige seleccionar el abono original, monto disponible acumulado, saldo global a favor y referencia no efectiva. Un reembolso por operación; varios medios se confirman por separado tras la devolución externa. La caja registra únicamente efectivo; el hash incluye el abono y conserva el formato previo para créditos normales. El vínculo se escribe en la misma transacción. Sin 096/097 o con reembolsos antiguos sin asignación no se permite inferir distribución. El instrumento de tarjeta se conserva en el vínculo. No habilita cobros ni envía dinero. Pendiente adaptar desglose bancario y reportes por instrumento, pruebas MySQL y DTE.
+
 ## Pendientes antes de activar
 - Pruebas integradas de conciliación individual y agrupada, informe mensual y cierres; verificar SQL 094 en ambas tablas.
 - Verificar reembolsos por medio, anulación total, notas de crédito y compatibilidad DTE/política voucher tarjeta.

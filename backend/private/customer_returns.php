@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/mixed_refunds.php';
 
 /** Devoluciones de clientes; registro interno, no reversa bancaria ni documento tributario. */
 function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
@@ -236,22 +237,33 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         }
     });
 
+    $group->get('/returns/{id:[0-9]+}/refund-distribution',static function(Request $request,Response $response,array $args):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();
+        $s=$db->prepare('SELECT id,sale_id,amount_clp,resolution,refund_status FROM customer_returns WHERE business_id=? AND id=?');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();
+        if(!$r)fail('Devolución no encontrada.',404);
+        $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
+        return respond($response,['mixed'=>$mixed,'amount_clp'=>(int)$r['amount_clp'],'status'=>$r['refund_status'],'payments'=>$mixed?mixedRefundAvailable($db,$biz,(int)$r['sale_id'],$id):[],'refund_lines'=>$mixed?mixedRefundStored($db,$biz,$id):[]]);
+    });
     $group->post('/returns/{id:[0-9]+}/confirm-refund',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$returnId=(int)$args['id'];
         $body=requestBody($request);
-        if(array_diff(array_keys($body),['method','reference']))fail('Campos de reembolso no permitidos.',422);
+        $mixedRequest=array_key_exists('refund_lines',$body);
+        if(array_diff(array_keys($body),$mixedRequest?['refund_lines']:['method','reference']))fail('Campos de reembolso no permitidos.',422);
         $method=$body['method']??null;
-        if(!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de reembolso inválido.',422);
+        if(!$mixedRequest&&!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de reembolso inválido.',422);
         $reference=$body['reference']??'';
         if(!is_string($reference)||mb_strlen(trim($reference))>120)fail('Referencia inválida.',422);
         $reference=trim($reference)?:null;
         $db=db();
         try{
-            $db->beginTransaction();
-            $st=$db->prepare('SELECT id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
+            $db->beginTransaction();originLockCompany($db,$biz);
+            $st=$db->prepare('SELECT id,sale_id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$returnId,$biz]);$r=$st->fetch();$st->closeCursor();
             if(!$r)fail('Devolución no encontrada.',404);
             if($r['resolution']!=='refund')fail('Este caso no contempla reembolso.',409);
+            $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
+            if($mixed!==$mixedRequest)fail('El reembolso debe corresponder a los medios de la venta original.',422);
+            if($mixed){$result=mixedRefundConfirm($db,$admin,$request,$r,$body['refund_lines']);$db->commit();return respond($response,['ok'=>true,'return_id'=>$returnId]+$result);}
             if($r['refund_status']==='confirmed'){
                 if((string)$r['refund_method']!==$method||($r['refund_reference']??null)!==$reference)
                     fail('Reembolso confirmado con medio o referencia distintos; revisa el historial.',409);

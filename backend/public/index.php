@@ -96,6 +96,7 @@ require __DIR__ . '/../private/habitual_credit.php';
 require_once __DIR__ . '/../private/mixed_payments.php';
 require __DIR__ . '/../private/client_import.php';
 require __DIR__ . '/../private/credit_operations.php';
+require __DIR__ . '/../private/credit_cheques.php';
 require __DIR__ . '/../private/product_creations.php';
 require __DIR__ . '/../private/warehouses.php';
 require __DIR__ . '/../private/cash_register.php';
@@ -555,6 +556,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerBankImportRoutes($group);
     registerClientImportRoutes($group);
     registerCreditOperationsRoutes($group);
+    registerCreditChequeRoutes($group);
     registerProductCreationAuditRoutes($group);
     registerWarehouseRoutes($group);
     registerCashRoutes($group);

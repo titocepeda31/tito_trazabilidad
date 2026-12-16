@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {newId,pesos} from './api.js';
 import CreditOperationsPanel from './CreditOperationsPanel.jsx';
 import CreditAlertsPanel from './CreditAlertsPanel.jsx';
+import CreditChequesPanel from './CreditChequesPanel.jsx';
 import CommercialClientsPanel from './CommercialClientsPanel.jsx';
 import ClientImportPanel from './ClientImportPanel.jsx';
 import {collectionStates,collectionState,collectionSummary,filterCollections} from './collections.js';
@@ -22,7 +23,8 @@ export default function ClientsPanel(props){
     <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
     <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>
     <button type="button" className={tab==='credit'?'primary':'ghost'} onClick={()=>setTab('credit')}>Documentos por cobrar</button>
-  </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:<LegacyCreditPanel {...props}/>}</>;
+    <button type="button" className={tab==='cheques'?'primary':'ghost'} onClick={()=>setTab('cheques')}>Cheques</button>
+  </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:tab==='cheques'?<CreditChequesPanel {...props}/>:<LegacyCreditPanel {...props}/>}</>;
 }
 function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);

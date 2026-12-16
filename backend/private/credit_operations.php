@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/credit_mixed_initial.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -372,6 +373,7 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
             }
             $tot=titoCreditTotals($db,$biz,$id,(int)$a['original_total_clp']);
             if($amount>$tot['refund_due_clp'])fail('El reembolso excede el saldo a favor del cliente.',409);
+            if(creditMixedPieRead($db,$biz,$id))fail('Reembolso de crédito con pie mixto requiere distribución por abono original; no uses un medio genérico.',409);
             $cashSessionId=titoCashSessionForReceipt($db,$u,$request);
             $st=$db->prepare('INSERT INTO credit_refunds(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$id,$uid,$rid,$hash,$amount,$method,$ref,$cashSessionId]);

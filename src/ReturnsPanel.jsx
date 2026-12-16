@@ -38,6 +38,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [creditPage,setCreditPage]=useState(1);
   const [quantities,setQuantities]=useState({}),[chosenSeries,setChosenSeries]=useState({});
   const [returnKind,setReturnKind]=useState('commercial');
+  const [fullMixed,setFullMixed]=useState(false);
   const [resolution,setResolution]=useState('refund');
   const [reason,setReason]=useState('');
   const [inspectionConfirmed,setInspectionConfirmed]=useState(false);
@@ -79,6 +80,14 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const age=saleAge(detail?.sale_created_at);
   const remaining=items.some(i=>Number(i.quantity)>Number(i.returned_qty)+0.000001);
 
+  const canFullMixed=detail?.sale_status==='completed'&&detail?.mixed_payment_lines?.length>=2&&items.length>0&&items.length<=80&&!(detail.returns||[]).length&&items.every(i=>Number(i.returned_qty)===0&&(!i.serial_units?.length||i.serial_units.filter(u=>u.status==='sold'&&!u.reversal_kind).length===Number(i.quantity)));
+  const fullSelection=selected.length===items.length&&selected.every(i=>Math.abs(i.selected_qty-Number(i.quantity))<0.000001);
+  function chooseFullMixed(){
+    if(locked||!canFullMixed)return;
+    setReturnKind('commercial');setResolution('refund');setInspectionConfirmed(false);setFullMixed(true);
+    setQuantities(Object.fromEntries(items.filter(i=>!i.serial_units?.length).map(i=>[i.sale_item_id,String(i.quantity)])));
+    setChosenSeries(Object.fromEntries(items.filter(i=>i.serial_units?.length).map(i=>[i.sale_item_id,i.serial_units.map(u=>u.serial_number)])));
+  }
   function changeQuantity(line,raw){
     if(locked)return;
     const available=Math.max(0,Number(line.quantity)-Number(line.returned_qty));
@@ -118,7 +127,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     try{
       const data=await request('/sales/'+id+'/returns');
       if(version!==loadVersion.current)return;
-      setDetail(data);setQuantities({});setChosenSeries({});setBackendMissing(false);
+      setDetail(data);setFullMixed(false);setQuantities({});setChosenSeries({});setBackendMissing(false);
       if(pick&&String(pick.sale_id)===String(id)){
         const line=(data.items||[]).find(i=>String(i.sale_item_id)===String(pick.sale_item_id));
         if(line&&Number(line.quantity)>Number(line.returned_qty)&&line.serial_units?.some(u=>u.serial_number===pick.serial_number&&u.status==='sold'&&!u.reversal_kind)){
@@ -148,7 +157,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   function chooseSale(id,pick=null){
     if(locked)return;
     const next=String(id||'');
-    ++loadVersion.current;setDetail(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);setReturnKind('commercial');setResolution('refund');setOutcome('pending_review');setCustody('customer');setEvidence('');
+    ++loadVersion.current;setFullMixed(false);setDetail(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);setReturnKind('commercial');setResolution('refund');setOutcome('pending_review');setCustody('customer');setEvidence('');
     autoPick.current=pick;setView('new');setSearchResults(null);
     if(next===saleId)void loadSale(next);else setSaleId(next);
   }
@@ -162,7 +171,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
         body:{
           request_id:body.request_id,return_kind:body.return_kind,
           item_condition:body.item_condition,resolution:body.resolution,
-          reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items
+          reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})
         }
       });
       sessionStorage.removeItem(pendingKey);
@@ -194,6 +203,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     if(reason.trim().length<5){notify('Describe el motivo de devolución (mínimo cinco caracteres).','error');return;}
     if(!inspectionConfirmed){notify('Debes confirmar la inspección y recepción física del producto.','error');return;}
     if(!selected.length){notify('Selecciona una cantidad para devolver.','error');return;}
+    if(fullMixed&&(!canFullMixed||!fullSelection||returnKind!=='commercial'||resolution!=='refund')){notify('Revisa que la devolución total incluya todos los productos y sus series.','error');return;}
     for(const i of selected){
       if(!Number.isFinite(i.selected_qty)||i.selected_qty>i.available+0.000001||
         (i.sale_unit==='unidad'&&!Number.isInteger(i.selected_qty))||
@@ -214,7 +224,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     const body={
       request_id:newId(),sale_id:Number(saleId),return_kind:kind,
       item_condition:kind==='commercial'?'resellable':'defective',
-      resolution,reason:reason.trim(),inspection_confirmed:true,
+      resolution,reason:reason.trim(),inspection_confirmed:true,...(fullMixed?{full_mixed_return:true}:{}),
       items:selected.map(i=>({sale_item_id:Number(i.sale_item_id),quantity:i.selected_qty,...(i.serials?{serial_numbers:i.serials}:{})}))
     };
     sessionStorage.setItem(pendingKey,JSON.stringify(body));
@@ -287,6 +297,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
         <div className="panel-heading"><div><h3>2. Revisar venta #{detail.sale_id}</h3><p>{detail.client_name||'Cliente no registrado'} · {dateChile(detail.sale_created_at)}{age!==null?' · '+age+' día(s) desde la venta':''}</p></div><button type="button" className="ghost" disabled={locked} onClick={()=>chooseSale('')}>Cambiar venta</button></div>
         <p className="helper">La devolución comercial depende de la política de la empresa. Los días son informativos y no bloquean garantías ni otros derechos legales. Si la entrega fue posterior a la venta, verifica su fecha real.</p>
         <h3>3. Seleccionar motivo y productos</h3>
+        {canFullMixed&&<div className="panel pad formstack"><button type="button" className="ghost" disabled={locked} onClick={chooseFullMixed}>Preparar devolución total de venta mixta</button>{fullMixed&&<><p className="warning-box">Comprueba físicamente todos los productos y números de serie seleccionados. Se registrará una devolución completa, no un segundo ajuste de inventario ni una reversa bancaria automática.</p><button type="button" className="ghost" disabled={locked} onClick={()=>setFullMixed(false)}>Volver a devolución parcial</button></>}</div>}
         <div className="returns-choice-grid">
           <label>Situación del producto
             <select value={returnKind} disabled={locked} onChange={e=>{setReturnKind(e.target.value);setInspectionConfirmed(false);}}>
@@ -357,7 +368,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
         {!denied&&<div className="returns-total"><span>Importe estimado de los productos seleccionados</span><strong>{pesos(total)}</strong></div>}
         {resolution==='refund'&&!denied&&<p className="helper">El importe se calcula sobre el precio efectivamente cobrado, no el precio actual. El reembolso quedará pendiente hasta que confirmes que se pagó fuera del sistema.</p>}
         {resolution!=='refund'&&!denied&&<p className="helper">El cambio o la reparación se registrará como solución solicitada; Tito POS no despacha productos de reemplazo ni gestiona reparaciones automáticamente.</p>}
-        <button className="primary wide" disabled={locked||!inspectionConfirmed||!selected.length||!remaining||backendMissing||detail.sale_status!=='completed'||(denied&&outcome==='rejected'&&!evidence.trim())}>
+        <button className="primary wide" disabled={locked||!inspectionConfirmed||!selected.length||!remaining||(fullMixed&&(!canFullMixed||!fullSelection||returnKind!=='commercial'||resolution!=='refund'))||backendMissing||detail.sale_status!=='completed'||(denied&&outcome==='rejected'&&!evidence.trim())}>
           {busy?'Registrando…':denied?'Registrar evaluación':'Registrar devolución'}
         </button>
       </form>}

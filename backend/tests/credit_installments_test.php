@@ -20,4 +20,13 @@ $r=creditPlanProject($rows,400000,600000,300000,false,'2027-02-16');
 installmentCheck($r['balance_clp']===100000&&$r['overdue_clp']===100000&&$r['rows'][2]['status']==='adjusted','Ajuste últimas cuotas');
 $r=creditPlanProject($rows,400000,400000,1000000,true,'2027-03-20');
 installmentCheck($r['balance_clp']===0&&$r['next_due_on']===null&&$r['rows'][0]['status']==='voided','Anulación');
+// Una entrega puede usar un anticipo anterior sin cobrarlo de nuevo.
+$combined=creditPlanParseSchedule($rows);
+creditPlanCheck(['initial_payment_clp'=>400000,'installments'=>$combined],1000000,'2026-12-15');
+installmentReject(fn()=>creditPlanCheck(['initial_payment_clp'=>0,'installments'=>$combined],600000,'2026-12-15'));
+installmentReject(fn()=>creditPlanCheck(['initial_payment_clp'=>200000,'installments'=>$combined],1000000,'2026-12-15'));
+$r=creditPlanProject($combined,400000,400000,0,false,'2027-01-01');
+installmentCheck($r['balance_clp']===600000&&$r['rows'][0]['paid_clp']===0,'Anticipo y pie no se aplican a cuotas dos veces');
+$r=creditPlanProject($combined,400000,600000,0,false,'2027-02-01');
+installmentCheck($r['balance_clp']===400000&&$r['rows'][0]['status']==='paid','Abono posterior al anticipo');
 echo "OK calendario de crédito\n";

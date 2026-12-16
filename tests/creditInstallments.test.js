@@ -19,3 +19,15 @@ test('saldo vencido no incluye cuotas futuras',()=>{
  const a={status:'active',balance_clp:600000,paid_clp:400000,due_date:'2026-12-14',installment_plan:{overdue_clp:200000}};
  const s=collectionSummary([a],'2026-12-15');assert.equal(s.outstanding,600000);assert.equal(s.overdueAmount,200000);
 });
+
+test('anticipo previo y nuevo abono financian solamente el saldo de la entrega',()=>{
+ const rows=makeInstallments(800000,200000,3,'2027-01-15');
+ const form={pie:'200000',method:'transferencia',reference:'NUEVO',rows};
+ assert.ok(installmentPayload(form,1000000,'2026-12-15',200000));
+ assert.equal(installmentPayload(form,1000000,'2026-12-15',0),null);
+ const advanceOnly={pie:'0',method:'transferencia',reference:'',rows};
+ const payload=installmentPayload(advanceOnly,1000000,'2026-12-15',400000);
+ assert.equal(payload.initial_payment_clp,0);assert.equal(payload.initial_payment_method,null);
+ assert.equal(payload.installments.reduce((s,r)=>s+r.amount_clp,0),600000);
+ assert.equal(installmentPayload(advanceOnly,1000000,'2026-12-15',1000000),null);
+});

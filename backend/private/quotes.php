@@ -515,8 +515,9 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
     $group->post('/quotes/{id:[0-9]+}/convert',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected','installments']))fail('Campos inesperados.',422);
+        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected','installments','bank_reference']))fail('Campos inesperados.',422);
         $payment=$b['payment_method']??null;
+        $bankReference=bankTransferDirectReference($b,is_string($payment)?$payment:'');
         if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','credito'],true))fail('Medio de pago inválido.',422);
         $advance=titoCreditUnsigned($b['advance_apply_clp']??0,'anticipo a aplicar');
         $credit=$payment==='credito';$due=null;$initial=0;$initialMethod=null;$initialRef=null;$installments=null;
@@ -572,6 +573,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $commercialExpected=$b['commercial_expected']??null;
         if($commercialExpected!==null&&(!is_string($commercialExpected)||!preg_match('/^[a-f0-9]{64}$/D',$commercialExpected)))fail('Confirmación comercial inválida.',422);
         if($commercialExpected!==null)$canonical[]=['commercial_expected'=>$commercialExpected];
+        if($bankReference!==null)$canonical[]=['bank_reference'=>$bankReference];
         $conversionHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
@@ -704,7 +706,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 move($db,$biz,$pid,$sid,$uid,'sale',number_format(-$qty,3,'.',''),$next,'Venta desde cotización #'.$qid);
                 $total+=(int)$item['subtotal_clp'];
             }
-            if(!$credit&&$payment==='transferencia')bankTransferAssertDirectAmountAvailable($db,$biz,$total);
+            if(!$credit&&$payment==='transferencia')bankTransferStoreDirectReference($db,$biz,$uid,$sid,$total,$bankReference);
             $st=$db->prepare('UPDATE sales SET total_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$sid,$biz]);
             $to=$isFinal?'converted':'reserved';

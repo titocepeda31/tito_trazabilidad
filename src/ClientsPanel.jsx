@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {newId,pesos} from './api.js';
 import CreditOperationsPanel from './CreditOperationsPanel.jsx';
+import CreditAlertsPanel from './CreditAlertsPanel.jsx';
 import CommercialClientsPanel from './CommercialClientsPanel.jsx';
 import ClientImportPanel from './ClientImportPanel.jsx';
 import {collectionStates,collectionState,collectionSummary,filterCollections} from './collections.js';
@@ -15,7 +16,8 @@ const dateChile=s=>{
   return Number.isFinite(d.valueOf())?d.toLocaleDateString('es-CL',{timeZone:'America/Santiago'}):String(s);
 };
 export default function ClientsPanel(props){
-  const [tab,setTab]=useState(props.initialCollection?'credit':'commercial'),[editing,setEditing]=useState(false);
+  const [tab,setTab]=useState(props.initialCollection||props.initialAlerts?'credit':'commercial'),[editing,setEditing]=useState(false);
+  useEffect(()=>{if(props.initialAlerts&&!props.createForSale){setEditing(false);setTab('credit');}},[props.initialAlerts,props.createForSale]);
   return <>{!editing&&!props.createForSale&&<div className="role-nav" aria-label="Gestión de clientes">
     <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
     <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>
@@ -25,6 +27,7 @@ export default function ClientsPanel(props){
 function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);
   const [accounts,setAccounts]=useState([]);
+  const [alertRevision,setAlertRevision]=useState(0);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [form,setForm]=useState(null);
@@ -47,7 +50,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
     setLoading(true);
     try{
       const [c,a]=await Promise.all([request('/clients'),request('/credit/accounts')]);
-      setClients(c.clients||[]);setAccounts(a.accounts||[]);
+      setClients(c.clients||[]);setAccounts(a.accounts||[]);setAlertRevision(v=>v+1);
     }catch(e){notify('No se pudieron cargar clientes y cuentas por cobrar: '+e.message,'error');}
     finally{setLoading(false);}
   }
@@ -113,6 +116,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
         <p className="muted">Autoriza crédito para clientes de confianza y registra los abonos cuando recibas el dinero.</p></div>
       <p className="helper">Los nuevos clientes se registran en la pestaña Clientes.</p>
     </div>
+    <CreditAlertsPanel request={request} onInspect={id=>beginPayment({id})} disabled={locked} revision={alertRevision}/>
     <div className="stats-grid">
       <div className="stat-card"><div className="stat-head"><span>Saldo por cobrar</span></div><strong>{totals.missingUF?'No valorizado completo':pesos(totals.outstanding)}</strong><small>{totals.open} cuentas abiertas{totals.missingUF?' · '+totals.missingUF+' UF sin tasa disponible':''}</small></div>
       <div className="stat-card"><div className="stat-head"><span>Vencidas</span></div><strong>{totals.missingOverdueUF?'No valorizado completo':pesos(totals.overdueAmount)}</strong><small>{totals.overdue} cuentas vencidas, incluidas en saldo por cobrar.</small></div>
@@ -191,7 +195,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
           <span>Pendiente: <strong>{accountDetail.account.balance_clp===null?'Sin tasa UF':pesos(accountDetail.account.balance_clp)}</strong>{accountDetail.account.uf_balance&&' · '+accountDetail.account.uf_balance.remaining_uf+' UF'}</span>
           <span>A favor del cliente: <strong>{pesos(accountDetail.account.refund_due_clp??0)}</strong></span>
         </div>
-        {accountDetail.account.installment_plan&&<section className="formstack"><h4>Calendario de cuotas</h4><p>Pie recibido: <strong>{pesos(accountDetail.account.installment_plan.initial_payment_clp)}</strong> · Vencido: <strong>{pesos(accountDetail.account.installment_plan.overdue_clp)}</strong></p><p className="helper">Los abonos posteriores se aplican primero a las cuotas más antiguas; los ajustes reducen las últimas. No se crea otra cuenta por cobrar.</p><div className="table-wrap"><table><thead><tr><th>Cuota</th><th>Fecha</th><th>Original</th><th>Ajustes</th><th>Abonado</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>{accountDetail.account.installment_plan.rows.map(r=><tr key={r.number}><td>{r.number}</td><td>{r.due_on}</td><td>{pesos(r.amount_clp)}</td><td>{pesos(r.adjusted_clp)}</td><td>{pesos(r.paid_clp)}</td><td>{pesos(r.balance_clp)}</td><td>{({voided:'Anulada',adjusted:'Ajustada',paid:'Pagada',overdue:'Vencida',partial:'Parcial',pending:'Pendiente'})[r.status]}</td></tr>)}</tbody></table></div></section>}
+        {accountDetail.account.installment_plan&&<section className="formstack"><h4>Calendario de cuotas</h4><p>Pago inicial aplicado: <strong>{pesos(accountDetail.account.installment_plan.initial_payment_clp)}</strong>{Number(accountDetail.account.installment_plan.advance_applied_clp)>0&&<> · Anticipo previo: {pesos(accountDetail.account.installment_plan.advance_applied_clp)} · Nuevo abono: {pesos(accountDetail.account.installment_plan.new_initial_payment_clp)}</>} · Vencido: <strong>{pesos(accountDetail.account.installment_plan.overdue_clp)}</strong></p><p className="helper">Los abonos posteriores se aplican primero a las cuotas más antiguas; los ajustes reducen las últimas. No se crea otra cuenta por cobrar.</p><div className="table-wrap"><table><thead><tr><th>Cuota</th><th>Fecha</th><th>Original</th><th>Ajustes</th><th>Abonado</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>{accountDetail.account.installment_plan.rows.map(r=><tr key={r.number}><td>{r.number}</td><td>{r.due_on}</td><td>{pesos(r.amount_clp)}</td><td>{pesos(r.adjusted_clp)}</td><td>{pesos(r.paid_clp)}</td><td>{pesos(r.balance_clp)}</td><td>{({voided:'Anulada',adjusted:'Ajustada',paid:'Pagada',overdue:'Vencida',partial:'Parcial',pending:'Pendiente'})[r.status]}</td></tr>)}</tbody></table></div></section>}
         {accountDetail.account.status==='voided'&&<p className="warning-box">Esta venta a crédito fue anulada. Su saldo por cobrar es cero. Los abonos previos pueden requerir reembolso.</p>}
         {accountDetail.account.status==='active'&&Number(accountDetail.account.balance_clp)>0&&<form className="formstack" onSubmit={submitPayment}>
           <h4>Registrar dinero efectivamente recibido</h4>

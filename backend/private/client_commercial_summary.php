@@ -3,6 +3,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/client_debt_history.php';
 
 // Same explicit historical identity as the existing client history.
 function clientCommercialSaleScope():string {
@@ -48,7 +49,9 @@ function clientCommercialSummaryRead(PDO $db,int $biz,int $cid):array {
         $st=$db->prepare("SELECT COUNT(CASE WHEN o.document_type IN (33,34) THEN 1 END) AS invoices,COUNT(CASE WHEN o.document_type IN (39,41) THEN 1 END) AS receipts,COUNT(CASE WHEN o.id IS NULL THEN 1 END) AS without_original,COUNT(CASE WHEN o.source='external_manual' THEN 1 END) AS external_declared FROM sales s LEFT JOIN dte_original_documents o ON o.business_id=s.business_id AND o.sale_id=s.id AND o.environment='production' WHERE ".$scope." AND s.status='completed'");
         $st->execute($params);$docs=$st->fetch();$st->closeCursor();
     }
-    return clientCommercialSummaryMetrics($quotes,$sales,$docs);
+    $summary=clientCommercialSummaryMetrics($quotes,$sales,$docs);
+    $summary['credit']=clientDebtMetrics(creditPortfolioRows($db,$biz,$cid),$today);
+    return $summary;
 }
 function registerClientCommercialSummaryRoutes(RouteCollectorProxy $group):void {
     $group->get('/clients/commercial/{id:[0-9]+}/summary',static function(Request $request,Response $response,array $args):Response {
@@ -57,7 +60,7 @@ function registerClientCommercialSummaryRoutes(RouteCollectorProxy $group):void 
         $st=$db->prepare('SELECT id FROM habitual_clients WHERE business_id=? AND id=?');$st->execute([$biz,$cid]);$found=$st->fetchColumn();$st->closeCursor();
         if(!$found)fail('Cliente no encontrado.',404);
         // A single read transaction keeps the summary's counts mutually consistent.
-        $db->beginTransaction();
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$db->beginTransaction();
         try{$summary=clientCommercialSummaryRead($db,$biz,$cid);$db->commit();}
         catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
         return respond($response->withHeader('Cache-Control','no-store'),['summary'=>$summary]);

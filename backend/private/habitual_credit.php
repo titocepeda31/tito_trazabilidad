@@ -6,6 +6,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/credit_installments.php';
 require_once __DIR__.'/credit_approvals.php';
+require_once __DIR__.'/client_debt_history.php';
 
 /** Ventas al fiado: no son pagos recibidos, no son documentos SII. */
 function titoCreditUuid(mixed $value): string {
@@ -123,7 +124,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
     $group->get('/clients/commercial/{id:[0-9]+}/history',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$cid=(int)$args['id'];$db=db();$q=$request->getQueryParams();
         $tab=$q['tab']??'quotes';$page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
-        if(!is_string($tab)||!in_array($tab,['quotes','reservations','sales','products','series','returns','assessments','followups','receivables','service','warranties','repair_warranties','replacements','free_exchanges','replacement_coverages'],true)||$page===false)fail('Filtro inválido.',422);
+        if(!is_string($tab)||!in_array($tab,['quotes','reservations','sales','products','series','returns','assessments','followups','receivables','credit_movements','service','warranties','repair_warranties','replacements','free_exchanges','replacement_coverages'],true)||$page===false)fail('Filtro inválido.',422);
         $s=$db->prepare('SELECT id,name,rut,is_active FROM habitual_clients WHERE business_id=? AND id=?');$s->execute([$biz,$cid]);$client=$s->fetch();$s->closeCursor();if(!$client)fail('Cliente no encontrado.',404);
         // Para ventas históricas sin client_id, usar únicamente un vínculo explícito existente (serie o cuenta de crédito).
         $saleScope=clientCommercialSaleScope();
@@ -145,6 +146,9 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             case 'receivables':
                 $sql=titoCreditAccountListSql().' WHERE a.business_id=? AND a.client_id=? ORDER BY a.id DESC';
                 $params=[$biz,$cid];break;
+            case 'credit_movements':
+                $sql="SELECT m.* FROM (SELECT p.id,p.account_id,c.sale_id,p.created_at,CASE WHEN p.advance_quote_id IS NULL THEN 'payment' ELSE 'advance' END AS kind,p.amount_clp,p.method,p.reference AS detail,u.email AS actor FROM credit_payments p JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id JOIN users u ON u.id=p.created_by AND u.business_id=p.business_id WHERE c.business_id=? AND c.client_id=? UNION ALL SELECT a.id,a.account_id,c.sale_id,a.created_at,'adjustment',a.amount_clp,a.kind,a.reason,u.email FROM credit_adjustments a JOIN credit_accounts c ON c.id=a.account_id AND c.business_id=a.business_id JOIN users u ON u.id=a.created_by AND u.business_id=a.business_id WHERE c.business_id=? AND c.client_id=? UNION ALL SELECT r.id,r.account_id,c.sale_id,r.created_at,'refund',r.amount_clp,r.method,r.reference,u.email FROM credit_refunds r JOIN credit_accounts c ON c.id=r.account_id AND c.business_id=r.business_id JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE c.business_id=? AND c.client_id=?) m ORDER BY m.created_at DESC,m.kind,m.id DESC";
+                $params=[$biz,$cid,$biz,$cid,$biz,$cid];break;
             case 'followups':
                 $sql="SELECT f.id,f.quote_id,f.kind,f.channel,f.note,f.status,f.due_on,f.created_at,f.close_note,u.email AS assigned_email FROM quote_followups f JOIN quotes q ON q.id=f.quote_id AND q.business_id=f.business_id AND q.client_id=f.client_id JOIN users u ON u.id=f.assigned_to AND u.business_id=f.business_id WHERE f.business_id=? AND f.client_id=? ORDER BY f.id DESC";
                 $params=[$biz,$cid];break;
@@ -172,6 +176,12 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         }
         $s=$db->prepare($sql.' LIMIT 26 OFFSET '.$offset);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();$more=count($rows)>25;$rows=array_slice($rows,0,25);
         if($tab==='receivables')$rows=creditUFEnrichAccounts($db,$biz,$rows);
+        if($tab==='sales'&&$rows){
+            $ids=array_map(static fn($r)=>(int)$r['id'],$rows);$marks=implode(',',array_fill(0,count($ids),'?'));
+            $s=$db->prepare(titoCreditAccountListSql().' WHERE a.business_id=? AND a.client_id=? AND a.sale_id IN ('.$marks.')');$s->execute([$biz,$cid,...$ids]);$credits=$s->fetchAll();$s->closeCursor();$credits=creditUFEnrichAccounts($db,$biz,$credits);$bySale=[];
+            foreach($credits as $a)$bySale[(int)$a['sale_id']]=clientDebtSaleView($a);
+            foreach($rows as &$row)$row['credit']=$bySale[(int)$row['id']]??null;unset($row);
+        }
         if($tab==='quotes')$rows=array_map('quoteEffective',$rows);
         if($tab==='reservations')$rows=array_map('reservationEffective',$rows);
         return respond($response,['client'=>$client,'tab'=>$tab,'rows'=>$rows,'page'=>$page,'more'=>$more]);

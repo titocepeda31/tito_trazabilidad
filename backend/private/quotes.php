@@ -704,6 +704,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 move($db,$biz,$pid,$sid,$uid,'sale',number_format(-$qty,3,'.',''),$next,'Venta desde cotización #'.$qid);
                 $total+=(int)$item['subtotal_clp'];
             }
+            if(!$credit&&$payment==='transferencia')bankTransferAssertDirectAmountAvailable($db,$biz,$total);
             $st=$db->prepare('UPDATE sales SET total_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$sid,$biz]);
             $to=$isFinal?'converted':'reserved';

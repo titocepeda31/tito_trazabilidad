@@ -9,7 +9,8 @@ export default function CreditBankTransfersPanel({request}){
   const seq=useRef(0),operation=useRef(0),pendingAllocation=useRef(null);
   const [uncertain,setUncertain]=useState(false);
   const [bankMonth,setBankMonth]=useState(''),[bankEntries,setBankEntries]=useState([]),[bankEntryId,setBankEntryId]=useState(''),[bankConfirmed,setBankConfirmed]=useState(false),[registrationUncertain,setRegistrationUncertain]=useState(false);
-  const pendingReceipt=useRef(null);
+  const pendingReceipt=useRef(null),pendingReversal=useRef(null);
+  const [reversalPending,setReversalPending]=useState(false);
   async function load(){
     const v=++seq.current;setLoading(true);setError('');++operation.current;setBusy(false);setPreview(null);setTarget(null);setAmounts({});setHistory(null);
     try{
@@ -24,7 +25,7 @@ export default function CreditBankTransfersPanel({request}){
   const selected=accounts.filter(a=>String(a.client_id)===String(client));
   const locked=loading||busy;
   const bankEntry=bankEntries.find(a=>String(a.id)===bankEntryId);
-  const receiptLocked=locked||uncertain||registrationUncertain;
+  const receiptLocked=locked||uncertain||registrationUncertain||reversalPending;
   function reset(){setAmounts({});setPreview(null);}
   async function showHistory(t){
     if(locked)return;
@@ -32,6 +33,26 @@ export default function CreditBankTransfersPanel({request}){
     try{const h=await request('/credit/bank-transfers/'+Number(t.id));if(v===operation.current)setHistory(h);}
     catch(e){if(v===operation.current)setError(e.message);}
     finally{if(v===operation.current)setBusy(false);}
+  }
+  async function reverseAllocation(a){
+    if(locked||uncertain||registrationUncertain||!data?.enabled||!history||a.reversed_at)return;
+    const transferId=Number(history.transfer.id),allocationId=Number(a.id);
+    let op=pendingReversal.current;
+    if(op&&(op.transferId!==transferId||op.allocationId!==allocationId)){setError('Primero confirma la reversa pendiente.');return;}
+    if(!op){
+      const reason=window.prompt('Motivo de reversa de esta imputación. Se recuperará el saldo de la transferencia; no se devuelve dinero al banco.');
+      if(reason===null)return;
+      if(reason.trim().length<3||reason.trim().length>250){setError('Indica un motivo de 3 a 250 caracteres.');return;}
+      op={transferId,allocationId,body:{request_id:newId(),reason:reason.trim()}};pendingReversal.current=op;
+    }
+    setBusy(true);setError('');
+    try{
+      await request('/credit/bank-transfers/'+op.transferId+'/allocations/'+op.allocationId+'/reverse',{method:'POST',body:op.body});
+      pendingReversal.current=null;setReversalPending(false);await load();
+    }catch(e){
+      if(e.status>=400&&e.status<500&&![408,429].includes(e.status)){pendingReversal.current=null;setReversalPending(false);setError(e.message);}
+      else{setReversalPending(true);setError('Resultado incierto. Reintenta la misma reversa sin cambiar sus datos. '+e.message);}
+    }finally{setBusy(false);}
   }
   function choose(t){setTarget(t);setClient(String(t.client_id));setTotal(String(t.amount_clp));reset();}
   function clear(){setTarget(null);setClient('');setTotal('');reset();}
@@ -79,7 +100,7 @@ export default function CreditBankTransfersPanel({request}){
     finally{if(v===operation.current)setBusy(false);}
   }
   return <section className="panel pad formstack">
-    <div className="panel-heading"><div><h3>Transferencias bancarias</h3><p>Simula cómo aplicar un depósito a varias ventas del mismo cliente.</p></div><button type="button" className="ghost" disabled={locked||uncertain||registrationUncertain} onClick={()=>void load()}>Actualizar</button></div>
+    <div className="panel-heading"><div><h3>Transferencias bancarias</h3><p>Simula cómo aplicar un depósito a varias ventas del mismo cliente.</p></div><button type="button" className="ghost" disabled={receiptLocked} onClick={()=>void load()}>Actualizar</button></div>
     {!data?.enabled?<p className="warning-box">Modo de revisión: registro y aplicación de dinero deshabilitados. La simulación no modifica deudas, caja ni conciliación.</p>:<p className="helper">Valida primero la distribución de una transferencia registrada; después confirma los abonos.</p>}
     {error&&<p className="warning-box">{error}</p>}{loading&&<p>Cargando…</p>}
     {data&&!data.ready&&<p className="helper">SQL 100 aún no instalada. Puedes simular con cuentas existentes.</p>}
@@ -96,8 +117,8 @@ export default function CreditBankTransfersPanel({request}){
       {preview?.preview_only&&<section><h4>Simulación validada</h4><p>Abonos propuestos: {pesos(preview.applied_clp)} · Saldo sin asignar: {pesos(preview.remaining_clp)}</p><div className="table-wrap"><table><thead><tr><th>Venta</th><th>Abono</th><th>Saldo simulado</th></tr></thead><tbody>{preview.allocations.map(a=><tr key={a.account_id}><td>#{a.sale_id}</td><td>{pesos(a.amount_clp)}</td><td>{pesos(a.balance_after_clp)}</td></tr>)}</tbody></table></div><p>Sin contabilizar.</p>{target&&data.enabled&&<button type="button" className="primary" disabled={locked} onClick={()=>void applyPreview()}>{uncertain?'Reintentar la misma aplicación':'Confirmar y aplicar abonos'}</button>}</section>}
     </form></>}
     {data?.ready&&data.enabled&&!target&&<section className="panel pad formstack"><h4>Registrar depósito confirmado</h4><p>Selecciona primero el cliente en el formulario anterior. Usa únicamente una entrada de cartola no conciliada ni reservada.</p><label>Mes de cartola<input type="month" value={bankMonth} disabled={receiptLocked} onChange={e=>{setBankMonth(e.target.value);setBankEntries([]);setBankEntryId('');setBankConfirmed(false);}}/></label><button type="button" className="ghost" disabled={receiptLocked||!bankMonth} onClick={()=>void loadBankEntries()}>Consultar cartola</button><label>Depósito<select value={bankEntryId} disabled={receiptLocked} onChange={e=>{setBankEntryId(e.target.value);setBankConfirmed(false);}}><option value="">Seleccionar</option>{bankEntries.map(b=><option key={b.id} value={String(b.id)}>{b.booked_on} · {b.account_label} · {b.bank_reference} · {pesos(b.amount_clp)}</option>)}</select></label>{bankEntry&&<label><input type="checkbox" checked={bankConfirmed} disabled={receiptLocked} onChange={e=>setBankConfirmed(e.target.checked)}/> Confirmo que el depósito fue recibido y corresponde al cliente seleccionado.</label>}<button type="button" className="primary" disabled={locked||uncertain||!client||!bankEntry||!bankConfirmed} onClick={()=>void registerReceipt()}>{registrationUncertain?'Reintentar el mismo registro':'Registrar depósito'}</button></section>}
-    {data?.ready&&<><h4>Transferencias registradas</h4>{data.summary&&<p>Recibido: <strong>{pesos(data.summary.received_clp)}</strong> · Aplicado: <strong>{pesos(data.summary.applied_clp)}</strong> · Sin asignar: <strong>{pesos(data.summary.remaining_clp)}</strong> ({data.summary.pending_count} transferencias)</p>}<label><input type="checkbox" checked={pendingOnly} disabled={receiptLocked} onChange={e=>{setPage(1);setPendingOnly(e.target.checked);}}/> Solo transferencias con saldo disponible</label><p className="helper">Totales de toda la empresa, no solo de esta página. El saldo disponible no representa un nuevo ingreso ni efectivo de caja.</p><div className="table-wrap"><table><thead><tr><th>Referencia</th><th>Cliente</th><th>Fecha</th><th>Monto</th><th>Aplicado</th><th>Disponible</th><th>Acción</th></tr></thead><tbody>{data.transfers.map(t=><tr key={t.id}><td>{t.bank_reference}</td><td>{t.client_name}</td><td>{t.received_on}</td><td>{pesos(t.amount_clp)}</td><td>{pesos(t.applied_clp)}</td><td>{pesos(t.remaining_clp)}</td><td><button className="ghost mini" type="button" disabled={locked||uncertain||registrationUncertain||Number(t.remaining_clp)<=0} onClick={()=>choose(t)}>Simular</button> <button className="ghost mini" type="button" disabled={locked} onClick={()=>void showHistory(t)}>Historial</button></td></tr>)}</tbody></table></div>
-    {history&&<section className="panel pad formstack"><div className="panel-heading"><h4>Historial · {history.transfer.bank_reference}</h4><button type="button" className="ghost mini" onClick={()=>setHistory(null)}>Cerrar</button></div><p>{history.transfer.client_name} · {history.transfer.received_on}</p><p>Monto: {pesos(history.transfer.amount_clp)} · Aplicado: {pesos(history.transfer.applied_clp)} · Sin asignar: {pesos(history.transfer.remaining_clp)}</p><div className="table-wrap"><table><thead><tr><th>Venta</th><th>Abono</th><th>Lote</th><th>Fecha</th></tr></thead><tbody>{history.allocations.map(a=><tr key={a.id}><td>#{a.sale_id}</td><td>{pesos(a.amount_clp)}</td><td>#{a.batch_id}</td><td>{a.created_at}</td></tr>)}</tbody></table></div>{!history.allocations.length&&<p>Sin abonos registrados.</p>}</section>}
-    {!data.transfers.length&&<p>{pendingOnly?'No hay transferencias con saldo disponible.':'No hay transferencias registradas.'}</p>}<div className="role-nav"><button type="button" className="ghost" disabled={locked||uncertain||registrationUncertain||page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {data.total} registros</span><button type="button" className="ghost" disabled={locked||uncertain||registrationUncertain||page*50>=data.total} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div></>}
+    {data?.ready&&<><h4>Transferencias registradas</h4>{data.summary&&<p>Recibido: <strong>{pesos(data.summary.received_clp)}</strong> · Aplicado: <strong>{pesos(data.summary.applied_clp)}</strong> · Sin asignar: <strong>{pesos(data.summary.remaining_clp)}</strong> ({data.summary.pending_count} transferencias)</p>}<label><input type="checkbox" checked={pendingOnly} disabled={receiptLocked} onChange={e=>{setPage(1);setPendingOnly(e.target.checked);}}/> Solo transferencias con saldo disponible</label><p className="helper">Totales de toda la empresa, no solo de esta página. El saldo disponible no representa un nuevo ingreso ni efectivo de caja.</p><div className="table-wrap"><table><thead><tr><th>Referencia</th><th>Cliente</th><th>Fecha</th><th>Monto</th><th>Aplicado</th><th>Disponible</th><th>Acción</th></tr></thead><tbody>{data.transfers.map(t=><tr key={t.id}><td>{t.bank_reference}</td><td>{t.client_name}</td><td>{t.received_on}</td><td>{pesos(t.amount_clp)}</td><td>{pesos(t.applied_clp)}</td><td>{pesos(t.remaining_clp)}</td><td><button className="ghost mini" type="button" disabled={receiptLocked||Number(t.remaining_clp)<=0} onClick={()=>choose(t)}>Simular</button> <button className="ghost mini" type="button" disabled={receiptLocked} onClick={()=>void showHistory(t)}>Historial</button></td></tr>)}</tbody></table></div>
+    {history&&<section className="panel pad formstack"><div className="panel-heading"><h4>Historial · {history.transfer.bank_reference}</h4><button type="button" className="ghost mini" disabled={reversalPending||busy} onClick={()=>setHistory(null)}>Cerrar</button></div><p>{history.transfer.client_name} · {history.transfer.received_on}</p><p>Monto: {pesos(history.transfer.amount_clp)} · Aplicado: {pesos(history.transfer.applied_clp)} · Sin asignar: {pesos(history.transfer.remaining_clp)}</p><div className="table-wrap"><table><thead><tr><th>Venta</th><th>Abono</th><th>Lote</th><th>Fecha</th><th>Estado / acción</th></tr></thead><tbody>{history.allocations.map(a=><tr key={a.id}><td>#{a.sale_id}</td><td>{pesos(a.amount_clp)}</td><td>#{a.batch_id}</td><td>{a.created_at}</td><td>{a.reversed_at?<><strong>Revertida</strong><p>{a.reversed_at} · {a.reverse_reason}</p></>:<>{'Vigente'} {data.enabled&&<button type="button" className="ghost mini" disabled={locked||uncertain||registrationUncertain||(reversalPending&&pendingReversal.current?.allocationId!==Number(a.id))} onClick={()=>void reverseAllocation(a)}>{reversalPending?'Reintentar reversa':'Revertir imputación'}</button>}</>}</td></tr>)}</tbody></table></div>{!history.allocations.length&&<p>Sin abonos registrados.</p>}</section>}
+    {!data.transfers.length&&<p>{pendingOnly?'No hay transferencias con saldo disponible.':'No hay transferencias registradas.'}</p>}<div className="role-nav"><button type="button" className="ghost" disabled={receiptLocked||page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {data.total} registros</span><button type="button" className="ghost" disabled={receiptLocked||page*50>=data.total} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div></>}
   </section>;
 }

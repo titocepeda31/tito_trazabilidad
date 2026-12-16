@@ -53,6 +53,7 @@ export async function createCashReportPdf(data,{autoPrint=false}={}){
   }
   add('---------------------------------');
   add('VENTAS REGISTRADAS POR MEDIO',{bold:true});
+  add('Una venta mixta puede figurar en varios medios; no sumar las cantidades de ventas.',{size:8});
   for(const p of r.paymentMethods)add(str(p.payment_method)+' · '+p.n+': '+amount(p.total));
   add('ABONOS DE FIADOS POR MEDIO',{bold:true,space:1});
   for(const p of r.creditPaymentsByMethod)add(str(p.method)+' · '+p.n+': '+amount(p.total));

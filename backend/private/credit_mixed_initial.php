@@ -18,6 +18,7 @@ function creditMixedPieStore(PDO $db,int $biz,int $uid,int $accountId,int $sessi
     if(!$db->inTransaction())throw new RuntimeException('Pie mixto fuera de transacción.');
     if($session<=0)fail('Se requiere turno abierto.',409);
     $parts=creditMixedPieParse($plan['initial_payments'],$plan['initial_payment_clp']);
+    foreach($parts as $p)if($p['method']==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$p['reference']);
     $pay=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
     $link=$db->prepare('INSERT INTO credit_initial_payment_lines(payment_id,business_id,account_id,line_number,instrument) VALUES(?,?,?,?,?)');
     $anchor=0;

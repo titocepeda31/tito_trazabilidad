@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/mixed_refunds.php';
 require_once __DIR__.'/credit_refund_allocations.php';
+require_once __DIR__.'/credit_cheque_collections.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
@@ -84,6 +85,13 @@ function titoMonthlyPaymentMethods(PDO $db,int $biz,int $from,int $to):array{
     $excludeRefund=$mixedRefund?" AND NOT EXISTS(SELECT 1 FROM sale_refund_lines l WHERE l.business_id=r.business_id AND l.return_id=r.id)":"";
     $collect('refund_direct_clp',"SELECT r.refund_method AS method,COALESCE(SUM(r.amount_clp),0) amount FROM customer_returns r WHERE r.business_id=? AND r.resolution='refund' AND r.refund_status='confirmed' AND r.refunded_at>=? AND r.refunded_at<?".$excludeRefund." GROUP BY r.refund_method",$refundParams);
     if($mixedRefund)$collect('refund_direct_clp',"SELECT p.method,COALESCE(SUM(l.amount_clp),0) amount FROM sale_refund_lines l JOIN customer_returns r ON r.id=l.return_id AND r.business_id=l.business_id JOIN sale_payment_lines p ON p.id=l.payment_line_id AND p.business_id=l.business_id AND p.sale_id=r.sale_id WHERE r.business_id=? AND r.resolution='refund' AND r.refund_status='confirmed' AND r.refunded_at>=? AND r.refunded_at<? GROUP BY p.method",$refundParams);
+    // Reclassify existing credit receipts, never add a second receipt.
+    if(creditChequeCollectionReady($db)){
+        $s=$db->prepare("SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_cheque_collections l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND p.method='otro' AND p.advance_quote_id IS NULL AND ".$window('p.created_at'));
+        $s->execute($p);$cheques=(int)$s->fetchColumn();$s->closeCursor();
+        if($cheques>$result['otro']['credit_clp'])fail('Los cheques cobrados no concilian con los abonos.',409);
+        if($cheques){$result['otro']['credit_clp']-=$cheques;$result['cheque']=['method'=>'cheque']+array_fill_keys($fields,0);$result['cheque']['credit_clp']=$cheques;}
+    }
     foreach($result as &$r){$r['receipts_clp']=$r['immediate_clp']+$r['credit_clp']+$r['advances_clp'];$r['refunds_clp']=$r['refund_direct_clp']+$r['refund_credit_clp']+$r['refund_advances_clp'];$r['net_clp']=$r['receipts_clp']-$r['refunds_clp'];}unset($r);
     return array_values($result);
 }

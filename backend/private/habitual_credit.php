@@ -445,6 +445,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $ufPayment=null;
             if($indexed){$ufPayment=creditUFPreparePayment($db,$biz,$accountId,$indexed,$amount,$b['uf_rate_id']??null);$remaining=$ufPayment['balance_clp'];}
             else{$totals=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);$balance=$totals['balance_clp'];if($amount>$balance||$balance<=0)fail('El abono supera el saldo pendiente o la cuenta ya está pagada.',409);$remaining=$balance-$amount;}
+            if($method==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
             $cashSessionId=titoCashSessionForReceipt($db,$admin,$request);
             $st=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$accountId,$uid,$rid,$hash,$amount,$method,$ref,$cashSessionId]);

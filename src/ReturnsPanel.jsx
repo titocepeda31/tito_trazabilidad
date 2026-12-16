@@ -86,7 +86,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     if(locked||!canFullMixed)return;
     setReturnKind('commercial');setResolution('refund');setInspectionConfirmed(false);setFullMixed(true);
     setQuantities(Object.fromEntries(items.filter(i=>!i.serial_units?.length).map(i=>[i.sale_item_id,String(i.quantity)])));
-    setChosenSeries(Object.fromEntries(items.filter(i=>i.serial_units?.length).map(i=>[i.sale_item_id,i.serial_units.map(u=>u.serial_number)])));
+    setChosenSeries(Object.fromEntries(items.filter(i=>i.serial_units?.length).map(i=>[i.sale_item_id,i.serial_units.filter(u=>u.status==='sold'&&!u.reversal_kind).map(u=>u.serial_number)])));
   }
   function changeQuantity(line,raw){
     if(locked)return;

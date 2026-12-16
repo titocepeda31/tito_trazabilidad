@@ -82,8 +82,17 @@ function registerMixedPaymentPreviewRoutes(RouteCollectorProxy $group):void{
         $actor=$request->getAttribute('currentUser');
         if(!is_array($actor)||!in_array($actor['role']??null,['admin','cashier'],true))fail('Sin permisos.',403);
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['total_clp','payments','financed_clp']))fail('Campos de distribución no permitidos.',422);
+        if(array_diff(array_keys($b),['total_clp','payments','financed_clp','installments']))fail('Campos de distribución no permitidos.',422);
         $plan=mixedPaymentPlan($b['payments']??null,$b['total_clp']??null,$b['financed_clp']??0);
-        return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'plan'=>$plan]);
+        $calendar=null;
+        if(array_key_exists('installments',$b)){
+            if($plan['financed_clp']<=0)fail('Solo el saldo financiado lleva cuotas.',422);
+            titoStaffRequire($request,'can_sell_credit');
+            $raw=['initial_payment_clp'=>$plan['received_clp'],'initial_payment_method'=>count($plan['lines'])>1?'mixto':$plan['lines'][0]['method'],'initial_payment_reference'=>count($plan['lines'])>1?null:$plan['lines'][0]['reference'],'installments'=>$b['installments']];
+            if(count($plan['lines'])>1)$raw['initial_payments']=$plan['lines'];
+            elseif(in_array($raw['initial_payment_method'],['debito','tarjeta_credito'],true))$raw['initial_payment_method']='tarjeta';
+            $calendar=creditPlanParse($raw);creditPlanCheck($calendar,$plan['total_clp'],quoteToday());
+        }
+        return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'plan'=>$plan,'calendar'=>$calendar]);
     });
 }

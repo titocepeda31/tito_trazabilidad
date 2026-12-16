@@ -102,7 +102,7 @@ function bankReconLoad(PDO $db,int $biz,array $w,bool $previous=false):array{
         $s=$db->prepare('SELECT r.id,r.bank_entry_id FROM bank_transfer_receipts r JOIN bank_statement_entries b ON b.id=r.bank_entry_id AND b.business_id=r.business_id WHERE r.business_id=? AND b.booked_on>=? AND b.booked_on<?');
         $s->execute([$biz,$w['from_day'],$w['next_month_day']]);foreach($s->fetchAll() as $r)$reserved[(int)$r['bank_entry_id']]=(int)$r['id'];$s->closeCursor();
     }
-    foreach($entries as &$r){$r['match_id']=$byBank[(int)$r['id']]??null;$r['reserved_transfer_id']=$reserved[(int)$r['id']]??null;}unset($r);
+    foreach($entries as &$r){$r['match_id']=$byBank[(int)$r['id']]??null;$r['reserved_transfer_id']=$reserved[(int)$r['id']]??null;$r['bank_account_key']=bankTransferAccountKey($biz,(string)$r['account_label']);}unset($r);
     return ['enabled'=>true,'sources'=>$sources,'entries'=>$entries,'matches'=>$matches,'card_enabled'=>$cardReady,'mixed_source_enabled'=>bankMixedSourceReady($db,'bank_reconciliation_matches'),'mixed_refund_enabled'=>bankMixedSourceReady($db,'bank_reconciliation_matches','sale_refund_line'),'mixed_card_enabled'=>$cardReady&&bankMixedSourceReady($db,'bank_card_settlement_lines'),'card_settlements'=>$settlements,'include_previous'=>$previous,'source_from_day'=>$sourceWindow['from_day']];
 }
 function registerBankReconRoutes(RouteCollectorProxy $group):void{

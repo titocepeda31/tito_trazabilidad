@@ -15,6 +15,7 @@ function creditChequeCollectionStore(PDO $db,int $biz,int $uid,int $id,array $ch
     if(!creditChequeCollectionReady($db))fail('Instala SQL 099.',503);
     $account=(int)$cheque['account_id'];$amount=(int)$cheque['amount_clp'];
     creditChequeCollectionCheck($cheque['status'],$amount,$balance,$ref,true);
+    bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
     $s=$db->prepare('SELECT id FROM credit_payments WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$prior=$s->fetchColumn();$s->closeCursor();if($prior)fail('Identificador ya utilizado en otro abono.',409);
     $s=$db->prepare("INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,'otro',?,NULL)");
     $s->execute([$biz,$account,$uid,$rid,$hash,$amount,$ref]);$payment=(int)$db->lastInsertId();$s->closeCursor();

@@ -24,12 +24,13 @@ function advanceReversalRecord(array $row):array{
     return ['id'=>(int)$row['id'],'snapshot'=>$snapshot,'created_at'=>$row['created_at'],'execution_enabled'=>false];
 }
 /** Trusted state, exclusively under the same company/transaction lock used by
- * dispatch. This version has NO executed reversal ledger: rejects legacy
- * reversals instead of silently treating them as zero. Proposals do not reserve
+ * dispatch. Replay SQL 104, but continue to reject unintegrated legacy
+ * reversal records rather than treating them as zero. Proposals do not reserve
  * quantities and cannot affect stock, refunds, DTE, commissions or warranties. */
 function advanceReversalContext(PDO $db,int $biz,int $sale):array{
     if(!$db->inTransaction())throw new RuntimeException('Requiere transacción.');
-    $headers=advanceReversalRows($db,"SELECT r.id,r.status,r.warehouse_id,s.client_name_snapshot FROM serial_reservations r JOIN sales s ON s.id=r.sale_id AND s.business_id=r.business_id AND s.warehouse_id=r.warehouse_id WHERE r.business_id=? AND r.sale_id=? AND r.quote_id IS NULL AND r.expires_on IS NULL AND r.status IN ('pending','dispatched') AND s.status='completed' FOR UPDATE",[$biz,$sale]);
+    if(!advanceExecutionSchemaReady($db))fail('Falta migración SQL 104.',503);
+    $headers=advanceReversalRows($db,"SELECT r.id,r.status,r.warehouse_id,s.client_name_snapshot FROM serial_reservations r JOIN sales s ON s.id=r.sale_id AND s.business_id=r.business_id AND s.warehouse_id=r.warehouse_id WHERE r.business_id=? AND r.sale_id=? AND r.quote_id IS NULL AND r.expires_on IS NULL AND r.status IN ('pending','dispatched','cancelled') AND s.status='completed' FOR UPDATE",[$biz,$sale]);
     if(count($headers)!==1)fail('Venta anticipada no encontrada o compromiso inconsistente.',404);
     $h=$headers[0];$rid=(int)$h['id'];
     if($h['status']==='dispatched'&&!advanceDispatchHasHistory($db,$biz,$sale))fail('No existe historial de entrega anticipada.',409);
@@ -66,38 +67,57 @@ function advanceReversalContext(PDO $db,int $biz,int $sale):array{
     }
     if(in_array(0,$known,true))fail('Entrega sin detalle.',409);
     foreach($balances as $id=>$b){
-        if($b['delivered']!==$expected[$id]||($h['status']==='dispatched'&&$b['delivered']!==$b['sold']))fail('Historial físico no coincide con compromiso.',409);
+        if($b['delivered']!==$expected[$id])fail('Historial físico no coincide con compromiso.',409);
         foreach($b['dispatches'] as $d){
             if($d['serial_control']&&($d['quantity']%1000!==0||count($d['units'])!==intdiv($d['quantity'],1000)))fail('Series de entrega incompletas.',409);
         }
     }
+    $balances=advanceExecutionBalances($db,$biz,$sale,$rid,$balances);
+    if(advanceCommitmentState($balances)!==$h['status'])fail('Estado del compromiso no coincide con las entregas y anulaciones.',409);
     return ['sale_id'=>$sale,'reservation_id'=>$rid,'warehouse_id'=>(int)$h['warehouse_id'],'client_name'=>$h['client_name_snapshot'],'balances'=>$balances];
 }
 /** Read executed quantities only; never count proposal rows as inventory changes.
  * Caller holds the company lock and transaction. Missing ledger is a hard stop.
  */
+/** Absent SQL 104 is supported for ordinary sales; partial/wrong-engine schema is not. */
 function advanceExecutionSchemaReady(PDO $db):bool{
-    $q=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB' AND TABLE_NAME IN ('advance_reversal_executions','advance_reversal_execution_items','advance_reversal_execution_units')");
-    $ok=(int)$q->fetchColumn()===3;$q->closeCursor();return $ok;
+    $q=$db->query("SELECT COUNT(*) AS total,COALESCE(SUM(ENGINE='InnoDB'),0) AS innodb FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('advance_reversal_executions','advance_reversal_execution_items','advance_reversal_execution_units')");
+    $state=$q->fetch(PDO::FETCH_ASSOC);$q->closeCursor();
+    if((int)$state['total']===0)return false;
+    if((int)$state['total']!==3||(int)$state['innodb']!==3)fail('Migración SQL 104 incompleta; revisa la estructura.',503);
+    return true;
 }
-function advanceExecutionBalances(PDO $db,int $biz,int $sale,array $balances):array{
-    if(!$db->inTransaction()||!advanceExecutionSchemaReady($db))throw new RuntimeException('Requiere transacción y SQL 104.');
-    $rows=advanceReversalRows($db,'SELECT i.id,i.sale_item_id,i.product_id,i.dispatch_id,i.cancelled_quantity,i.returned_quantity FROM advance_reversal_execution_items i JOIN advance_reversal_executions e ON e.id=i.execution_id AND e.business_id=i.business_id AND e.sale_id=i.sale_id WHERE e.business_id=? AND e.sale_id=? ORDER BY i.id FOR UPDATE',[$biz,$sale]);
-    foreach($rows as $row){
-        $id=(int)$row['sale_item_id'];$d=$row['dispatch_id']===null?null:(int)$row['dispatch_id'];
-        if(!isset($balances[$id])||$balances[$id]['product_id']!==(int)$row['product_id'])throw new RuntimeException('Historial de reversión inconsistente.');
-        $b=&$balances[$id];$cancel=advanceMilli($row['cancelled_quantity']);$return=advanceMilli($row['returned_quantity']);
-        $units=advanceReversalRows($db,'SELECT unit_id FROM advance_reversal_execution_units WHERE business_id=? AND execution_item_id=? ORDER BY unit_id FOR UPDATE',[$biz,(int)$row['id']]);
-        $line=['sale_item_id'=>$id,'dispatch_id'=>$d,'cancel_milli'=>$cancel,'return_milli'=>$return,'unit_ids'=>array_map(static fn($u)=>(int)$u['unit_id'],$units)];
-        advanceReversalEvaluate(['lines'=>[$line]],$balances);
-        $b['cancelled']+=$cancel;$b['returned']+=$return;
-        if($return>0){
-            $b['dispatches'][$d]['returned']+=$return;
-            foreach($line['unit_ids'] as $unit)$b['dispatches'][$d]['returned_units'][$unit]=true;
-        }
-        unset($b);
+function advanceExecutionHasHistory(PDO $db,int $biz,int $sale):bool{
+    return advanceExecutionSchemaReady($db)&&!!advanceReversalRows($db,'SELECT id FROM advance_reversal_executions WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$sale]);
+}
+/** Read exact committed cancellations by original sale, reservation and product.
+ * A plan for a different commitment is a data conflict, never silently ignored. */
+function advanceExecutedCancellation(PDO $db,int $biz,int $sale,int $rid,int $pid,bool $lock=false):int{
+    if($lock&&!$db->inTransaction())throw new RuntimeException('Requiere transacción.');
+    if(!advanceExecutionSchemaReady($db))return 0;
+    $rows=advanceReversalRows($db,'SELECT i.cancelled_quantity,p.reservation_id FROM advance_reversal_execution_items i JOIN advance_reversal_executions e ON e.business_id=i.business_id AND e.id=i.execution_id AND e.sale_id=i.sale_id JOIN advance_reversal_plans p ON p.business_id=e.business_id AND p.id=e.plan_id AND p.sale_id=e.sale_id WHERE i.business_id=? AND i.sale_id=? AND i.product_id=? AND i.cancelled_quantity>0 ORDER BY i.id'.($lock?' FOR UPDATE':''),[$biz,$sale,$pid]);
+    $sum=0;foreach($rows as $row){
+        if((int)$row['reservation_id']!==$rid)fail('Anulación pertenece a otro compromiso.',409);
+        $sum=advanceQuantity($sum+advanceMilli($row['cancelled_quantity']));
     }
-    return $balances;
+    return $sum;
+}
+function advanceExecutionBalances(PDO $db,int $biz,int $sale,int $rid,array $balances):array{
+    if(!$db->inTransaction()||!advanceExecutionSchemaReady($db))throw new RuntimeException('Requiere transacción y SQL 104.');
+    $headers=advanceReversalRows($db,'SELECT e.id,e.snapshot_json,e.snapshot_sha256,p.reservation_id FROM advance_reversal_executions e JOIN advance_reversal_plans p ON p.business_id=e.business_id AND p.id=e.plan_id AND p.sale_id=e.sale_id WHERE e.business_id=? AND e.sale_id=? ORDER BY e.id FOR UPDATE',[$biz,$sale]);
+    $known=[];foreach($headers as $header){
+        if((int)$header['reservation_id']!==$rid||!hash_equals((string)$header['snapshot_sha256'],hash('sha256',(string)$header['snapshot_json'])))fail('Cabecera de reversión inconsistente.',409);
+        $known[(int)$header['id']]=0;
+    }
+    $rows=advanceReversalRows($db,'SELECT i.id,i.execution_id,i.sale_item_id,i.product_id,i.dispatch_id,i.cancelled_quantity,i.returned_quantity FROM advance_reversal_execution_items i JOIN advance_reversal_executions e ON e.id=i.execution_id AND e.business_id=i.business_id AND e.sale_id=i.sale_id WHERE e.business_id=? AND e.sale_id=? ORDER BY i.id FOR UPDATE',[$biz,$sale]);
+    foreach($rows as &$row){
+        $key=(int)$row['execution_id'];if(!isset($known[$key]))fail('Ejecución ajena al compromiso.',409);
+        $known[$key]++;
+        $units=advanceReversalRows($db,'SELECT unit_id FROM advance_reversal_execution_units WHERE business_id=? AND execution_item_id=? ORDER BY unit_id FOR UPDATE',[$biz,(int)$row['id']]);
+        $row['unit_ids']=array_map(static fn($u)=>(int)$u['unit_id'],$units);
+    }unset($row);
+    if(in_array(0,$known,true))fail('Ejecución sin detalle.',409);
+    return advanceReplayExecutionLines($balances,$rows);
 }
 /** Validate physical return evidence under the company transaction before any write.
  * No restoration is performed here: financial origin and warranty disposition
@@ -107,12 +127,13 @@ function advanceReturnPhysicalEvidence(PDO $db,int $biz,int $sale,int $warehouse
     if(!$db->inTransaction())throw new RuntimeException('Requiere transacción de devolución.');
     $qty=$line['return_milli'];$pid=$line['product_id'];$item=$line['sale_item_id'];$dispatch=$line['dispatch_id'];
     if($qty<=0||!$dispatch)throw new InvalidArgumentException('Devolución física inválida.');
-    $rows=advanceReversalRows($db,'SELECT p.stock_qty,w.qty FROM products p JOIN warehouse_stocks w ON w.business_id=p.business_id AND w.product_id=p.id JOIN warehouses h ON h.id=w.warehouse_id AND h.business_id=w.business_id WHERE p.business_id=? AND p.id=? AND w.warehouse_id=? AND h.is_active=1 FOR UPDATE',[$biz,$pid,$warehouse]);
+    $rows=advanceReversalRows($db,'SELECT p.stock_qty,w.qty FROM products p JOIN warehouse_stocks w ON w.business_id=p.business_id AND w.product_id=p.id JOIN warehouses h ON h.id=w.warehouse_id AND h.business_id=w.business_id WHERE p.business_id=? AND p.id=? AND w.warehouse_id=? AND h.is_active=1 AND p.is_active=1 FOR UPDATE',[$biz,$pid,$warehouse]);
     if(count($rows)!==1)fail('Bodega de devolución no disponible.',409);
     $global=advanceMilli($rows[0]['stock_qty']);$local=advanceMilli($rows[0]['qty']);
     $delivery=advanceReversalRows($db,'SELECT i.serial_control FROM advance_dispatch_items i JOIN advance_dispatches d ON d.id=i.dispatch_id AND d.business_id=i.business_id WHERE i.business_id=? AND d.sale_id=? AND d.warehouse_id=? AND i.dispatch_id=? AND i.sale_item_id=? AND i.product_id=? FOR UPDATE',[$biz,$sale,$warehouse,$dispatch,$item,$pid]);
     if(count($delivery)!==1)fail('Entrega física no encontrada.',409);
     $numbers=[];$controlled=(int)$delivery[0]['serial_control']===1;
+    if($controlled!==serialControlled($db,$biz,$pid))fail('El control de series actual no coincide con la entrega histórica.',409);
     if($controlled){
         if($qty%1000!==0||count($line['unit_ids'])!==intdiv($qty,1000)||count(array_unique($line['unit_ids']))!==count($line['unit_ids']))fail('Series de devolución inconsistentes.',409);
         serialReconcile($db,$biz,$pid,(float)$rows[0]['stock_qty']);
@@ -139,7 +160,8 @@ function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/advance-reversals/settings',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();
         $enabled=advanceSalesDevEnabled($biz)&&advanceDispatchSchemaReady($db);
-        return respond($response,['enabled'=>$enabled,'journal_ready'=>$enabled&&advanceReversalSchemaReady($db),'execution_enabled'=>false]);
+        $ledgerReady=$enabled&&advanceExecutionSchemaReady($db);
+        return respond($response,['enabled'=>$ledgerReady,'journal_ready'=>$ledgerReady&&advanceReversalSchemaReady($db),'ledger_ready'=>$ledgerReady,'execution_enabled'=>false]);
     });
     $group->get('/dte/advance-reversals/{sale:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$sale=(int)$args['sale'];$db=db();

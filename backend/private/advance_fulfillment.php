@@ -16,6 +16,22 @@ function advanceLineBalance(int $sold,int $dispatched,int $allocated):array {
     if($sold===0||$dispatched>$sold||$allocated>$sold-$dispatched)throw new InvalidArgumentException('Saldo de entrega inconsistente.');
     return ['sold'=>$sold,'dispatched'=>$dispatched,'allocated'=>$allocated,'pending'=>$sold-$dispatched,'uncovered'=>$sold-$dispatched-$allocated];
 }
+/** Historical sold/delivered quantities remain immutable on cancellation. */
+function advanceCommitmentBalance(int $sold,int $delivered,int $cancelled):array {
+    advanceQuantity($sold);advanceQuantity($delivered);advanceQuantity($cancelled);
+    if($sold===0||$delivered+$cancelled>$sold)throw new InvalidArgumentException('Saldo de compromiso inconsistente.');
+    return ['sold_original'=>$sold,'effective_sold'=>$sold-$cancelled,'delivered'=>$delivered,'cancelled'=>$cancelled,'pending'=>$sold-$delivered-$cancelled];
+}
+/** State is derived from all lines, not only the lines selected for a dispatch. */
+function advanceCommitmentState(array $lines):string {
+    if(!$lines)throw new InvalidArgumentException('Compromiso sin líneas.');
+    $hasPending=false;$hasDelivery=false;
+    foreach($lines as $line){
+        $b=advanceCommitmentBalance($line['sold'],$line['delivered'],$line['cancelled']);
+        $hasPending=$hasPending||$b['pending']>0;$hasDelivery=$hasDelivery||$b['delivered']>0;
+    }
+    return $hasPending?'pending':($hasDelivery?'dispatched':'cancelled');
+}
 /** Distribuye stock libre sin tocar las reservas físicas previas.
  * El llamador debe ordenar las líneas en una política explícita y estable
  * (propuesta FIFO por compromiso, identificador como desempate).
@@ -63,18 +79,17 @@ function advanceMilli(mixed $value):int {
  * actual y de la demanda bajo el mismo bloqueo de empresa.
  */
 function advanceStockProjection(int $physical,array $rows):array {
-    $ordinary=0;$regular=[];$future=[];
+    $ordinary=0;$regular=[];$future=[];$seen=[];
     foreach($rows as $row){
-        $id=(int)$row['id'];if($id<1||isset($regular[$id])||isset($future[$id]))throw new InvalidArgumentException('Reserva duplicada o inválida.');
+        $id=(int)$row['id'];if($id<1||isset($seen[$id]))throw new InvalidArgumentException('Reserva duplicada o inválida.');$seen[$id]=true;
         $n=advanceMilli($row['quantity']);$done=advanceMilli($row['dispatched_quantity']);
         $cancel=advanceMilli($row['cancelled_quantity']??'0');
-        if($cancel>$n-$done)throw new InvalidArgumentException('Anulación excede compromiso.');
-        $b=advanceLineBalance($n,$done,0);
+        $commitment=advanceCommitmentBalance($n,$done,$cancel);
         if($row['sale_id']!==null&&$row['quote_id']===null){
             if($row['expires_on']!==null)throw new InvalidArgumentException('Compromiso de venta no puede vencer.');
-            if($n-$cancel===$done)continue;
-            $future[$id]=['id'=>$id,'sold'=>$n-$cancel,'dispatched'=>$done,'allocated'=>0];
-        }else{if($cancel!==0)throw new InvalidArgumentException('Anulación ajena a venta anticipada.');$ordinary+=$b['pending'];advanceQuantity($ordinary);$regular[$id]=$b['pending'];}
+            if($commitment['pending']===0)continue;
+            $future[$id]=['id'=>$id,'sold'=>$commitment['effective_sold'],'dispatched'=>$done,'allocated'=>0];
+        }else{if($cancel!==0)throw new InvalidArgumentException('Anulación ajena a venta anticipada.');$ordinary+=$commitment['pending'];advanceQuantity($ordinary);$regular[$id]=$commitment['pending'];}
     }
     // IDs son la secuencia estable de creación, dentro de la empresa.
     ksort($future,SORT_NUMERIC);
@@ -168,4 +183,27 @@ function advanceReversalInventoryProjection(int $physical,int $sold,int $deliver
     $plan=advanceReversalPlan($sold,$delivered,$cancelled,$returned,$cancelNow,$returnNow);
     $after=advanceQuantity($physical+$returnNow);
     return $plan+['physical_before'=>$physical,'physical_after'=>$after,'sold_original'=>$sold,'delivered_original'=>$delivered,'net_delivered'=>$delivered-$plan['returned_after'],'commitment_closed'=>$plan['pending_after']===0];
+}
+
+/** Replay confirmed ledger lines in order. A caller must independently verify
+ * the execution header, plan scope and movement evidence before supplying rows. */
+function advanceReplayExecutionLines(array $balances,array $rows):array{
+    $seen=[];
+    foreach($rows as $row){
+        $key=(int)$row['id'];$id=(int)$row['sale_item_id'];
+        $d=$row['dispatch_id']===null?null:(int)$row['dispatch_id'];
+        if($key<=0||isset($seen[$key])||!isset($balances[$id])||$balances[$id]['product_id']!==(int)$row['product_id'])throw new InvalidArgumentException('Historial de reversión inconsistente.');
+        $seen[$key]=true;
+        $cancel=advanceMilli($row['cancelled_quantity']);$return=advanceMilli($row['returned_quantity']);$units=$row['unit_ids'];
+        if(($cancel>0&&($return!==0||$d!==null||$units))||($return>0&&($d===null||$d<1))||($cancel===0&&$return===0)||!array_is_list($units)||count(array_unique($units))!==count($units))throw new InvalidArgumentException('Detalle de ejecución inconsistente.');
+        $line=['sale_item_id'=>$id,'dispatch_id'=>$d,'cancel_milli'=>$cancel,'return_milli'=>$return,'unit_ids'=>$units];
+        $plan=advanceReversalEvaluate(['lines'=>[$line]],$balances)['lines'][0];
+        $b=&$balances[$id];$b['cancelled']=$plan['cancelled_after'];$b['returned']=$plan['returned_after'];
+        if($return>0){
+            $b['dispatches'][$d]['returned']+=$return;
+            foreach($units as $unit)$b['dispatches'][$d]['returned_units'][$unit]=true;
+        }
+        unset($b);
+    }
+    return $balances;
 }

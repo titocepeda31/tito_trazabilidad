@@ -99,3 +99,31 @@ foreach([array_replace($partial,['cancelled_quantity'=>'4.000']),array_replace($
  assertAdvance($blocked,'Anulación inconsistente aceptada');
 }
 echo "OK liberación FIFO por anulaciones ejecutadas\n";
+
+// SQL 104 reconstructed state: proposal rows are never supplied to this replay.
+$execCancel=['id'=>1,'sale_item_id'=>10,'product_id'=>99,'dispatch_id'=>null,'cancelled_quantity'=>'1.000','returned_quantity'=>'0.000','unit_ids'=>[]];
+$execReturn=['id'=>2,'sale_item_id'=>10,'product_id'=>99,'dispatch_id'=>20,'cancelled_quantity'=>'0.000','returned_quantity'=>'1.000','unit_ids'=>[101]];
+$replayed=advanceReplayExecutionLines($balances,[$execCancel,$execReturn]);
+assertAdvance($replayed[10]['sold']===5000&&$replayed[10]['delivered']===3000&&$replayed[10]['cancelled']===1000&&$replayed[10]['returned']===1000,'Ledger preserves originals');
+assertAdvance($replayed[10]['dispatches'][20]['returned_units'][101]&&advanceCommitmentState($replayed)==='pending','Ledger marks only returned units');
+assertAdvance(advanceReplayExecutionLines($balances,[])===$balances,'No execution no changes');
+assertAdvance(advanceCommitmentState([['sold'=>5000,'delivered'=>2000,'cancelled'=>3000]])==='dispatched','Partial delivery plus cancellations closes commitment');
+assertAdvance(advanceCommitmentState([['sold'=>5000,'delivered'=>0,'cancelled'=>5000]])==='cancelled','No physical delivery cancellation closure');
+assertAdvance(advanceCommitmentState([['sold'=>5000,'delivered'=>2000,'cancelled'=>3000],['sold'=>1000,'delivered'=>0,'cancelled'=>0]])==='pending','All lines determine closure');
+assertAdvance(advanceCommitmentBalance(5000,2000,1000)['pending']===2000,'Dispatch considers cancellation');
+foreach([
+    [$execCancel,$execCancel],
+    [$execReturn,array_replace($execReturn,['id'=>3])],
+    [array_replace($execCancel,['product_id'=>100])],
+    [array_replace($execCancel,['cancelled_quantity'=>'3.000'])],
+    [array_replace($execCancel,['dispatch_id'=>20])],
+    [array_replace($execReturn,['unit_ids'=>[103]])],
+    [array_replace($execReturn,['returned_quantity'=>'2.000','unit_ids'=>[101,101]])],
+    [array_replace($execReturn,['cancelled_quantity'=>'1.000'])],
+] as $bad){
+    $blocked=false;try{advanceReplayExecutionLines($balances,$bad);}catch(InvalidArgumentException $e){$blocked=true;}
+    assertAdvance($blocked,'Invalid execution history accepted');
+}
+$blocked=false;try{advanceStockProjection(5000,[$closed,$closed]);}catch(InvalidArgumentException $e){$blocked=true;}
+assertAdvance($blocked,'Duplicate closed reservation accepted');
+echo "OK SQL 104 replay, exact balances and closure across lines\n";

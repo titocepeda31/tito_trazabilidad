@@ -12,13 +12,10 @@ function advanceReservationRows(PDO $db,int $biz,int $pid,int $wid,bool $lock=fa
     $s=$db->prepare("SELECT r.id,r.sale_id,r.quote_id,r.expires_on,i.quantity,i.dispatched_quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND ((r.sale_id IS NOT NULL AND r.quote_id IS NULL) OR r.expires_on IS NULL OR r.expires_on>=?) ORDER BY r.id".($lock?' FOR UPDATE':''));
     $s->execute([$biz,$pid,$wid,reservationToday()]);$rows=$s->fetchAll();$s->closeCursor();
     if(!$rows||!advanceExecutionSchemaReady($db))return $rows;
-    // Lock/read individual ledger rows, not an aggregate locking query.
-    $q=$db->prepare('SELECT i.cancelled_quantity FROM advance_reversal_execution_items i JOIN advance_reversal_executions e ON e.business_id=i.business_id AND e.id=i.execution_id AND e.sale_id=i.sale_id WHERE i.business_id=? AND i.sale_id=? AND i.product_id=? AND i.cancelled_quantity>0 ORDER BY i.id'.($lock?' FOR UPDATE':''));
     foreach($rows as &$row){
         if($row['sale_id']===null||$row['quote_id']!==null)continue;
-        $q->execute([$biz,(int)$row['sale_id'],$pid]);$sum=0;
-        foreach($q->fetchAll(PDO::FETCH_COLUMN) as $qty){$sum+=advanceMilli($qty);advanceQuantity($sum);}
-        $q->closeCursor();$row['cancelled_quantity']=sprintf('%d.%03d',intdiv($sum,1000),$sum%1000);
+        $sum=advanceExecutedCancellation($db,$biz,(int)$row['sale_id'],(int)$row['id'],$pid,$lock);
+        $row['cancelled_quantity']=advanceDispatchDecimal($sum);
     }
     unset($row);return $rows;
 }
@@ -56,7 +53,7 @@ function advanceReserveRecordedSale(PDO $db,int $biz,int $saleId,int $uid,string
 function advanceGuardLegacySaleMutation(PDO $db,int $biz,int $saleId):void {
     $s=$db->prepare("SELECT id FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND status='pending' LIMIT 1 FOR UPDATE");
     $s->execute([$biz,$saleId]);$found=$s->fetchColumn();$s->closeCursor();
-    if($found||advanceDispatchHasHistory($db,$biz,$saleId))fail('Venta anticipada: requiere regularización por entrega antes de anular o devolver.',409);
+    if($found||advanceDispatchHasHistory($db,$biz,$saleId)||advanceExecutionHasHistory($db,$biz,$saleId))fail('Venta anticipada: requiere regularización por entrega antes de anular o devolver.',409);
 }
 
 /** Activación explícita, por empresa, exclusivamente para pruebas.
@@ -73,10 +70,10 @@ function advanceSaleRequest(array $b,bool $hasSerial,?int $reservation,?int $cli
     return true;
 }
 function advanceSaleCommitment(PDO $db,int $biz,int $sale):?array{
-    $s=$db->prepare("SELECT id,status FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND expires_on IS NULL AND status IN ('pending','dispatched') LIMIT 1");$s->execute([$biz,$sale]);$r=$s->fetch();$s->closeCursor();return $r&&($r['status']==='pending'||advanceDispatchHasHistory($db,$biz,$sale))?$r:null;
+    $s=$db->prepare("SELECT id,status FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND expires_on IS NULL AND status IN ('pending','dispatched','cancelled') LIMIT 1");$s->execute([$biz,$sale]);$r=$s->fetch();$s->closeCursor();return $r&&($r['status']==='pending'||advanceDispatchHasHistory($db,$biz,$sale)||advanceExecutionHasHistory($db,$biz,$sale))?$r:null;
 }
 function advanceRequireInvoiceType(PDO $db,int $biz,int $sale,int $type):void{
-    if($type!==33&&(advanceSaleCommitment($db,$biz,$sale)||advanceDispatchHasHistory($db,$biz,$sale)))fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
+    if($type!==33&&(advanceSaleCommitment($db,$biz,$sale)||advanceDispatchHasHistory($db,$biz,$sale)||advanceExecutionHasHistory($db,$biz,$sale)))fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
 }
 /** Optional series selection in a preview; null means quantities-only. */
 function advancePreviewSerials(bool $controlled,int $qty,?array $numbers):bool {

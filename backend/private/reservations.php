@@ -24,8 +24,13 @@ function reservationEffective(array $r): array {
 // Todas las mutaciones de reservas y salidas serializadas toman bloqueo de empresa.
 // Nombre histórico: ahora suma reservas de cualquier producto.
 function serialReservedQuantity(PDO $db,int $biz,int $pid,int $wid,?int $except=null): float {
-    $s=$db->prepare("SELECT (i.quantity-i.dispatched_quantity) AS quantity FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND i.product_id=? AND r.warehouse_id=? AND r.status='pending' AND ((r.sale_id IS NOT NULL AND r.quote_id IS NULL) OR r.expires_on IS NULL OR r.expires_on>=?) AND (? IS NULL OR r.id<>?) FOR UPDATE");
-    $s->execute([$biz,$pid,$wid,reservationToday(),$except,$except]);$rows=$s->fetchAll();$s->closeCursor();return reservationRemainingTotal($rows);
+    $rows=advanceReservationRows($db,$biz,$pid,$wid,$db->inTransaction());$sum=0;
+    foreach($rows as $row){
+        if($except!==null&&(int)$row['id']===$except)continue;
+        $balance=advanceCommitmentBalance(advanceMilli($row['quantity']),advanceMilli($row['dispatched_quantity']),advanceMilli($row['cancelled_quantity']??'0'));
+        $sum=advanceQuantity($sum+$balance['pending']);
+    }
+    return $sum/1000;
 }
 function reservationRemainingTotal(array $rows): float {
     $n=0.0;
@@ -67,9 +72,15 @@ function registerReservationRoutes(RouteCollectorProxy $group): void {
         $s=$db->prepare('SELECT i.product_id,i.quantity,i.dispatched_quantity,(i.quantity-i.dispatched_quantity) AS remaining_quantity,p.name,p.sku,p.sale_unit,EXISTS(SELECT 1 FROM serial_product_controls c WHERE c.business_id=i.business_id AND c.product_id=i.product_id) AS serial_control FROM serial_reservation_items i JOIN products p ON p.id=i.product_id AND p.business_id=i.business_id WHERE i.business_id=? AND i.reservation_id=? ORDER BY i.product_id');
         $projections=[];$stock=$db->prepare('SELECT qty FROM warehouse_stocks WHERE business_id=? AND warehouse_id=? AND product_id=?');
         foreach($rows as &$r){$s->execute([$biz,$r['id']]);$r['items']=$s->fetchAll();$s->closeCursor();
-            if($r['status']!=='pending'||$r['sale_id']===null||$r['quote_id']!==null)continue;
-            foreach($r['items'] as &$item){$pid=(int)$item['product_id'];if(!isset($projections[$pid])){$stock->execute([$biz,$wid,$pid]);$physical=$stock->fetchColumn();$stock->closeCursor();$projections[$pid]=advanceProjectionForStock($db,$biz,$pid,$wid,$physical===false?'0':$physical);}
-                $line=$projections[$pid]['lines'][(int)$r['id']]??null;$item['allocated_quantity']=$line===null?null:$line['allocated']/1000;$item['pending_stock_quantity']=$line===null?null:$line['uncovered']/1000;
+            if($r['sale_id']===null||$r['quote_id']!==null||$r['expires_on']!==null)continue;
+            foreach($r['items'] as &$item){$pid=(int)$item['product_id'];
+                $cancelled=advanceExecutedCancellation($db,$biz,(int)$r['sale_id'],(int)$r['id'],$pid);
+                $balance=advanceCommitmentBalance(advanceMilli($item['quantity']),advanceMilli($item['dispatched_quantity']),$cancelled);
+                $item['cancelled_quantity']=advanceDispatchDecimal($cancelled);
+                $item['remaining_quantity']=advanceDispatchDecimal($balance['pending']);
+                if($r['status']!=='pending')continue;
+                if(!isset($projections[$pid])){$stock->execute([$biz,$wid,$pid]);$physical=$stock->fetchColumn();$stock->closeCursor();$projections[$pid]=advanceProjectionForStock($db,$biz,$pid,$wid,$physical===false?'0':$physical);}
+                $line=$projections[$pid]['lines'][(int)$r['id']]??null;$item['allocated_quantity']=$line===null?($balance['pending']===0?0:null):$line['allocated']/1000;$item['pending_stock_quantity']=$line===null?($balance['pending']===0?0:null):$line['uncovered']/1000;
             }unset($item);
         }unset($r);
         return respond($response,['reservations'=>array_map('reservationEffective',$rows)]);

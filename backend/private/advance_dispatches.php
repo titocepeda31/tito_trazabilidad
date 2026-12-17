@@ -91,6 +91,13 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
         if(!$expected||$expected!==count($lines))fail('Compromiso sin líneas completas.',409);
         $s=$db->prepare('SELECT COUNT(*) FROM sale_items WHERE sale_id=?');$s->execute([$sale]);$soldCount=(int)$s->fetchColumn();$s->closeCursor();
         if($soldCount!==count($lines))fail('Venta y compromiso inconsistentes.',409);
+        // Lock the ledger before stock writes. Never overwrite the sold or cancelled quantities.
+        if(!advanceExecutionSchemaReady($db))fail('Falta migración SQL 104.',503);
+        $states=[];foreach($lines as $pid=>$l){
+            $cancelled=advanceExecutedCancellation($db,$biz,$sale,$rid,$pid,true);
+            $states[$pid]=['sold'=>advanceMilli($l['quantity']),'delivered'=>advanceMilli($l['dispatched_quantity']),'cancelled'=>$cancelled];
+        }
+        if(advanceCommitmentState($states)!=='pending')fail('Compromiso sin saldo pendiente.',409);
         // Before writes, validate all selected rows and exact cardinality.
         $selected=[];$seen=[];
         $pick=$db->prepare("SELECT id,serial_number,unit_cost_clp,receipt_id FROM serial_units WHERE business_id=? AND product_id=? AND warehouse_id=? AND serial_number=? AND status='in_stock' FOR UPDATE");
@@ -98,7 +105,9 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
         $netSource=$netCostReady?$db->prepare('SELECT 1 FROM receipt_xml_sources WHERE business_id=? AND receipt_id=? LIMIT 1'):null;
         foreach($input['items'] as $pid=>$spec){
             $l=$lines[$pid]??null;if(!$l)fail('Producto ajeno al compromiso.',422);
-            $qty=$spec['quantity_milli'];$controlled=serialControlled($db,$biz,$pid);$numbers=$spec['serial_numbers'];
+            $qty=$spec['quantity_milli'];
+            if($qty>advanceCommitmentBalance($states[$pid]['sold'],$states[$pid]['delivered'],$states[$pid]['cancelled'])['pending'])fail('Entrega supera saldo pendiente.',409);
+            $controlled=serialControlled($db,$biz,$pid);$numbers=$spec['serial_numbers'];
             if($l['sale_unit']==='unidad'&&$qty%1000!==0)fail('Producto requiere unidades enteras.',422);
             if($controlled&&$l['sale_unit']!=='unidad')fail('Control de serie inconsistente.',409);
             if(!advancePreviewSerials($controlled,$qty,$numbers))fail('Selecciona todas las series requeridas.',422);
@@ -137,8 +146,8 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
         $upd=$db->prepare('UPDATE serial_reservation_items SET dispatched_quantity=? WHERE business_id=? AND reservation_id=? AND product_id=? AND dispatched_quantity=?');
         foreach($input['items'] as $pid=>$spec){
             $l=$lines[$pid];$qty=$spec['quantity_milli'];$controlled=$selected[$pid]['controlled'];
-            $sold=advanceMilli($l['quantity']);$before=advanceMilli($l['dispatched_quantity']);$after=$before+$qty;
-            if($after>$sold)fail('Entrega supera saldo pendiente.',409);
+            $state=$states[$pid];$before=$state['delivered'];$after=$before+$qty;
+            $remaining=advanceCommitmentBalance($state['sold'],$after,$state['cancelled'])['pending'];
             // The central stock path revalidates FIFO and global/warehouse balances under locks.
             $balance=titoAdvanceDispatchLocationStock($db,$biz,$pid,$wid,$qty,$rid,$controlled);
             $line=(int)$l['sale_item_id'];
@@ -148,12 +157,13 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
             }
             move($db,$biz,$pid,$sale,$uid,'sale','-'.advanceDispatchDecimal($qty),$balance,'Entrega anticipada #'.$id);
             $movement=(int)$db->lastInsertId();if(!$movement)throw new RuntimeException('No se pudo vincular el movimiento.');
-            $ins->execute([$id,$biz,$line,$pid,$movement,advanceDispatchDecimal($qty),advanceDispatchDecimal($sold-$after),$controlled?1:0,$selected[$pid]['cost']]);
+            $ins->execute([$id,$biz,$line,$pid,$movement,advanceDispatchDecimal($qty),advanceDispatchDecimal($remaining),$controlled?1:0,$selected[$pid]['cost']]);
             foreach($selected[$pid]['units'] as $unit)$serialIns->execute([$id,$biz,$pid,$unit['id'],$unit['serial_number'],$unit['net_cost_clp']]);
             $upd->execute([advanceDispatchDecimal($after),$biz,$rid,$pid,advanceDispatchDecimal($before)]);
             if($upd->rowCount()!==1)fail('El saldo de la reserva cambió.',409);
+            $states[$pid]['delivered']=$after;
         }
-        $s=$db->prepare('SELECT COUNT(*) FROM serial_reservation_items WHERE business_id=? AND reservation_id=? AND dispatched_quantity<>quantity');$s->execute([$biz,$rid]);$complete=(int)$s->fetchColumn()===0;$s->closeCursor();
+        $complete=advanceCommitmentState($states)==='dispatched';
         if($complete){
             $s=$db->prepare("UPDATE serial_reservations SET status='dispatched',closed_by=?,closed_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='pending' AND sale_id=?");
             $s->execute([$uid,$biz,$rid,$sale]);if($s->rowCount()!==1)fail('Compromiso cambió.',409);

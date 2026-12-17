@@ -125,19 +125,27 @@ function advanceExecutionBalances(PDO $db,int $biz,int $sale,int $rid,array $bal
  */
 function advanceReturnPhysicalEvidence(PDO $db,int $biz,int $sale,int $warehouse,array $line):array{
     if(!$db->inTransaction())throw new RuntimeException('Requiere transacción de devolución.');
+    if(!advanceExecutionSchemaReady($db))fail('Falta migración SQL 104.',503);
     $qty=$line['return_milli'];$pid=$line['product_id'];$item=$line['sale_item_id'];$dispatch=$line['dispatch_id'];
     if($qty<=0||!$dispatch)throw new InvalidArgumentException('Devolución física inválida.');
     $rows=advanceReversalRows($db,'SELECT p.stock_qty,w.qty FROM products p JOIN warehouse_stocks w ON w.business_id=p.business_id AND w.product_id=p.id JOIN warehouses h ON h.id=w.warehouse_id AND h.business_id=w.business_id WHERE p.business_id=? AND p.id=? AND w.warehouse_id=? AND h.is_active=1 AND p.is_active=1 FOR UPDATE',[$biz,$pid,$warehouse]);
     if(count($rows)!==1)fail('Bodega de devolución no disponible.',409);
     $global=advanceMilli($rows[0]['stock_qty']);$local=advanceMilli($rows[0]['qty']);
-    $delivery=advanceReversalRows($db,'SELECT i.serial_control FROM advance_dispatch_items i JOIN advance_dispatches d ON d.id=i.dispatch_id AND d.business_id=i.business_id WHERE i.business_id=? AND d.sale_id=? AND d.warehouse_id=? AND i.dispatch_id=? AND i.sale_item_id=? AND i.product_id=? FOR UPDATE',[$biz,$sale,$warehouse,$dispatch,$item,$pid]);
+    $delivery=advanceReversalRows($db,'SELECT i.serial_control,i.quantity FROM advance_dispatch_items i JOIN advance_dispatches d ON d.id=i.dispatch_id AND d.business_id=i.business_id WHERE i.business_id=? AND d.sale_id=? AND d.warehouse_id=? AND i.dispatch_id=? AND i.sale_item_id=? AND i.product_id=? FOR UPDATE',[$biz,$sale,$warehouse,$dispatch,$item,$pid]);
     if(count($delivery)!==1)fail('Entrega física no encontrada.',409);
+    // Do not rely only on the proposal's balance: internal callers must also
+    // reject returns already recorded in the executed ledger for this delivery.
+    $delivered=advanceMilli($delivery[0]['quantity']);$returned=0;
+    $prior=advanceReversalRows($db,'SELECT i.returned_quantity FROM advance_reversal_execution_items i JOIN advance_reversal_executions e ON e.business_id=i.business_id AND e.id=i.execution_id AND e.sale_id=i.sale_id WHERE i.business_id=? AND i.sale_id=? AND i.sale_item_id=? AND i.product_id=? AND i.dispatch_id=? ORDER BY i.id FOR UPDATE',[$biz,$sale,$item,$pid,$dispatch]);
+    foreach($prior as $row)$returned=advanceQuantity($returned+advanceMilli($row['returned_quantity']));
+    if($returned>$delivered||$qty>$delivered-$returned)fail('Devolución excede el saldo entregado.',409);
     $numbers=[];$controlled=(int)$delivery[0]['serial_control']===1;
     if($controlled!==serialControlled($db,$biz,$pid))fail('El control de series actual no coincide con la entrega histórica.',409);
     if($controlled){
         if($qty%1000!==0||count($line['unit_ids'])!==intdiv($qty,1000)||count(array_unique($line['unit_ids']))!==count($line['unit_ids']))fail('Series de devolución inconsistentes.',409);
         serialReconcile($db,$biz,$pid,(float)$rows[0]['stock_qty']);
         foreach($line['unit_ids'] as $unit){
+            if(advanceReversalRows($db,'SELECT unit_id FROM advance_reversal_execution_units WHERE business_id=? AND dispatch_id=? AND product_id=? AND unit_id=? FOR UPDATE',[$biz,$dispatch,$pid,$unit]))fail('Serie ya devuelta en el registro de ejecución.',409);
             $matches=advanceReversalRows($db,"SELECT x.serial_number FROM advance_dispatch_units u JOIN serial_units x ON x.id=u.unit_id AND x.business_id=u.business_id JOIN serial_sale_units s ON s.unit_id=x.id AND s.business_id=x.business_id WHERE u.business_id=? AND u.dispatch_id=? AND u.product_id=? AND u.unit_id=? AND x.product_id=? AND x.status='sold' AND x.warehouse_id=? AND s.sale_id=? AND s.sale_item_id=? AND s.warehouse_id=? AND NOT EXISTS(SELECT 1 FROM serial_sale_reversals rr WHERE rr.business_id=s.business_id AND rr.unit_id=s.unit_id AND rr.sale_id=s.sale_id) AND NOT EXISTS(SELECT 1 FROM serial_sale_units later WHERE later.business_id=s.business_id AND later.unit_id=s.unit_id AND later.sale_id>s.sale_id) FOR UPDATE",[$biz,$dispatch,$pid,$unit,$pid,$warehouse,$sale,$item,$warehouse]);
             if(count($matches)!==1)fail('Serie no disponible para devolución.',409);
             $numbers[]=$matches[0]['serial_number'];

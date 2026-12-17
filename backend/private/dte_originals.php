@@ -53,6 +53,7 @@ function dteOriginalMatch(array $declared,array $snapshot,array $review,?array $
 }
 /** Import only an already issued Chilean invoice (33/34); never emit a DTE. */
 function dteOriginalXmlDeclared(string $raw):array{
+    if($raw===''||strlen($raw)>524288||str_contains($raw,"\0")||preg_match('/<!\s*(?:DOCTYPE|ENTITY)\b/i',$raw))fail('XML inválido o con entidades no permitidas.',422);
     if(!class_exists(DOMDocument::class))fail('Se requiere extensión PHP DOM.',503);
     $doc=new DOMDocument();$doc->resolveExternals=false;$doc->substituteEntities=false;$doc->validateOnParse=false;
     $prev=libxml_use_internal_errors(true);try{$ok=$doc->loadXML($raw,LIBXML_NONET);}finally{libxml_clear_errors();libxml_use_internal_errors($prev);}
@@ -116,7 +117,7 @@ function registerDteOriginalRoutes(RouteCollectorProxy $group):void{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();if(!dteOriginalReady($db))fail('Instala SQL 052.',503);
         $r=dteOne($db,'SELECT id,sale_id,draft_id,review_id,original_json,original_sha256,verification_status,created_at FROM dte_original_documents WHERE business_id=? AND id=?',[$biz,(int)$args['id']]);if(!$r)fail('Original no encontrado.',404);
         if(!hash_equals($r['original_sha256'],hash('sha256',$r['original_json'])))fail('Huella de original inconsistente.',409);
-        $r['original']=json_decode($r['original_json'],true,64,JSON_THROW_ON_ERROR);unset($r['original_json']);$r['latest_verification']=dteVerificationLatest($db,$biz,(int)$r['id']);return respond($response,['document'=>$r]);
+        $r['original']=json_decode($r['original_json'],true,64,JSON_THROW_ON_ERROR);unset($r['original_json']);$r['latest_verification']=dteVerificationLatest($db,$biz,(int)$r['id']);return respond($response->withHeader('Cache-Control','private, no-store'),['document'=>$r]);
     });
     $group->post('/dte/documents/{id:[0-9]+}/register-original',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$id=(int)$args['id'];$b=requestBody($request);
@@ -124,6 +125,7 @@ function registerDteOriginalRoutes(RouteCollectorProxy $group):void{
         $rid=titoCreditUuid($b['request_id']??null);$reviewId=originId($b['review_id']??null,'review_id');if(!$reviewId)fail('Selecciona revisión tributaria.',422);
         $raw=null;
         if(array_key_exists('xml_base64',$b)){
+            if(array_diff(array_keys($b),['request_id','review_id','confirmed_real','confirmed_lines','xml_base64']))fail('La carga XML no admite datos manuales adicionales.',422);
             if(($b['confirmed_real']??false)!==true||($b['confirmed_lines']??false)!==true)fail('Confirma documento real y revisión de líneas.',422);
             $raw=receiptXmlDecode($b['xml_base64']);$declared=dteOriginalXmlDeclared($raw);
         }else{$declared=dteOriginalDeclared($b);}

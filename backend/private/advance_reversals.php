@@ -73,6 +73,32 @@ function advanceReversalContext(PDO $db,int $biz,int $sale):array{
     }
     return ['sale_id'=>$sale,'reservation_id'=>$rid,'warehouse_id'=>(int)$h['warehouse_id'],'client_name'=>$h['client_name_snapshot'],'balances'=>$balances];
 }
+/** Read executed quantities only; never count proposal rows as inventory changes.
+ * Caller holds the company lock and transaction. Missing ledger is a hard stop.
+ */
+function advanceExecutionSchemaReady(PDO $db):bool{
+    $q=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB' AND TABLE_NAME IN ('advance_reversal_executions','advance_reversal_execution_items','advance_reversal_execution_units')");
+    $ok=(int)$q->fetchColumn()===3;$q->closeCursor();return $ok;
+}
+function advanceExecutionBalances(PDO $db,int $biz,int $sale,array $balances):array{
+    if(!$db->inTransaction()||!advanceExecutionSchemaReady($db))throw new RuntimeException('Requiere transacción y SQL 104.');
+    $rows=advanceReversalRows($db,'SELECT i.id,i.sale_item_id,i.product_id,i.dispatch_id,i.cancelled_quantity,i.returned_quantity FROM advance_reversal_execution_items i JOIN advance_reversal_executions e ON e.id=i.execution_id AND e.business_id=i.business_id AND e.sale_id=i.sale_id WHERE e.business_id=? AND e.sale_id=? ORDER BY i.id FOR UPDATE',[$biz,$sale]);
+    foreach($rows as $row){
+        $id=(int)$row['sale_item_id'];$d=$row['dispatch_id']===null?null:(int)$row['dispatch_id'];
+        if(!isset($balances[$id])||$balances[$id]['product_id']!==(int)$row['product_id'])throw new RuntimeException('Historial de reversión inconsistente.');
+        $b=&$balances[$id];$cancel=advanceMilli($row['cancelled_quantity']);$return=advanceMilli($row['returned_quantity']);
+        $units=advanceReversalRows($db,'SELECT unit_id FROM advance_reversal_execution_units WHERE business_id=? AND execution_item_id=? ORDER BY unit_id FOR UPDATE',[$biz,(int)$row['id']]);
+        $line=['sale_item_id'=>$id,'dispatch_id'=>$d,'cancel_milli'=>$cancel,'return_milli'=>$return,'unit_ids'=>array_map(static fn($u)=>(int)$u['unit_id'],$units)];
+        advanceReversalEvaluate(['lines'=>[$line]],$balances);
+        $b['cancelled']+=$cancel;$b['returned']+=$return;
+        if($return>0){
+            $b['dispatches'][$d]['returned']+=$return;
+            foreach($line['unit_ids'] as $unit)$b['dispatches'][$d]['returned_units'][$unit]=true;
+        }
+        unset($b);
+    }
+    return $balances;
+}
 function advanceReversalSnapshot(array $context,array $input):array{
     $evaluated=advanceReversalEvaluate($input,$context['balances']);
     $lines=[];

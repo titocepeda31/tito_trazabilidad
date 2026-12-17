@@ -75,6 +75,8 @@ try{
     expect((string)$db->query('SELECT stock_qty FROM products WHERE id=20')->fetchColumn()==='0.000','Readiness does not add stock');
     expect((string)$db->query('SELECT status FROM serial_units WHERE id=222')->fetchColumn()==='sold','Readiness does not restore series');
     expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,array_replace($line,['unit_ids'=>[111]])),'Wrong historical product/series');
+    expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,array_replace($line,['unit_ids'=>[221]])),'Already returned in SQL104 ledger');
+    expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,array_replace($line,['return_milli'=>2000,'unit_ids'=>[221,222]])),'Return exceeds remaining delivery balance');
     expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,array_replace($line,['unit_ids'=>[222,222]])),'Repeated series');
     $db->exec('INSERT INTO warranty_free_exchanges VALUES (1,100,222)');
     expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,$line),'Warranty exchange chain requires separate review');

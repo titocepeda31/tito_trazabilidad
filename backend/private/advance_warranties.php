@@ -105,3 +105,32 @@ function advanceWarrantyRecordDelivery(PDO $db,int $biz,int $dispatch):void{
         }
     }
 }
+
+/** Read immutable coverage evidence for a return. Do not erase contractual
+ * terms or infer that a commercial return extinguishes statutory rights.
+ * Final disposition requires a separate reconciled return record.
+ */
+function advanceWarrantyReturnEvidence(PDO $db,int $biz,int $sale,array $line):array{
+    if(!$db->inTransaction())throw new RuntimeException('Garantías fuera de transacción.');
+    if(!advanceWarrantySchemaReady($db))fail('Esquema de garantías por entrega no disponible.',503);
+    $qty=$line['return_milli'];$dispatch=$line['dispatch_id'];$item=$line['sale_item_id'];
+    if($qty<=0||!$dispatch)throw new InvalidArgumentException('Devolución sin entrega.');
+    $delivery=advanceReversalRows($db,'SELECT i.quantity,i.serial_control FROM advance_dispatch_items i JOIN advance_dispatches d ON d.business_id=i.business_id AND d.id=i.dispatch_id WHERE i.business_id=? AND d.sale_id=? AND i.dispatch_id=? AND i.sale_item_id=? AND i.product_id=? FOR UPDATE',[$biz,$sale,$dispatch,$item,$line['product_id']]);
+    if(count($delivery)!==1)fail('Entrega de garantía no encontrada.',409);
+    $controlled=(int)$delivery[0]['serial_control']===1;
+    $delivered=advanceMilli($delivery[0]['quantity']);
+    if($qty>$delivered)fail('Cantidad supera entrega.',409);
+    $targets=advanceWarrantyTargets($controlled,$qty,$line['unit_ids']);
+    $out=[];
+    foreach($targets as $target){
+        $rows=advanceReversalRows($db,'SELECT kind,unit_id,covered_quantity,delivered_on,starts_on,ends_on FROM sale_warranty_coverages WHERE business_id=? AND sale_id=? AND sale_item_id=? AND advance_dispatch_id=? AND unit_key=? ORDER BY kind FOR UPDATE',[$biz,$sale,$item,$dispatch,$target['unit_key']]);
+        $kinds=[];
+        foreach($rows as $row){
+            if(isset($kinds[$row['kind']])||!in_array($row['kind'],['legal','satisfaction','manufacturer'],true)||($row['unit_id']===null?null:(int)$row['unit_id'])!==$target['unit_id']||advanceMilli($row['covered_quantity'])!==($controlled?1000:$delivered)||!$row['delivered_on'])fail('Cobertura histórica inconsistente.',409);
+            $kinds[$row['kind']]=true;
+        }
+        if(count($kinds)!==3)fail('Coberturas originales incompletas.',409);
+        $out[]=['unit_id'=>$target['unit_id'],'return_milli'=>$target['quantity_milli'],'coverages'=>$rows];
+    }
+    return ['dispatch_id'=>$dispatch,'sale_item_id'=>$item,'targets'=>$out,'requires_disposition'=>true,'coverage_modified'=>false];
+}

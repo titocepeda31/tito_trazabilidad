@@ -99,3 +99,22 @@ function advanceReversalPlan(int $sold,int $delivered,int $cancelled,int $return
     if($sold===0||$delivered+$cancelled>$sold||$returned>$delivered||$cancelNow+$returnNow===0||$cancelNow>$sold-$delivered-$cancelled||$returnNow>$delivered-$returned)throw new InvalidArgumentException('Reversión excede saldo disponible.');
     return ['pending_before'=>$sold-$delivered-$cancelled,'pending_after'=>$sold-$delivered-$cancelled-$cancelNow,'cancelled_after'=>$cancelled+$cancelNow,'returned_after'=>$returned+$returnNow,'physical_return_required'=>$returnNow,'commitment_release'=>$cancelNow,'warranty_review_required'=>$returnNow>0,'fiscal_review_required'=>true,'execution_enabled'=>false];
 }
+
+/** Normalize a proposed reversal before any database transaction. */
+function advanceReversalInput(array $body):array{
+    if(array_diff(array_keys($body),['request_id','reason','lines']))throw new InvalidArgumentException('Campos de reversión no admitidos.');
+    $rid=$body['request_id']??null;$reason=$body['reason']??null;$lines=$body['lines']??null;
+    if(!is_string($rid)||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/Di',$rid)||!is_string($reason)||trim($reason)===''||strlen($reason)>250||!is_array($lines)||!array_is_list($lines)||count($lines)<1||count($lines)>100)throw new InvalidArgumentException('Solicitud de reversión inválida.');
+    $out=[];
+    foreach($lines as $l){
+        if(!is_array($l)||array_diff(array_keys($l),['sale_item_id','cancel_quantity','return_quantity','dispatch_id']))throw new InvalidArgumentException('Detalle inválido.');
+        $id=$l['sale_item_id']??null;$dispatch=$l['dispatch_id']??null;
+        $cancel=advanceMilli($l['cancel_quantity']??'0');$return=advanceMilli($l['return_quantity']??'0');
+        if(!is_int($id)||$id<1||($cancel===0&&$return===0)||($cancel>0&&$return>0)||($return>0&&(!is_int($dispatch)||$dispatch<1))||($cancel>0&&$dispatch!==null))throw new InvalidArgumentException('Separa cancelación y devolución por entrega.');
+        $key=$id.':'.($dispatch??0);
+        if(isset($out[$key]))throw new InvalidArgumentException('Línea repetida.');
+        $out[$key]=['sale_item_id'=>$id,'dispatch_id'=>$dispatch,'cancel_milli'=>$cancel,'return_milli'=>$return];
+    }
+    ksort($out,SORT_STRING);
+    return ['request_id'=>strtolower($rid),'reason'=>trim($reason),'lines'=>array_values($out)];
+}

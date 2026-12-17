@@ -46,7 +46,7 @@ function advanceReserveRecordedSale(PDO $db,int $biz,int $saleId,int $uid,string
 function advanceGuardLegacySaleMutation(PDO $db,int $biz,int $saleId):void {
     $s=$db->prepare("SELECT id FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND status='pending' LIMIT 1 FOR UPDATE");
     $s->execute([$biz,$saleId]);$found=$s->fetchColumn();$s->closeCursor();
-    if($found)fail('Venta con entrega pendiente: requiere regularización de su compromiso antes de anular o devolver.',409);
+    if($found||advanceDispatchHasHistory($db,$biz,$saleId))fail('Venta anticipada: requiere regularización por entrega antes de anular o devolver.',409);
 }
 
 /** Activación explícita, por empresa, exclusivamente para pruebas.
@@ -66,7 +66,7 @@ function advanceSaleCommitment(PDO $db,int $biz,int $sale):?array{
     $s=$db->prepare("SELECT id,status FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND status='pending' LIMIT 1");$s->execute([$biz,$sale]);$r=$s->fetch();$s->closeCursor();return $r?:null;
 }
 function advanceRequireInvoiceType(PDO $db,int $biz,int $sale,int $type):void{
-    if(advanceSaleCommitment($db,$biz,$sale)&&$type!==33)fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
+    if($type!==33&&(advanceSaleCommitment($db,$biz,$sale)||advanceDispatchHasHistory($db,$biz,$sale)))fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
 }
 /** Optional series selection in a preview; null means quantities-only. */
 function advancePreviewSerials(bool $controlled,int $qty,?array $numbers):bool {

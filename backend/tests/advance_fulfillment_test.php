@@ -29,3 +29,15 @@ $r=advanceStockProjection(0,[$first]);assertAdvance($r['free']===0&&$r['uncovere
 assertAdvance(advanceMilli('1.125')===1125,'Decimal exacto');
 $bad=$first;$bad['expires_on']='2026-12-01';$blocked=false;try{advanceStockProjection(5000,[$bad]);}catch(InvalidArgumentException $e){$blocked=true;}assertAdvance($blocked,'No vence compromiso facturado');
 echo "OK cobertura FIFO, reservas ordinarias y guardas de salida\n";
+
+$r=advanceReversalPlan(4000,0,0,0,4000,0);
+assertAdvance($r['pending_after']===0&&$r['commitment_release']===4000&&$r['physical_return_required']===0&&!$r['execution_enabled'],'Anular sin entrega no devuelve stock');
+$r=advanceReversalPlan(4000,2000,0,0,1000,1000);
+assertAdvance($r['pending_after']===1000&&$r['physical_return_required']===1000&&$r['warranty_review_required'],'Reversión mixta separa compromiso y devolución');
+$r=advanceReversalPlan(4000,4000,0,1000,0,3000);
+assertAdvance($r['returned_after']===4000&&$r['pending_after']===0,'Devolución total acumulada no reabre compromiso');
+foreach([[4000,2000,1000,0,2000,0],[4000,2000,0,1000,0,2000],[4000,0,0,0,0,1000],[4000,0,0,0,0,0]] as $args){
+    $blocked=false;try{advanceReversalPlan(...$args);}catch(InvalidArgumentException $e){$blocked=true;}
+    assertAdvance($blocked,'Reversión inválida aceptada');
+}
+echo "OK saldos de anulación y devolución anticipada\n";

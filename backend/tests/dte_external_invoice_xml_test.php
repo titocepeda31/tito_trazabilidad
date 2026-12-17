@@ -24,4 +24,20 @@ xmlReject(fn()=>dteOriginalXmlDeclared(str_replace('<TipoDTE>33','<TipoDTE>61',$
 xmlReject(fn()=>dteOriginalXmlDeclared('<!DOCTYPE DTE [<!ENTITY x "test">]>'.$raw));
 $bad=str_replace('22222222-2','11111111-1',$raw);xmlReject(fn()=>dteOriginalXmlMatch($bad,dteOriginalXmlDeclared($bad),$s,$r));
 $bad=str_replace('2025-12-02','2025-12-03',$raw);xmlReject(fn()=>dteOriginalXmlMatch($bad,dteOriginalXmlDeclared($bad),$s,$r));
+
+foreach(['<CodImpAdic>24</CodImpAdic>','<OtrMnda><PrcOtrMon>1</PrcOtrMon></OtrMnda>','<SubDscto><TpoDscto>%</TpoDscto><ValorDscto>1</ValorDscto></SubDscto>','<SubRecargo><TpoRecargo>%</TpoRecargo><ValorRecargo>1</ValorRecargo></SubRecargo>'] as $extra){
+    $bad=str_replace('</Detalle>',$extra.'</Detalle>',$raw);xmlReject(fn()=>dteOriginalXmlDeclared($bad));
+}
+xmlReject(fn()=>dteOriginalXmlDeclared(preg_replace('/<Detalle>.*?<\/Detalle>/','',$raw)));
+$exempt=str_replace(['<TipoDTE>33</TipoDTE>','<MntNeto>1000</MntNeto><TasaIVA>19</TasaIVA><IVA>190</IVA>','<NmbItem>Cocina</NmbItem>','<PrcItem>500</PrcItem>','<MontoItem>1000</MontoItem>'],['<TipoDTE>34</TipoDTE>','<MntExe>1190</MntExe>','<IndExe>1</IndExe><NmbItem>Cocina</NmbItem>','<PrcItem>595</PrcItem>','<MontoItem>1190</MontoItem>'],$raw);
+$es=$s;$es['document_type']=34;
+$er=$r;$er['document_type']=34;$er['calculation']['net_clp']=0;$er['calculation']['vat_clp']=0;$er['calculation']['exempt_clp']=1190;
+$er['lines'][0]['treatment']='exempt';$er['lines'][0]['tax_detail']=['net_clp'=>0,'vat_clp'=>0,'exempt_clp'=>1190,'non_taxable_clp'=>0,'total_clp'=>1190];
+$eo=dteOriginalXmlMatch($exempt,dteOriginalXmlDeclared($exempt),$es,$er);xmlAssert($eo['declared']['document_type']===34&&$eo['declared']['exempt_clp']===1190);
+$bad=str_replace('<IndExe>1</IndExe>','',$exempt);xmlReject(fn()=>dteOriginalXmlMatch($bad,dteOriginalXmlDeclared($bad),$es,$er));
+$credit=str_replace('<FmaPago>1</FmaPago>','<FmaPago>2</FmaPago><FchVenc>2026-01-02</FchVenc>',$raw);
+$cs=$s;$cs['payment']=['commercial_method'=>'otro','credit_account_id'=>42,'due_date'=>'2026-01-02','credit_reference'=>['account_id'=>42,'mode'=>'CLP_FIXED','unpaid_at_preview'=>true,'original_total_clp'=>1190,'due_date'=>'2026-01-02']];
+$co=dteOriginalXmlMatch($credit,dteOriginalXmlDeclared($credit),$cs,$r);xmlAssert($co['payment']['credit_account_id']===42);
+$bad=str_replace('<FchVenc>2026-01-02</FchVenc>','<FchVenc>2026-01-03</FchVenc>',$credit);xmlReject(fn()=>dteOriginalXmlMatch($bad,dteOriginalXmlDeclared($bad),$cs,$r));
+
 echo "OK factura de venta XML externa\n";

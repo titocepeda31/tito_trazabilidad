@@ -70,6 +70,9 @@ function dteOriginalXmlDeclared(string $raw):array{
     if(!in_array($type,['33','34'],true)||!preg_match('/^[1-9][0-9]{0,9}$/D',$folio))fail('Solo facturas 33/34 con folio válido.',422);
     $extra=$xp->query('./s:Encabezado/s:OtraMoneda | ./s:Encabezado/s:IdDoc/s:MntBruto | ./s:Encabezado/s:IdDoc/s:IndMntNeto | ./s:Encabezado/s:Totales/s:ImptoReten',$node);
     if(!$extra||$extra->length)fail('Factura con otra moneda, base bruta o impuestos adicionales: usa revisión manual.',409);
+    $lines=$xp->query('./s:Detalle',$node);if(!$lines||$lines->length<1||$lines->length>80)fail('Se admiten 1 a 80 líneas por factura.',422);
+    $lineExtra=$xp->query('./s:Detalle/s:CodImpAdic | ./s:Detalle/s:OtrMnda | ./s:Detalle/s:SubDscto | ./s:Detalle/s:SubRecargo',$node);
+    if(!$lineExtra||$lineExtra->length)fail('Impuestos adicionales, otra moneda o ajustes especiales de línea requieren revisión manual.',409);
     if($type==='33'&&$get($h.'Totales/TasaIVA')!=='19')fail('La tasa IVA de esta factura no corresponde al caso simple.',409);
     return dteOriginalDeclared(['document_type'=>(int)$type,'folio'=>(int)$folio,'issue_on'=>$get($h.'IdDoc/FchEmis'),'issuer_rut'=>$get($h.'Emisor/RUTEmisor'),'recipient_rut'=>$get($h.'Receptor/RUTRecep'),'net_clp'=>receiptXmlMoney($get($h.'Totales/MntNeto',false)??'0'),'exempt_clp'=>receiptXmlMoney($get($h.'Totales/MntExe',false)??'0'),'vat_clp'=>receiptXmlMoney($get($h.'Totales/IVA',false)??'0'),'total_clp'=>receiptXmlMoney($get($h.'Totales/MntTotal')),'evidence_reference'=>'XML SHA-256: '.hash('sha256',$raw),'confirmed_real'=>true,'confirmed_lines'=>true]);
 }

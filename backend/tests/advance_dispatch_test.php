@@ -57,3 +57,17 @@ $delivery['items'][0]['quantity']='2.000';
 $blocked=false;try{advanceGuideDraft($delivery,[]);}catch(InvalidArgumentException $e){$blocked=true;}
 expectDispatch($blocked,'Rechazar cantidad serializada inconsistente.');
 echo "OK guía interna por entrega y referencia de prueba\n";
+
+$guideJson=json_encode($guide,JSON_THROW_ON_ERROR);
+$guideSha=hash('sha256',$guideJson);
+$file=advanceGuideRecovery($guideJson,$guideSha,7);
+expectDispatch(base64_decode($file['base64'],true)===$guideJson&&$file['sha256']===$guideSha&&$file['production_enabled']===false,'Recuperación exacta no fiscal.');
+foreach([[$guideJson,str_repeat('0',64),7],[$guideJson,$guideSha,8]] as [$raw,$hash,$id]){
+    $blocked=false;try{advanceGuideRecovery($raw,$hash,$id);}catch(InvalidArgumentException $e){$blocked=true;}
+    expectDispatch($blocked,'Rechazar huella o entrega incorrecta.');
+}
+$invalid=$guide;$invalid['official_folio']=123;
+$raw=json_encode($invalid,JSON_THROW_ON_ERROR);
+$blocked=false;try{advanceGuideRecovery($raw,hash('sha256',$raw),7);}catch(InvalidArgumentException $e){$blocked=true;}
+expectDispatch($blocked,'No recuperar folio fiscal como borrador interno.');
+echo "OK recuperación de guía interna\n";

@@ -6,6 +6,7 @@ require __DIR__.'/../backend/private/advance_reversals.php';
 require __DIR__.'/../backend/private/advance_dispatches.php';
 require __DIR__.'/../backend/private/advance_reservations.php';
 require __DIR__.'/../backend/private/reservations.php';
+require __DIR__.'/../backend/private/origin_catalog.php';
 function fail(string $message,int $code):never{throw new RuntimeException($message,$code);}
 function expect(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function expectConflict(callable $f,string $message):void{
@@ -42,7 +43,27 @@ try{
     $planId=(int)$db->lastInsertId();
     $candidate=advanceExecutionCandidate($db,1,100,$planId);
     expect($candidate['physical_evidence']===[],'Cancellation has no physical return');
+    $movementCount=(int)$db->query('SELECT COUNT(*) FROM stock_movements')->fetchColumn();
+    $result=advancePersistCancellationPrototype($db,1,100,$planId,11,'00000000-0000-0000-0005-000000000001');
+    expect($result['execution_enabled']===false,'Prototype remains disabled');
+    $partial=advanceReversalContext($db,1,100);
+    expect($partial['balances'][1001]['cancelled']===2000,'Partial cancellation persisted');
+    expect($partial['balances'][1001]['sold']===5000&&$partial['balances'][1001]['delivered']===2000&&$partial['balances'][1001]['returned']===2000,'Cancellation preserves sale and delivery history');
+    expect(serialReservedQuantity($db,1,10,1)===1.0,'Partial cancellation releases only pending commitment');
+    expectConflict(fn()=>advancePersistCancellationPrototype($db,1,100,$planId,11,'00000000-0000-0000-0005-000000000002'),'Same proposal cannot execute twice');
+    $input=advanceReversalInput(['request_id'=>'00000000-0000-0000-0004-000000000002','reason'=>'Fixture final cancellation','lines'=>[['sale_item_id'=>1001,'cancel_quantity'=>'1.000'],['sale_item_id'=>1002,'cancel_quantity'=>'1.000']]]);
+    $snapshot=advanceReversalSnapshot($partial,$input);
+    $q->execute([1,100,1,11,$input['request_id'],advanceReversalDigest($input),advanceReversalJson($snapshot),advanceReversalDigest($snapshot),$input['reason']]);
+    $finalPlan=(int)$db->lastInsertId();
+    advancePersistCancellationPrototype($db,1,100,$finalPlan,11,'00000000-0000-0000-0005-000000000003');
+    $closed=advanceReversalContext($db,1,100);
+    expect(advanceCommitmentState($closed['balances'])==='dispatched','Partial deliveries remain historically dispatched');
+    expect(serialReservedQuantity($db,1,10,1)===0.0,'Final cancellation releases product commitment');
+    expect((int)$db->query('SELECT COUNT(*) FROM stock_movements')->fetchColumn()===$movementCount,'No stock movements for undelivered cancellation');
+    expect((int)$db->query('SELECT COUNT(*) FROM advance_reversal_executions')->fetchColumn()===4,'Two new prototype executions');
     $db->exec('ROLLBACK TO SAVEPOINT cancellation_prototype');
+    expect(advanceReversalContext($db,1,100)===$ctx,'Rollback restores original balances and reservation state');
+    expect((int)$db->query('SELECT COUNT(*) FROM advance_reversal_executions')->fetchColumn()===2,'Rollback removes prototype ledger entries');
 
     // Changes below are deliberately rolled back to the original fixture.
     $db->exec("UPDATE advance_reversal_executions SET snapshot_sha256=REPEAT('b',64) WHERE id=1");

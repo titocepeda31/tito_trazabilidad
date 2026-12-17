@@ -72,6 +72,7 @@ function bankTransferAssertNoHistoricalReference(PDO $db,int $biz,string $refere
         "SELECT id FROM sale_payment_lines WHERE business_id=? AND method='transferencia' AND UPPER(TRIM(reference))=? LIMIT 1",
         "SELECT sale_id FROM bank_transfer_sale_references WHERE business_id=? AND bank_reference=? LIMIT 1"
     ];
+    if(creditChequeCollectionReady($db))$sources[]="SELECT p.id FROM credit_cheque_collections c JOIN credit_payments p ON p.id=c.payment_id AND p.business_id=c.business_id AND p.account_id=c.account_id WHERE p.business_id=? AND UPPER(TRIM(p.reference))=? LIMIT 1";
     foreach($sources as $sql){
         $s=$db->prepare($sql);$s->execute([$biz,$reference]);$found=$s->fetchColumn();$s->closeCursor();
         if($found!==false)fail('Referencia ya presente en un cobro histórico. Revisa la conciliación antes de registrar.',409);
@@ -109,7 +110,6 @@ function bankTransferStoreDirectReference(PDO $db,int $biz,int $uid,int $saleId,
     }
     if(!bankTransferReady($db))fail('Registro de referencias requiere SQL 100.',503);
     bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
-    bankTransferAssertNoHistoricalReference($db,$biz,$ref);
     $s=$db->prepare('INSERT INTO bank_transfer_sale_references(sale_id,business_id,bank_reference,created_by) VALUES(?,?,?,?)');$s->execute([$saleId,$biz,$ref,$uid]);$s->closeCursor();
 }
 function bankTransferAssertDirectAmountAvailable(PDO $db,int $biz,int $amount):void{
@@ -132,6 +132,18 @@ function bankTransferAssertLegacyReceiptAvailable(PDO $db,int $biz,?string $refe
     if($found!==false)fail('La referencia corresponde a una transferencia registrada. Usa Clientes → Transferencias para aplicar su saldo.',409);
     $s=$db->prepare('SELECT sale_id FROM bank_transfer_sale_references WHERE business_id=? AND bank_reference=? LIMIT 1');$s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
     if($found!==false)fail('Referencia ya utilizada en una venta al contado.',409);
+    bankTransferAssertNoHistoricalReference($db,$biz,$ref);
+}
+// Check all transfer components before any of the batch is inserted.
+function bankTransferAssertLegacyBatchAvailable(PDO $db,int $biz,array $lines):void{
+    $seen=[];
+    foreach($lines as $line){
+        if(($line['method']??null)!=='transferencia')continue;
+        $ref=strtoupper(trim((string)($line['reference']??'')));
+        if($ref!==''&&isset($seen[$ref]))fail('No repitas la referencia bancaria; reúne el importe en un solo componente.',422);
+        if($ref!=='')$seen[$ref]=true;
+        bankTransferAssertLegacyReceiptAvailable($db,$biz,$line['reference']??null);
+    }
 }
 // Snapshot of deposits, applied money and unapplied balance; no cash movement.
 function bankTransferCompanySummary(PDO $db,int $biz):array{

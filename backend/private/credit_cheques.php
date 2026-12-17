@@ -79,6 +79,35 @@ function registerCreditChequeRoutes(RouteCollectorProxy $group):void{
             creditChequeEvent($db,$biz,$id,$uid,$rid,$hash,null,'received',null,null);$db->commit();return respond($response,['cheque_id'=>$id,'status'=>'received','money_received'=>false],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
+    // Read-only impact assessment. A bounced bank payment needs an actual debit
+    // ledger event; never simulate that event by deleting the collected payment.
+    $group->get('/credit/cheques/{id:[0-9]+}/reversal-preview',static function(Request $request,Response $response,array $args):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();
+        if(!creditChequeReady($db)||!creditChequeCollectionReady($db))fail('Instala SQL 098 y 099.',503);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);
+            $s=$db->prepare("SELECT x.id,x.status,x.account_id,x.client_id,x.amount_clp,p.id AS payment_id,p.amount_clp AS paid_clp,p.reference,p.method,p.cash_session_id,p.advance_quote_id,UNIX_TIMESTAMP(p.created_at) AS paid_epoch FROM credit_cheques x JOIN credit_cheque_collections l ON l.cheque_id=x.id AND l.business_id=x.business_id AND l.account_id=x.account_id JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE x.business_id=? AND x.id=? FOR UPDATE");$s->execute([$biz,$id]);$row=$s->fetch();$s->closeCursor();
+            if(!$row||$row['status']!=='collected')fail('Cheque cobrado no encontrado.',404);
+            $accountId=(int)$row['account_id'];$account=titoCreditAccountLock($db,$biz,$accountId);$amount=(int)$row['paid_clp'];
+            if($amount<=0||$amount!==(int)$row['amount_clp']||$row['method']!=='otro'||$row['cash_session_id']!==null||$row['advance_quote_id']!==null||(int)$account['client_id']!==(int)$row['client_id'])fail('Origen de cobro inconsistente.',409);
+            $tot=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);
+            if($tot['paid_clp']<$amount)fail('El cheque no figura en el saldo pagado.',409);
+            $blockers=[];
+            if($account['status']!=='active'||$account['sale_status']!=='completed')$blockers[]='Cuenta o venta no vigente.';
+            if(creditMixedPieRead($db,$biz,$accountId))$blockers[]='Cuenta con pie mixto.';
+            foreach(['credit_adjustments','credit_refunds'] as $table){
+                $s=$db->prepare('SELECT id FROM '.$table.' WHERE business_id=? AND account_id=? LIMIT 1');$s->execute([$biz,$accountId]);$found=$s->fetchColumn();$s->closeCursor();if($found!==false)$blockers[]='Cuenta con ajustes o reembolsos registrados.';
+            }
+            $s=$db->prepare("SELECT id FROM bank_reconciliation_matches WHERE business_id=? AND source_kind='credit_payment' AND source_id=? AND active_slot=1 LIMIT 1");$s->execute([$biz,(int)$row['payment_id']]);$matched=$s->fetchColumn();$s->closeCursor();
+            if($matched!==false)$blockers[]='El cobro ya está conciliado: requiere tratamiento bancario de reversa.';
+            $month=(new DateTimeImmutable('@'.(int)$row['paid_epoch']))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m');
+            if(!monthlyClosuresReady($db))$blockers[]='No se puede verificar el cierre mensual.';
+            else{$h=monthlyClosureHistory($db,$biz,$month);if($h&&$h[0]['reopened_at']===null)$blockers[]='El período del cobro tiene cierre vigente.';}
+            $after=max(0,(int)$tot['net_total_clp']-((int)$tot['paid_clp']-$amount));
+            $db->rollBack();
+            return respond($response->withHeader('Cache-Control','private, no-store'),['preview_only'=>true,'reversal_enabled'=>false,'cheque_id'=>$id,'payment_id'=>(int)$row['payment_id'],'sale_id'=>(int)$account['sale_id'],'amount_clp'=>$amount,'balance_before_clp'=>(int)$tot['balance_clp'],'balance_after_clp'=>$after,'original_collection_month'=>$month,'bank_match_id'=>$matched===false?null:(int)$matched,'blockers'=>array_values(array_unique($blockers)),'requires_bank_return_evidence'=>true]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->post('/credit/cheques/{id:[0-9]+}/status',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();$id=(int)$args['id'];if(!creditChequeReady($db))fail('Instala SQL 098.',503);
         $b=requestBody($request);if(array_diff(array_keys($b),['request_id','status','reference','reason','collection_confirmed']))fail('Campos no permitidos.',422);

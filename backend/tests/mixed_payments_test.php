@@ -21,3 +21,7 @@ mixedReject(fn()=>mixedPaymentPlan([['method'=>'efectivo','amount_clp'=>500000]]
 mixedReject(fn()=>mixedPaymentPlan([['method'=>'efectivo','amount_clp'=>1.5]],10,8));
 mixedCheck(mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>1,'reference'=>'0']],2,1)['lines'][0]['reference']==='0','Referencia 0 válida');
 echo "OK pagos mixtos\n";
+
+mixedReject(fn()=>mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'abc-001'],['method'=>'transferencia','amount_clp'=>70,'reference'=>'ABC-001']],100));
+mixedReject(fn()=>mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'ABC 001'],['method'=>'efectivo','amount_clp'=>70]],100));
+mixedCheck(mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'abc-001'],['method'=>'transferencia','amount_clp'=>70,'reference'=>'abc-002']],100)['lines'][0]['reference']==='ABC-001','Normalización sin bloquear importes iguales por sí solos');

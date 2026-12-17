@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/credit_mixed_initial.php';
+require_once __DIR__.'/bank_transfers.php';
 
 // RT-010: cuotas derivadas del mismo libro de abonos; no se crea una segunda deuda.
 function creditPlanReady(PDO $db):bool{
@@ -45,6 +46,7 @@ function creditPlanStore(PDO $db,int $biz,int $uid,int $accountId,int $cashSessi
         creditPlanStoreCalendar($db,$biz,$uid,$accountId,$pid,$pie,$plan['installments']);return;
     }
     if($method==='efectivo'&&$cash===null)fail('Abre un turno de caja antes de recibir efectivo.',409);
+    if($method==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
     $hash=hash('sha256',json_encode([$accountId,$pie,$method,$ref],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
     $s=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
     $s->execute([$biz,$accountId,$uid,$requestId,$hash,$pie,$method,$ref,$cash]);$pid=(int)$db->lastInsertId();

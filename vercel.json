@@ -10,6 +10,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "rt014-transferencias-multiples": false,
       "pilot-external-invoice-xml": false
     }
   }

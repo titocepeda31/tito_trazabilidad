@@ -67,11 +67,14 @@ function advanceStockProjection(int $physical,array $rows):array {
     foreach($rows as $row){
         $id=(int)$row['id'];if($id<1||isset($regular[$id])||isset($future[$id]))throw new InvalidArgumentException('Reserva duplicada o inválida.');
         $n=advanceMilli($row['quantity']);$done=advanceMilli($row['dispatched_quantity']);
+        $cancel=advanceMilli($row['cancelled_quantity']??'0');
+        if($cancel>$n-$done)throw new InvalidArgumentException('Anulación excede compromiso.');
         $b=advanceLineBalance($n,$done,0);
         if($row['sale_id']!==null&&$row['quote_id']===null){
             if($row['expires_on']!==null)throw new InvalidArgumentException('Compromiso de venta no puede vencer.');
-            $future[$id]=['id'=>$id,'sold'=>$n,'dispatched'=>$done,'allocated'=>0];
-        }else{$ordinary+=$b['pending'];advanceQuantity($ordinary);$regular[$id]=$b['pending'];}
+            if($n-$cancel===$done)continue;
+            $future[$id]=['id'=>$id,'sold'=>$n-$cancel,'dispatched'=>$done,'allocated'=>0];
+        }else{if($cancel!==0)throw new InvalidArgumentException('Anulación ajena a venta anticipada.');$ordinary+=$b['pending'];advanceQuantity($ordinary);$regular[$id]=$b['pending'];}
     }
     // IDs son la secuencia estable de creación, dentro de la empresa.
     ksort($future,SORT_NUMERIC);

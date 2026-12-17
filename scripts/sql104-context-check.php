@@ -33,6 +33,17 @@ try{
     expect(serialReservedQuantity($db,1,10,1)===2.0,'Reserved quantity follows same balance');
     expect(advanceCommitmentState(advanceReversalContext($db,1,101)['balances'])==='dispatched','Fully delivered sale unaffected');
 
+    // Exercise saved cancellation candidate validation on disposable data, then undo it.
+    $db->exec('SAVEPOINT cancellation_prototype');
+    $input=advanceReversalInput(['request_id'=>'00000000-0000-0000-0004-000000000001','reason'=>'Fixture cancellation','lines'=>[['sale_item_id'=>1001,'cancel_quantity'=>'1.000']]]);
+    $snapshot=advanceReversalSnapshot($ctx,$input);
+    $q=$db->prepare('INSERT INTO advance_reversal_plans(business_id,sale_id,reservation_id,created_by,request_id,payload_sha256,snapshot_json,snapshot_sha256,reason) VALUES(?,?,?,?,?,?,?,?,?)');
+    $q->execute([1,100,1,11,$input['request_id'],advanceReversalDigest($input),advanceReversalJson($snapshot),advanceReversalDigest($snapshot),$input['reason']]);
+    $planId=(int)$db->lastInsertId();
+    $candidate=advanceExecutionCandidate($db,1,100,$planId);
+    expect($candidate['physical_evidence']===[],'Cancellation has no physical return');
+    $db->exec('ROLLBACK TO SAVEPOINT cancellation_prototype');
+
     // Changes below are deliberately rolled back to the original fixture.
     $db->exec("UPDATE advance_reversal_executions SET snapshot_sha256=REPEAT('b',64) WHERE id=1");
     expectConflict(fn()=>advanceReversalContext($db,1,100),'Corrupt execution hash');

@@ -213,6 +213,27 @@ function advancePersistCancellationPrototype(PDO $db,int $biz,int $sale,int $pla
     return ['id'=>$id,'snapshot'=>$snapshot,'execution_enabled'=>false];
 }
 
+/** Bulk-only physical restoration primitive for the future reversal transaction.
+ * Not routed; caller must journal the movement, settle warranties and finance,
+ * and roll back on any failure. Serialized products use a separate path.
+ */
+function advanceRestoreBulkPrototype(PDO $db,int $biz,int $sale,int $warehouse,array $line):array{
+    if(!$db->inTransaction())throw new RuntimeException('Requiere transacción.');
+    originLockCompany($db,$biz);
+    $pid=$line['product_id'];
+    if(serialControlled($db,$biz,$pid))fail('La devolución requiere restauración de series.',409);
+    $evidence=advanceReturnPhysicalEvidence($db,$biz,$sale,$warehouse,$line);
+    $global=advanceExecutionDecimal($evidence['global_after_if_restock']);
+    $local=advanceExecutionDecimal($evidence['warehouse_after_if_restock']);
+    $q=$db->prepare('UPDATE products SET stock_qty=? WHERE business_id=? AND id=? AND stock_qty=?');
+    $q->execute([$global,$biz,$pid,advanceExecutionDecimal($evidence['global_before'])]);
+    if($q->rowCount()!==1)throw new RuntimeException('Stock global cambió durante devolución.');
+    $q=$db->prepare('UPDATE warehouse_stocks SET qty=? WHERE business_id=? AND product_id=? AND warehouse_id=? AND qty=?');
+    $q->execute([$local,$biz,$pid,$warehouse,advanceExecutionDecimal($evidence['warehouse_before'])]);
+    if($q->rowCount()!==1)throw new RuntimeException('Stock de bodega cambió durante devolución.');
+    return $evidence+['global_balance'=>$global,'warehouse_balance'=>$local];
+}
+
 function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/advance-reversals/settings',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();

@@ -7,6 +7,7 @@ require __DIR__.'/../backend/private/advance_dispatches.php';
 require __DIR__.'/../backend/private/advance_reservations.php';
 require __DIR__.'/../backend/private/reservations.php';
 require __DIR__.'/../backend/private/origin_catalog.php';
+require __DIR__.'/../backend/private/serials.php';
 function fail(string $message,int $code):never{throw new RuntimeException($message,$code);}
 function expect(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function expectConflict(callable $f,string $message):void{
@@ -64,6 +65,20 @@ try{
     $db->exec('ROLLBACK TO SAVEPOINT cancellation_prototype');
     expect(advanceReversalContext($db,1,100)===$ctx,'Rollback restores original balances and reservation state');
     expect((int)$db->query('SELECT COUNT(*) FROM advance_reversal_executions')->fetchColumn()===2,'Rollback removes prototype ledger entries');
+
+    // Readiness for a still-sold unit: no financial, warranty or stock writes.
+    $db->exec('SAVEPOINT serial_readiness');
+    $line=['sale_item_id'=>1002,'product_id'=>20,'dispatch_id'=>10,'return_milli'=>1000,'unit_ids'=>[222]];
+    $evidence=advanceSerialReturnReadiness($db,1,100,1,$line);
+    expect($evidence['serial_numbers']===['B222']&&$evidence['global_after_if_restock']===1000&&$evidence['warehouse_after_if_restock']===1000,'Serial physical evidence');
+    expect($evidence['requires_financial_origin']&&$evidence['requires_warranty_disposition']&&!$evidence['execution_enabled'],'Serial execution remains blocked');
+    expect((string)$db->query('SELECT stock_qty FROM products WHERE id=20')->fetchColumn()==='0.000','Readiness does not add stock');
+    expect((string)$db->query('SELECT status FROM serial_units WHERE id=222')->fetchColumn()==='sold','Readiness does not restore series');
+    expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,array_replace($line,['unit_ids'=>[111]])),'Wrong historical product/series');
+    expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,array_replace($line,['unit_ids'=>[222,222]])),'Repeated series');
+    $db->exec('INSERT INTO warranty_free_exchanges VALUES (1,100,222)');
+    expectConflict(fn()=>advanceSerialReturnReadiness($db,1,100,1,$line),'Warranty exchange chain requires separate review');
+    $db->exec('ROLLBACK TO SAVEPOINT serial_readiness');
 
     // Changes below are deliberately rolled back to the original fixture.
     $db->exec("UPDATE advance_reversal_executions SET snapshot_sha256=REPEAT('b',64) WHERE id=1");

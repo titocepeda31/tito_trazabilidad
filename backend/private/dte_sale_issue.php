@@ -10,6 +10,7 @@ function registerDteSaleIssueRoutes(RouteCollectorProxy $group):void{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$sale=(int)$args['id'];$db=db();
         $s=dteOne($db,'SELECT s.id,s.status,s.total_clp,s.created_at,s.payment_method,s.client_name_snapshot,s.client_rut_snapshot,c.id AS credit_account_id FROM sales s LEFT JOIN credit_accounts c ON c.business_id=s.business_id AND c.sale_id=s.id WHERE s.business_id=? AND s.id=?',[$biz,$sale]);
         if(!$s)fail('Venta no encontrada.',404);
+        if(mixedPaymentLines($db,$biz,$sale)||($s['credit_account_id']!==null&&creditMixedPieRead($db,$biz,(int)$s['credit_account_id'])))fail('Venta con pagos mixtos: revisión tributaria específica pendiente; no se prepara un DTE con el marcador de pago genérico.',409);
         $config=dteConfig($db,$biz);
         if(!dteOriginalReady($db))fail('Instala SQL 052 antes de preparar documentos.',503);
         $original=dteOriginalSummary($db,$biz,$sale);

@@ -1,8 +1,13 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {newId,pesos} from './api.js';
 import CreditOperationsPanel from './CreditOperationsPanel.jsx';
+import CreditAlertsPanel from './CreditAlertsPanel.jsx';
+import CreditChequesPanel from './CreditChequesPanel.jsx';
+import CreditBankTransfersPanel from './CreditBankTransfersPanel.jsx';
 import CommercialClientsPanel from './CommercialClientsPanel.jsx';
 import ClientImportPanel from './ClientImportPanel.jsx';
+import {collectionStates,collectionState,collectionSummary,filterCollections} from './collections.js';
+import {quoteDateInChile} from './quoteDates.js';
 
 const pendingKey='tito_pending_credit_payment';
 const methodNames={efectivo:'Efectivo',transferencia:'Transferencia',tarjeta:'Tarjeta',otro:'Otro'};
@@ -13,43 +18,47 @@ const dateChile=s=>{
   return Number.isFinite(d.valueOf())?d.toLocaleDateString('es-CL',{timeZone:'America/Santiago'}):String(s);
 };
 export default function ClientsPanel(props){
-  const [tab,setTab]=useState('commercial'),[editing,setEditing]=useState(false);
+  const [tab,setTab]=useState(props.initialCollection||props.initialAlerts?'credit':'commercial'),[editing,setEditing]=useState(false);
+  useEffect(()=>{if(props.initialAlerts&&!props.createForSale){setEditing(false);setTab('credit');}},[props.initialAlerts,props.createForSale]);
   return <>{!editing&&!props.createForSale&&<div className="role-nav" aria-label="Gestión de clientes">
     <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
     <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>
-    <button type="button" className={tab==='credit'?'primary':'ghost'} onClick={()=>setTab('credit')}>Crédito heredado</button>
-  </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:<LegacyCreditPanel {...props}/>}</>;
+    <button type="button" className={tab==='credit'?'primary':'ghost'} onClick={()=>setTab('credit')}>Documentos por cobrar</button>
+    <button type="button" className={tab==='cheques'?'primary':'ghost'} onClick={()=>setTab('cheques')}>Cheques</button>
+    <button type="button" className={tab==='transfers'?'primary':'ghost'} onClick={()=>setTab('transfers')}>Transferencias</button>
+  </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:tab==='cheques'?<CreditChequesPanel {...props}/>:tab==='transfers'?<CreditBankTransfersPanel {...props}/>:<LegacyCreditPanel {...props}/>}</>;
 }
-function LegacyCreditPanel({request,notify,onChange}){
+function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);
   const [accounts,setAccounts]=useState([]);
+  const [alertRevision,setAlertRevision]=useState(0);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [form,setForm]=useState(null);
   const [editingId,setEditingId]=useState(null);
   const [activeAccount,setActiveAccount]=useState(null);
   const [accountDetail,setAccountDetail]=useState(null);
-  const [showOnlyOpen,setShowOnlyOpen]=useState(true);
+  const [filters,setFilters]=useState({query:'',state:'open',from:'',to:'',currency:'all'});
+  const changeFilter=(key,value)=>setFilters(old=>({...old,[key]:value}));
   const [amount,setAmount]=useState('');
   const [method,setMethod]=useState('transferencia');
   const [reference,setReference]=useState('');
   const [pending,setPending]=useState(()=>{
     try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{return null;}
   });
-  const outstanding=accounts.reduce((sum,a)=>sum+Number(a.balance_clp),0);
-  const refundDue=accounts.reduce((sum,a)=>sum+Number(a.refund_due_clp||0),0);
-  const openCount=accounts.filter(a=>Number(a.balance_clp)>0).length;
-  const shown=useMemo(()=>accounts.filter(a=>!showOnlyOpen||Number(a.balance_clp)>0||Number(a.refund_due_clp||0)>0),[accounts,showOnlyOpen]);
+  const today=quoteDateInChile();
+  const totals=useMemo(()=>collectionSummary(accounts,today),[accounts,today]);
+  const shown=useMemo(()=>filterCollections(accounts,filters,today),[accounts,filters,today]);
   const locked=busy||Boolean(pending);
   async function refresh(){
     setLoading(true);
     try{
       const [c,a]=await Promise.all([request('/clients'),request('/credit/accounts')]);
-      setClients(c.clients||[]);setAccounts(a.accounts||[]);
+      setClients(c.clients||[]);setAccounts(a.accounts||[]);setAlertRevision(v=>v+1);
     }catch(e){notify('No se pudieron cargar clientes y cuentas por cobrar: '+e.message,'error');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{void refresh();if(initialCollection){if(pending)notify('Hay un abono sin confirmar. Verifica el resultado antes de abrir otra cuenta.','error');else void inspect(initialCollection);}},[]);
   async function inspect(accountId){
     try{
       const result=await request('/credit/accounts/'+accountId);
@@ -107,15 +116,18 @@ function LegacyCreditPanel({request,notify,onChange}){
   }
   return <div className="clients-page">
     <div className="section-intro">
-      <div><p className="eyebrow">CRÉDITO HEREDADO</p><h2>Cuentas por cobrar</h2>
+      <div><p className="eyebrow">COBRANZA</p><h2>Documentos por cobrar</h2>
         <p className="muted">Autoriza crédito para clientes de confianza y registra los abonos cuando recibas el dinero.</p></div>
       <p className="helper">Los nuevos clientes se registran en la pestaña Clientes.</p>
     </div>
+    <CreditAlertsPanel request={request} onInspect={id=>beginPayment({id})} disabled={locked} revision={alertRevision}/>
     <div className="stats-grid">
-      <div className="stat-card"><div className="stat-head"><span>Por cobrar (cuentas listadas)</span><span className="stat-icon">⌁</span></div><strong>{pesos(outstanding)}</strong><small>Deudas pendientes después de devoluciones.</small></div>
-      <div className="stat-card"><div className="stat-head"><span>Cuentas pendientes</span><span className="stat-icon">◷</span></div><strong>{openCount}</strong><small>Se muestran hasta 200 cuentas recientes.</small></div>
-      <div className="stat-card"><div className="stat-head"><span>Por reembolsar (cuentas listadas)</span><span className="stat-icon">↩</span></div><strong>{pesos(refundDue)}</strong><small>Abonos de clientes que exceden el importe neto de la compra.</small></div>
+      <div className="stat-card"><div className="stat-head"><span>Saldo por cobrar</span></div><strong>{totals.missingUF?'No valorizado completo':pesos(totals.outstanding)}</strong><small>{totals.open} cuentas abiertas{totals.missingUF?' · '+totals.missingUF+' UF sin tasa disponible':''}</small></div>
+      <div className="stat-card"><div className="stat-head"><span>Vencidas</span></div><strong>{totals.missingOverdueUF?'No valorizado completo':pesos(totals.overdueAmount)}</strong><small>{totals.overdue} cuentas vencidas, incluidas en saldo por cobrar.</small></div>
+      <div className="stat-card"><div className="stat-head"><span>Cobradas</span></div><strong>{totals.paid}</strong><small>{pesos(totals.paidAmount)} aplicados a cuentas liquidadas.</small></div>
+      <div className="stat-card"><div className="stat-head"><span>Por reembolsar</span></div><strong>{pesos(totals.refund)}</strong><small>Excedentes pendientes de reembolso.</small></div>
     </div>
+    <p className="helper">Resumen de las últimas {accounts.length} cuentas (máximo 200), no del total histórico. Una cuenta por venta a crédito; no se cuentan cuotas o cheques por separado.</p>
     <section className="panel credit-client-panel">
       <div className="panel-heading pad"><div><h3>Clientes habituales</h3><p>Solo el administrador habilita crédito y establece su límite.</p></div>
         <button className="ghost mini" onClick={()=>void refresh()} disabled={loading}>↻ Actualizar</button>
@@ -135,19 +147,20 @@ function LegacyCreditPanel({request,notify,onChange}){
     </section>
     <section className="panel credit-account-panel">
       <div className="panel-heading pad"><div><h3>Cuentas por cobrar</h3><p>Ventas fiadas y pagos recibidos, con historial por cliente.</p></div>
-        <label className="credit-open-switch"><input type="checkbox" checked={showOnlyOpen} onChange={e=>setShowOnlyOpen(e.target.checked)}/> Solo deudas o reembolsos pendientes</label>
+        <button type="button" className="ghost mini" disabled={loading} onClick={refresh}>Actualizar cobranza</button>
       </div>
+      <div className="toolbar"><label>Buscar cliente o venta<input type="search" value={filters.query} onChange={e=>changeFilter('query',e.target.value)}/></label><label>Estado<select value={filters.state} onChange={e=>changeFilter('state',e.target.value)}><option value="open">Por cobrar</option><option value="all">Todas</option>{Object.entries(collectionStates).map(([k,v])=><option key={k} value={k}>{v}</option>)}<option value="refund">Reembolso pendiente</option></select></label><label>Desde (creación)<input type="date" value={filters.from} onChange={e=>changeFilter('from',e.target.value)}/></label><label>Hasta (creación)<input type="date" value={filters.to} onChange={e=>changeFilter('to',e.target.value)}/></label><label>Moneda<select value={filters.currency} onChange={e=>changeFilter('currency',e.target.value)}><option value="all">Todas</option><option value="CLP_FIXED">CLP</option><option value="UF_INDEXED">UF reajustable</option></select></label><button type="button" className="ghost mini" onClick={()=>setFilters({query:'',state:'open',from:'',to:'',currency:'all'})}>Limpiar filtros</button></div><p className="helper pad">{shown.length} de {accounts.length} cuentas · los indicadores superiores no cambian con los filtros.</p>
       <div className="table-wrap">
         <table><thead><tr><th>Venta</th><th>Cliente</th><th>Estado</th><th>Compromiso</th><th>Original</th><th>Ajustes</th><th>Pagado</th><th>Saldo</th><th>A favor</th><th>Acción</th></tr></thead>
           <tbody>{shown.map(a=><tr key={a.id}>
             <td><strong>#{a.sale_id}</strong><small className="sub">{dateChile(a.created_at)}</small></td>
             <td>{a.client_name}</td>
-            <td>{a.status==='voided'?'Anulada':'Vigente'}</td>
+            <td><span className={'pill '+(collectionState(a,today)==='paid'?'green':['overdue','partial'].includes(collectionState(a,today))?'amber':'')}>{collectionStates[collectionState(a,today)]}</span>{a.credit_mode==='UF_INDEXED'&&<small className="sub">UF reajustable</small>}</td>
             <td>{a.due_date||'Sin fecha acordada'}</td>
             <td>{pesos(a.original_total_clp)}</td>
             <td>{pesos(a.adjusted_clp??0)}</td>
             <td>{pesos(a.paid_clp)}</td>
-            <td><strong>{pesos(a.balance_clp)}</strong></td>
+            <td><strong>{a.balance_clp===null?'Sin tasa UF':pesos(a.balance_clp)}</strong>{a.uf_balance&&<small className="sub">{a.uf_balance.remaining_uf} UF</small>}</td>
             <td><strong>{pesos(a.refund_due_clp??0)}</strong></td>
             <td><button className="ghost mini" disabled={busy} onClick={()=>beginPayment(a)}>Ver / gestionar</button></td>
           </tr>)}</tbody>
@@ -183,9 +196,10 @@ function LegacyCreditPanel({request,notify,onChange}){
           <span>Ajustes aceptados: <strong>{pesos(accountDetail.account.adjusted_clp??0)}</strong></span>
           <span>Venta neta: <strong>{pesos(accountDetail.account.net_total_clp??accountDetail.account.original_total_clp)}</strong></span>
           <span>Abonos recibidos: <strong>{pesos(accountDetail.account.paid_clp)}</strong></span>
-          <span>Pendiente: <strong>{pesos(accountDetail.account.balance_clp)}</strong></span>
+          <span>Pendiente: <strong>{accountDetail.account.balance_clp===null?'Sin tasa UF':pesos(accountDetail.account.balance_clp)}</strong>{accountDetail.account.uf_balance&&' · '+accountDetail.account.uf_balance.remaining_uf+' UF'}</span>
           <span>A favor del cliente: <strong>{pesos(accountDetail.account.refund_due_clp??0)}</strong></span>
         </div>
+        {accountDetail.account.installment_plan&&<section className="formstack"><h4>Calendario de cuotas</h4><p>Pago inicial aplicado: <strong>{pesos(accountDetail.account.installment_plan.initial_payment_clp)}</strong>{Number(accountDetail.account.installment_plan.advance_applied_clp)>0&&<> · Anticipo previo: {pesos(accountDetail.account.installment_plan.advance_applied_clp)} · Nuevo abono: {pesos(accountDetail.account.installment_plan.new_initial_payment_clp)}</>} · Vencido: <strong>{pesos(accountDetail.account.installment_plan.overdue_clp)}</strong></p><p className="helper">Los abonos posteriores se aplican primero a las cuotas más antiguas; los ajustes reducen las últimas. No se crea otra cuenta por cobrar.</p><div className="table-wrap"><table><thead><tr><th>Cuota</th><th>Fecha</th><th>Original</th><th>Ajustes</th><th>Abonado</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>{accountDetail.account.installment_plan.rows.map(r=><tr key={r.number}><td>{r.number}</td><td>{r.due_on}</td><td>{pesos(r.amount_clp)}</td><td>{pesos(r.adjusted_clp)}</td><td>{pesos(r.paid_clp)}</td><td>{pesos(r.balance_clp)}</td><td>{({voided:'Anulada',adjusted:'Ajustada',paid:'Pagada',overdue:'Vencida',partial:'Parcial',pending:'Pendiente'})[r.status]}</td></tr>)}</tbody></table></div></section>}
         {accountDetail.account.status==='voided'&&<p className="warning-box">Esta venta a crédito fue anulada. Su saldo por cobrar es cero. Los abonos previos pueden requerir reembolso.</p>}
         {accountDetail.account.status==='active'&&Number(accountDetail.account.balance_clp)>0&&<form className="formstack" onSubmit={submitPayment}>
           <h4>Registrar dinero efectivamente recibido</h4>

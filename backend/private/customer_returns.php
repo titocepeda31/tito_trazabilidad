@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/mixed_refunds.php';
 
 /** Devoluciones de clientes; registro interno, no reversa bancaria ni documento tributario. */
 function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
@@ -117,22 +118,24 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         $st=db()->prepare('SELECT r.id,r.return_kind,r.item_condition,r.resolution,r.reason,r.amount_clp,r.refund_status,r.refund_method,r.refund_reference,r.created_at,r.refunded_at,u.email AS created_by_email FROM customer_returns r JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE r.sale_id=? AND r.business_id=? ORDER BY r.id DESC');
         $st->execute([$saleId,$biz]);$returns=$st->fetchAll();$st->closeCursor();
         $s=db()->prepare('SELECT rr.return_id,x.serial_number FROM serial_sale_reversals rr JOIN serial_units x ON x.id=rr.unit_id AND x.business_id=rr.business_id WHERE rr.business_id=? AND rr.sale_id=? AND rr.return_id IS NOT NULL ORDER BY x.serial_number');$s->execute([$biz,$saleId]);$map=[];foreach($s->fetchAll() as $r)$map[$r['return_id']][]=$r['serial_number'];foreach($returns as &$r)$r['serial_numbers']=$map[$r['id']]??[];unset($r);
-        return respond($response,['sale_id'=>$saleId,'sale_status'=>$sale['status'],'sale_created_at'=>$sale['created_at'],'sale_total_clp'=>$sale['total_clp'],'client_name'=>$sale['client_name'],'items'=>$items,'returns'=>$returns]);
+        return respond($response,['sale_id'=>$saleId,'sale_status'=>$sale['status'],'sale_created_at'=>$sale['created_at'],'sale_total_clp'=>$sale['total_clp'],'mixed_payment_lines'=>mixedPaymentLines(db(),$biz,$saleId),'client_name'=>$sale['client_name'],'items'=>$items,'returns'=>$returns]);
     });
 
     $group->post('/sales/{id:[0-9]+}/returns',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$saleId=(int)$args['id'];
         $body=requestBody($request);
-        if(array_diff(array_keys($body),['request_id','return_kind','item_condition','resolution','reason','inspection_confirmed','items']))fail('Campos de devolución no permitidos.',422);
+        if(array_diff(array_keys($body),['request_id','return_kind','item_condition','resolution','reason','inspection_confirmed','items','full_mixed_return']))fail('Campos de devolución no permitidos.',422);
         $rid=$body['request_id']??null;
         if(!is_string($rid)||!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',$rid))fail('Identificador de devolución inválido.',422);
         $rid=strtolower($rid);
+        $full=$body['full_mixed_return']??false;if(!is_bool($full))fail('Indicador de devolución total inválido.',422);
         $kind=$body['return_kind']??null;$condition=$body['item_condition']??null;$resolution=$body['resolution']??null;
         if(!in_array($kind,['commercial','warranty'],true))fail('Motivo de devolución inválido.',422);
         if(($kind==='commercial'&&$condition!=='resellable')||($kind==='warranty'&&$condition!=='defective')){
             fail('El producto debe estar apto para reventa en una devolución comercial. Los reclamos por falla de origen se gestionan como garantía, sin sumar stock vendible.',422);
         }
         if(!in_array($resolution,['refund','exchange','repair'],true))fail('Solución solicitada inválida.',422);
+        if($full&&($kind!=='commercial'||$resolution!=='refund'))fail('La devolución total mixta requiere recepción comercial y reembolso.',422);
         if(($body['inspection_confirmed']??false)!==true)fail('El administrador debe confirmar la inspección física del producto.',422);
         $reason=requireString($body,'reason',250);
         if(mb_strlen($reason)<5)fail('Describe el motivo con al menos 5 caracteres.',422);
@@ -153,12 +156,13 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         ksort($wanted,SORT_NUMERIC);
         $payload=['sale_id'=>$saleId,'return_kind'=>$kind,'item_condition'=>$condition,'resolution'=>$resolution,'reason'=>$reason,'inspection_confirmed'=>true,'items'=>$wanted];
         if($serialSpecs){ksort($serialSpecs,SORT_NUMERIC);$payload['serial_numbers']=$serialSpecs;}
+        if($full)$payload['full_mixed_return']=true;
         $hash=hash('sha256',json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
             // La fila de la venta serializa devoluciones simultáneas, y también su anulación.
-            $st=$db->prepare('SELECT id,status,warehouse_id FROM sales WHERE id=? AND business_id=? FOR UPDATE');
+            $st=$db->prepare('SELECT id,status,warehouse_id,total_clp FROM sales WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$saleId,$biz]);$sale=$st->fetch();$st->closeCursor();
             if(!$sale)fail('Venta no encontrada.',404);
             $st=$db->prepare('SELECT id,payload_hash,amount_clp FROM customer_returns WHERE business_id=? AND request_id=? LIMIT 1');
@@ -199,6 +203,10 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
                 $sum+=$amount;
                 if($sum>1000000000000)fail('Monto de devolución fuera de rango.',422);
             }
+            if($full){
+                if(!mixedRefundReady($db))fail('Instala y verifica SQL 095 antes de la devolución total mixta.',503);
+                mixedFullReturnCheck(mixedPaymentLines($db,$biz,$saleId),$saleLines,$already,$wanted,(int)$sale['total_clp'],$sum);
+            }
             $refundStatus=$resolution==='refund'?'pending':'not_applicable';
             $insert=$db->prepare('INSERT INTO customer_returns(business_id,sale_id,created_by,request_id,payload_hash,return_kind,item_condition,resolution,reason,amount_clp,refund_status) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
             $insert->execute([$biz,$saleId,$uid,$rid,$hash,$kind,$condition,$resolution,$reason,$sum,$refundStatus]);
@@ -230,29 +238,40 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
                 $insertItem->execute([$returnId,(int)$line['id'],$pid,$v['qty_formatted'],(int)$line['unit_price_clp'],$v['amount'],$restock?1:0]);
             }
             $db->commit();
-            return respond($response,['ok'=>true,'return_id'=>$returnId,'amount_clp'=>$sum,'restocked'=>$kind==='commercial','refund_status'=>$refundStatus],201);
+            return respond($response,['ok'=>true,'return_id'=>$returnId,'amount_clp'=>$sum,'restocked'=>$kind==='commercial','refund_status'=>$refundStatus,'full_mixed_return'=>$full],201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
             throw $e;
         }
     });
 
+    $group->get('/returns/{id:[0-9]+}/refund-distribution',static function(Request $request,Response $response,array $args):Response{
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();
+        $s=$db->prepare('SELECT id,sale_id,amount_clp,resolution,refund_status FROM customer_returns WHERE business_id=? AND id=?');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();
+        if(!$r)fail('Devolución no encontrada.',404);
+        $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
+        return respond($response,['mixed'=>$mixed,'amount_clp'=>(int)$r['amount_clp'],'status'=>$r['refund_status'],'payments'=>$mixed?mixedRefundAvailable($db,$biz,(int)$r['sale_id'],$id):[],'refund_lines'=>$mixed?mixedRefundStored($db,$biz,$id):[]]);
+    });
     $group->post('/returns/{id:[0-9]+}/confirm-refund',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$returnId=(int)$args['id'];
         $body=requestBody($request);
-        if(array_diff(array_keys($body),['method','reference']))fail('Campos de reembolso no permitidos.',422);
+        $mixedRequest=array_key_exists('refund_lines',$body);
+        if(array_diff(array_keys($body),$mixedRequest?['refund_lines']:['method','reference']))fail('Campos de reembolso no permitidos.',422);
         $method=$body['method']??null;
-        if(!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de reembolso inválido.',422);
+        if(!$mixedRequest&&!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de reembolso inválido.',422);
         $reference=$body['reference']??'';
         if(!is_string($reference)||mb_strlen(trim($reference))>120)fail('Referencia inválida.',422);
         $reference=trim($reference)?:null;
         $db=db();
         try{
-            $db->beginTransaction();
-            $st=$db->prepare('SELECT id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
+            $db->beginTransaction();originLockCompany($db,$biz);
+            $st=$db->prepare('SELECT id,sale_id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$returnId,$biz]);$r=$st->fetch();$st->closeCursor();
             if(!$r)fail('Devolución no encontrada.',404);
             if($r['resolution']!=='refund')fail('Este caso no contempla reembolso.',409);
+            $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
+            if($mixed!==$mixedRequest)fail('El reembolso debe corresponder a los medios de la venta original.',422);
+            if($mixed){$result=mixedRefundConfirm($db,$admin,$request,$r,$body['refund_lines']);$db->commit();return respond($response,['ok'=>true,'return_id'=>$returnId]+$result);}
             if($r['refund_status']==='confirmed'){
                 if((string)$r['refund_method']!==$method||($r['refund_reference']??null)!==$reference)
                     fail('Reembolso confirmado con medio o referencia distintos; revisa el historial.',409);

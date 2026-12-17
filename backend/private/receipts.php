@@ -24,7 +24,7 @@ function receiptNewSerialNumbers(array $product,array $item,string $qty,string $
     $flag=$product['serial_control']??false;
     if(!is_bool($flag)||(array_key_exists('serial_control',$product)&&$product['serial_control']===null))fail('Control de serie inválido.',422);
     if(!$flag){if(array_key_exists('serial_numbers',$item))fail('Selecciona control de serie para el producto nuevo.',422);return null;}
-    if(!$xml||$supplierId===null||$unit!=='unidad')fail('El alta serializada desde XML requiere proveedor y producto por unidad.',422);
+    if($supplierId===null||$unit!=='unidad')fail('El alta serializada requiere proveedor y producto por unidad.',422);
     $numbers=serialNormalizeList($item['serial_numbers']??null);
     if((float)$qty<=0||(float)$qty!==(float)count($numbers))throw new HttpError('Ingresa una serie distinta por cada unidad del producto nuevo.',422,'serial_numbers');
     return $numbers;

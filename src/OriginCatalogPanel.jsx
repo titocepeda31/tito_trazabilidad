@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import './roles.css';
 import './originCatalog.css';
+import SupplierContacts from './SupplierContacts.jsx';
 const config={
  manufacturers:{title:'Fabricantes',singular:'fabricante',fields:[['name','Nombre',150],['country','País',100],['website','Sitio web',250],['email','Correo',160],['phone','Teléfono',40]]},
  brands:{title:'Marcas',singular:'marca',fields:[['name','Nombre de marca',150]]},
@@ -9,6 +10,7 @@ const config={
 const empty={manufacturers:[],brands:[],suppliers:[],legacy_supplier_names:[]};
 export default function OriginCatalogPanel({request}){
  const [data,setData]=useState(empty),[tab,setTab]=useState('manufacturers'),[form,setForm]=useState(null),[product,setProduct]=useState(null),[search,setSearch]=useState(''),[products,setProducts]=useState([]),[error,setError]=useState(''),[field,setField]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false);
+ const [contactSupplier,setContactSupplier]=useState(null);
  async function load(){try{setData(await request('/origin-catalog'));setLoaded(true);}catch(e){setError(e.message);}}
  async function loadProducts(q=search){try{const r=await request('/origin-catalog/products?q='+encodeURIComponent(q));setProducts(r.products||[]);}catch(e){setError(e.message);}}
  useEffect(()=>{void load();},[]);
@@ -26,11 +28,12 @@ export default function OriginCatalogPanel({request}){
  const nameOf=(list,id)=>list.find(x=>String(x.id)===String(id))?.name||'—';
  const options=(list,id)=>list.filter(x=>Number(x.is_active)||String(x.id)===String(id));
  const errorFor=k=>field===k?<small className="role-field-error">{error}</small>:null;
+ if(contactSupplier)return <SupplierContacts key={contactSupplier.id} supplier={contactSupplier} request={request} onBack={()=>setContactSupplier(null)}/>;
  return <><div className="section-intro"><div><p className="eyebrow">CATÁLOGOS DE ORIGEN</p><h2>Fabricantes, marcas y proveedores</h2><p className="muted">Identifica quién fabrica cada equipo, su marca y dónde se compra.</p></div></div>
  <div className="role-nav">{Object.entries(config).map(([k,c])=><button key={k} className={tab===k?'primary':'ghost'} disabled={busy} onClick={()=>switchTab(k)}>{c.title}</button>)}<button className={tab==='products'?'primary':'ghost'} disabled={busy} onClick={()=>switchTab('products')}>Origen de productos</button></div>
  {error&&<div role="alert" className="role-error">{error}</div>}{notice&&<div className="panel pad" role="status">{notice}</div>}
  {!loaded&&<p className="muted">Catálogo aún no cargado. <button className="ghost mini" onClick={load}>Reintentar</button></p>}
- {loaded&&tab!=='products'&&<><section className="panel pad"><div className="section-intro"><h3>{config[tab].title}</h3><button className="primary" disabled={busy} onClick={()=>open()}>+ Nuevo registro</button></div><div className="table-wrap"><table><thead><tr><th>Nombre</th><th>{tab==='brands'?'Fabricante':tab==='suppliers'?'Identificación':'País'}</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{data[tab].map(r=><tr key={r.id}><td><strong>{r.name}</strong></td><td>{tab==='brands'?nameOf(data.manufacturers,r.manufacturer_id):tab==='suppliers'?(r.tax_id||'—'):r.country||'—'}</td><td><span className={'pill '+(Number(r.is_active)?'green':'amber')}>{Number(r.is_active)?'Activo':'Inactivo'}</span></td><td><button className="ghost mini" disabled={busy} onClick={()=>open(r)}>Editar</button></td></tr>)}</tbody></table>{!data[tab].length&&<p className="muted">Sin registros.</p>}</div></section>
+ {loaded&&tab!=='products'&&<><section className="panel pad"><div className="section-intro"><h3>{config[tab].title}</h3><button className="primary" disabled={busy} onClick={()=>open()}>+ Nuevo registro</button></div><div className="table-wrap"><table><thead><tr><th>Nombre</th><th>{tab==='brands'?'Fabricante':tab==='suppliers'?'Identificación':'País'}</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{data[tab].map(r=><tr key={r.id}><td><strong>{r.name}</strong></td><td>{tab==='brands'?nameOf(data.manufacturers,r.manufacturer_id):tab==='suppliers'?(r.tax_id||'—'):r.country||'—'}</td><td><span className={'pill '+(Number(r.is_active)?'green':'amber')}>{Number(r.is_active)?'Activo':'Inactivo'}</span></td><td><button className="ghost mini" disabled={busy} onClick={()=>open(r)}>Editar</button>{tab==='suppliers'&&<button type="button" className="ghost mini" disabled={busy||Boolean(form)} onClick={()=>setContactSupplier(r)}>Contactos</button>}</td></tr>)}</tbody></table>{!data[tab].length&&<p className="muted">Sin registros.</p>}</div></section>
  {form&&<section className="panel pad"><h3>{form.id?'Editar':'Crear'} {config[tab].singular}</h3><form className="formstack role-form" noValidate onSubmit={save}>{config[tab].fields.map(([k,label,max])=><label key={k}>{label}<input value={form[k]} maxLength={max} type={k==='email'?'email':'text'} disabled={busy} aria-invalid={field===k} onChange={e=>change(k,e.target.value)}/>{errorFor(k)}</label>)}
  {tab==='brands'&&<label>Fabricante (opcional)<select value={form.manufacturer_id} disabled={busy} onChange={e=>change('manufacturer_id',e.target.value)}><option value="">No identificado</option>{options(data.manufacturers,form.manufacturer_id).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>{errorFor('manufacturer_id')}</label>}
  <label className="role-check"><input type="checkbox" checked={form.is_active} disabled={busy} onChange={e=>change('is_active',e.target.checked)}/>Activo</label><div className="inline-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setForm(null)}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Guardar'}</button></div></form></section>}

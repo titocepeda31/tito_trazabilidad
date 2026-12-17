@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/credit_installments.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
@@ -80,7 +81,7 @@ function creditUFEnrichAccounts(PDO $db,int $biz,array $rows):array{
         $r['credit_mode']='UF_INDEXED';$r['balance_clp']=$value;$r['refund_due_clp']=0;
         $r['uf_balance']=['principal_uf'=>$a['principal_uf'],'remaining_uf'=>$book['remaining_uf'],'remaining_micros'=>$micros,'paid_clp'=>$book['received_clp'],'as_of'=>$day,'rate_id'=>$rate?(int)$rate['id']:null,'clp_per_uf'=>$rate?(string)$rate['clp_per_uf']:null,'operational_enabled'=>creditUFOperationalEnabled($db),'payments'=>$book['payments']];
     }unset($r);
-    return $rows;
+    return creditPlanEnrich($db,$biz,$rows,$day);
 }
 function creditPortfolioSummarize(array $rows):array{
     $fixed=0;$ufClp=0;$uf=0;$refunds=0;$complete=true;
@@ -93,7 +94,7 @@ function creditPortfolioSummarize(array $rows):array{
     return ['fixed_clp'=>$fixed,'indexed_uf'=>titoDraftDecimal($uf,6),'indexed_clp'=>$complete?$ufClp:null,'outstanding_clp'=>$complete?$fixed+$ufClp:null,'refund_due_clp'=>$refunds,'valuation_complete'=>$complete];
 }
 function creditPortfolioRows(PDO $db,int $biz,?int $clientId=null):array{
-    $sql=titoCreditAccountListSql().' WHERE a.business_id=?';$params=[$biz];
+    $sql=titoCreditAccountListSql($db).' WHERE a.business_id=?';$params=[$biz];
     if($clientId!==null){$sql.=' AND a.client_id=?';$params[]=$clientId;}
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
     return creditUFEnrichAccounts($db,$biz,$rows);

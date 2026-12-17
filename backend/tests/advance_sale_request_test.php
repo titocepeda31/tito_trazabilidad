@@ -10,3 +10,11 @@ foreach([[array_replace($b,['deferred_delivery'=>null]),false,null,5],[array_rep
     $blocked=false;try{advanceSaleRequest($body,$serial,$res,$client);}catch(HttpError $e){$blocked=true;}checkAdvanceSale($blocked);
 }
 echo "OK modalidad de entrega posterior, límites de acceso y datos\n";
+
+checkAdvanceSale(advancePreviewSerials(false,1250,null));
+checkAdvanceSale(!advancePreviewSerials(true,2000,null));
+checkAdvanceSale(advancePreviewSerials(true,2000,['A','B']));
+foreach([[false,1000,['A']],[true,1500,null],[true,2000,['A']],[true,1000,[]]] as [$controlled,$qty,$numbers]){
+    $blocked=false;try{advancePreviewSerials($controlled,$qty,$numbers);}catch(HttpError $e){$blocked=true;}checkAdvanceSale($blocked);
+}
+echo "OK cantidades y selección de series en vista previa\n";

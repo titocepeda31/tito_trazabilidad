@@ -38,6 +38,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [creditPage,setCreditPage]=useState(1);
   const [quantities,setQuantities]=useState({}),[chosenSeries,setChosenSeries]=useState({});
   const [returnKind,setReturnKind]=useState('commercial');
+  const [fullMixed,setFullMixed]=useState(false);
   const [resolution,setResolution]=useState('refund');
   const [reason,setReason]=useState('');
   const [inspectionConfirmed,setInspectionConfirmed]=useState(false);
@@ -45,6 +46,8 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [loading,setLoading]=useState(true);
   const [backendMissing,setBackendMissing]=useState(false);
   const [refundTarget,setRefundTarget]=useState(null);
+  const [refundDistribution,setRefundDistribution]=useState(null),[refundParts,setRefundParts]=useState({}),[refundLoading,setRefundLoading]=useState(false),[refundError,setRefundError]=useState('');
+  const refundVersion=useRef(0);
   const [ncTarget,setNcTarget]=useState(null);
   function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale});setView('creditNote');}
   const [refundMethod,setRefundMethod]=useState('efectivo');
@@ -77,6 +80,14 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const age=saleAge(detail?.sale_created_at);
   const remaining=items.some(i=>Number(i.quantity)>Number(i.returned_qty)+0.000001);
 
+  const canFullMixed=detail?.sale_status==='completed'&&detail?.mixed_payment_lines?.length>=2&&items.length>0&&items.length<=80&&!(detail.returns||[]).length&&items.every(i=>Number(i.returned_qty)===0&&(!i.serial_units?.length||i.serial_units.filter(u=>u.status==='sold'&&!u.reversal_kind).length===Number(i.quantity)));
+  const fullSelection=selected.length===items.length&&selected.every(i=>Math.abs(i.selected_qty-Number(i.quantity))<0.000001);
+  function chooseFullMixed(){
+    if(locked||!canFullMixed)return;
+    setReturnKind('commercial');setResolution('refund');setInspectionConfirmed(false);setFullMixed(true);
+    setQuantities(Object.fromEntries(items.filter(i=>!i.serial_units?.length).map(i=>[i.sale_item_id,String(i.quantity)])));
+    setChosenSeries(Object.fromEntries(items.filter(i=>i.serial_units?.length).map(i=>[i.sale_item_id,i.serial_units.filter(u=>u.status==='sold'&&!u.reversal_kind).map(u=>u.serial_number)])));
+  }
   function changeQuantity(line,raw){
     if(locked)return;
     const available=Math.max(0,Number(line.quantity)-Number(line.returned_qty));
@@ -116,7 +127,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     try{
       const data=await request('/sales/'+id+'/returns');
       if(version!==loadVersion.current)return;
-      setDetail(data);setQuantities({});setChosenSeries({});setBackendMissing(false);
+      setDetail(data);setFullMixed(false);setQuantities({});setChosenSeries({});setBackendMissing(false);
       if(pick&&String(pick.sale_id)===String(id)){
         const line=(data.items||[]).find(i=>String(i.sale_item_id)===String(pick.sale_item_id));
         if(line&&Number(line.quantity)>Number(line.returned_qty)&&line.serial_units?.some(u=>u.serial_number===pick.serial_number&&u.status==='sold'&&!u.reversal_kind)){
@@ -146,7 +157,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   function chooseSale(id,pick=null){
     if(locked)return;
     const next=String(id||'');
-    ++loadVersion.current;setDetail(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);setReturnKind('commercial');setResolution('refund');setOutcome('pending_review');setCustody('customer');setEvidence('');
+    ++loadVersion.current;setFullMixed(false);setDetail(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);setReturnKind('commercial');setResolution('refund');setOutcome('pending_review');setCustody('customer');setEvidence('');
     autoPick.current=pick;setView('new');setSearchResults(null);
     if(next===saleId)void loadSale(next);else setSaleId(next);
   }
@@ -160,7 +171,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
         body:{
           request_id:body.request_id,return_kind:body.return_kind,
           item_condition:body.item_condition,resolution:body.resolution,
-          reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items
+          reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})
         }
       });
       sessionStorage.removeItem(pendingKey);
@@ -192,6 +203,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     if(reason.trim().length<5){notify('Describe el motivo de devolución (mínimo cinco caracteres).','error');return;}
     if(!inspectionConfirmed){notify('Debes confirmar la inspección y recepción física del producto.','error');return;}
     if(!selected.length){notify('Selecciona una cantidad para devolver.','error');return;}
+    if(fullMixed&&(!canFullMixed||!fullSelection||returnKind!=='commercial'||resolution!=='refund')){notify('Revisa que la devolución total incluya todos los productos y sus series.','error');return;}
     for(const i of selected){
       if(!Number.isFinite(i.selected_qty)||i.selected_qty>i.available+0.000001||
         (i.sale_unit==='unidad'&&!Number.isInteger(i.selected_qty))||
@@ -212,20 +224,28 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     const body={
       request_id:newId(),sale_id:Number(saleId),return_kind:kind,
       item_condition:kind==='commercial'?'resellable':'defective',
-      resolution,reason:reason.trim(),inspection_confirmed:true,
+      resolution,reason:reason.trim(),inspection_confirmed:true,...(fullMixed?{full_mixed_return:true}:{}),
       items:selected.map(i=>({sale_item_id:Number(i.sale_item_id),quantity:i.selected_qty,...(i.serials?{serial_numbers:i.serials}:{})}))
     };
     sessionStorage.setItem(pendingKey,JSON.stringify(body));
     setPending(body);void saveReturn(body);
   }
+  async function openRefund(r){
+    const v=++refundVersion.current;setRefundTarget(r);setRefundDistribution(null);setRefundParts({});setRefundLoading(true);setRefundError('');setRefundMethod('efectivo');setRefundReference('');
+    try{const data=await request('/returns/'+r.id+'/refund-distribution');if(v!==refundVersion.current)return;if(typeof data.mixed!=='boolean'||!Array.isArray(data.payments)||data.status!=='pending'||Number(data.amount_clp)!==Number(r.amount_clp))throw Error('Estado de devolución no confirmado.');setRefundDistribution(data);}
+    catch(e){if(v===refundVersion.current)setRefundError(e.message);}finally{if(v===refundVersion.current)setRefundLoading(false);}
+  }
+  const parts=(refundDistribution?.payments||[]).map(p=>({payment_line_id:Number(p.id),amount_clp:Number(refundParts[p.id]?.amount||0),reference:(refundParts[p.id]?.reference||'').trim(),method:p.method,available:Number(p.available_clp)}));
+  const refundValid=refundDistribution&&(!refundDistribution.mixed||(parts.every(p=>Number.isSafeInteger(p.amount_clp)&&p.amount_clp>=0&&p.amount_clp<=p.available&&(!p.amount_clp||p.method==='efectivo'||p.reference.length>0))&&parts.reduce((s,p)=>s+p.amount_clp,0)===Number(refundTarget?.amount_clp)));
+  const closeRefund=()=>{if(busy)return;++refundVersion.current;setRefundTarget(null);setRefundDistribution(null);};
   async function confirmRefund(e){
     e.preventDefault();
-    if(!refundTarget||busy)return;
+    if(!refundTarget||busy||refundLoading||!refundValid)return;
     if(!window.confirm('¿Confirmas que el dinero de esta devolución YA fue reembolsado fuera de Tito POS? Esta acción solo registra el hecho.'))return;
     setBusy(true);
     try{
       await request('/returns/'+refundTarget.id+'/confirm-refund',{
-        method:'POST',body:{method:refundMethod,reference:refundReference.trim()}
+        method:'POST',body:refundDistribution.mixed?{refund_lines:parts.filter(p=>p.amount_clp>0).map(({payment_line_id,amount_clp,reference})=>({payment_line_id,amount_clp,reference:reference||null}))}:{method:refundMethod,reference:refundReference.trim()}
       });
       notify('Reembolso marcado como efectuado. No se ha enviado dinero desde Tito POS.','success');
       setRefundTarget(null);setRefundReference('');await loadHistory();
@@ -277,6 +297,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
         <div className="panel-heading"><div><h3>2. Revisar venta #{detail.sale_id}</h3><p>{detail.client_name||'Cliente no registrado'} · {dateChile(detail.sale_created_at)}{age!==null?' · '+age+' día(s) desde la venta':''}</p></div><button type="button" className="ghost" disabled={locked} onClick={()=>chooseSale('')}>Cambiar venta</button></div>
         <p className="helper">La devolución comercial depende de la política de la empresa. Los días son informativos y no bloquean garantías ni otros derechos legales. Si la entrega fue posterior a la venta, verifica su fecha real.</p>
         <h3>3. Seleccionar motivo y productos</h3>
+        {canFullMixed&&<div className="panel pad formstack"><button type="button" className="ghost" disabled={locked} onClick={chooseFullMixed}>Preparar devolución total de venta mixta</button>{fullMixed&&<><p className="warning-box">Comprueba físicamente todos los productos y números de serie seleccionados. Se registrará una devolución completa, no un segundo ajuste de inventario ni una reversa bancaria automática.</p><button type="button" className="ghost" disabled={locked} onClick={()=>setFullMixed(false)}>Volver a devolución parcial</button></>}</div>}
         <div className="returns-choice-grid">
           <label>Situación del producto
             <select value={returnKind} disabled={locked} onChange={e=>{setReturnKind(e.target.value);setInspectionConfirmed(false);}}>
@@ -347,7 +368,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
         {!denied&&<div className="returns-total"><span>Importe estimado de los productos seleccionados</span><strong>{pesos(total)}</strong></div>}
         {resolution==='refund'&&!denied&&<p className="helper">El importe se calcula sobre el precio efectivamente cobrado, no el precio actual. El reembolso quedará pendiente hasta que confirmes que se pagó fuera del sistema.</p>}
         {resolution!=='refund'&&!denied&&<p className="helper">El cambio o la reparación se registrará como solución solicitada; Tito POS no despacha productos de reemplazo ni gestiona reparaciones automáticamente.</p>}
-        <button className="primary wide" disabled={locked||!inspectionConfirmed||!selected.length||!remaining||backendMissing||detail.sale_status!=='completed'||(denied&&outcome==='rejected'&&!evidence.trim())}>
+        <button className="primary wide" disabled={locked||!inspectionConfirmed||!selected.length||!remaining||(fullMixed&&(!canFullMixed||!fullSelection||returnKind!=='commercial'||resolution!=='refund'))||backendMissing||detail.sale_status!=='completed'||(denied&&outcome==='rejected'&&!evidence.trim())}>
           {busy?'Registrando…':denied?'Registrar evaluación':'Registrar devolución'}
         </button>
       </form>}
@@ -394,7 +415,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
             <td>{resolutionLabels[r.resolution]}</td>
             <td><strong>{pesos(r.amount_clp)}</strong></td>
             <td>{r.refund_status==='pending'?
-              <button className="ghost mini" type="button" disabled={busy} onClick={()=>{setRefundMethod('efectivo');setRefundReference('');setRefundTarget(r);}}>Confirmar reembolso</button>
+              <button className="ghost mini" type="button" disabled={busy} onClick={()=>{void openRefund(r);}}>Confirmar reembolso</button>
               :r.refund_status==='confirmed'?'Confirmado':'No corresponde'}</td>
             <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(r.sale_id)}>DTE de la venta</button>{r.resolution==='refund'&&Number(r.amount_clp)>0&&<button type="button" className="ghost mini" disabled={locked} onClick={()=>openNc('customer_return',r,r.sale_id)}>Nota de crédito</button>}</td>
           </tr>)}</tbody>
@@ -418,12 +439,12 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       <p className="helper pad">Para ver el saldo actualizado, abonos y posibles reembolsos pendientes, abre Más → Clientes y crédito → Cuentas por cobrar.</p>
     </section>}
 
-    {refundTarget&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setRefundTarget(null);}}>
+    {refundTarget&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closeRefund();}}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={'Confirmar reembolso de devolución '+refundTarget.id}>
-        <div className="modal-head"><h3>Confirmar reembolso #{refundTarget.id}</h3><button type="button" className="ghost close" onClick={()=>setRefundTarget(null)} aria-label="Cerrar">×</button></div>
+        <div className="modal-head"><h3>Confirmar reembolso #{refundTarget.id}</h3><button type="button" className="ghost close" onClick={closeRefund} disabled={busy} aria-label="Cerrar">×</button></div>
         <p className="warning-box">Usa esta opción únicamente después de devolver efectivamente {pesos(refundTarget.amount_clp)} al cliente por un medio externo.</p>
         <form className="formstack" onSubmit={confirmRefund}>
-          <label>Medio de devolución del dinero
+          {refundLoading?<p>Consultando pagos originales…</p>:refundError?<p role="alert">{refundError}</p>:refundDistribution?.mixed?<><p>Distribuye el importe entre los pagos originales, sin exceder sus saldos disponibles.</p><div className="table-wrap"><table><thead><tr><th>Pago original</th><th>Disponible</th><th>Reembolso CLP</th><th>Comprobante</th></tr></thead><tbody>{refundDistribution.payments.map(p=><tr key={p.id}><td>{p.method} · #{p.id}<small className="sub">{p.reference||'—'}</small></td><td>{pesos(p.available_clp)}</td><td><input aria-label={'Importe de reembolso '+p.id} type="number" min="0" max={p.available_clp} step="1" disabled={busy} value={refundParts[p.id]?.amount||''} onChange={e=>setRefundParts(old=>({...old,[p.id]:{...old[p.id],amount:e.target.value}}))}/></td><td><input aria-label={'Referencia de reembolso '+p.id} maxLength={120} disabled={busy} value={refundParts[p.id]?.reference||''} onChange={e=>setRefundParts(old=>({...old,[p.id]:{...old[p.id],reference:e.target.value}}))}/></td></tr>)}</tbody></table></div><p>Distribuido: {pesos(parts.reduce((s,p)=>s+p.amount_clp,0))} · Efectivo: {pesos(parts.filter(p=>p.method==='efectivo').reduce((s,p)=>s+p.amount_clp,0))}</p></>:refundDistribution?<><label>Medio de devolución del dinero
             <select value={refundMethod} onChange={e=>setRefundMethod(e.target.value)} disabled={busy}>
               <option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>
               <option value="tarjeta">Tarjeta</option><option value="otro">Otro</option>
@@ -432,7 +453,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
           <label>Comprobante o referencia (opcional)
             <input value={refundReference} maxLength={120} disabled={busy} onChange={e=>setRefundReference(e.target.value)} placeholder="Número de transferencia o comprobante"/>
           </label>
-          <button type="submit" className="primary wide" disabled={busy}>{busy?'Confirmando…':'Confirmar que ya se reembolsó'}</button>
+          </>:null}<button type="submit" className="primary wide" disabled={busy||refundLoading||!refundValid}>{busy?'Confirmando…':'Confirmar que ya se reembolsó'}</button>
         </form>
       </div>
     </div>}

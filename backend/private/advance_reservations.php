@@ -68,6 +68,14 @@ function advanceSaleCommitment(PDO $db,int $biz,int $sale):?array{
 function advanceRequireInvoiceType(PDO $db,int $biz,int $sale,int $type):void{
     if(advanceSaleCommitment($db,$biz,$sale)&&$type!==33)fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
 }
+/** Optional series selection in a preview; null means quantities-only. */
+function advancePreviewSerials(bool $controlled,int $qty,?array $numbers):bool {
+    if(!$controlled){if($numbers!==null)fail('Este producto no controla números de serie.',422);return true;}
+    if($qty%1000!==0)fail('Este producto requiere unidades enteras.',422);
+    if($numbers===null)return false;
+    if(count($numbers)!==intdiv($qty,1000))fail('Selecciona exactamente una serie por unidad de entrega.',422);
+    return true;
+}
 function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
     // Simulation only. No stock, series, payment, DTE, warranty or delivery is written.
     $group->post('/sales/reservations/{id:[0-9]+}/advance-dispatch-preview',static function(Request $request,Response $response,array $args):Response{
@@ -75,13 +83,14 @@ function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
         if(array_diff(array_keys($b),['warehouse_id','items']))fail('Campos inválidos.',422);
         $wid=originId($b['warehouse_id']??null,'warehouse_id');if($wid===null)fail('Selecciona bodega.',422);
         $raw=$b['items']??null;if(!is_array($raw)||!array_is_list($raw)||count($raw)<1||count($raw)>100)fail('Selecciona entre 1 y 100 productos.',422);
-        $items=[];
+        $items=[];$serials=[];
         foreach($raw as $item){
-            if(!is_array($item)||count($item)!==2||!isset($item['product_id'],$item['quantity']))fail('Línea de entrega inválida.',422);
+            if(!is_array($item)||array_diff(array_keys($item),['product_id','quantity','serial_numbers'])||!isset($item['product_id'],$item['quantity']))fail('Línea de entrega inválida.',422);
             $pid=originId($item['product_id'],'product_id');
             try{$qty=advanceMilli($item['quantity']);}catch(InvalidArgumentException $e){fail($e->getMessage(),422);}
             if(!$pid||!$qty||isset($items[$pid]))fail('Cantidad inválida o producto repetido.',422);
             $items[$pid]=$qty;
+            if(array_key_exists('serial_numbers',$item))$serials[$pid]=serialNormalizeList($item['serial_numbers']);
         }ksort($items,SORT_NUMERIC);
         $db->beginTransaction();try{
             originLockCompany($db,$biz);$wid=titoSaleLocation($db,$u,$wid,true,$request);
@@ -90,7 +99,8 @@ function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
             if(!$reservation||$reservation['sale_status']!=='completed')fail('Compromiso anticipado vigente no encontrado en esta bodega.',404);
             $s=$db->prepare('SELECT i.product_id,i.quantity,i.dispatched_quantity,p.name,p.sale_unit,EXISTS(SELECT 1 FROM serial_product_controls c WHERE c.business_id=i.business_id AND c.product_id=i.product_id) AS serial_control FROM serial_reservation_items i JOIN products p ON p.id=i.product_id AND p.business_id=i.business_id WHERE i.business_id=? AND i.reservation_id=? ORDER BY i.product_id FOR UPDATE');
             $s->execute([$biz,$rid]);$byProduct=[];foreach($s->fetchAll() as $line)$byProduct[(int)$line['product_id']]=$line;$s->closeCursor();
-            $stock=$db->prepare('SELECT qty FROM warehouse_stocks WHERE business_id=? AND product_id=? AND warehouse_id=? FOR UPDATE');$out=[];
+            $stock=$db->prepare('SELECT qty FROM warehouse_stocks WHERE business_id=? AND product_id=? AND warehouse_id=? FOR UPDATE');$out=[];$allSeriesValidated=true;$seenUnits=[];
+            $unit=$db->prepare("SELECT id,serial_number FROM serial_units WHERE business_id=? AND product_id=? AND warehouse_id=? AND serial_number=? AND status='in_stock' FOR UPDATE");
             foreach($items as $pid=>$qty){
                 $line=$byProduct[$pid]??null;if(!$line)fail('Producto ajeno al compromiso.',422);
                 if(((int)$line['serial_control']===1||$line['sale_unit']==='unidad')&&$qty%1000!==0)fail('Este producto requiere unidades enteras.',422);
@@ -99,9 +109,18 @@ function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
                 $projection=advanceProjectionForStock($db,$biz,$pid,$wid,$physical,true);$coverage=$projection['lines'][$rid]??null;
                 if(!$coverage)fail('No existe cobertura para la línea.',409);
                 try{$next=advanceApplyDispatch($projection['physical'],$coverage['sold'],$coverage['dispatched'],$coverage['allocated'],$qty);}catch(InvalidArgumentException $e){fail($line['name'].': '.$e->getMessage(),409);}
-                $out[]=['product_id'=>$pid,'name'=>$line['name'],'sale_unit'=>$line['sale_unit'],'serial_selection_required'=>(int)$line['serial_control']===1,'quantity_milli'=>$qty,'physical_before_milli'=>$projection['physical'],'physical_after_milli'=>$next['physical'],'allocated_before_milli'=>$coverage['allocated'],'allocated_after_milli'=>$next['allocated'],'pending_after_milli'=>$next['pending']];
+                $controlled=(int)$line['serial_control']===1;$numbers=$serials[$pid]??null;
+                $validated=advancePreviewSerials($controlled,$qty,$numbers);
+                $selected=[];
+                foreach($numbers??[] as $number){
+                    $unit->execute([$biz,$pid,$wid,$number]);$match=$unit->fetch();$unit->closeCursor();
+                    if(!$match||isset($seenUnits[(int)$match['id']]))fail('Serie no disponible o repetida en los productos de esta bodega: '.$number,409);
+                    $seenUnits[(int)$match['id']]=true;$selected[]=$match['serial_number'];
+                }
+                $allSeriesValidated=$allSeriesValidated&&$validated;
+                $out[]=['series_validated'=>$validated,'validated_serial_numbers'=>$selected,'product_id' =>$pid,'name'=>$line['name'],'sale_unit'=>$line['sale_unit'],'serial_selection_required'=>(int)$line['serial_control']===1,'quantity_milli'=>$qty,'physical_before_milli'=>$projection['physical'],'physical_after_milli'=>$next['physical'],'allocated_before_milli'=>$coverage['allocated'],'allocated_after_milli'=>$next['allocated'],'pending_after_milli'=>$next['pending']];
             }
-            $db->rollBack();return respond($response,['preview_only'=>true,'dispatch_enabled'=>false,'reservation_id'=>$rid,'sale_id'=>(int)$reservation['sale_id'],'items'=>$out]);
+            $db->rollBack();return respond($response,['preview_only'=>true,'dispatch_enabled'=>false,'all_series_validated'=>$allSeriesValidated,'reservation_id'=>$rid,'sale_id'=>(int)$reservation['sale_id'],'items'=>$out]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->get('/sales/advance-settings',static function(Request $request,Response $response):Response{

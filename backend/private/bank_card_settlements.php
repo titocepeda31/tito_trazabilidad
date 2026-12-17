@@ -36,14 +36,15 @@ function registerBankCardRoutes(RouteCollectorProxy $group):void{
         if(array_diff(array_keys($b),['request_id','month','bank_entry_id','sources','fee_clp','provider_reference','reason','include_previous'])||!is_string($b['month']??null)||!is_array($b['sources']??null)||!array_is_list($b['sources'])||count($b['sources'])<2||count($b['sources'])>100)fail('Solicitud de liquidación inválida.',422);
         $w=titoMonthlyWindow($b['month']);$bid=titoCreditUnsigned($b['bank_entry_id']??null,'cartola',1);$fee=titoCreditUnsigned($b['fee_clp']??null,'comisión');$ref=titoCreditString($b,'provider_reference',120,true);$reason=titoCreditString($b,'reason',250,true);$rid=titoCreditUuid($b['request_id']??null);
         $keys=[];foreach($b['sources'] as $s){
-            if(!is_array($s)||array_diff(array_keys($s),['kind','id'])||!in_array($s['kind']??null,['sale','credit_payment','advance_receipt'],true))fail('Origen inválido.',422);
+            if(!is_array($s)||array_diff(array_keys($s),['kind','id'])||!in_array($s['kind']??null,['sale','credit_payment','advance_receipt','sale_payment_line'],true))fail('Origen inválido.',422);
             $id=titoCreditUnsigned($s['id']??null,'origen',1);$k=$s['kind'].':'.$id;if(isset($keys[$k]))fail('Origen repetido.',422);$keys[$k]=true;
         }ksort($keys,SORT_STRING);
         $previous=bankReconPrevious($b['include_previous']??false);$canonical=[$uid,$w['month'],$bid,array_keys($keys),$fee,$ref,$reason];if($previous)$canonical[]=['include_previous'=>true];$hash=hash('sha256',monthlyClosureJson($canonical));$db=db();$db->beginTransaction();try{
             originLockCompany($db,$biz);if(!bankReconReady($db)||!bankCardReady($db))fail('Instala SQL 047 y 048.',503);
             $s=$db->prepare('SELECT id,payload_hash FROM bank_card_settlements WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$prior=$s->fetch();$s->closeCursor();if($prior){if(!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'settlement_id'=>(int)$prior['id']]);}
             $data=bankReconLoad($db,$biz,$w,$previous);$bank=null;$sources=[];foreach($data['entries'] as $r)if((int)$r['id']===$bid)$bank=$r;foreach($data['sources'] as $r)if(isset($keys[$r['kind'].':'.$r['id']]))$sources[]=$r;
-            if(!$bank||$bank['match_id']||$bank['direction']!=='in'||count($sources)!==count($keys))fail('Depósito o cobros no disponibles.',409);
+            if(!$bank||$bank['match_id']||($bank['reserved_transfer_id']??null)!==null||$bank['direction']!=='in'||count($sources)!==count($keys))fail('Depósito o cobros no disponibles.',409);
+            foreach($sources as $source)if($source['kind']==='sale_payment_line'&&!bankMixedSourceReady($db,'bank_card_settlement_lines'))fail('Falta SQL 094 para liquidar componentes de tarjeta.',503);
             $v=bankCardAmounts($sources,$fee,(int)$bank['amount_clp'],$bank['booked_on']);
             $s=$db->prepare('INSERT INTO bank_card_settlements(business_id,bank_entry_id,period_month,gross_clp,fee_clp,net_clp,provider_reference,reason,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
             $s->execute([$biz,$bid,$w['month'],$v['gross'],$v['fee'],$v['net'],$ref,$reason,$uid,$rid,$hash]);$id=(int)$db->lastInsertId();

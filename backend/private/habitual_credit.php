@@ -4,6 +4,10 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/credit_installments.php';
+require_once __DIR__.'/bank_transfers.php';
+require_once __DIR__.'/credit_approvals.php';
+require_once __DIR__.'/client_debt_history.php';
 
 /** Ventas al fiado: no son pagos recibidos, no son documentos SII. */
 function titoCreditUuid(mixed $value): string {
@@ -57,7 +61,8 @@ function titoCommercialCreditLimit(PDO $db,int $biz,int $clientId,int $balance):
     $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
     if($outstanding+$balance>(int)$client['credit_limit_clp'])fail('El saldo a financiar supera el cupo disponible del cliente.',409);
 }
-function titoCreditAccountListSql(): string {
+function titoCreditAccountListSql(?PDO $db=null): string {
+    $guard=$db?bankTransferActivePaymentClause($db):'';
     return "SELECT a.id,a.business_id,a.client_id,c.name AS client_name,a.sale_id,a.status,
     a.original_total_clp,
     COALESCE(adj.adjusted_clp,0) AS adjusted_clp,
@@ -70,7 +75,7 @@ function titoCreditAccountListSql(): string {
     FROM credit_accounts a
     JOIN habitual_clients c ON c.id=a.client_id AND c.business_id=a.business_id
     JOIN users u ON u.id=a.created_by
-    LEFT JOIN (SELECT account_id,SUM(amount_clp) AS paid_clp FROM credit_payments GROUP BY account_id) pay ON pay.account_id=a.id
+    LEFT JOIN (SELECT p.account_id,p.business_id,SUM(p.amount_clp) AS paid_clp FROM credit_payments p WHERE 1=1$guard GROUP BY p.account_id,p.business_id) pay ON pay.account_id=a.id AND pay.business_id=a.business_id
     LEFT JOIN (SELECT account_id,SUM(amount_clp) AS adjusted_clp FROM credit_adjustments GROUP BY account_id) adj ON adj.account_id=a.id
     LEFT JOIN (SELECT account_id,SUM(amount_clp) AS refunded_clp FROM credit_refunds GROUP BY account_id) ref ON ref.account_id=a.id";
 }
@@ -98,6 +103,7 @@ function titoCommercialFields(array $b): array {
     return [titoCreditString($b,'name',150,true),titoCreditString($b,'phone',80),titoCreditString($b,'notes',300),$type,titoCommercialRut($b['rut']??null),titoCreditString($b,'business_activity',150),titoCreditString($b,'address',200),titoCreditString($b,'commune',100),titoCreditString($b,'contact_name',150),$email,$active?1:0];
 }
 function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
+    registerCreditApprovalRoutes($group);
     // Registro comercial separado de crédito, con la misma identidad de cliente.
     $group->get('/clients/commercial',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$query=$request->getQueryParams();
@@ -115,14 +121,15 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $st=$db->prepare('SELECT id,name,phone,notes,client_type,rut,business_activity,address,commune,contact_name,billing_email,is_active,created_at FROM habitual_clients'.$where.' ORDER BY name,id LIMIT 25 OFFSET '.$offset);
         $st->execute($params);return respond($response,['clients'=>$st->fetchAll(),'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/25))]);
     });
+    registerClientCommercialSummaryRoutes($group);
     // Historial por identidad de cliente; nunca inferir vínculos por nombre o RUT.
     $group->get('/clients/commercial/{id:[0-9]+}/history',static function(Request $request,Response $response,array $args): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$cid=(int)$args['id'];$db=db();$q=$request->getQueryParams();
         $tab=$q['tab']??'quotes';$page=filter_var($q['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
-        if(!is_string($tab)||!in_array($tab,['quotes','reservations','sales','products','series','returns','assessments','followups','receivables','service','warranties','repair_warranties','replacements','free_exchanges','replacement_coverages'],true)||$page===false)fail('Filtro inválido.',422);
+        if(!is_string($tab)||!in_array($tab,['quotes','reservations','sales','products','series','returns','assessments','followups','receivables','credit_movements','service','warranties','repair_warranties','replacements','free_exchanges','replacement_coverages'],true)||$page===false)fail('Filtro inválido.',422);
         $s=$db->prepare('SELECT id,name,rut,is_active FROM habitual_clients WHERE business_id=? AND id=?');$s->execute([$biz,$cid]);$client=$s->fetch();$s->closeCursor();if(!$client)fail('Cliente no encontrado.',404);
         // Para ventas históricas sin client_id, usar únicamente un vínculo explícito existente (serie o cuenta de crédito).
-        $saleScope="s.business_id=? AND (s.client_id=? OR (s.client_id IS NULL AND (EXISTS(SELECT 1 FROM serial_sale_snapshots ss WHERE ss.business_id=s.business_id AND ss.sale_id=s.id AND ss.client_id=?) OR EXISTS(SELECT 1 FROM credit_accounts ca WHERE ca.business_id=s.business_id AND ca.sale_id=s.id AND ca.client_id=?))))";
+        $saleScope=clientCommercialSaleScope();
         $params=[$biz,$cid,$cid,$cid];$offset=($page-1)*25;
         switch($tab){
             case 'replacement_coverages':
@@ -139,8 +146,13 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
                 $sql="SELECT c.id,c.sale_id,c.status,c.custody,c.problem,c.created_at,x.serial_number,p.name AS product_name FROM service_cases c JOIN serial_units x ON x.id=COALESCE(c.physical_unit_id,c.unit_id) AND x.business_id=c.business_id JOIN products p ON p.id=x.product_id AND p.business_id=c.business_id WHERE c.business_id=? AND c.client_id=? ORDER BY c.id DESC";
                 $params=[$biz,$cid];break;
             case 'receivables':
-                $sql=titoCreditAccountListSql().' WHERE a.business_id=? AND a.client_id=? ORDER BY a.id DESC';
+                $sql=titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.client_id=? ORDER BY a.id DESC';
                 $params=[$biz,$cid];break;
+            case 'credit_movements':
+                $reversalJoin=bankTransferReady($db)?" LEFT JOIN bank_transfer_allocations trv ON trv.business_id=p.business_id AND trv.payment_id=p.id ":'';
+                $paymentDetail=$reversalJoin?"CASE WHEN trv.reversed_at IS NOT NULL THEN CONCAT(COALESCE(p.reference,''),' · IMPUTACIÓN REVERTIDA: ',trv.reverse_reason) ELSE p.reference END":'p.reference';
+                $sql="SELECT m.* FROM (SELECT p.id,p.account_id,c.sale_id,p.created_at,CASE WHEN p.advance_quote_id IS NULL THEN 'payment' ELSE 'advance' END AS kind,p.amount_clp,p.method,$paymentDetail AS detail,u.email AS actor FROM credit_payments p JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id JOIN users u ON u.id=p.created_by AND u.business_id=p.business_id $reversalJoin WHERE c.business_id=? AND c.client_id=? UNION ALL SELECT a.id,a.account_id,c.sale_id,a.created_at,'adjustment',a.amount_clp,a.kind,a.reason,u.email FROM credit_adjustments a JOIN credit_accounts c ON c.id=a.account_id AND c.business_id=a.business_id JOIN users u ON u.id=a.created_by AND u.business_id=a.business_id WHERE c.business_id=? AND c.client_id=? UNION ALL SELECT r.id,r.account_id,c.sale_id,r.created_at,'refund',r.amount_clp,r.method,r.reference,u.email FROM credit_refunds r JOIN credit_accounts c ON c.id=r.account_id AND c.business_id=r.business_id JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE c.business_id=? AND c.client_id=?) m ORDER BY m.created_at DESC,m.kind,m.id DESC";
+                $params=[$biz,$cid,$biz,$cid,$biz,$cid];break;
             case 'followups':
                 $sql="SELECT f.id,f.quote_id,f.kind,f.channel,f.note,f.status,f.due_on,f.created_at,f.close_note,u.email AS assigned_email FROM quote_followups f JOIN quotes q ON q.id=f.quote_id AND q.business_id=f.business_id AND q.client_id=f.client_id JOIN users u ON u.id=f.assigned_to AND u.business_id=f.business_id WHERE f.business_id=? AND f.client_id=? ORDER BY f.id DESC";
                 $params=[$biz,$cid];break;
@@ -168,6 +180,12 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         }
         $s=$db->prepare($sql.' LIMIT 26 OFFSET '.$offset);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();$more=count($rows)>25;$rows=array_slice($rows,0,25);
         if($tab==='receivables')$rows=creditUFEnrichAccounts($db,$biz,$rows);
+        if($tab==='sales'&&$rows){
+            $ids=array_map(static fn($r)=>(int)$r['id'],$rows);$marks=implode(',',array_fill(0,count($ids),'?'));
+            $s=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.client_id=? AND a.sale_id IN ('.$marks.')');$s->execute([$biz,$cid,...$ids]);$credits=$s->fetchAll();$s->closeCursor();$credits=creditUFEnrichAccounts($db,$biz,$credits);$bySale=[];
+            foreach($credits as $a)$bySale[(int)$a['sale_id']]=clientDebtSaleView($a);
+            foreach($rows as &$row)$row['credit']=$bySale[(int)$row['id']]??null;unset($row);
+        }
         if($tab==='quotes')$rows=array_map('quoteEffective',$rows);
         if($tab==='reservations')$rows=array_map('reservationEffective',$rows);
         return respond($response,['client'=>$client,'tab'=>$tab,'rows'=>$rows,'page'=>$page,'more'=>$more]);
@@ -229,14 +247,14 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
 
     $group->get('/credit/accounts',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];
-        $st=db()->prepare(titoCreditAccountListSql().' WHERE a.business_id=? ORDER BY a.id DESC LIMIT 200');
+        $db=db();$st=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? ORDER BY a.id DESC LIMIT 200');
         $st->execute([$biz]);
         $rows=$st->fetchAll();$st->closeCursor();
         return respond($response,['accounts'=>creditUFEnrichAccounts(db(),$biz,$rows)]);
     });
     $group->get('/credit/accounts/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$db=db();
-        $st=$db->prepare(titoCreditAccountListSql().' WHERE a.business_id=? AND a.id=? LIMIT 1');
+        $st=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.id=? LIMIT 1');
         $st->execute([$biz,$id]);$account=$st->fetch();
         if(!$account)fail('Cuenta por cobrar no encontrada.',404);
         $st->closeCursor();$account=creditUFEnrichAccounts($db,$biz,[$account])[0];
@@ -245,27 +263,35 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $v=dteOne($db,"SELECT agreed_total_uf,settlement_date FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=? AND operation_unit='UF'",[$biz,(int)$account['sale_id']]);
             if($v)$account['uf_simulation']=['original_uf'=>$v['agreed_total_uf'],'origin_date'=>$v['settlement_date'],'as_of'=>quoteToday()];
         }
-        $st=$db->prepare('SELECT p.id,p.amount_clp,p.method,p.reference,p.advance_quote_id,p.created_at,u.email AS received_by_email FROM credit_payments p JOIN users u ON u.id=p.created_by WHERE p.business_id=? AND p.account_id=? ORDER BY p.id DESC');
+        $st=$db->prepare('SELECT p.id,p.amount_clp,p.method,p.reference,p.advance_quote_id,p.created_at,u.email AS received_by_email FROM credit_payments p JOIN users u ON u.id=p.created_by WHERE p.business_id=? AND p.account_id=?'.bankTransferActivePaymentClause($db).' ORDER BY p.id DESC');
         $st->execute([$biz,$id]);
         return respond($response,['account'=>$account,'payments'=>$st->fetchAll()]);
     });
 
+    $group->get('/credit/installment-settings',static function(Request $request,Response $response): Response {
+        $a=titoStaffRequire($request,'can_sell_credit');$isAdmin=($a['role']??'')==='admin';$remote=creditApprovalReady(db());return respond($response,['available'=>($isAdmin||$remote)&&creditPlanReady(db()),'approval_required'=>!$isAdmin,'approval_available'=>$remote]);
+    });
     $group->post('/credit/sales',static function(Request $request,Response $response): Response {
         $admin=titoStaffRequire($request,'can_sell_credit');$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial','credit_mode']))fail('Campos de venta a crédito no permitidos.',422);
+        if(array_diff(array_keys($b),['request_id','client_id','due_date','notes','items','warehouse_id','commercial','credit_mode','installment_plan','approval_action']))fail('Campos de venta a crédito no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);
+        $cashier=($admin['role']??'')==='cashier';$ask=($b['approval_action']??null)==='request';
+        if(array_key_exists('approval_action',$b)&&(!$cashier||!$ask))fail('Acción de autorización inválida.',422);
+        if(!$cashier&&($admin['role']??'')!=='admin')fail('Sin permisos para venta a crédito.',403);
         $clientId=filter_var($b['client_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if($clientId===false)fail('Cliente inválido.',422);
         $due=titoCreditDate($b['due_date']??null);
         $notes=titoCreditString($b,'notes',250);
         $commercialRaw=$b['commercial']??null;
         $creditMode=creditUFMode($b['credit_mode']??'CLP_FIXED');
+        $plan=array_key_exists('installment_plan',$b)?creditPlanParse($b['installment_plan']):null;
+        if($plan!==null){if($creditMode!=='CLP_FIXED')fail('Las cuotas de esta modalidad son fijas en pesos.',422);if($due!==$plan['installments'][0]['due_on'])fail('Fecha de compromiso distinta de la primera cuota.',422);}
         if($creditMode==='UF_INDEXED'&&(!is_array($commercialRaw)||($commercialRaw['operation_unit']??null)!=='UF'||$due===null))fail('Crédito reajustable requiere venta en UF y fecha de vencimiento.',422);
         if(array_key_exists('commercial',$b)&&(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!in_array($commercialRaw['operation_unit']??null,['CLP','UF'],true)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected'])))fail('Confirmación comercial inválida.',422);
         $items=titoCreditLines($b['items']??null,$commercialRaw!==null);
         $db=db();
         $saleLocation=titoSaleLocation($db,$admin,$b['warehouse_id']??null,true,$request);
-        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];if($creditMode!=='CLP_FIXED')$canonical[]=['credit_mode'=>$creditMode];
+        $canonical=[$clientId,$due,$notes,$items,$saleLocation];if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw,'actor_id'=>$uid];if($creditMode!=='CLP_FIXED')$canonical[]=['credit_mode'=>$creditMode];if($plan!==null)$canonical[]=['installment_plan'=>$plan,'actor_id'=>$uid];
         $hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
@@ -276,12 +302,25 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT id,name,rut,credit_enabled,credit_limit_clp,is_active FROM habitual_clients WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$clientId,$biz]);$client=$st->fetch();$st->closeCursor();
             if(!$client)fail('Cliente no encontrado.',404);
-            $st=$db->prepare('SELECT id,sale_id,original_total_clp,payload_hash FROM credit_accounts WHERE business_id=? AND request_id=?');
+            $st=$db->prepare('SELECT id,sale_id,original_total_clp,payload_hash,created_by FROM credit_accounts WHERE business_id=? AND request_id=?');
             $st->execute([$biz,$rid]);$prior=$st->fetch();$st->closeCursor();
             if($prior){
-                if(!hash_equals((string)$prior['payload_hash'],$hash))fail('Identificador reutilizado con contenido diferente.',409);
+                if((int)$prior['created_by']!==$uid||!hash_equals((string)$prior['payload_hash'],$hash))fail('Identificador reutilizado con contenido diferente.',409);
                 $db->commit();
                 return respond($response,['ok'=>true,'sale_id'=>(int)$prior['sale_id'],'account_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['original_total_clp'],'already_recorded'=>true]);
+            }
+            if(isset($plan['initial_payments'])){
+                if(!mixedPaymentOperationalEnabled())fail('Pie mixto en revisión; aún no habilitado para cobrar ni solicitar autorización real.',409);
+                if(!creditMixedPieReady($db))fail('Falta instalar SQL 096.',503);
+            }
+            $approval=null;
+            if($cashier){
+                if(!creditApprovalReady($db))fail('Falta instalar la autorización por venta a crédito.',503);
+                if($plan===null||$creditMode!=='CLP_FIXED')fail('El vendedor debe registrar pie inicial y cuotas en pesos.',422);
+                if($cashSessionId===null)fail('Se requiere turno de caja activo.',409);
+                $approval=creditApprovalFind($db,$biz,$rid,true);
+                if($approval){creditApprovalAssert($approval,$uid,$clientId,$saleLocation,(int)$cashSessionId,$hash);if($ask){$db->commit();return respond($response,['approval'=>creditApprovalView($approval,gmdate('Y-m-d H:i:s'))]);}}
+                elseif(!$ask)fail('Solicita autorización del administrador para esta venta.',403);
             }
             if((int)$client['is_active']!==1||(int)$client['credit_enabled']!==1)fail('El cliente no está habilitado para comprar a crédito.',409);
             $commercial=null;$commercialLines=[];$serialItems=[];
@@ -323,8 +362,19 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             }
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
             if($total<=0)fail('Una venta a crédito debe tener importe positivo.',422);
+            if($plan!==null){if(!creditPlanReady($db))fail('Falta instalar el calendario de cuotas.',503);creditPlanCheck($plan,$total,quoteToday());}
+            $financed=$total-($plan['initial_payment_clp']??0);
             $outstanding=creditPortfolioOutstanding($db,$biz,$clientId);
-            if($outstanding+$total>(int)$client['credit_limit_clp'])fail('El crédito supera el límite autorizado. Revisa abonos o actualiza el límite del cliente.',409);
+            if($outstanding+$financed>(int)$client['credit_limit_clp'])fail('El crédito supera el límite autorizado. Revisa abonos o actualiza el límite del cliente.',409);
+            if($cashier){
+                $snapshot=creditApprovalSnapshot($client,$total,$saleLocation,$plan,$due,$notes,$validated,$serialItems,$commercialRaw);
+                if($ask){
+                    $s=$db->prepare("INSERT INTO credit_sale_approvals(business_id,cashier_id,client_id,warehouse_id,cash_session_id,request_id,payload_hash,snapshot_json,expires_at) VALUES(?,?,?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 24 HOUR))");
+                    $s->execute([$biz,$uid,$clientId,$saleLocation,$cashSessionId,$rid,$hash,json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+                    $approval=creditApprovalFind($db,$biz,$rid,true);$db->commit();return respond($response,['approval'=>creditApprovalView($approval,gmdate('Y-m-d H:i:s'))],201);
+                }
+                creditApprovalCheck($db,$approval,$snapshot);
+            }
             // payment_method='otro' para compatibilidad con el esquema actual.
             // La fuente de verdad de "pendiente" es credit_accounts, NO sales.payment_method.
             $st=$db->prepare("INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id) VALUES(?,?,?,'otro',?,?,?)");
@@ -352,6 +402,8 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $st->execute([$biz,$clientId,$saleId,$uid,$rid,$hash,$total,$due,$notes]);
             $accountId=(int)$db->lastInsertId();
             if($creditMode==='UF_INDEXED')creditUFOpen($db,$biz,$accountId,$saleId,$uid);
+            if($plan!==null)creditPlanStore($db,$biz,$uid,$accountId,(int)$cashSessionId,$rid,$plan);
+            if($cashier){$s=$db->prepare("UPDATE credit_sale_approvals SET status='completed',used_sale_id=?,used_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='approved' AND used_sale_id IS NULL");$s->execute([$saleId,$biz,(int)$approval['id']]);if($s->rowCount()!==1)fail('Autorización ya utilizada.',409);}
             warrantyRecordSale($db,$biz,$saleId,$clientId);
             titoRecordSaleCommission($db,$biz,$saleId,$uid,$total);
             if(($admin['role']??'')==='cashier'){
@@ -361,7 +413,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             if(($admin['role']??'')==='cashier'){
                 titoStaffNotifyAdmins($db,$biz,'Tito POS - Fiado registrado','El cajero registró la venta a crédito #'.$saleId.'. Monto CLP: '.number_format($total,0,',','.').'. Revisa cuentas por cobrar.');
             }
-            return respond($response,['ok'=>true,'sale_id'=>$saleId,'account_id'=>$accountId,'total_clp'=>$total,'balance_clp'=>$total,'warehouse_id'=>$saleLocation],201);
+            return respond($response,['ok'=>true,'sale_id'=>$saleId,'account_id'=>$accountId,'total_clp'=>$total,'balance_clp'=>$financed,'warehouse_id'=>$saleLocation],201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
             throw $e;
@@ -397,6 +449,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $ufPayment=null;
             if($indexed){$ufPayment=creditUFPreparePayment($db,$biz,$accountId,$indexed,$amount,$b['uf_rate_id']??null);$remaining=$ufPayment['balance_clp'];}
             else{$totals=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);$balance=$totals['balance_clp'];if($amount>$balance||$balance<=0)fail('El abono supera el saldo pendiente o la cuenta ya está pagada.',409);$remaining=$balance-$amount;}
+            if($method==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
             $cashSessionId=titoCashSessionForReceipt($db,$admin,$request);
             $st=$db->prepare('INSERT INTO credit_payments(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');
             $st->execute([$biz,$accountId,$uid,$rid,$hash,$amount,$method,$ref,$cashSessionId]);

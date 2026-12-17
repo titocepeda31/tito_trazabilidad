@@ -31,3 +31,9 @@ La modalidad verifica que SQL 080 esté disponible y aplica el límite del emiso
 
 ## Simulación de entrega parcial (16-12-2026)
 El panel existente Reservas y despacho permite preparar cantidades de productos cubiertos por el compromiso. POST /sales/reservations/{id}/advance-dispatch-preview valida empresa, bodega autorizada, venta completada, compromiso pendiente sin cotización, cantidades exactas y cobertura FIFO bajo bloqueo de empresa, reserva y stock. Solo devuelve proyección de existencias y cantidades pendientes, exige enteros para unidades/series e identifica líneas que requerirán selección de series reales. Termina con rollback. No persiste una entrega ni factura/guía, no crea otro cobro ni modifica inventario, costos o garantías. Revalidar todo al construir la futura ruta de confirmación. Sin SQL nueva. PR #24 permanece borrador con base antigua; resolver conflictos con main antes de integrar. Pruebas funcionales aplazadas; CI del cambio por verificar.
+
+### Validación previa de series (solo lectura)
+
+La simulación parcial acepta opcionalmente `serial_numbers` por línea. Si se omiten para un equipo serializado, solo valida cantidades y devuelve `series_validated=false`. Cuando se indican, exige exactamente una serie por unidad, normaliza el listado y verifica bajo bloqueo que cada unidad exista en la empresa, producto y bodega de la entrega con estado `in_stock`. No permite reutilizar la misma unidad ni seleccionar series en productos no serializados. La respuesta diferencia cantidades y series validadas; se revierte la transacción y no se reserva ni descuenta ninguna unidad.
+
+La revisión del borrador POS incluye explícitamente la modalidad de entrega posterior y el tipo de documento previsto. La confirmación física, el historial de entregas, los costos, las garantías y los DTE asociados siguen fuera de la simulación.

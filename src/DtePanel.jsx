@@ -4,6 +4,7 @@ import {TaxProductsPanel,DteTaxReview} from './DteTaxPanel.jsx';
 import DteProviderPreview from './DteProviderPreview.jsx';
 import DteCardPolicyPanel from './DteCardPolicyPanel.jsx';
 import DteRegistry from './DteRegistry.jsx';
+import DteSalesReview from './DteSalesReview.jsx';
 import DteLookup from './DteLookup.jsx';
 import DteSaleIssue from './DteSaleIssue.jsx';
 import DteSaleTest from './DteSaleTest.jsx';
@@ -69,7 +70,7 @@ function DevelopmentDocuments({request,initialSale}){
  </section>;
 }
 export default function DtePanel({request,notify,onNavigate,initialSale='',initialIssue=false}){
- const [config,setConfig]=useState(null),[profile,setProfile]=useState({}),[screen,setScreen]=useState(initialIssue&&initialSale?'saleIssue':'registry'),[target,setTarget]=useState(null),[form,setForm]=useState({business_activity:'',activity_code:'',commune:'',price_basis:'unknown',evidence_reference:''}),[sale,setSale]=useState(String(initialSale||'')),[type,setType]=useState('33'),[selected,setSelected]=useState(null),[rows,setRows]=useState([]),[page,setPage]=useState(1),[more,setMore]=useState(false),[filter,setFilter]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false),[probe,setProbe]=useState(null),[keyReady,setKeyReady]=useState(false),[reason,setReason]=useState('');
+ const [config,setConfig]=useState(null),[profile,setProfile]=useState({}),[screen,setScreen]=useState(initialIssue?(initialSale?'saleIssue':'salesReview'):'registry'),[target,setTarget]=useState(null),[form,setForm]=useState({business_activity:'',activity_code:'',commune:'',price_basis:'unknown',evidence_reference:''}),[sale,setSale]=useState(String(initialSale||'')),[type,setType]=useState('33'),[selected,setSelected]=useState(null),[rows,setRows]=useState([]),[page,setPage]=useState(1),[more,setMore]=useState(false),[filter,setFilter]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false),[probe,setProbe]=useState(null),[keyReady,setKeyReady]=useState(false),[reason,setReason]=useState('');
  const pending=useRef(null),sending=useRef(false),locked=busy||uncertain;
  async function loadConfig(){const d=await request('/dte/config');setProfile(d.profile||{});setConfig(d.config);setKeyReady(d.sandbox_key_configured);const c=d.config;setForm({business_activity:c?.issuer.business_activity||'',activity_code:c?.issuer.activity_code||'',commune:c?.issuer.commune||'',price_basis:c?.price_basis||'unknown',evidence_reference:c?.evidence_reference||''});}
  async function list(p=1,q=filter){const d=await request('/dte/documents?page='+p+(q?'&sale_id='+encodeURIComponent(q):''));setRows(d.rows||[]);setPage(p);setMore(Boolean(d.more));setScreen('list');}
@@ -86,6 +87,7 @@ export default function DtePanel({request,notify,onNavigate,initialSale='',initi
  <nav aria-label="Funciones tributarias" className="panel" style={{padding:12,display:'grid',gap:10}}>
  <div className="inline-actions" style={{flexWrap:'wrap'}}>
  {initialSale&&<button type="button" className={screen==='saleIssue'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('saleIssue');}}>Facturar venta #{initialSale}</button>}
+ <button className={screen==='salesReview'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('salesReview');}}>Ventas por revisar</button>
  <button className={screen==='registry'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('registry');}}>Documentos comerciales</button>
  <button className={screen==='development'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('development');}}>Documentos de desarrollo</button>
  <button className={['list','new','detail'].includes(screen)?'primary':'ghost'} disabled={locked} onClick={()=>read(()=>list(1))}>Borradores</button>
@@ -104,7 +106,8 @@ export default function DtePanel({request,notify,onNavigate,initialSale='',initi
  {screen==='development'&&<DevelopmentDocuments request={request} initialSale={initialSale}/>}
 
  {screen==='saleIssue'&&(target?.sale_id||initialSale)&&<DteSaleIssue key={target?.sale_id||initialSale} request={request} saleId={target?.sale_id||initialSale} onOpen={id=>read(()=>view(id))} onConfig={()=>read(async()=>{await loadConfig();setScreen('config');})} onCard={()=>setScreen('card')} onRegistry={()=>setScreen('registry')}/>}
- {screen==='registry'&&<DteRegistry request={request} onOpen={openRegistry} onLookup={openLookup} initialSale={initialSale}/>}
+ {screen==='salesReview'&&<DteSalesReview request={request} onOpen={saleId=>{setTarget({sale_id:saleId});setScreen('saleIssue');}}/>}
+ {screen==='registry'&&<DteRegistry request={request} onOpen={openRegistry} onLookup={openLookup} initialSale={target?.sale_id||initialSale}/>}
  {screen==='lookup'&&<DteLookup key={target?.origin+'-'+target?.id} request={request} initialType={target?.document_type||'33'} initialFolio={target?.folio||''}/>}
  {screen==='originals'&&<DteOriginalPanel key={target?.target_id||'all'} request={request} initialOriginal={target?.target_id} initialSale={target?.sale_id}/>}
  {screen==='guides'&&<DteDispatchGuides key={target?.target_id||'all'} request={request} initialDispatch={target?.target_id} initialSale={target?.sale_id} initialSaleStatus={target?.sale_status}/>}

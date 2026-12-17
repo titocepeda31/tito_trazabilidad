@@ -156,3 +156,13 @@ function advanceReversalEvaluate(array $request,array $balances):array{
     }
     return ['lines'=>$plans,'execution_enabled'=>false];
 }
+
+/** Project an executed reversal without rewriting original sold/delivered quantities.
+ * The caller must persist the ledger and inventory atomically; proposals are not executions.
+ */
+function advanceReversalInventoryProjection(int $physical,int $sold,int $delivered,int $cancelled,int $returned,int $cancelNow,int $returnNow):array{
+    advanceQuantity($physical);
+    $plan=advanceReversalPlan($sold,$delivered,$cancelled,$returned,$cancelNow,$returnNow);
+    $after=advanceQuantity($physical+$returnNow);
+    return $plan+['physical_before'=>$physical,'physical_after'=>$after,'sold_original'=>$sold,'delivered_original'=>$delivered,'net_delivered'=>$delivered-$plan['returned_after'],'commitment_closed'=>$plan['pending_after']===0];
+}

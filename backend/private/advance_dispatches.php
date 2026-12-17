@@ -163,7 +163,37 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
         $result=advanceDispatchResult($db,$biz,$id,false);$db->commit();return $result;
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
+/** Internal preview only: never a fiscal document or authorization to transport. */
+function advanceGuideDraft(array $delivery,array $transport):array{
+    $h=$delivery['dispatch'];
+    if((int)$h['test_invoice_folio']<=0||!$delivery['items'])throw new InvalidArgumentException('Entrega sin factura de prueba o detalle.');
+    $lines=[];
+    foreach($delivery['items'] as $l){
+        $qty=advanceMilli($l['quantity']);
+        if(!$qty||((int)$l['serial_control']===1?count($l['units'])*1000!==$qty:count($l['units'])!==0))throw new InvalidArgumentException('Detalle de entrega inconsistente.');
+        $lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'quantity'=>advanceDispatchDecimal($qty),'serial_numbers'=>array_column($l['units'],'serial_number')];
+    }
+    return ['purpose'=>'internal_advance_guide_preview','environment'=>'development','document_type'=>52,'official_folio'=>null,'emission_enabled'=>false,'transport_authorized'=>false,'dispatch_id'=>(int)$h['id'],'sale_id'=>(int)$h['sale_id'],'warehouse_id'=>(int)$h['warehouse_id'],'reference'=>['document_type'=>33,'test_folio'=>(int)$h['test_invoice_folio']],'lines'=>$lines,'transport'=>$transport,'tax_status'=>'requires_validation'];
+}
+
 function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
+    $group->post('/dte/advance-dispatches/{id:[0-9]+}/guide-preview',static function(Request $request,Response $response,array $args):Response{
+        $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];
+        if(!advanceSalesDevEnabled($biz))fail('Vista previa disponible solo en desarrollo.',403);
+        $b=requestBody($request);
+        if(array_diff(array_keys($b),['departure_on','origin_address','origin_commune','destination_address','destination_commune','carrier_rut','driver_rut','driver_name','vehicle_plate','evidence_reference','confirmed_not_departed','confirmed_no_external_guide']))fail('Campos no permitidos.',422);
+        $transport=dteGuideInputs($b,quoteToday());$db=db();
+        if(!advanceDispatchSchemaReady($db)||!advanceWarrantySchemaReady($db)||!dteSaleTestReady($db))fail('Esquema de prueba no disponible.',503);
+        $db->beginTransaction();
+        try{
+            originLockCompany($db,$biz);
+            $h=dteOne($db,"SELECT d.id FROM advance_dispatches d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id JOIN dte_sale_test_attempts a ON a.id=d.test_invoice_attempt_id AND a.business_id=d.business_id AND a.sale_id=d.sale_id AND a.folio=d.test_invoice_folio WHERE d.business_id=? AND d.id=? AND s.status='completed' AND a.document_type=33 AND a.status='provider_confirmed' FOR UPDATE",[$biz,$id]);
+            if(!$h)fail('Entrega de prueba no encontrada.',404);
+            $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
+            $db->rollBack();return respond($response,['snapshot'=>$draft,'preview_hash'=>dteSandboxHash($draft)]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+
     $group->post('/sales/reservations/{id:[0-9]+}/advance-dispatch',static function(Request $request,Response $response,array $args):Response{
         $actor=$request->getAttribute('currentUser');$biz=(int)$actor['business_id'];
         if(!advanceDispatchEnabled()||!advanceSalesDevEnabled($biz))fail('El despacho efectivo anticipado está bloqueado hasta completar integración y QA.',403);

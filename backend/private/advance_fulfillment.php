@@ -118,3 +118,26 @@ function advanceReversalInput(array $body):array{
     ksort($out,SORT_STRING);
     return ['request_id'=>strtolower($rid),'reason'=>trim($reason),'lines'=>array_values($out)];
 }
+
+/** Evaluate normalized requests against trusted, locked ledger balances.
+ * Serialized returns remain blocked until unit-level evidence is implemented. */
+function advanceReversalEvaluate(array $request,array $balances):array{
+    $plans=[];
+    foreach($request['lines'] as $line){
+        $id=$line['sale_item_id'];$d=$line['dispatch_id'];
+        if(!isset($balances[$id]))throw new InvalidArgumentException('Detalle ajeno a la venta.');
+        $b=&$balances[$id];
+        if($line['return_milli']>0){
+            if(!isset($b['dispatches'][$d]))throw new InvalidArgumentException('Entrega ajena al detalle.');
+            $delivery=&$b['dispatches'][$d];
+            if($delivery['serial_control'])throw new InvalidArgumentException('Devolución por serie aún no habilitada.');
+            advanceQuantity($delivery['quantity']);advanceQuantity($delivery['returned']);
+            if($delivery['returned']>$delivery['quantity']||$line['return_milli']>$delivery['quantity']-$delivery['returned'])throw new InvalidArgumentException('Devolución excede entrega.');
+        }
+        $p=advanceReversalPlan($b['sold'],$b['delivered'],$b['cancelled'],$b['returned'],$line['cancel_milli'],$line['return_milli']);
+        $b['cancelled']=$p['cancelled_after'];$b['returned']=$p['returned_after'];
+        if($line['return_milli']>0){$delivery['returned']+=$line['return_milli'];unset($delivery);}
+        $plans[]=$line+$p;unset($b);
+    }
+    return ['lines'=>$plans,'execution_enabled'=>false];
+}

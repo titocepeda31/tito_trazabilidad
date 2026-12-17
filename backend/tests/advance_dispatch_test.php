@@ -42,3 +42,18 @@ foreach([
 expectDispatch(advanceDispatchDecimal(0)==='0.000'&&advanceDispatchDecimal(1001)==='1.001'&&advanceDispatchDecimal(1000000000000)==='1000000000.000','Decimal exacto.');
 expectDispatch(!advanceDispatchEnabled(),'La salida efectiva no debe estar disponible antes de QA y garantías.');
 echo "OK solicitudes normalizadas, idempotencia, cantidades exactas y bloqueo del despacho\n";
+
+
+$delivery=['dispatch'=>['id'=>7,'sale_id'=>8,'warehouse_id'=>9,'test_invoice_folio'=>123],'items'=>[
+ ['sale_item_id'=>10,'product_id'=>1,'quantity'=>'1.000','serial_control'=>1,'units'=>[['serial_number'=>'SERIE-A']]],
+ ['sale_item_id'=>11,'product_id'=>2,'quantity'=>'0.250','serial_control'=>0,'units'=>[]]
+]];
+$guide=advanceGuideDraft($delivery,['vehicle_plate'=>'ABCD12']);
+expectDispatch($guide['reference']===['document_type'=>33,'test_folio'=>123],'Referencia factura original.');
+expectDispatch($guide['dispatch_id']===7&&$guide['sale_id']===8,'Identidad entrega.');
+expectDispatch($guide['lines'][0]['serial_numbers']===['SERIE-A']&&$guide['lines'][1]['quantity']==='0.250','Detalle parcial exacto.');
+expectDispatch(!$guide['emission_enabled']&&!$guide['transport_authorized']&&$guide['official_folio']===null,'Borrador no fiscal.');
+$delivery['items'][0]['quantity']='2.000';
+$blocked=false;try{advanceGuideDraft($delivery,[]);}catch(InvalidArgumentException $e){$blocked=true;}
+expectDispatch($blocked,'Rechazar cantidad serializada inconsistente.');
+echo "OK guía interna por entrega y referencia de prueba\n";

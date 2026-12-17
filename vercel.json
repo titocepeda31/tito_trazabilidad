@@ -11,7 +11,8 @@
   "git": {
     "deploymentEnabled": {
       "rt014-transferencias-multiples": false,
-      "pilot-external-invoice-xml": false
+      "pilot-external-invoice-xml": false,
+      "pilot-dte-sales-review": false
     }
   }
 }

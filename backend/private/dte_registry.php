@@ -84,7 +84,56 @@ function dteRegistryRead(PDO $db,int $biz,array $f,?int $productId=null):array{
     $st=$db->prepare($sql);$st->execute($args);$rows=$st->fetchAll();$st->closeCursor();
     return ['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25,'missing'=>$missing];
 }
+// Revisión operativa local: ausencia de original no demuestra que falte un DTE en SII.
+function dteSalesReviewFilters(array $q):array{
+    if(array_diff(array_keys($q),['sale_id','from','to','page']))fail('Filtro de ventas por revisar inválido.',422);
+    $f=dteRegistryFilters($q);
+    foreach(['from','to'] as $k)if($f[$k]!==null&&($f[$k]<'2000-01-01'||$f[$k]>'2099-12-31'))fail('Fecha fuera del rango permitido.',422);
+    return ['sale_id'=>$f['sale_id'],'from'=>$f['from'],'to'=>$f['to'],'page'=>(int)$f['page']];
+}
+function dteSalesReviewUtcDay(string $day,bool $next=false):string{
+    $zone=new DateTimeZone('America/Santiago');
+    if($next)$day=(new DateTimeImmutable($day.' 12:00:00',$zone))->modify('+1 day')->format('Y-m-d');
+    return (new DateTimeImmutable($day.' 00:00:00',$zone))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+}
+function dteSalesReviewQuery(int $biz,array $f):array{
+    $sql="SELECT s.id AS sale_id,s.created_at,s.total_clp,s.client_name_snapshot,s.client_rut_snapshot,s.payment_method,
+        EXISTS(SELECT 1 FROM credit_accounts c WHERE c.business_id=s.business_id AND c.sale_id=s.id) AS has_credit,
+        EXISTS(SELECT 1 FROM dte_documents d WHERE d.business_id=s.business_id AND d.active_sale_id=s.id AND d.status='draft') AS has_draft,
+        EXISTS(SELECT 1 FROM dte_commercial_attempts a WHERE a.business_id=s.business_id AND a.sale_id=s.id) AS has_attempt,
+        (SELECT e.document_route FROM dte_card_sale_evidence e WHERE e.business_id=s.business_id AND e.sale_id=s.id ORDER BY e.id DESC LIMIT 1) AS card_route
+        FROM sales s WHERE s.business_id=? AND s.status='completed'
+        AND NOT EXISTS(SELECT 1 FROM dte_original_documents o WHERE o.business_id=s.business_id AND o.sale_id=s.id AND o.environment='production')";
+    $params=[$biz];
+    if($f['sale_id']!==null){$sql.=' AND s.id=?';$params[]=$f['sale_id'];}
+    if($f['from']!==null){$sql.=' AND s.created_at>=?';$params[]=dteSalesReviewUtcDay($f['from']);}
+    if($f['to']!==null){$sql.=' AND s.created_at<?';$params[]=dteSalesReviewUtcDay($f['to'],true);}
+    return [$sql.' ORDER BY s.created_at DESC,s.id DESC LIMIT 26 OFFSET '.(($f['page']-1)*25),$params];
+}
+function dteSalesReviewState(array $row):string{
+    if((int)$row['has_attempt']!==0)return 'attempt_history';
+    if($row['payment_method']==='tarjeta'){
+        if(in_array($row['card_route'],['external','voucher'],true))return 'card_external';
+        if($row['card_route']!=='tito')return 'card_review';
+    }
+    return (int)$row['has_draft']!==0?'draft':'no_draft';
+}
+function dteSalesReviewRead(PDO $db,int $biz,array $f):array{
+    $required=['sales','credit_accounts','dte_documents','dte_original_documents','dte_commercial_attempts','dte_card_sale_evidence'];
+    $st=$db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.implode(',',array_fill(0,count($required),'?')).')');
+    $st->execute($required);$missing=array_values(array_diff($required,$st->fetchAll(PDO::FETCH_COLUMN)));$st->closeCursor();
+    if($missing)return ['available'=>false,'missing'=>$missing,'rows'=>[],'more'=>false,'page'=>$f['page']];
+    [$sql,$params]=dteSalesReviewQuery($biz,$f);$st=$db->prepare($sql);$st->execute($params);$raw=$st->fetchAll();$st->closeCursor();
+    $rows=[];foreach(array_slice($raw,0,25) as $row){
+        $rows[]=['sale_id'=>(string)$row['sale_id'],'sale_on'=>(new DateTimeImmutable($row['created_at'],new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Santiago'))->format('Y-m-d'),'total_clp'=>(int)$row['total_clp'],'customer'=>$row['client_name_snapshot'],'rut'=>$row['client_rut_snapshot'],'payment_method'=>$row['payment_method'],'has_credit'=>(bool)$row['has_credit'],'review_state'=>dteSalesReviewState($row),'card_route'=>$row['card_route']];
+    }
+    return ['available'=>true,'missing'=>[],'rows'=>$rows,'more'=>count($raw)>25,'page'=>$f['page']];
+}
 function registerDteRegistryRoutes(RouteCollectorProxy $group):void{
+    $group->get('/dte/sales-review',static function(Request $request,Response $response):Response{
+        $a=adminOnly($request);$f=dteSalesReviewFilters($request->getQueryParams());
+        return respond($response->withHeader('Cache-Control','private, no-store'),dteSalesReviewRead(db(),(int)$a['business_id'],$f));
+    });
     $group->get('/dte/registry',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$f=dteRegistryFilters($request->getQueryParams());
         return respond($response,['environment'=>'commercial','production_emission_enabled'=>false]+dteRegistryRead(db(),(int)$a['business_id'],$f));

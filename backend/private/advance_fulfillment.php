@@ -91,3 +91,11 @@ function advanceOrdinaryWithdrawalAllowed(array $projection,int $quantity,?int $
     return $reservationId===null?$quantity<=$projection['free']:
         isset($projection['regular'][$reservationId])&&$quantity<=$projection['regular'][$reservationId];
 }
+
+/** Read-only reversal plan. Cancellation releases undelivered demand; returns
+ * require actual delivery evidence. No fiscal, cash or inventory writes here. */
+function advanceReversalPlan(int $sold,int $delivered,int $cancelled,int $returned,int $cancelNow,int $returnNow):array{
+    foreach([$sold,$delivered,$cancelled,$returned,$cancelNow,$returnNow] as $n)advanceQuantity($n);
+    if($sold===0||$delivered+$cancelled>$sold||$returned>$delivered||$cancelNow+$returnNow===0||$cancelNow>$sold-$delivered-$cancelled||$returnNow>$delivered-$returned)throw new InvalidArgumentException('Reversión excede saldo disponible.');
+    return ['pending_before'=>$sold-$delivered-$cancelled,'pending_after'=>$sold-$delivered-$cancelled-$cancelNow,'cancelled_after'=>$cancelled+$cancelNow,'returned_after'=>$returned+$returnNow,'physical_return_required'=>$returnNow,'commitment_release'=>$cancelNow,'warranty_review_required'=>$returnNow>0,'fiscal_review_required'=>true,'execution_enabled'=>false];
+}

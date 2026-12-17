@@ -34,3 +34,15 @@ $c=bankTransferItems(array_reverse($a));
 if(bankTransferHash($a)!==bankTransferHash($c))throw new RuntimeException('Orden no canónico.');
 if(bankTransferOperationalEnabled())throw new RuntimeException('Activación prematura.');
 echo "OK RT-014: validación de registro y bloqueo operativo\n";
+
+require_once __DIR__.'/../private/discount_approvals.php';
+$sale=['request_id'=>'12345678-1234-4234-8234-123456789abc','payment_method'=>'transferencia','items'=>[['product_id'=>1,'quantity'=>1]],'bank_reference'=>'ref-001'];
+$fp=titoSaleDiscountFingerprint($sale);
+if($fp!==titoSaleDiscountFingerprint(array_replace($sale,['bank_reference'=>'REF-001'])))throw new RuntimeException('Referencia no normalizada en autorización.');
+if($fp===titoSaleDiscountFingerprint(array_replace($sale,['bank_reference'=>'REF-002'])))throw new RuntimeException('La autorización admite cambiar referencia bancaria.');
+transferHttpReject(fn()=>titoSaleDiscountFingerprint(array_replace($sale,['payment_method'=>'efectivo'])));
+transferHttpReject(fn()=>bankTransferDirectReference(['bank_reference'=>'A B'],'transferencia'));
+putenv('TITO_BANK_ACCOUNT_ALIASES_999999={"Banco principal":"CTA-01","Cuenta local":"CTA-01","Otra cuenta":"CTA-02"}');
+if(bankTransferAccountKey(999999,' banco principal ')!=='CTA-01'||bankTransferAccountKey(999999,'Cuenta local')!=='CTA-01'||bankTransferAccountKey(999999,'Otra cuenta')!=='CTA-02'||bankTransferAccountKey(999999,'Sin identificar')!==null)throw new RuntimeException('Alias de cuenta bancaria incorrecto.');
+putenv('TITO_BANK_ACCOUNT_ALIASES_999999');
+echo "OK RT-014: referencia vinculada a autorización y alias de cuenta\n";

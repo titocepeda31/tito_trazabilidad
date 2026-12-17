@@ -194,6 +194,36 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 
+    $group->post('/dte/advance-dispatches/{id:[0-9]+}/guide-draft',static function(Request $request,Response $response,array $args):Response{
+        $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];
+        if(!advanceSalesDevEnabled($biz))fail('Vista previa disponible solo en desarrollo.',403);
+        $b=requestBody($request);
+        if(array_diff(array_keys($b),['departure_on','origin_address','origin_commune','destination_address','destination_commune','carrier_rut','driver_rut','driver_name','vehicle_plate','evidence_reference','confirmed_not_departed','confirmed_no_external_guide','request_id','preview_hash','confirmed']))fail('Campos no permitidos.',422);
+        $rid=titoCreditUuid($b['request_id']??null);$sha=$b['preview_hash']??null;
+        if(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha)||($b['confirmed']??false)!==true)fail('Confirma la vista previa.',422);
+        $uid=(int)$actor['id'];$hash=dteSandboxHash([$uid,$id,$b]);$db=db();
+        if(!advanceDispatchSchemaReady($db)||!advanceWarrantySchemaReady($db)||!dteSaleTestReady($db))fail('Esquema de prueba no disponible.',503);
+        $db->beginTransaction();
+        try{
+            originLockCompany($db,$biz);
+            $old=dteOne($db,'SELECT id,guide_payload_hash,guide_snapshot_json,guide_snapshot_sha256 FROM advance_dispatches WHERE business_id=? AND guide_request_id=? FOR UPDATE',[$biz,$rid]);
+            if($old){
+                if((int)$old['id']!==$id||!hash_equals((string)$old['guide_payload_hash'],$hash)||!hash_equals((string)$old['guide_snapshot_sha256'],hash('sha256',(string)$old['guide_snapshot_json'])))fail('Solicitud reutilizada o borrador inconsistente.',409);
+                $db->commit();return respond($response,['ok'=>true,'dispatch_id'=>$id,'already_recorded'=>true]);
+            }
+            $transport=dteGuideInputs($b,quoteToday());
+            $h=dteOne($db,"SELECT d.id FROM advance_dispatches d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id JOIN dte_sale_test_attempts a ON a.id=d.test_invoice_attempt_id AND a.business_id=d.business_id AND a.sale_id=d.sale_id AND a.folio=d.test_invoice_folio WHERE d.business_id=? AND d.id=? AND s.status='completed' AND a.document_type=33 AND a.status='provider_confirmed' FOR UPDATE",[$biz,$id]);
+            if(!$h)fail('Entrega de prueba no encontrada.',404);
+            $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
+            if(!hash_equals($sha,dteSandboxHash($draft)))fail('Vista previa cambió. Recalcula.',409);
+            $json=dteSandboxJson($draft);
+            $q=$db->prepare('UPDATE advance_dispatches SET guide_snapshot_json=?,guide_snapshot_sha256=?,guide_request_id=?,guide_payload_hash=?,guide_created_by=?,guide_created_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND guide_request_id IS NULL AND guide_snapshot_json IS NULL');
+            $q->execute([$json,hash('sha256',$json),$rid,$hash,$uid,$biz,$id]);
+            if($q->rowCount()!==1)fail('Ya existe un borrador para esta entrega.',409);
+            $db->commit();return respond($response,['ok'=>true,'dispatch_id'=>$id,'already_recorded'=>false],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+
     $group->post('/sales/reservations/{id:[0-9]+}/advance-dispatch',static function(Request $request,Response $response,array $args):Response{
         $actor=$request->getAttribute('currentUser');$biz=(int)$actor['business_id'];
         if(!advanceDispatchEnabled()||!advanceSalesDevEnabled($biz))fail('El despacho efectivo anticipado está bloqueado hasta completar integración y QA.',403);

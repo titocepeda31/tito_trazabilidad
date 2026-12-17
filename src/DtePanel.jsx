@@ -13,6 +13,7 @@ import DteSandboxPanel from './DteSandboxPanel.jsx';
 import DteLab from './DteLab.jsx';
 import DteAttemptReviews from './DteAttemptReviews.jsx';
 import DteDispatchGuides from './DteDispatchGuides.jsx';
+import AdvanceReversals from './AdvanceReversals.jsx';
 import DteOriginalPanel,{DteOriginalRegister} from './DteOriginalPanel.jsx';
 const types={33:'Factura electrónica',34:'Factura no afecta o exenta',39:'Boleta electrónica',41:'Boleta no afecta o exenta'};
 const probeLabels={not_configured:'Clave de desarrollo no configurada en servidor',curl_unavailable:'Extensión cURL no disponible',invalid_server_configuration:'Configuración inválida',unreachable:'Sin conexión con el ambiente de desarrollo',provider_error:'Proveedor rechazó la consulta',unexpected_response:'Respuesta no reconocida',connected:'Conexión de desarrollo confirmada'};
@@ -126,7 +127,7 @@ export default function DtePanel({request,notify,onNavigate,initialSale='',initi
  <button className={screen==='card'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('card')}>Pagos con tarjeta</button>
  <button className={screen==='tax'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('tax')}>Impuestos por producto</button>
  </div></details></nav>
- {screen==='development'&&<><DevelopmentDocuments request={request} initialSale={initialSale}/><AdvanceGuides request={request}/></>}
+ {screen==='development'&&<><DevelopmentDocuments request={request} initialSale={initialSale}/><AdvanceGuides request={request}/><AdvanceReversals request={request} initialSale={initialSale}/></>}
 
  {screen==='saleIssue'&&(target?.sale_id||initialSale)&&<DteSaleIssue key={target?.sale_id||initialSale} request={request} saleId={target?.sale_id||initialSale} onOpen={id=>read(()=>view(id))} onConfig={()=>read(async()=>{await loadConfig();setScreen('config');})} onCard={()=>setScreen('card')} onRegistry={()=>setScreen('registry')}/>}
  {screen==='salesReview'&&<DteSalesReview request={request} onOpen={saleId=>{setTarget({sale_id:saleId});setScreen('saleIssue');}}/>}

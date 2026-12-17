@@ -19,6 +19,7 @@ require __DIR__ . '/../private/pos_clients.php';
 require __DIR__ . '/../private/advance_fulfillment.php';
 require __DIR__ . '/../private/advance_reservations.php';
 require __DIR__ . '/../private/advance_dispatches.php';
+require __DIR__ . '/../private/advance_reversals.php';
 require __DIR__ . '/../private/advance_warranties.php';
 require __DIR__ . '/../private/access_roles.php';
 require __DIR__ . '/../private/organization.php';
@@ -506,6 +507,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerPosClientRoutes($group);
     registerAdvanceSaleRoutes($group);
     registerAdvanceDispatchRoutes($group);
+    registerAdvanceReversalRoutes($group);
     registerAccessRoleRoutes($group);
     registerOrganizationRoutes($group);
     registerSalesPointRoutes($group);

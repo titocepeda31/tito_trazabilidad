@@ -105,32 +105,47 @@ function advanceReversalInput(array $body):array{
     if(array_diff(array_keys($body),['request_id','reason','lines']))throw new InvalidArgumentException('Campos de reversión no admitidos.');
     $rid=$body['request_id']??null;$reason=$body['reason']??null;$lines=$body['lines']??null;
     if(!is_string($rid)||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/Di',$rid)||!is_string($reason)||trim($reason)===''||strlen($reason)>250||!is_array($lines)||!array_is_list($lines)||count($lines)<1||count($lines)>100)throw new InvalidArgumentException('Solicitud de reversión inválida.');
-    $out=[];
+    $out=[];$seenUnits=[];
     foreach($lines as $l){
-        if(!is_array($l)||array_diff(array_keys($l),['sale_item_id','cancel_quantity','return_quantity','dispatch_id']))throw new InvalidArgumentException('Detalle inválido.');
+        if(!is_array($l)||array_diff(array_keys($l),['sale_item_id','cancel_quantity','return_quantity','dispatch_id','unit_ids']))throw new InvalidArgumentException('Detalle inválido.');
         $id=$l['sale_item_id']??null;$dispatch=$l['dispatch_id']??null;
         $cancel=advanceMilli($l['cancel_quantity']??'0');$return=advanceMilli($l['return_quantity']??'0');
         if(!is_int($id)||$id<1||($cancel===0&&$return===0)||($cancel>0&&$return>0)||($return>0&&(!is_int($dispatch)||$dispatch<1))||($cancel>0&&$dispatch!==null))throw new InvalidArgumentException('Separa cancelación y devolución por entrega.');
+        $units=$l['unit_ids']??[];
+        if(!is_array($units)||!array_is_list($units)||count($units)>500||($cancel>0&&$units))throw new InvalidArgumentException('Series inválidas.');
+        foreach($units as $unit){
+            if(!is_int($unit)||$unit<1||isset($seenUnits[$unit]))throw new InvalidArgumentException('Unidad inválida o repetida.');
+            $seenUnits[$unit]=true;
+        }
+        if(count($seenUnits)>500)throw new InvalidArgumentException('Máximo 500 series por propuesta.');
+        sort($units,SORT_NUMERIC);
         $key=$id.':'.($dispatch??0);
         if(isset($out[$key]))throw new InvalidArgumentException('Línea repetida.');
-        $out[$key]=['sale_item_id'=>$id,'dispatch_id'=>$dispatch,'cancel_milli'=>$cancel,'return_milli'=>$return];
+        $out[$key]=['sale_item_id'=>$id,'dispatch_id'=>$dispatch,'cancel_milli'=>$cancel,'return_milli'=>$return,'unit_ids'=>$units];
     }
     ksort($out,SORT_STRING);
     return ['request_id'=>strtolower($rid),'reason'=>trim($reason),'lines'=>array_values($out)];
 }
 
 /** Evaluate normalized requests against trusted, locked ledger balances.
- * Serialized returns remain blocked until unit-level evidence is implemented. */
+ * Serialized returns require exact immutable delivery-unit evidence. */
 function advanceReversalEvaluate(array $request,array $balances):array{
     $plans=[];
     foreach($request['lines'] as $line){
         $id=$line['sale_item_id'];$d=$line['dispatch_id'];
         if(!isset($balances[$id]))throw new InvalidArgumentException('Detalle ajeno a la venta.');
         $b=&$balances[$id];
+        if(($b['sale_unit']??null)==='unidad'&&($line['cancel_milli']%1000!==0||$line['return_milli']%1000!==0))throw new InvalidArgumentException('Producto requiere unidades enteras.');
         if($line['return_milli']>0){
             if(!isset($b['dispatches'][$d]))throw new InvalidArgumentException('Entrega ajena al detalle.');
             $delivery=&$b['dispatches'][$d];
-            if($delivery['serial_control'])throw new InvalidArgumentException('Devolución por serie aún no habilitada.');
+            if($delivery['serial_control']){
+                if($line['return_milli']%1000!==0||count($line['unit_ids'])!==intdiv($line['return_milli'],1000))throw new InvalidArgumentException('Selecciona una serie entregada por unidad.');
+                foreach($line['unit_ids'] as $unit){
+                    if(!isset($delivery['units'][$unit])||!empty($delivery['returned_units'][$unit]))throw new InvalidArgumentException('Unidad ajena a la entrega o ya devuelta.');
+                    $delivery['returned_units'][$unit]=true;
+                }
+            }elseif($line['unit_ids'])throw new InvalidArgumentException('Producto sin control de serie.');
             advanceQuantity($delivery['quantity']);advanceQuantity($delivery['returned']);
             if($delivery['returned']>$delivery['quantity']||$line['return_milli']>$delivery['quantity']-$delivery['returned'])throw new InvalidArgumentException('Devolución excede entrega.');
         }

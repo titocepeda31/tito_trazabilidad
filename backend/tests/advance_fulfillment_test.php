@@ -41,3 +41,42 @@ foreach([[4000,2000,1000,0,2000,0],[4000,2000,0,1000,0,2000],[4000,0,0,0,0,1000]
     assertAdvance($blocked,'Reversión inválida aceptada');
 }
 echo "OK saldos de anulación y devolución anticipada\n";
+
+require __DIR__.'/../private/advance_reversals.php';
+$requestId='abcd1234-0000-0000-0000-0123456789ab';
+$input=fn(array $lines)=>advanceReversalInput(['request_id'=>$requestId,'reason'=>' Prueba de devolución ','lines'=>$lines]);
+$balances=[10=>['sale_item_id'=>10,'product_id'=>99,'name'=>'Equipo','sale_unit'=>'unidad','sold'=>5000,'delivered'=>3000,'cancelled'=>0,'returned'=>0,'dispatches'=>[
+    20=>['quantity'=>2000,'returned'=>0,'serial_control'=>true,'units'=>[101=>['unit_id'=>101,'serial_number'=>'S101'],102=>['unit_id'=>102,'serial_number'=>'S102']],'returned_units'=>[]],
+    21=>['quantity'=>1000,'returned'=>0,'serial_control'=>true,'units'=>[103=>['unit_id'=>103,'serial_number'=>'S103']],'returned_units'=>[]],
+]]];
+$cancel=['sale_item_id'=>10,'cancel_quantity'=>'1'];
+$return=['sale_item_id'=>10,'dispatch_id'=>20,'return_quantity'=>'2','unit_ids'=>[102,101]];
+$req=$input([$return,$cancel]);
+$r=advanceReversalEvaluate($req,$balances);
+assertAdvance(count($r['lines'])===2&&!$r['execution_enabled']&&$r['lines'][0]['pending_after']===1000&&$r['lines'][1]['returned_after']===2000,'Reversión mixta serializada');
+assertAdvance($req===$input([$cancel,array_replace($return,['unit_ids'=>[101,102]])]),'Solicitud canónica');
+$ctx=['sale_id'=>1,'reservation_id'=>2,'balances'=>$balances];
+$snapshot=advanceReversalSnapshot($ctx,$req);
+assertAdvance($snapshot['lines'][1]['units'][0]['serial_number']==='S101'&&!$snapshot['execution_enabled'],'Evidencia de serie y bloqueo');
+assertAdvance(advanceReversalDigest($snapshot)===advanceReversalDigest(advanceReversalSnapshot($ctx,$req)),'Huella reproducible');
+$changed=$ctx;$changed['balances'][10]['returned']=1000;$changed['balances'][10]['dispatches'][21]['returned']=1000;
+assertAdvance(advanceReversalDigest($snapshot)!==advanceReversalDigest(advanceReversalSnapshot($changed,$req)),'Huella cambia con saldo');
+foreach([
+    [$return,array_replace($return,['dispatch_id'=>21])],
+    [array_replace($return,['unit_ids'=>[101,103]])],
+    [array_replace($return,['unit_ids'=>[]])],
+    [array_replace($return,['return_quantity'=>'1.5'])],
+    [array_replace($return,['sale_item_id'=>11])],
+    [array_replace($cancel,['cancel_quantity'=>'3'])],
+    [array_replace($cancel,['cancel_quantity'=>'0.5'])],
+    [array_replace($cancel,['unit_ids'=>[101]])],
+    [$cancel,$cancel],
+] as $lines){
+    $blocked=false;try{advanceReversalEvaluate($input($lines),$balances);}catch(InvalidArgumentException $e){$blocked=true;}
+    assertAdvance($blocked,'Reversión inválida aceptada');
+}
+$nonSerial=$balances;$nonSerial[10]['dispatches'][20]['serial_control']=false;
+$blocked=false;try{advanceReversalEvaluate($input([$return]),$nonSerial);}catch(InvalidArgumentException $e){$blocked=true;}assertAdvance($blocked,'Serie no admitida en no serializado');
+$already=$balances;$already[10]['returned']=1000;$already[10]['dispatches'][20]['returned']=1000;$already[10]['dispatches'][20]['returned_units'][101]=true;
+$blocked=false;try{advanceReversalEvaluate($input([array_replace($return,['return_quantity'=>'1','unit_ids'=>[101]])]),$already);}catch(InvalidArgumentException $e){$blocked=true;}assertAdvance($blocked,'Serie ya devuelta');
+echo "OK propuestas por entrega, series e integridad\n";

@@ -80,3 +80,10 @@ $blocked=false;try{advanceReversalEvaluate($input([$return]),$nonSerial);}catch(
 $already=$balances;$already[10]['returned']=1000;$already[10]['dispatches'][20]['returned']=1000;$already[10]['dispatches'][20]['returned_units'][101]=true;
 $blocked=false;try{advanceReversalEvaluate($input([array_replace($return,['return_quantity'=>'1','unit_ids'=>[101]])]),$already);}catch(InvalidArgumentException $e){$blocked=true;}assertAdvance($blocked,'Serie ya devuelta');
 echo "OK propuestas por entrega, series e integridad\n";
+
+$r=advanceReversalInventoryProjection(3000,5000,2000,0,0,3000,0);
+assertAdvance($r['physical_after']===3000&&$r['commitment_closed']&&$r['sold_original']===5000,'Cancelación sin entrada física');
+$r=advanceReversalInventoryProjection(3000,5000,2000,1000,1000,1000,1000);
+assertAdvance($r['physical_after']===4000&&$r['net_delivered']===0&&$r['pending_after']===1000,'Retorno físico sin reabrir compromiso');
+$blocked=false;try{advanceReversalInventoryProjection(1000000000000,1000,1000,0,0,0,1000);}catch(InvalidArgumentException $e){$blocked=true;}
+assertAdvance($blocked,'Stock fuera de rango');

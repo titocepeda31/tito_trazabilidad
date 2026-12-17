@@ -176,6 +176,14 @@ function advanceGuideDraft(array $delivery,array $transport):array{
     return ['purpose'=>'internal_advance_guide_preview','environment'=>'development','document_type'=>52,'official_folio'=>null,'emission_enabled'=>false,'transport_authorized'=>false,'dispatch_id'=>(int)$h['id'],'sale_id'=>(int)$h['sale_id'],'warehouse_id'=>(int)$h['warehouse_id'],'reference'=>['document_type'=>33,'test_folio'=>(int)$h['test_invoice_folio']],'lines'=>$lines,'transport'=>$transport,'tax_status'=>'requires_validation'];
 }
 
+/** Recover the exact saved internal document, never an SII XML or fiscal folio. */
+function advanceGuideRecovery(string $json,string $sha,int $id):array{
+    if(!hash_equals($sha,hash('sha256',$json)))throw new InvalidArgumentException('Huella de borrador inconsistente.');
+    $doc=json_decode($json,true,64,JSON_THROW_ON_ERROR);
+    if(!is_array($doc)||($doc['purpose']??null)!=='internal_advance_guide_preview'||($doc['environment']??null)!=='development'||($doc['dispatch_id']??null)!==$id||($doc['emission_enabled']??null)!==false||($doc['transport_authorized']??null)!==false||!array_key_exists('official_folio',$doc)||$doc['official_folio']!==null)throw new InvalidArgumentException('Documento interno inconsistente.');
+    return ['environment'=>'development','kind'=>'internal_guide_json','filename'=>'guia-interna-entrega-'.$id.'.json','sha256'=>$sha,'byte_size'=>strlen($json),'base64'=>base64_encode($json),'production_enabled'=>false];
+}
+
 function advanceGuideSchemaReady(PDO $db):bool{
     if(!advanceDispatchSchemaReady($db))return false;
     $q=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='advance_dispatches' AND COLUMN_NAME IN ('guide_snapshot_json','guide_snapshot_sha256','guide_request_id','guide_payload_hash','guide_created_by','guide_created_at')");
@@ -183,6 +191,16 @@ function advanceGuideSchemaReady(PDO $db):bool{
 }
 
 function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
+    $group->get('/dte/advance-dispatches/{id:[0-9]+}/guide-file',static function(Request $request,Response $response,array $args):Response{
+        $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];$db=db();
+        if(!advanceSalesDevEnabled($biz)||!advanceGuideSchemaReady($db))fail('Recuperación de prueba no disponible.',403);
+        $r=dteOne($db,'SELECT guide_snapshot_json,guide_snapshot_sha256 FROM advance_dispatches WHERE business_id=? AND id=?',[$biz,$id]);
+        if(!$r||$r['guide_snapshot_json']===null)fail('Borrador no encontrado.',404);
+        try{$file=advanceGuideRecovery($r['guide_snapshot_json'],(string)$r['guide_snapshot_sha256'],$id);}
+        catch(InvalidArgumentException|JsonException $e){fail('Documento interno inconsistente.',409);}
+        return respond($response,$file);
+    });
+
     $group->get('/dte/advance-dispatches',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();
         if(!advanceSalesDevEnabled($biz)||!advanceGuideSchemaReady($db))return respond($response,['enabled'=>false,'rows'=>[],'more'=>false]);

@@ -185,6 +185,34 @@ function advanceExecutionDecimal(int $milli):string{
     return intdiv($milli,1000).'.'.str_pad((string)($milli%1000),3,'0',STR_PAD_LEFT);
 }
 
+/** Internal cancellation-only persistence prototype. Deliberately not routed:
+ * cash, commission and fiscal integration must be completed before activation.
+ * Caller owns the company lock and transaction; any exception requires rollback.
+ */
+function advancePersistCancellationPrototype(PDO $db,int $biz,int $sale,int $planId,int $actor,string $requestId):array{
+    if(!$db->inTransaction())throw new RuntimeException('Requiere transacción.');
+    if(!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/D',$requestId))throw new InvalidArgumentException('Identificador de ejecución inválido.');
+    originLockCompany($db,$biz);
+    $candidate=advanceExecutionCandidate($db,$biz,$sale,$planId);
+    $context=$candidate['context'];$balances=$context['balances'];
+    foreach($candidate['snapshot']['lines'] as $line){
+        if($line['cancel_milli']<=0||$line['return_milli']!==0||$line['dispatch_id']!==null||$line['unit_ids'])fail('Prototipo admite únicamente anulaciones pendientes.',409);
+        $balances[$line['sale_item_id']]['cancelled']=$line['cancelled_after'];
+    }
+    $state=advanceCommitmentState($balances);
+    $snapshot=['kind'=>'advance_cancellation_prototype_v1','environment'=>'development','plan_id'=>$planId,'sale_id'=>$sale,'reservation_id'=>$context['reservation_id'],'proposal_sha256'=>advanceReversalDigest($candidate['snapshot']),'lines'=>$candidate['snapshot']['lines'],'commitment_state'=>$state,'financial_integrated'=>false,'fiscal_integrated'=>false];
+    $q=$db->prepare('INSERT INTO advance_reversal_executions(business_id,sale_id,plan_id,executed_by,request_id,snapshot_json,snapshot_sha256) VALUES(?,?,?,?,?,?,?)');
+    $q->execute([$biz,$sale,$planId,$actor,$requestId,advanceReversalJson($snapshot),advanceReversalDigest($snapshot)]);
+    $id=(int)$db->lastInsertId();
+    $q=$db->prepare('INSERT INTO advance_reversal_execution_items(business_id,execution_id,sale_id,sale_item_id,product_id,cancelled_quantity,returned_quantity) VALUES(?,?,?,?,?,?,0)');
+    foreach($snapshot['lines'] as $line)$q->execute([$biz,$id,$sale,$line['sale_item_id'],$line['product_id'],advanceExecutionDecimal($line['cancel_milli'])]);
+    $q=$db->prepare("UPDATE serial_reservations SET status=? WHERE business_id=? AND id=? AND sale_id=? AND status='pending'");
+    $q->execute([$state,$biz,$context['reservation_id'],$sale]);
+    $after=advanceReversalContext($db,$biz,$sale);
+    if($after['balances']!==$balances)throw new RuntimeException('Conciliación de anulación fallida.');
+    return ['id'=>$id,'snapshot'=>$snapshot,'execution_enabled'=>false];
+}
+
 function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/advance-reversals/settings',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();

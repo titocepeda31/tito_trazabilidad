@@ -60,6 +60,17 @@ function bankTransferActivePaymentClause(PDO $db,string $alias='p'):string{
     if(!bankTransferReady($db))return '';
     return ' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations trv WHERE trv.business_id='.$alias.'.business_id AND trv.payment_id='.$alias.'.id AND trv.reversed_at IS NOT NULL)';
 }
+// An allocated deposit is still bank money. Do not turn it into an unlinked
+// legacy refund or void until the corresponding bank refund workflow exists.
+function bankTransferAccountHasActiveAllocations(PDO $db,int $biz,int $accountId):bool{
+    if(!bankTransferReady($db))return false;
+    $s=$db->prepare('SELECT id FROM bank_transfer_allocations WHERE business_id=? AND account_id=? AND reversed_at IS NULL LIMIT 1');
+    $s->execute([$biz,$accountId]);$found=$s->fetchColumn();$s->closeCursor();return $found!==false;
+}
+function bankTransferGuardLegacyAdjustment(PDO $db,int $biz,int $accountId):void{
+    if(!$db->inTransaction())throw new LogicException('Ajuste fuera de transacción.');
+    if(bankTransferAccountHasActiveAllocations($db,$biz,$accountId))fail('La cuenta tiene imputaciones de transferencias múltiples. Revisa y revierte las imputaciones antes de ajustar la venta; no se devuelve dinero automáticamente.',409);
+}
 function bankTransferApplied(PDO $db,int $biz,int $id):int{
     $s=$db->prepare('SELECT COALESCE(SUM(p.amount_clp),0) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id WHERE l.business_id=? AND l.transfer_id=? AND l.reversed_at IS NULL');$s->execute([$biz,$id]);$n=(int)$s->fetchColumn();$s->closeCursor();return $n;
 }
@@ -297,6 +308,9 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
                 $accountId=$item['account_id'];$account=titoCreditAccountLock($db,$biz,$accountId);
                 if((int)$account['client_id']!==(int)$receipt['client_id']||$account['status']!=='active'||$account['sale_status']!=='completed')fail('Cuenta no vigente o no pertenece al cliente.',409);
                 if(creditMixedPieRead($db,$biz,$accountId))fail('Cuenta con pie mixto no habilitada para transferencias múltiples.',409);
+                foreach(['credit_adjustments','credit_refunds'] as $table){
+                    $s=$db->prepare('SELECT id FROM '.$table.' WHERE business_id=? AND account_id=? LIMIT 1');$s->execute([$biz,$accountId]);$found=$s->fetchColumn();$s->closeCursor();if($found!==false)fail('Cuenta con ajustes o reembolsos: requiere regularización específica.',409);
+                }
                 $tot=titoCreditTotals($db,$biz,$accountId,(int)$account['original_total_clp']);$balances[$accountId]=$tot['balance_clp'];
             }
             try{$plan=bankTransferAllocationPlan((int)$receipt['amount_clp'],bankTransferApplied($db,$biz,$id),$items,$balances);}catch(InvalidArgumentException $e){fail($e->getMessage(),409);}

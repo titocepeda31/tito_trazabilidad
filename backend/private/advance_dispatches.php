@@ -184,6 +184,16 @@ function advanceGuideRecovery(string $json,string $sha,int $id):array{
     return ['environment'=>'development','kind'=>'internal_guide_json','filename'=>'guia-interna-entrega-'.$id.'.json','sha256'=>$sha,'byte_size'=>strlen($json),'base64'=>base64_encode($json),'production_enabled'=>false];
 }
 
+/** Validate the actual original test invoice, not merely its recorded folio. */
+function advanceGuideOriginal(PDO $db,int $biz,int $id):array{
+    $d=dteOne($db,'SELECT sale_id,test_invoice_attempt_id,test_invoice_folio FROM advance_dispatches WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
+    if(!$d)fail('Entrega no encontrada.',404);
+    $a=dteSaleTestAttempt($db,$biz,(int)$d['test_invoice_attempt_id']);
+    if((int)$a['sale_id']!==(int)$d['sale_id']||$a['source_key']!=='sale:'.$d['sale_id']||(int)$a['document_type']!==33||$a['status']!=='provider_confirmed'||(int)$a['folio']!==(int)$d['test_invoice_folio']||!$a['xml_bytes']||!hash_equals((string)$a['xml_sha256'],hash('sha256',$a['xml_bytes'])))fail('Factura original de prueba no conciliada.',409);
+    dteLabCheckXml($a,$a['xml_bytes']);
+    return ['attempt_id'=>(int)$a['id'],'document_type'=>33,'test_folio'=>(int)$a['folio'],'issue_on'=>$a['issue_on'],'xml_sha256'=>$a['xml_sha256']];
+}
+
 function advanceGuideSchemaReady(PDO $db):bool{
     if(!advanceDispatchSchemaReady($db))return false;
     $q=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='advance_dispatches' AND COLUMN_NAME IN ('guide_snapshot_json','guide_snapshot_sha256','guide_request_id','guide_payload_hash','guide_created_by','guide_created_at')");
@@ -233,6 +243,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
             $h=dteOne($db,"SELECT d.id FROM advance_dispatches d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id JOIN dte_sale_test_attempts a ON a.id=d.test_invoice_attempt_id AND a.business_id=d.business_id AND a.sale_id=d.sale_id AND a.folio=d.test_invoice_folio WHERE d.business_id=? AND d.id=? AND s.status='completed' AND a.document_type=33 AND a.status='provider_confirmed' FOR UPDATE",[$biz,$id]);
             if(!$h)fail('Entrega de prueba no encontrada.',404);
             $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
+            $draft['reference']=advanceGuideOriginal($db,$biz,$id);
             $db->rollBack();return respond($response,['snapshot'=>$draft,'preview_hash'=>dteSandboxHash($draft)]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -258,6 +269,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
             $h=dteOne($db,"SELECT d.id FROM advance_dispatches d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id JOIN dte_sale_test_attempts a ON a.id=d.test_invoice_attempt_id AND a.business_id=d.business_id AND a.sale_id=d.sale_id AND a.folio=d.test_invoice_folio WHERE d.business_id=? AND d.id=? AND s.status='completed' AND a.document_type=33 AND a.status='provider_confirmed' FOR UPDATE",[$biz,$id]);
             if(!$h)fail('Entrega de prueba no encontrada.',404);
             $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
+            $draft['reference']=advanceGuideOriginal($db,$biz,$id);
             if(!hash_equals($sha,dteSandboxHash($draft)))fail('Vista previa cambió. Recalcula.',409);
             $json=dteSandboxJson($draft);
             $q=$db->prepare('UPDATE advance_dispatches SET guide_snapshot_json=?,guide_snapshot_sha256=?,guide_request_id=?,guide_payload_hash=?,guide_created_by=?,guide_created_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND guide_request_id IS NULL AND guide_snapshot_json IS NULL');

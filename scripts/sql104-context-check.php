@@ -42,6 +42,11 @@ try{
     $q=$db->prepare('INSERT INTO advance_reversal_plans(business_id,sale_id,reservation_id,created_by,request_id,payload_sha256,snapshot_json,snapshot_sha256,reason) VALUES(?,?,?,?,?,?,?,?,?)');
     $q->execute([1,100,1,11,$input['request_id'],advanceReversalDigest($input),advanceReversalJson($snapshot),advanceReversalDigest($snapshot),$input['reason']]);
     $planId=(int)$db->lastInsertId();
+    $finance=advanceFinancePreview($db,1,100,$ctx,$snapshot);
+    expect($finance['available']&&$finance['estimated_gross_clp']===20&&!$finance['refund_confirmed'],'Original gross estimate for one cancellation');
+    $db->exec('UPDATE sales SET total_clp=301 WHERE id=100');
+    expect(!advanceFinancePreview($db,1,100,$ctx,$snapshot)['available'],'Inconsistent commercial total blocks estimate');
+    $db->exec('UPDATE sales SET total_clp=300 WHERE id=100');
     $candidate=advanceExecutionCandidate($db,1,100,$planId);
     expect($candidate['physical_evidence']===[],'Cancellation has no physical return');
     $movementCount=(int)$db->query('SELECT COUNT(*) FROM stock_movements')->fetchColumn();

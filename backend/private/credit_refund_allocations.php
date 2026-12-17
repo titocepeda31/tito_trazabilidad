@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/credit_mixed_initial.php';
+require_once __DIR__.'/bank_transfers.php';
 function creditRefundLinkReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='credit_refund_payment_links' AND COLUMN_NAME IN ('refund_id','business_id','account_id','payment_id','instrument')");
     $ok=(int)$s->fetchColumn()===5;$s->closeCursor();return $ok;
@@ -19,7 +20,7 @@ function creditRefundDistribution(PDO $db,int $biz,int $accountId):array{
     $s=$db->prepare('SELECT COUNT(*) FROM credit_refunds r LEFT JOIN credit_refund_payment_links l ON l.refund_id=r.id AND l.business_id=r.business_id AND l.account_id=r.account_id WHERE r.business_id=? AND r.account_id=? AND l.refund_id IS NULL');
     $s->execute([$biz,$accountId]);$unlinked=(int)$s->fetchColumn();$s->closeCursor();
     if($unlinked)return ['mixed'=>true,'ready'=>false,'payments'=>[]];
-    $s=$db->prepare('SELECT p.id AS payment_id,p.amount_clp,p.reference,COALESCE(i.instrument,p.method) AS instrument,p.advance_quote_id,COALESCE((SELECT SUM(r.amount_clp) FROM credit_refund_payment_links l JOIN credit_refunds r ON r.id=l.refund_id AND r.business_id=l.business_id AND r.account_id=l.account_id WHERE l.business_id=p.business_id AND l.account_id=p.account_id AND l.payment_id=p.id),0) AS refunded_clp FROM credit_payments p LEFT JOIN credit_initial_payment_lines i ON i.payment_id=p.id AND i.business_id=p.business_id AND i.account_id=p.account_id WHERE p.business_id=? AND p.account_id=? ORDER BY p.id');
+    $s=$db->prepare('SELECT p.id AS payment_id,p.amount_clp,p.reference,COALESCE(i.instrument,p.method) AS instrument,p.advance_quote_id,COALESCE((SELECT SUM(r.amount_clp) FROM credit_refund_payment_links l JOIN credit_refunds r ON r.id=l.refund_id AND r.business_id=l.business_id AND r.account_id=l.account_id WHERE l.business_id=p.business_id AND l.account_id=p.account_id AND l.payment_id=p.id),0) AS refunded_clp FROM credit_payments p LEFT JOIN credit_initial_payment_lines i ON i.payment_id=p.id AND i.business_id=p.business_id AND i.account_id=p.account_id WHERE p.business_id=? AND p.account_id=?'.bankTransferActivePaymentClause($db).' ORDER BY p.id');
     $s->execute([$biz,$accountId]);$rows=$s->fetchAll();$s->closeCursor();
     if(count(creditMixedPieRead($db,$biz,$accountId))<2)return ['mixed'=>true,'ready'=>false,'payments'=>[]];
     foreach($rows as &$row){

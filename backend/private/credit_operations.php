@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/credit_refund_allocations.php';
+require_once __DIR__.'/bank_transfers.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -14,7 +15,7 @@ function titoCreditTotals(PDO $db,int $biz,int $accountId,int $original): array 
     creditUFAssertFixed($db,$biz,$accountId);
     $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_adjustments WHERE business_id=? AND account_id=?');
     $st->execute([$biz,$accountId]);$adjusted=(int)$st->fetchColumn();$st->closeCursor();
-    $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_payments WHERE business_id=? AND account_id=?');
+    $st=$db->prepare('SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_payments p WHERE p.business_id=? AND p.account_id=?'.bankTransferActivePaymentClause($db));
     $st->execute([$biz,$accountId]);$paid=(int)$st->fetchColumn();$st->closeCursor();
     $st=$db->prepare('SELECT COALESCE(SUM(amount_clp),0) FROM credit_refunds WHERE business_id=? AND account_id=?');
     $st->execute([$biz,$accountId]);$refunded=(int)$st->fetchColumn();$st->closeCursor();
@@ -138,7 +139,11 @@ function titoCreditFinancialSummary(PDO $db,int $biz): array {
     // Cobros declarados, no conciliados con bancos. Al anular una venta pagada
     // el cobro histórico sigue hasta que se registre un reembolso confirmado.
     $immediate=$one("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s LEFT JOIN credit_accounts c ON c.sale_id=s.id WHERE s.business_id=? AND c.id IS NULL",[$biz]);
-    $creditPaid=$one('SELECT COALESCE(SUM(amount_clp),0) FROM credit_payments WHERE business_id=? AND advance_quote_id IS NULL',[$biz]);
+    $transferReady=bankTransferReady($db);
+    $transferGuard=$transferReady?' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id)':'';
+    $creditPaid=$one('SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_payments p WHERE p.business_id=? AND p.advance_quote_id IS NULL'.$transferGuard,[$biz]);
+    $bankReceived=$transferReady?$one('SELECT COALESCE(SUM(amount_clp),0) FROM bank_transfer_receipts WHERE business_id=?',[$biz]):0;
+    $bankRemaining=$transferReady?bankTransferCompanySummary($db,$biz)['remaining_clp']:0;
     $advanceReceived=$one("SELECT COALESCE(SUM(amount_clp),0) FROM quote_advance_movements WHERE business_id=? AND kind='receipt'",[$biz]);
     $advanceRefund=$one("SELECT COALESCE(SUM(amount_clp),0) FROM quote_advance_movements WHERE business_id=? AND kind='refund'",[$biz]);
     $advanceApplied=$one('SELECT COALESCE(SUM(amount_clp),0) FROM credit_payments WHERE business_id=? AND advance_quote_id IS NOT NULL',[$biz]);
@@ -156,7 +161,9 @@ function titoCreditFinancialSummary(PDO $db,int $biz): array {
         'credit_payments_clp'=>$creditPaid,
         'advances_received_clp'=>$advanceReceived,'advances_refunded_clp'=>$advanceRefund,'advances_available_clp'=>$advanceReceived-$advanceRefund-$advanceApplied,
         'refunds_confirmed_clp'=>$refundsImmediate+$refundsCredit+$advanceRefund,
-        'net_collections_declared_clp'=>$immediate+$creditPaid+$advanceReceived-$refundsImmediate-$refundsCredit-$advanceRefund,
+        'bank_transfer_received_clp'=>$bankReceived,
+        'bank_transfer_unapplied_clp'=>$bankRemaining,
+        'net_collections_declared_clp'=>$immediate+$creditPaid+$bankReceived+$advanceReceived-$refundsImmediate-$refundsCredit-$advanceRefund,
         'receivables_clp'=>$portfolio['outstanding_clp'],
         'credit_portfolio'=>$portfolio,
         'credit_refund_due_clp'=>$portfolio['refund_due_clp']
@@ -198,7 +205,11 @@ function titoCreditFinancialPeriod(PDO $db,int $biz,string $period,?DateTimeImmu
     $creditReturns=$sum("SELECT COALESCE(SUM(a.amount_clp),0) FROM credit_adjustments a JOIN credit_accounts c ON c.id=a.account_id AND c.business_id=a.business_id JOIN sales s ON s.id=c.sale_id AND s.business_id=c.business_id WHERE a.business_id=? AND a.kind='return' AND s.status='completed' AND $saleWindow",[$biz,$from,$to]);
     $immediate=$sum("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s LEFT JOIN credit_accounts c ON c.sale_id=s.id WHERE s.business_id=? AND c.id IS NULL AND $saleWindow",[$biz,$from,$to]);
     $payWindow=$filter('p.created_at');
-    $creditPaid=$sum("SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_payments p WHERE p.business_id=? AND p.advance_quote_id IS NULL AND $payWindow",[$biz,$from,$to]);
+    $transferReady=bankTransferReady($db);
+    $transferGuard=$transferReady?' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id)':'';
+    $creditPaid=$sum("SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_payments p WHERE p.business_id=? AND p.advance_quote_id IS NULL AND $payWindow".$transferGuard,[$biz,$from,$to]);
+    // The bank receipt date is a Chilean calendar DATE, not the allocation timestamp.
+    $bankReceived=$transferReady?$sum('SELECT COALESCE(SUM(amount_clp),0) FROM bank_transfer_receipts WHERE business_id=? AND received_on>=? AND received_on<?',[$biz,$start->format('Y-m-d'),$end->format('Y-m-d')]):0;
     $advanceWindow=$filter('m.created_at');
     $advanceReceived=$sum("SELECT COALESCE(SUM(m.amount_clp),0) FROM quote_advance_movements m WHERE m.business_id=? AND m.kind='receipt' AND $advanceWindow",[$biz,$from,$to]);
     $advanceRefund=$sum("SELECT COALESCE(SUM(m.amount_clp),0) FROM quote_advance_movements m WHERE m.business_id=? AND m.kind='refund' AND $advanceWindow",[$biz,$from,$to]);
@@ -224,7 +235,9 @@ function titoCreditFinancialPeriod(PDO $db,int $biz,string $period,?DateTimeImmu
         'credit_payments_clp'=>$creditPaid,
         'advances_received_clp'=>$advanceReceived,'advances_refunded_clp'=>$advanceRefund,'advances_available_clp'=>$all['advances_available_clp'],
         'refunds_confirmed_clp'=>$immediateRefund+$creditRefund+$advanceRefund,
-        'net_collections_declared_clp'=>$immediate+$creditPaid+$advanceReceived-$immediateRefund-$creditRefund-$advanceRefund,
+        'bank_transfer_received_clp'=>$bankReceived,
+        'bank_transfer_unapplied_clp'=>$all['bank_transfer_unapplied_clp'],
+        'net_collections_declared_clp'=>$immediate+$creditPaid+$bankReceived+$advanceReceived-$immediateRefund-$creditRefund-$advanceRefund,
         'receivables_clp'=>$all['receivables_clp'],
         'credit_portfolio'=>$all['credit_portfolio'],
         'credit_refund_due_clp'=>$all['credit_refund_due_clp']
@@ -293,6 +306,7 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
                 return respond($response,['ok'=>true,'adjustment_id'=>(int)$prior['id'],'amount_clp'=>(int)$prior['amount_clp'],'already_recorded'=>true]+$tot);
             }
             if($a['status']!=='active'||$a['sale_status']!=='completed')fail('Esta cuenta ya no permite devoluciones.',409);
+            bankTransferGuardLegacyAdjustment($db,$biz,$id);
             dteSaleMutationGuard($db,$biz,(int)$a['sale_id']);
             [$lines,$amount]=titoCreditAdjustmentLines($db,$biz,(int)$a['sale_id'],$wanted,$kind,$series);
             if($amount<=0)fail('Una devolución a crédito debe tener importe positivo. Solicita revisión manual de líneas gratuitas.',422);
@@ -328,6 +342,7 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
                 $db->commit();return respond($response,['ok'=>true,'adjustment_id'=>(int)$prior['id'],'already_recorded'=>true]+$tot);
             }
             if($a['status']!=='active'||$a['sale_status']!=='completed')fail('La venta ya fue anulada.',409);
+            bankTransferGuardLegacyAdjustment($db,$biz,$id);
             dteSaleMutationGuard($db,$biz,(int)$a['sale_id']);
             $st=$db->prepare('SELECT COUNT(*) FROM credit_adjustments WHERE business_id=? AND account_id=?');
             $st->execute([$biz,$id]);
@@ -379,6 +394,7 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
             }
             $tot=titoCreditTotals($db,$biz,$id,(int)$a['original_total_clp']);
             if($amount>$tot['refund_due_clp'])fail('El reembolso excede el saldo a favor del cliente.',409);
+            bankTransferGuardLegacyAdjustment($db,$biz,$id);
             $p=creditRefundSelect(creditRefundDistribution($db,$biz,$id),$paymentId,$amount,$tot['refund_due_clp'],$method,$ref);
             $cashSessionId=titoCashSessionForReceipt($db,$u,$request);
             $st=$db->prepare('INSERT INTO credit_refunds(business_id,account_id,created_by,request_id,payload_hash,amount_clp,method,reference,cash_session_id) VALUES(?,?,?,?,?,?,?,?,?)');

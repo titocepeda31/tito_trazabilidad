@@ -94,7 +94,7 @@ function creditPortfolioSummarize(array $rows):array{
     return ['fixed_clp'=>$fixed,'indexed_uf'=>titoDraftDecimal($uf,6),'indexed_clp'=>$complete?$ufClp:null,'outstanding_clp'=>$complete?$fixed+$ufClp:null,'refund_due_clp'=>$refunds,'valuation_complete'=>$complete];
 }
 function creditPortfolioRows(PDO $db,int $biz,?int $clientId=null):array{
-    $sql=titoCreditAccountListSql().' WHERE a.business_id=?';$params=[$biz];
+    $sql=titoCreditAccountListSql($db).' WHERE a.business_id=?';$params=[$biz];
     if($clientId!==null){$sql.=' AND a.client_id=?';$params[]=$clientId;}
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
     return creditUFEnrichAccounts($db,$biz,$rows);

@@ -43,7 +43,7 @@ function registerBankCardRoutes(RouteCollectorProxy $group):void{
             originLockCompany($db,$biz);if(!bankReconReady($db)||!bankCardReady($db))fail('Instala SQL 047 y 048.',503);
             $s=$db->prepare('SELECT id,payload_hash FROM bank_card_settlements WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$prior=$s->fetch();$s->closeCursor();if($prior){if(!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'settlement_id'=>(int)$prior['id']]);}
             $data=bankReconLoad($db,$biz,$w,$previous);$bank=null;$sources=[];foreach($data['entries'] as $r)if((int)$r['id']===$bid)$bank=$r;foreach($data['sources'] as $r)if(isset($keys[$r['kind'].':'.$r['id']]))$sources[]=$r;
-            if(!$bank||$bank['match_id']||$bank['direction']!=='in'||count($sources)!==count($keys))fail('Depósito o cobros no disponibles.',409);
+            if(!$bank||$bank['match_id']||($bank['reserved_transfer_id']??null)!==null||$bank['direction']!=='in'||count($sources)!==count($keys))fail('Depósito o cobros no disponibles.',409);
             foreach($sources as $source)if($source['kind']==='sale_payment_line'&&!bankMixedSourceReady($db,'bank_card_settlement_lines'))fail('Falta SQL 094 para liquidar componentes de tarjeta.',503);
             $v=bankCardAmounts($sources,$fee,(int)$bank['amount_clp'],$bank['booked_on']);
             $s=$db->prepare('INSERT INTO bank_card_settlements(business_id,bank_entry_id,period_month,gross_clp,fee_clp,net_clp,provider_reference,reason,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)');

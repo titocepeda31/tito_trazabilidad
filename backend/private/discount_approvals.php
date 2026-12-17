@@ -12,6 +12,7 @@ function titoSaleDiscountFingerprint(array $sale): string {
     $payment=$sale['payment_method']??null;
     if(!in_array($payment,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de pago inválido.',422);
     if(array_key_exists('warehouse_id',$sale) && (!is_int($sale['warehouse_id'])||$sale['warehouse_id']<1))fail('Sucursal inválida en el carrito.',422);
+    $bankReference=array_key_exists('bank_reference',$sale)?bankTransferDirectReference($sale,$payment):null;
     $items=$sale['items']??null;
     if(!is_array($items)||!array_is_list($items)||count($items)<1||count($items)>50)fail('Carrito inválido.',422);
     $commercial=array_key_exists('commercial',$sale);
@@ -51,7 +52,8 @@ function titoSaleDiscountFingerprint(array $sale): string {
         'warehouse_id'=>$sale['warehouse_id']??null,
         'items'=>array_values($normalized),
         ...(array_key_exists('customer_mode',$sale)||array_key_exists('client_id',$sale)?['customer_mode'=>$sale['customer_mode']??null,'client_id'=>$sale['client_id']??null]:[]),
-        ...($commercial?['commercial'=>$commercialKey]:[])
+        ...($commercial?['commercial'=>$commercialKey]:[]),
+        ...($bankReference!==null?['bank_reference'=>$bankReference]:[])
     ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 
@@ -88,7 +90,7 @@ function registerDiscountApprovalRoutes(RouteCollectorProxy $group): void {
         $biz=(int)$user['business_id'];$uid=(int)$user['id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['sale','supervisor_email','supervisor_password']))fail('Campos inesperados.',422);
         $sale=$b['sale']??null;
-        if(!is_array($sale)||array_diff(array_keys($sale),['request_id','payment_method','items','warehouse_id','client_id','customer_mode','commercial']))fail('Venta a autorizar inválida.',422);
+        if(!is_array($sale)||array_diff(array_keys($sale),['request_id','payment_method','items','warehouse_id','client_id','customer_mode','commercial','bank_reference']))fail('Venta a autorizar inválida.',422);
         $email=$b['supervisor_email']??null;$password=$b['supervisor_password']??null;
         if(!is_string($email)||!filter_var($email,FILTER_VALIDATE_EMAIL)||!is_string($password)||$password==='')fail('Credenciales de supervisor inválidas.',422);
         $email=strtolower(trim($email));

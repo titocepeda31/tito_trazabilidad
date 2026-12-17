@@ -10,7 +10,7 @@ function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array
     $financed=titoCreditUnsigned($financedRaw,'saldo financiado');
     if($financed>=$total)fail('El saldo financiado debe ser menor al total; usa crédito directo para financiar todo.',422);
     if(!is_array($raw)||!array_is_list($raw)||count($raw)<1||count($raw)>12)fail('Registra entre 1 y 12 componentes de pago.',422);
-    $lines=[];$sum=0;$cash=0;$byMethod=[];
+    $lines=[];$sum=0;$cash=0;$byMethod=[];$transferRefs=[];
     foreach($raw as $line){
         if(!is_array($line)||array_diff(array_keys($line),['method','amount_clp','reference']))fail('Componente de pago inválido.',422);
         $method=$line['method']??null;
@@ -20,6 +20,12 @@ function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array
         if($reference!==null&&(!is_string($reference)||mb_strlen(trim($reference))>120))fail('Referencia de pago inválida.',422);
         $reference=$reference===null||trim($reference)===''?null:trim($reference);
         if($method!=='efectivo'&&$reference===null)fail('Indica la referencia de cada pago no efectivo.',422);
+        if($method==='transferencia'){
+            $key=strtoupper($reference);
+            if(!preg_match('/^[A-Z0-9._:-]{1,120}$/D',$key))fail('Referencia bancaria inválida.',422);
+            if(isset($transferRefs[$key]))fail('No repitas una transferencia en dos componentes: reúne su monto en una línea.',422);
+            $transferRefs[$key]=true;$reference=$key;
+        }
         if($sum>$total-$amount)fail('La suma de los pagos supera el total.',422);
         $sum+=$amount;if($method==='efectivo')$cash+=$amount;
         $byMethod[$method]=($byMethod[$method]??0)+$amount;
@@ -49,6 +55,7 @@ function mixedPaymentStore(PDO $db,int $biz,int $uid,int $saleId,?int $cashSessi
     $s=$db->prepare('SELECT id FROM sales WHERE business_id=? AND id=? AND sold_by=? AND cash_session_id=? AND total_clp=? AND status=\'completed\' AND payment_method=\'otro\' FOR UPDATE');
     $s->execute([$biz,$saleId,$uid,$cashSessionId,$serverTotal]);$found=$s->fetchColumn();$s->closeCursor();
     if(!$found)throw new RuntimeException('Venta mixta no coincide con su turno o importe.');
+    bankTransferAssertLegacyBatchAvailable($db,$biz,$plan['lines']);
     $s=$db->prepare('INSERT INTO sale_payment_lines(business_id,sale_id,line_number,method,amount_clp,reference,created_by) VALUES(?,?,?,?,?,?,?)');
     foreach($plan['lines'] as $i=>$line)$s->execute([$biz,$saleId,$i+1,$line['method'],$line['amount_clp'],$line['reference'],$uid]);
     $s->closeCursor();

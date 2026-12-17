@@ -1,0 +1,49 @@
+<?php
+// Isolated fixture, never run against a configured application or client database.
+declare(strict_types=1);
+require __DIR__.'/../backend/private/advance_fulfillment.php';
+require __DIR__.'/../backend/private/advance_reversals.php';
+require __DIR__.'/../backend/private/advance_dispatches.php';
+require __DIR__.'/../backend/private/advance_reservations.php';
+require __DIR__.'/../backend/private/reservations.php';
+function fail(string $message,int $code):never{throw new RuntimeException($message,$code);}
+function expect(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+function expectConflict(callable $f,string $message):void{
+    try{$f();}catch(RuntimeException $e){if($e->getCode()===409)return;throw $e;}
+    throw new RuntimeException('Expected conflict: '.$message);
+}
+$port=filter_var($argv[1]??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>65535]]);
+if(!$port)throw new RuntimeException('Pass the disposable Docker port.');
+$db=new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=maderas7_ttrazabilidad;charset=utf8mb4','rt003_fixture','rt003_fixture_only',[
+    PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false
+]);
+$db->beginTransaction();
+try{
+    expect(advanceExecutionSchemaReady($db),'Schema readiness');
+    $ctx=advanceReversalContext($db,1,100);
+    $a=$ctx['balances'][1001];$b=$ctx['balances'][1002];
+    expect($a['sold']===5000&&$a['delivered']===2000&&$a['cancelled']===1000&&$a['returned']===2000,'First product exact ledger');
+    expect($b['sold']===3000&&$b['delivered']===2000&&$b['cancelled']===0&&$b['returned']===1000,'Second product exact ledger');
+    expect(isset($a['dispatches'][10]['returned_units'][111],$a['dispatches'][10]['returned_units'][112]),'Historical series returned');
+    expect(advanceExecutedCancellation($db,1,100,1,10,true)===1000,'Scoped cancellation');
+    expect(advanceExecutedCancellation($db,1,101,2,10,true)===0,'Other sale unaffected');
+    expect(!advanceExecutionHasHistory($db,2,100),'Other tenant unaffected');
+    $projection=advanceProjectionForStock($db,1,10,1,'3.000',true);
+    expect($projection['physical']===3000&&$projection['lines'][1]['pending']===2000&&$projection['free']===1000,'Stock projection reflects only cancellation');
+    expect(serialReservedQuantity($db,1,10,1)===2.0,'Reserved quantity follows same balance');
+    expect(advanceCommitmentState(advanceReversalContext($db,1,101)['balances'])==='dispatched','Fully delivered sale unaffected');
+
+    // Changes below are deliberately rolled back to the original fixture.
+    $db->exec("UPDATE advance_reversal_executions SET snapshot_sha256=REPEAT('b',64) WHERE id=1");
+    expectConflict(fn()=>advanceReversalContext($db,1,100),'Corrupt execution hash');
+    $db->exec("UPDATE advance_reversal_executions SET snapshot_sha256=SHA2(snapshot_json,256) WHERE id=1");
+    $db->exec("UPDATE advance_reversal_plans SET reservation_id=2 WHERE id=1");
+    expectConflict(fn()=>advanceExecutedCancellation($db,1,100,1,10,true),'Wrong commitment cancellation');
+    expectConflict(fn()=>advanceReversalContext($db,1,100),'Wrong commitment history');
+    $db->exec("UPDATE advance_reversal_plans SET reservation_id=1 WHERE id=1");
+    $db->exec("INSERT INTO advance_reversal_executions(id,business_id,sale_id,plan_id,executed_by,request_id,snapshot_json,snapshot_sha256) VALUES (9,1,100,5,11,'00000000-0000-0000-0003-000000000009','{}',SHA2('{}',256))");
+    expectConflict(fn()=>advanceReversalContext($db,1,100),'Header without details');
+    $db->rollBack();
+}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+expect((int)$db->query('SELECT COUNT(*) FROM advance_reversal_executions')->fetchColumn()===2,'Fixture rollback');
+echo "PASS PHP SQL 104 context, cancellation projection, isolation, integrity and rollback\n";

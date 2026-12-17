@@ -9,7 +9,7 @@ case "$image" in
   *) echo "Unsupported isolated test engine: $image" >&2; exit 2 ;;
 esac
 pw='rt003_fixture_only'
-container=$(docker run -d -e MYSQL_ROOT_PASSWORD="$pw" "$image")
+container=$(docker run -d -p 127.0.0.1::3306 -e MYSQL_ROOT_PASSWORD="$pw" "$image")
 trap 'docker rm -f "$container" >/dev/null' EXIT
 db() { docker exec -i "$container" "$client" --protocol=TCP -h127.0.0.1 -uroot "-p$pw" --batch --skip-column-names "$@"; }
 for i in $(seq 1 90); do
@@ -91,4 +91,10 @@ echo "PASS rollback leaves no ledger rows"
 [ "$(run 'SELECT COUNT(*) FROM advance_reversal_executions')" = 2 ]
 [ "$(run 'SELECT COUNT(*) FROM advance_reversal_execution_items')" = 4 ]
 [ "$(run 'SELECT COUNT(*) FROM advance_reversal_execution_units')" = 3 ]
+# Test the PHP reads too, against this exact isolated migration fixture.
+db < scripts/sql104-context-fixture.sql
+run "CREATE USER 'rt003_fixture'@'%' IDENTIFIED BY '$pw'; GRANT SELECT, INSERT, UPDATE ON maderas7_ttrazabilidad.* TO 'rt003_fixture'@'%';"
+port=$(docker port "$container" 3306/tcp | awk -F: '/^127[.]0[.]0[.]1:/ {print $NF; exit}')
+[[ "$port" =~ ^[0-9]+$ ]] || { echo 'Missing local Docker port'; exit 1; }
+php -d display_errors=1 -d error_reporting=32767 scripts/sql104-context-check.php "$port"
 echo "SQL 104 validated on $image"

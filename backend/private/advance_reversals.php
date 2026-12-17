@@ -99,6 +99,31 @@ function advanceExecutionBalances(PDO $db,int $biz,int $sale,array $balances):ar
     }
     return $balances;
 }
+/** Validate physical return evidence under the company transaction before any write.
+ * No restoration is performed here: financial origin and warranty disposition
+ * must be resolved before calling the existing serial restoration service.
+ */
+function advanceReturnPhysicalEvidence(PDO $db,int $biz,int $sale,int $warehouse,array $line):array{
+    if(!$db->inTransaction())throw new RuntimeException('Requiere transacción de devolución.');
+    $qty=$line['return_milli'];$pid=$line['product_id'];$item=$line['sale_item_id'];$dispatch=$line['dispatch_id'];
+    if($qty<=0||!$dispatch)throw new InvalidArgumentException('Devolución física inválida.');
+    $rows=advanceReversalRows($db,'SELECT p.stock_qty,w.qty FROM products p JOIN warehouse_stocks w ON w.business_id=p.business_id AND w.product_id=p.id JOIN warehouses h ON h.id=w.warehouse_id AND h.business_id=w.business_id WHERE p.business_id=? AND p.id=? AND w.warehouse_id=? AND h.is_active=1 FOR UPDATE',[$biz,$pid,$warehouse]);
+    if(count($rows)!==1)fail('Bodega de devolución no disponible.',409);
+    $global=advanceMilli($rows[0]['stock_qty']);$local=advanceMilli($rows[0]['qty']);
+    $delivery=advanceReversalRows($db,'SELECT i.serial_control FROM advance_dispatch_items i JOIN advance_dispatches d ON d.id=i.dispatch_id AND d.business_id=i.business_id WHERE i.business_id=? AND d.sale_id=? AND d.warehouse_id=? AND i.dispatch_id=? AND i.sale_item_id=? AND i.product_id=? FOR UPDATE',[$biz,$sale,$warehouse,$dispatch,$item,$pid]);
+    if(count($delivery)!==1)fail('Entrega física no encontrada.',409);
+    $numbers=[];$controlled=(int)$delivery[0]['serial_control']===1;
+    if($controlled){
+        if($qty%1000!==0||count($line['unit_ids'])!==intdiv($qty,1000)||count(array_unique($line['unit_ids']))!==count($line['unit_ids']))fail('Series de devolución inconsistentes.',409);
+        serialReconcile($db,$biz,$pid,(float)$rows[0]['stock_qty']);
+        foreach($line['unit_ids'] as $unit){
+            $matches=advanceReversalRows($db,"SELECT x.serial_number FROM advance_dispatch_units u JOIN serial_units x ON x.id=u.unit_id AND x.business_id=u.business_id JOIN serial_sale_units s ON s.unit_id=x.id AND s.business_id=x.business_id WHERE u.business_id=? AND u.dispatch_id=? AND u.product_id=? AND u.unit_id=? AND x.product_id=? AND x.status='sold' AND x.warehouse_id=? AND s.sale_id=? AND s.sale_item_id=? AND s.warehouse_id=? AND NOT EXISTS(SELECT 1 FROM serial_sale_reversals rr WHERE rr.business_id=s.business_id AND rr.unit_id=s.unit_id AND rr.sale_id=s.sale_id) AND NOT EXISTS(SELECT 1 FROM serial_sale_units later WHERE later.business_id=s.business_id AND later.unit_id=s.unit_id AND later.sale_id>s.sale_id) FOR UPDATE",[$biz,$dispatch,$pid,$unit,$pid,$warehouse,$sale,$item,$warehouse]);
+            if(count($matches)!==1)fail('Serie no disponible para devolución.',409);
+            $numbers[]=$matches[0]['serial_number'];
+        }
+    }elseif($line['unit_ids'])fail('Producto sin control de series.',409);
+    return ['serial_numbers'=>$numbers,'global_before'=>$global,'warehouse_before'=>$local,'global_after_if_restock'=>advanceQuantity($global+$qty),'warehouse_after_if_restock'=>advanceQuantity($local+$qty)];
+}
 function advanceReversalSnapshot(array $context,array $input):array{
     $evaluated=advanceReversalEvaluate($input,$context['balances']);
     $lines=[];

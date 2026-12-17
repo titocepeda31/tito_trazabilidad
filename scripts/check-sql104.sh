@@ -22,9 +22,18 @@ db < scripts/sql104-fixture.sql
 db < database/101_advance_dispatches.sql
 db < database/103_advance_reversal_plans.sql
 db < scripts/sql104-fixture-history.sql
+# Validate the same read-only preflight/verification queries shipped for cPanel.
+check_controls() {
+ local output
+ output=$(db < "$1")
+ printf '%s\n' "$output"
+ awk -F '\t' 'NF==3 {n++; if ($2!=$3) bad=1} END {exit (n!=4 || bad)}' <<< "$output"
+}
+check_controls docs/rt003-sql104-preflight.sql
 # Test exact checked-in SQL, including repeat on existing schema.
 db < database/104_advance_reversal_executions.sql
 db < database/104_advance_reversal_executions.sql
+check_controls docs/rt003-sql104-verification.sql
 run() { db maderas7_ttrazabilidad -e "$1"; }
 h="INSERT INTO advance_reversal_executions(id,business_id,sale_id,plan_id,executed_by,request_id,snapshot_json,snapshot_sha256) VALUES"
 i="INSERT INTO advance_reversal_execution_items(id,business_id,execution_id,sale_id,sale_item_id,product_id,dispatch_id,cancelled_quantity,returned_quantity,stock_movement_id) VALUES"
@@ -53,7 +62,7 @@ reject 'cross-tenant actor' 1452 "$h $(hdr 9 1 100 5 22 9)"
 reject 'plan from another sale' 1452 "$h $(hdr 9 1 100 4 11 9)"
 reject 'same cancellation line (NULL dispatch)' 1062 "$i (9,1,1,100,1001,10,NULL,2,0,NULL)"
 reject 'same movement reused' 1062 "$i (9,1,2,100,1002,20,10,0,1,6)"
-reject 'cross-tenant execution item' 1452 "$i (9,2,1,100,1001,10,NULL,1,0,NULL)"
+reject 'cross-tenant execution item' 1452 "$i (9,2,1,100,1002,20,NULL,1,0,NULL)"
 reject 'sale item belongs to other sale' 1452 "$i (9,1,2,100,1011,10,NULL,1,0,NULL)"
 reject 'product does not match sale item' 1452 "$i (9,1,2,100,1002,10,NULL,1,0,NULL)"
 reject 'dispatch from another sale' 1452 "$i (9,1,2,100,1002,20,11,0,1,11)"

@@ -49,7 +49,7 @@ function mixedPaymentStore(PDO $db,int $biz,int $uid,int $saleId,?int $cashSessi
     $s=$db->prepare('SELECT id FROM sales WHERE business_id=? AND id=? AND sold_by=? AND cash_session_id=? AND total_clp=? AND status=\'completed\' AND payment_method=\'otro\' FOR UPDATE');
     $s->execute([$biz,$saleId,$uid,$cashSessionId,$serverTotal]);$found=$s->fetchColumn();$s->closeCursor();
     if(!$found)throw new RuntimeException('Venta mixta no coincide con su turno o importe.');
-    foreach($plan['lines'] as $line)if($line['method']==='transferencia')bankTransferAssertLegacyReceiptAvailable($db,$biz,$line['reference']);
+    bankTransferAssertLegacyBatchAvailable($db,$biz,$plan['lines']);
     $s=$db->prepare('INSERT INTO sale_payment_lines(business_id,sale_id,line_number,method,amount_clp,reference,created_by) VALUES(?,?,?,?,?,?,?)');
     foreach($plan['lines'] as $i=>$line)$s->execute([$biz,$saleId,$i+1,$line['method'],$line['amount_clp'],$line['reference'],$uid]);
     $s->closeCursor();

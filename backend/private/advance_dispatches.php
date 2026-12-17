@@ -194,6 +194,13 @@ function advanceGuideOriginal(PDO $db,int $biz,int $id):array{
     return ['attempt_id'=>(int)$a['id'],'document_type'=>33,'test_folio'=>(int)$a['folio'],'issue_on'=>$a['issue_on'],'xml_sha256'=>$a['xml_sha256']];
 }
 
+/** Local reference preview: not a complete provider payload or authorization. */
+function advanceGuideFiscalReference(array $draft):array{
+    $r=$draft['reference']??[];
+    if(($draft['environment']??null)!=='development'||($draft['document_type']??null)!==52||($r['document_type']??null)!==33||!is_int($r['test_folio']??null)||$r['test_folio']<1||!is_string($r['issue_on']??null)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$r['issue_on'])||!is_string($r['xml_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['xml_sha256']))throw new InvalidArgumentException('Referencia original incompleta.');
+    return ['NroLinRef'=>1,'TpoDocRef'=>33,'FolioRef'=>(string)$r['test_folio'],'FchRef'=>$r['issue_on']];
+}
+
 function advanceGuideSchemaReady(PDO $db):bool{
     if(!advanceDispatchSchemaReady($db))return false;
     $q=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='advance_dispatches' AND COLUMN_NAME IN ('guide_snapshot_json','guide_snapshot_sha256','guide_request_id','guide_payload_hash','guide_created_by','guide_created_at')");
@@ -244,6 +251,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
             if(!$h)fail('Entrega de prueba no encontrada.',404);
             $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
             $draft['reference']=advanceGuideOriginal($db,$biz,$id);
+            $draft['fiscal_reference_preview']=advanceGuideFiscalReference($draft);
             $db->rollBack();return respond($response,['snapshot'=>$draft,'preview_hash'=>dteSandboxHash($draft)]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -270,6 +278,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
             if(!$h)fail('Entrega de prueba no encontrada.',404);
             $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
             $draft['reference']=advanceGuideOriginal($db,$biz,$id);
+            $draft['fiscal_reference_preview']=advanceGuideFiscalReference($draft);
             if(!hash_equals($sha,dteSandboxHash($draft)))fail('Vista previa cambió. Recalcula.',409);
             $json=dteSandboxJson($draft);
             $q=$db->prepare('UPDATE advance_dispatches SET guide_snapshot_json=?,guide_snapshot_sha256=?,guide_request_id=?,guide_payload_hash=?,guide_created_by=?,guide_created_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND guide_request_id IS NULL AND guide_snapshot_json IS NULL');

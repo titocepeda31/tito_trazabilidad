@@ -71,3 +71,11 @@ $raw=json_encode($invalid,JSON_THROW_ON_ERROR);
 $blocked=false;try{advanceGuideRecovery($raw,hash('sha256',$raw),7);}catch(InvalidArgumentException $e){$blocked=true;}
 expectDispatch($blocked,'No recuperar folio fiscal como borrador interno.');
 echo "OK recuperación de guía interna\n";
+
+$refDraft=$guide;
+$refDraft['reference']['issue_on']='2026-12-17';
+$refDraft['reference']['xml_sha256']=str_repeat('a',64);
+expectDispatch(advanceGuideFiscalReference($refDraft)===['NroLinRef'=>1,'TpoDocRef'=>33,'FolioRef'=>'123','FchRef'=>'2026-12-17'],'Referencia de factura original.');
+unset($refDraft['reference']['xml_sha256']);
+$blocked=false;try{advanceGuideFiscalReference($refDraft);}catch(InvalidArgumentException $e){$blocked=true;}
+expectDispatch($blocked,'Bloquear referencia sin huella XML.');

@@ -87,3 +87,15 @@ $r=advanceReversalInventoryProjection(3000,5000,2000,1000,1000,1000,1000);
 assertAdvance($r['physical_after']===4000&&$r['net_delivered']===0&&$r['pending_after']===1000,'Retorno físico sin reabrir compromiso');
 $blocked=false;try{advanceReversalInventoryProjection(1000000000000,1000,1000,0,0,0,1000);}catch(InvalidArgumentException $e){$blocked=true;}
 assertAdvance($blocked,'Stock fuera de rango');
+
+$partial=array_replace($first,['quantity'=>'5.000','dispatched_quantity'=>'2.000','cancelled_quantity'=>'2.000']);
+$r=advanceStockProjection(5000,[$partial,$second,$normal]);
+assertAdvance($r['physical']===5000&&$r['lines'][2]['pending']===1000&&$r['lines'][3]['allocated']===2000&&$r['free']===0,'Anulación parcial libera cobertura FIFO');
+$closed=array_replace($partial,['cancelled_quantity'=>'3.000']);
+$r=advanceStockProjection(5000,[$closed,$second,$normal]);
+assertAdvance(!isset($r['lines'][2])&&$r['free']===1000,'Compromiso cerrado no retiene stock');
+foreach([array_replace($partial,['cancelled_quantity'=>'4.000']),array_replace($normal,['cancelled_quantity'=>'1.000'])] as $bad){
+ $blocked=false;try{advanceStockProjection(5000,[$bad]);}catch(InvalidArgumentException $e){$blocked=true;}
+ assertAdvance($blocked,'Anulación inconsistente aceptada');
+}
+echo "OK liberación FIFO por anulaciones ejecutadas\n";

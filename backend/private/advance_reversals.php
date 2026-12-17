@@ -234,6 +234,22 @@ function advanceRestoreBulkPrototype(PDO $db,int $biz,int $sale,int $warehouse,a
     return $evidence+['global_balance'=>$global,'warehouse_balance'=>$local];
 }
 
+/** Serialized return readiness: preserve existing warranty exchange chains.
+ * No writes: the legacy restoration service needs a reconciled financial origin
+ * and the reversal context must recognize its journal before activation.
+ */
+function advanceSerialReturnReadiness(PDO $db,int $biz,int $sale,int $warehouse,array $line):array{
+    if(!$db->inTransaction())throw new RuntimeException('Requiere transacción.');
+    originLockCompany($db,$biz);
+    if(!serialControlled($db,$biz,$line['product_id']))fail('Producto sin control de series.',409);
+    $evidence=advanceReturnPhysicalEvidence($db,$biz,$sale,$warehouse,$line);
+    foreach($line['unit_ids'] as $unit){
+        $exchanges=advanceReversalRows($db,'SELECT e.root_unit_id FROM warranty_free_exchanges e WHERE e.business_id=? AND e.sale_id=? AND e.root_unit_id=? FOR UPDATE',[$biz,$sale,$unit]);
+        if($exchanges)fail('Serie con cambio gratuito; requiere conciliación de garantía.',409);
+    }
+    return $evidence+['requires_financial_origin'=>true,'requires_warranty_disposition'=>true,'execution_enabled'=>false];
+}
+
 function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/advance-reversals/settings',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();

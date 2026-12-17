@@ -156,6 +156,35 @@ function advanceReversalSnapshot(array $context,array $input):array{
     }
     return ['kind'=>'advance_reversal_proposal_v1','environment'=>'development','sale_id'=>$context['sale_id'],'reservation_id'=>$context['reservation_id'],'reason'=>$input['reason'],'request_id'=>$input['request_id'],'context_sha256'=>advanceReversalDigest($context),'lines'=>$lines,'execution_enabled'=>false,'requires_cash_review'=>true,'requires_fiscal_review'=>true];
 }
+/** Build a locked execution candidate from a saved proposal. No writes or fiscal calls.
+ * A changed balance invalidates the proposal, even if its quantities still fit.
+ */
+function advanceExecutionCandidate(PDO $db,int $biz,int $sale,int $planId):array{
+    if(!$db->inTransaction())throw new RuntimeException('Requiere transacción.');
+    $rows=advanceReversalRows($db,'SELECT id,reservation_id,snapshot_json,snapshot_sha256,created_at FROM advance_reversal_plans WHERE business_id=? AND sale_id=? AND id=? FOR UPDATE',[$biz,$sale,$planId]);
+    if(count($rows)!==1)fail('Propuesta no encontrada.',404);
+    $record=advanceReversalRecord($rows[0]);$snapshot=$record['snapshot'];
+    if(advanceReversalRows($db,'SELECT id FROM advance_reversal_executions WHERE business_id=? AND sale_id=? AND plan_id=? FOR UPDATE',[$biz,$sale,$planId]))fail('Propuesta ya ejecutada.',409);
+    $context=advanceReversalContext($db,$biz,$sale);
+    if((int)$rows[0]['reservation_id']!==$context['reservation_id']||($snapshot['sale_id']??null)!==$sale||($snapshot['reservation_id']??null)!==$context['reservation_id']||!hash_equals(advanceReversalDigest($context),(string)($snapshot['context_sha256']??'')))fail('Propuesta desactualizada; genera una nueva.',409);
+    $lines=[];
+    foreach($snapshot['lines'] as $line){
+        $lines[]=['sale_item_id'=>$line['sale_item_id'],'dispatch_id'=>$line['dispatch_id'],'cancel_quantity'=>advanceExecutionDecimal($line['cancel_milli']),'return_quantity'=>advanceExecutionDecimal($line['return_milli']),'unit_ids'=>$line['unit_ids']];
+    }
+    $input=advanceReversalInput(['request_id'=>$snapshot['request_id'],'reason'=>$snapshot['reason'],'lines'=>$lines]);
+    $fresh=advanceReversalSnapshot($context,$input);
+    if(!hash_equals(advanceReversalDigest($fresh),advanceReversalDigest($snapshot)))fail('Detalle de propuesta inconsistente.',409);
+    $evidence=[];
+    foreach($fresh['lines'] as $line){
+        if($line['return_milli']>0)$evidence[]= ['sale_item_id'=>$line['sale_item_id'],'dispatch_id'=>$line['dispatch_id']]+advanceReturnPhysicalEvidence($db,$biz,$sale,$context['warehouse_id'],$line);
+    }
+    return ['plan_id'=>$planId,'context'=>$context,'snapshot'=>$fresh,'physical_evidence'=>$evidence,'execution_enabled'=>false];
+}
+function advanceExecutionDecimal(int $milli):string{
+    advanceQuantity($milli);
+    return intdiv($milli,1000).'.'.str_pad((string)($milli%1000),3,'0',STR_PAD_LEFT);
+}
+
 function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/advance-reversals/settings',static function(Request $request,Response $response):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();

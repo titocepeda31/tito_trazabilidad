@@ -3,6 +3,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/advance_reversal_finance.php';
 
 /** SQL 103 is a proposal journal, never a source of executed quantities. */
 function advanceReversalSchemaReady(PDO $db):bool{
@@ -306,7 +307,7 @@ function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
             }
             try{$context=advanceReversalContext($db,$biz,$sale);$snapshot=advanceReversalSnapshot($context,$input);}catch(InvalidArgumentException $e){fail($e->getMessage(),409);}
             $digest=advanceReversalDigest($snapshot);
-            if(!$save){$db->rollBack();return respond($response,['snapshot'=>$snapshot,'preview_hash'=>$digest,'execution_enabled'=>false]);}
+            if(!$save){$finance=advanceFinancePreview($db,$biz,$sale,$context,$snapshot);$db->rollBack();return respond($response,['snapshot'=>$snapshot,'preview_hash'=>$digest,'financial_estimate'=>$finance,'execution_enabled'=>false]);}
             if(!hash_equals($sha,$digest))fail('El saldo cambió. Calcula una nueva vista previa.',409);
             $q=$db->prepare('INSERT INTO advance_reversal_plans(business_id,sale_id,reservation_id,created_by,request_id,payload_sha256,snapshot_json,snapshot_sha256,reason) VALUES(?,?,?,?,?,?,?,?,?)');
             $q->execute([$biz,$sale,$context['reservation_id'],$uid,$input['request_id'],$payload,advanceReversalJson($snapshot),$digest,$input['reason']]);$id=(int)$db->lastInsertId();

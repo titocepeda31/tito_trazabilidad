@@ -28,3 +28,17 @@ INSERT INTO serial_reservation_items VALUES (1,1,10,5,2),(1,1,20,3,2),(2,1,10,1,
 CREATE TABLE customer_returns(id BIGINT UNSIGNED PRIMARY KEY,business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB;
 CREATE TABLE serial_sale_reversals(unit_id BIGINT UNSIGNED PRIMARY KEY,business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB;
 UPDATE advance_reversal_executions SET snapshot_sha256=SHA2(snapshot_json,256);
+
+-- Synthetic physical return evidence for one still-sold serialized unit.
+ALTER TABLE products ADD stock_qty DECIMAL(14,3) NOT NULL DEFAULT 0, ADD is_active TINYINT NOT NULL DEFAULT 1;
+ALTER TABLE warehouses ADD business_id BIGINT UNSIGNED NOT NULL DEFAULT 1, ADD is_active TINYINT NOT NULL DEFAULT 1;
+UPDATE warehouses SET business_id=2 WHERE id=2;
+CREATE TABLE warehouse_stocks(business_id BIGINT UNSIGNED NOT NULL,product_id BIGINT UNSIGNED NOT NULL,warehouse_id BIGINT UNSIGNED NOT NULL,qty DECIMAL(14,3) NOT NULL,PRIMARY KEY(business_id,product_id,warehouse_id)) ENGINE=InnoDB;
+INSERT INTO warehouse_stocks VALUES(1,20,1,0);
+CREATE TABLE serial_product_controls(product_id BIGINT UNSIGNED PRIMARY KEY,business_id BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB;
+INSERT INTO serial_product_controls VALUES(20,1);
+ALTER TABLE serial_units ADD business_id BIGINT UNSIGNED NOT NULL DEFAULT 1, ADD product_id BIGINT UNSIGNED NOT NULL DEFAULT 10, ADD warehouse_id BIGINT UNSIGNED NOT NULL DEFAULT 1, ADD status VARCHAR(30) NOT NULL DEFAULT 'sold', ADD serial_number VARCHAR(120) NOT NULL DEFAULT 'synthetic';
+UPDATE serial_units SET product_id=20,serial_number='B222' WHERE id=222;
+CREATE TABLE serial_sale_units(business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL,sale_item_id BIGINT UNSIGNED NOT NULL,unit_id BIGINT UNSIGNED NOT NULL,warehouse_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(sale_id,unit_id)) ENGINE=InnoDB;
+INSERT INTO serial_sale_units VALUES(1,100,1002,222,1);
+CREATE TABLE warranty_free_exchanges(business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL,root_unit_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(business_id,sale_id,root_unit_id)) ENGINE=InnoDB;

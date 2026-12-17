@@ -4,7 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
-// Hard stop until per-delivery warranty, guide and transaction QA are integrated.
+// Hard stop until guide, post-sale transitions and transaction QA are integrated.
 // Neither configuration nor installing SQL 101 unlocks physical delivery.
 function advanceDispatchEnabled():bool{return false;}
 
@@ -51,7 +51,10 @@ function advanceDispatchResult(PDO $db,int $biz,int $id,bool $replay):array{
     $s=$db->prepare('SELECT product_id,unit_id,serial_number,net_cost_clp FROM advance_dispatch_units WHERE business_id=? AND dispatch_id=? ORDER BY product_id,unit_id');
     $s->execute([$biz,$id]);$byProduct=[];foreach($s->fetchAll() as $unit)$byProduct[(int)$unit['product_id']][]=$unit;$s->closeCursor();
     foreach($lines as &$line)$line['units']=$byProduct[(int)$line['product_id']]??[];unset($line);
-    return ['ok'=>true,'environment'=>'development','already_recorded'=>$replay,'dispatch'=>$h,'items'=>$lines,'guide_status'=>'not_issued','warranty_status'=>'pending_integration'];
+    $s=$db->prepare('SELECT COUNT(*) FROM sale_warranty_coverages WHERE business_id=? AND advance_dispatch_id=?');$s->execute([$biz,$id]);$warrantyCount=(int)$s->fetchColumn();$s->closeCursor();
+    $expectedCoverages=0;foreach($lines as $line)$expectedCoverages+=3*((int)$line['serial_control']===1?intdiv(advanceMilli($line['quantity']),1000):1);
+    if(!$expectedCoverages||$warrantyCount!==$expectedCoverages)throw new RuntimeException('Coberturas de entrega incompletas.');
+    return ['ok'=>true,'environment'=>'development','already_recorded'=>$replay,'dispatch'=>$h,'items'=>$lines,'guide_status'=>'not_issued','warranty_status'=>'recorded_for_delivery','warranty_coverage_count'=>$warrantyCount];
 }
 
 /** Transactional implementation for future controlled QA.
@@ -72,7 +75,7 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
             if((int)$old['reservation_id']!==$rid||(int)$old['warehouse_id']!==$wid||!hash_equals((string)$old['payload_hash'],$hash))fail('Identificador de entrega reutilizado con otros datos.',409);
             $result=advanceDispatchResult($db,$biz,(int)$old['id'],true);$db->commit();return $result;
         }
-        $s=$db->prepare("SELECT r.sale_id,s.client_id,s.status AS sale_status FROM serial_reservations r JOIN sales s ON s.id=r.sale_id AND s.business_id=r.business_id AND s.warehouse_id=r.warehouse_id WHERE r.business_id=? AND r.id=? AND r.warehouse_id=? AND r.status='pending' AND r.quote_id IS NULL AND r.expires_on IS NULL FOR UPDATE");
+        $s=$db->prepare("SELECT r.sale_id,s.client_id,s.client_name_snapshot,s.direct_payload_hash,s.status AS sale_status FROM serial_reservations r JOIN sales s ON s.id=r.sale_id AND s.business_id=r.business_id AND s.warehouse_id=r.warehouse_id WHERE r.business_id=? AND r.id=? AND r.warehouse_id=? AND r.status='pending' AND r.quote_id IS NULL AND r.expires_on IS NULL FOR UPDATE");
         $s->execute([$biz,$rid,$wid]);$res=$s->fetch();$s->closeCursor();
         if(!$res||$res['sale_status']!=='completed'||!$res['client_id'])fail('Compromiso pendiente no encontrado en esta bodega.',404);
         $sale=(int)$res['sale_id'];
@@ -114,6 +117,19 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
             }
             $selected[$pid]=['controlled'=>$controlled,'units'=>$units,'cost'=>$known?$cost:null];
         }
+        // A delayed serial sale acquires its original client identity only on the first serialized delivery.
+        // The immutable direct hash is also used to recognize future replays of the original sale.
+        if(array_filter($selected,static fn($v)=>$v['controlled'])){
+            if(!$res['client_name_snapshot']||!is_string($res['direct_payload_hash'])||!preg_match('/^[a-f0-9]{64}$/D',$res['direct_payload_hash']))fail('Identidad histórica de cliente incompleta.',409);
+            $s=$db->prepare('SELECT client_id,client_name,payload_hash FROM serial_sale_snapshots WHERE business_id=? AND sale_id=? FOR UPDATE');
+            $s->execute([$biz,$sale]);$snapshot=$s->fetch();$s->closeCursor();
+            if($snapshot){
+                if((int)$snapshot['client_id']!==(int)$res['client_id']||$snapshot['client_name']!==$res['client_name_snapshot']||!hash_equals($snapshot['payload_hash'],$res['direct_payload_hash']))fail('Identidad histórica de cliente inconsistente.',409);
+            }else{
+                $s=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');
+                $s->execute([$sale,$biz,(int)$res['client_id'],$res['client_name_snapshot'],$res['direct_payload_hash']]);
+            }
+        }
         $s=$db->prepare('INSERT INTO advance_dispatches(business_id,reservation_id,sale_id,warehouse_id,created_by,test_invoice_attempt_id,test_invoice_folio,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?)');
         $s->execute([$biz,$rid,$sale,$wid,$uid,(int)$invoice['id'],(int)$invoice['folio'],$input['request_id'],$hash]);$id=(int)$db->lastInsertId();
         $ins=$db->prepare('INSERT INTO advance_dispatch_items(dispatch_id,business_id,sale_item_id,product_id,stock_movement_id,quantity,pending_after,serial_control,known_net_cost_clp) VALUES(?,?,?,?,?,?,?,?,?)');
@@ -143,6 +159,7 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
             $s->execute([$uid,$biz,$rid,$sale]);if($s->rowCount()!==1)fail('Compromiso cambió.',409);
             $s=$db->prepare('UPDATE advance_dispatches SET completes_commitment=1 WHERE business_id=? AND id=?');$s->execute([$biz,$id]);
         }
+        advanceWarrantyRecordDelivery($db,$biz,$id);
         $result=advanceDispatchResult($db,$biz,$id,false);$db->commit();return $result;
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
@@ -150,7 +167,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
     $group->post('/sales/reservations/{id:[0-9]+}/advance-dispatch',static function(Request $request,Response $response,array $args):Response{
         $actor=$request->getAttribute('currentUser');$biz=(int)$actor['business_id'];
         if(!advanceDispatchEnabled()||!advanceSalesDevEnabled($biz))fail('El despacho efectivo anticipado está bloqueado hasta completar integración y QA.',403);
-        $db=db();if(!advanceDispatchSchemaReady($db)||!dteSaleTestReady($db))fail('Esquema de despacho de prueba no disponible.',503);
+        $db=db();if(!advanceDispatchSchemaReady($db)||!advanceWarrantySchemaReady($db)||!dteSaleTestReady($db))fail('Esquema de despacho de prueba no disponible.',503);
         $input=advanceDispatchInput(requestBody($request));
         $result=advancePersistDispatch($db,$actor,(int)$args['id'],$input,$request);
         return respond($response,$result,$result['already_recorded']?200:201);

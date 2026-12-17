@@ -63,7 +63,7 @@ function advanceSaleRequest(array $b,bool $hasSerial,?int $reservation,?int $cli
     return true;
 }
 function advanceSaleCommitment(PDO $db,int $biz,int $sale):?array{
-    $s=$db->prepare("SELECT id,status FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND status='pending' LIMIT 1");$s->execute([$biz,$sale]);$r=$s->fetch();$s->closeCursor();return $r?:null;
+    $s=$db->prepare("SELECT id,status FROM serial_reservations WHERE business_id=? AND sale_id=? AND quote_id IS NULL AND expires_on IS NULL AND status IN ('pending','dispatched') LIMIT 1");$s->execute([$biz,$sale]);$r=$s->fetch();$s->closeCursor();return $r&&($r['status']==='pending'||advanceDispatchHasHistory($db,$biz,$sale))?$r:null;
 }
 function advanceRequireInvoiceType(PDO $db,int $biz,int $sale,int $type):void{
     if($type!==33&&(advanceSaleCommitment($db,$biz,$sale)||advanceDispatchHasHistory($db,$biz,$sale)))fail('Venta anticipada: requiere factura 33; no emitir otro documento original.',409);
@@ -124,6 +124,6 @@ function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->get('/sales/advance-settings',static function(Request $request,Response $response):Response{
-        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>advanceSalesDevEnabled($biz)&&dteSaleTestReady(db()),'environment'=>'development','deferred_entire_cart'=>true]);
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>advanceSalesDevEnabled($biz)&&dteSaleTestReady(db())&&advanceDispatchSchemaReady(db())&&advanceWarrantySchemaReady(db()),'environment'=>'development','deferred_entire_cart'=>true]);
     });
 }

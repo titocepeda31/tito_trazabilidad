@@ -42,3 +42,9 @@ UPDATE serial_units SET product_id=20,serial_number='B222' WHERE id=222;
 CREATE TABLE serial_sale_units(business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL,sale_item_id BIGINT UNSIGNED NOT NULL,unit_id BIGINT UNSIGNED NOT NULL,warehouse_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(sale_id,unit_id)) ENGINE=InnoDB;
 INSERT INTO serial_sale_units VALUES(1,100,1002,222,1);
 CREATE TABLE warranty_free_exchanges(business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL,root_unit_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(business_id,sale_id,root_unit_id)) ENGINE=InnoDB;
+
+-- Original synthetic commercial amounts; 100 pesos over 5 units, 200 over 3.
+ALTER TABLE sales ADD total_clp BIGINT UNSIGNED NOT NULL DEFAULT 100;
+UPDATE sales SET total_clp=300 WHERE id=100;
+ALTER TABLE sale_items ADD subtotal_clp BIGINT UNSIGNED NOT NULL DEFAULT 100;
+UPDATE sale_items SET subtotal_clp=200 WHERE id=1002;

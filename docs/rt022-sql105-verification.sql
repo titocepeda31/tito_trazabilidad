@@ -1,0 +1,7 @@
+SELECT 'Familias InnoDB' AS control,COUNT(*) AS resultado,1 AS esperado FROM information_schema.TABLES WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='product_categories' AND ENGINE='InnoDB'
+UNION ALL
+SELECT 'Referencia opcional' AS control,COUNT(*) AS resultado,1 AS esperado FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='products' AND COLUMN_NAME='category_id' AND DATA_TYPE='bigint' AND COLUMN_TYPE LIKE '%unsigned%' AND IS_NULLABLE='YES'
+UNION ALL
+SELECT 'Nombre único por empresa' AS control,COUNT(*) AS resultado,2 AS esperado FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND TABLE_NAME='product_categories' AND INDEX_NAME='uq_product_category_name' AND NON_UNIQUE=0 AND ((SEQ_IN_INDEX=1 AND COLUMN_NAME='business_id') OR (SEQ_IN_INDEX=2 AND COLUMN_NAME='name'))
+UNION ALL
+SELECT 'Vínculos por empresa' AS control,COUNT(*) AS resultado,3 AS esperado FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA='maderas7_ttrazabilidad' AND ((TABLE_NAME='product_categories' AND COLUMN_NAME='business_id' AND REFERENCED_TABLE_NAME='businesses' AND REFERENCED_COLUMN_NAME='id') OR (TABLE_NAME='products' AND CONSTRAINT_NAME='fk_product_category_scope' AND REFERENCED_TABLE_NAME='product_categories' AND ((COLUMN_NAME='business_id' AND REFERENCED_COLUMN_NAME='business_id') OR (COLUMN_NAME='category_id' AND REFERENCED_COLUMN_NAME='id'))));

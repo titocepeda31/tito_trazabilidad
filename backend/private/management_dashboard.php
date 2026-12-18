@@ -7,6 +7,8 @@ require_once __DIR__.'/dashboard_profit.php';
 require_once __DIR__.'/dashboard_operations.php';
 require_once __DIR__.'/credit_alerts.php';
 
+require_once __DIR__.'/product_families.php';
+
 function dashboardRows(PDO $db,string $sql,array $params):array {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
 }
@@ -53,6 +55,7 @@ function dashboardPostSale(PDO $db,int $biz):array {
     return ['case_states'=>$cases,'original_activation'=>$original,'replacement_activation'=>$replacements,'replacement_review_pending'=>$review];
 }
 function registerDashboardRoutes(RouteCollectorProxy $group):void {
+    registerFamilyRoutes($group);
     $group->get('/credit/alerts',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();$status=$p['status']??'all';
         $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>1000000]]);
@@ -102,11 +105,12 @@ function registerDashboardRoutes(RouteCollectorProxy $group):void {
             try{$profit=dashboardProfit($db,$biz,$start,$end);}catch(PDOException $e){error_log('RT-009: consulta de utilidad no disponible. SQLSTATE '.$e->getCode());$profit=['available'=>false,'reason'=>'No se pudo consultar la utilidad con el esquema disponible.'];}
             // Gross commercial ranking: original completed sale lines, before returns.
             $rankingWhere="s.business_id=? AND s.status='completed'".($start===null?'':' AND s.created_at>=? AND s.created_at<?');
+            $families=familyReady($db)?familyRanking($db,$rankingWhere,$args):null;
             $productRanking=dashboardRows($db,"SELECT i.product_id,p.name,p.sku,p.sale_unit,SUM(i.quantity) AS quantity,SUM(i.subtotal_clp) AS gross_clp,COUNT(DISTINCT s.id) AS sales_count FROM sales s JOIN sale_items i ON i.sale_id=s.id JOIN products p ON p.id=i.product_id AND p.business_id=s.business_id WHERE $rankingWhere GROUP BY i.product_id,p.name,p.sku,p.sale_unit ORDER BY gross_clp DESC,i.product_id LIMIT 20",$args);
             $stock=dashboardStock($db,$biz,$today);$pos=dashboardPostSale($db,$biz);
             $cashOpen=titoCashReady($db)?dashboardCount($db,"SELECT COUNT(*) AS n FROM cash_sessions WHERE business_id=? AND status='open'",[$biz]):null;
             $db->commit();
-            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'profitability'=>$profit,'product_ranking'=>$productRanking,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
+            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'profitability'=>$profit,'family_ranking'=>$families,'product_ranking'=>$productRanking,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

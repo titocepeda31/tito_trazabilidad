@@ -98,3 +98,13 @@ port=$(docker port "$container" 3306/tcp | awk -F: '/^127[.]0[.]0[.]1:/ {print $
 [[ "$port" =~ ^[0-9]+$ ]] || { echo 'Missing local Docker port'; exit 1; }
 php -d display_errors=1 -d error_reporting=32767 scripts/sql104-context-check.php "$port"
 echo "SQL 104 validated on $image"
+
+check_controls docs/rt022-sql105-preflight.sql
+db < database/105_product_categories.sql
+db < database/105_product_categories.sql
+check_controls docs/rt022-sql105-verification.sql
+run "INSERT INTO product_categories(id,business_id,name) VALUES(1,1,'Cocinas'),(2,2,'Cocinas')"
+reject duplicate_family 1062 "INSERT INTO product_categories(business_id,name) VALUES(1,'Cocinas')"
+reject foreign_family 1452 "UPDATE products SET category_id=2 WHERE id=10"
+run "UPDATE products SET category_id=1 WHERE id=20"
+php scripts/sql105-check.php "$port"

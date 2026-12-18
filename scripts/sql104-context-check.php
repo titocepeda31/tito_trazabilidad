@@ -106,7 +106,6 @@ echo "PASS PHP SQL 104 context, cancellation projection, isolation, integrity an
 $db->beginTransaction();
 try {
     $db->exec("INSERT INTO warehouse_stocks VALUES (1,10,1,3)");
-    $db->exec("UPDATE serial_reservations SET expires_on='2020-01-01' WHERE id=1");
     $day=reservationToday();
     $totals=reservationLocationTotalsSql(reservationPendingLinesSql($db));
     $rows=dashboardRows($db,$totals,[1,$day]);

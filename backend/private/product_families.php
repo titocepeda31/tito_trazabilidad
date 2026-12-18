@@ -45,23 +45,7 @@ function registerFamilyRoutes(RouteCollectorProxy $group):void {
         try {
             $db->beginTransaction();
             originLockCompany($db,$biz);
-            if(($b['action']??null)==='create'){
-                $name=is_string($b['name']??null)?trim($b['name']):'';
-                if(!preg_match('/^[^\p{C}]{1,120}$/uD',$name)||!preg_match('/\S/u',$name))fail('Revisa el nombre de la familia.',422);
-                $db->prepare('INSERT INTO product_categories(business_id,name) VALUES(?,?)')->execute([$biz,$name]);
-            }elseif(($b['action']??null)==='assign'){
-                $id=$b['product_id']??0;
-                $cat=$b['category_id']??null;
-                if(!is_int($id)||$id<1||!array_key_exists('category_id',$b)||($cat!==null&&(!is_int($cat)||$cat<1)))fail('Asignación inválida.',422);
-                $old=dashboardOne($db,'SELECT category_id FROM products WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
-                if(!$old)fail('Producto no encontrado.',404);
-                if($cat!==null&&!dashboardOne($db,'SELECT id FROM product_categories WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE',[$biz,$cat]))fail('Familia no disponible.',422);
-                if((string)$old['category_id']!==(string)$cat){
-                    $db->prepare('UPDATE products SET category_id=? WHERE business_id=? AND id=?')->execute([$cat,$biz,$id]);
-                    $db->prepare('INSERT INTO product_changes(business_id,product_id,changed_by,old_values_json,new_values_json) VALUES(?,?,?,?,?)')
-                        ->execute([$biz,$id,$a['id'],json_encode($old),json_encode(['category_id'=>$cat])]);
-                }
-            }else fail('Acción inválida.',422);
+            applyFamilyChange($db,$biz,(int)$a['id'],$b);
             $db->commit();
             return respond($response,['ok'=>true]);
         }catch(Throwable $e){
@@ -70,4 +54,25 @@ function registerFamilyRoutes(RouteCollectorProxy $group):void {
             throw $e;
         }
     });
+}
+
+function applyFamilyChange(PDO $db,int $biz,int $userId,array $b):void {
+    if(!$db->inTransaction())throw new LogicException('Se requiere transacción.');
+    if(($b['action']??null)==='create'){
+        $name=is_string($b['name']??null)?trim($b['name']):'';
+        if(!preg_match('/^[^\p{C}]{1,120}$/uD',$name)||!preg_match('/\S/u',$name))fail('Revisa el nombre de la familia.',422);
+        $db->prepare('INSERT INTO product_categories(business_id,name) VALUES(?,?)')->execute([$biz,$name]);
+    }elseif(($b['action']??null)==='assign'){
+        $id=$b['product_id']??0;
+        $cat=$b['category_id']??null;
+        if(!is_int($id)||$id<1||!array_key_exists('category_id',$b)||($cat!==null&&(!is_int($cat)||$cat<1)))fail('Asignación inválida.',422);
+        $old=dashboardOne($db,'SELECT category_id FROM products WHERE business_id=? AND id=? FOR UPDATE',[$biz,$id]);
+        if(!$old)fail('Producto no encontrado.',404);
+        if($cat!==null&&!dashboardOne($db,'SELECT id FROM product_categories WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE',[$biz,$cat]))fail('Familia no disponible.',422);
+        if((string)$old['category_id']!==(string)$cat){
+            $db->prepare('UPDATE products SET category_id=? WHERE business_id=? AND id=?')->execute([$cat,$biz,$id]);
+            $db->prepare('INSERT INTO product_changes(business_id,product_id,changed_by,old_values_json,new_values_json) VALUES(?,?,?,?,?)')
+                ->execute([$biz,$id,$userId,json_encode($old),json_encode(['category_id'=>$cat])]);
+        }
+    }else fail('Acción inválida.',422);
 }

@@ -16,3 +16,22 @@ $db->exec("UPDATE products SET category_id=1,sale_unit='kg',is_active=0 WHERE id
 $rows=familyRanking($db,$where,[1,100]);
 expect(count($rows)===1 && (int)$rows[0]['sales_count']===1 && (int)$rows[0]['gross_clp']===300 && (float)$rows[0]['kg']===5.0 && (float)$rows[0]['units']===3.0,'Distinct sale and mixed quantities');
 echo "PASS family report\n";
+
+function fail(string $message,int $code):never{throw new RuntimeException($message,$code);}
+$db->beginTransaction();
+try{
+    applyFamilyChange($db,1,11,['action'=>'create','name'=>'Hornos']);
+    $id=(int)$db->lastInsertId();
+    $assign=['action'=>'assign','product_id'=>10,'category_id'=>$id];
+    applyFamilyChange($db,1,11,$assign);
+    applyFamilyChange($db,1,11,$assign);
+    expect(dashboardCount($db,'SELECT COUNT(*) n FROM product_changes WHERE product_id=10 AND changed_by=11',[])===1,'Single audit on repeated assignment');
+    try{
+        applyFamilyChange($db,1,11,array_replace($assign,['category_id'=>2]));
+        throw new RuntimeException('Cross-company family accepted');
+    }catch(RuntimeException $e){if($e->getCode()!==422)throw $e;}
+    expect(familyRanking($db,$where,[1,100])[1]['name']==='Hornos','New family in sales');
+    applyFamilyChange($db,1,11,array_replace($assign,['category_id'=>null]));
+    expect(familyRanking($db,$where,[1,100])[1]['id']===null,'Clear assignment');
+}finally{$db->rollBack();}
+echo "PASS family creation, assignment, isolation and removal\n";

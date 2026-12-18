@@ -134,3 +134,36 @@ function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];return respond($response->withHeader('Cache-Control','no-store'),['enabled'=>advanceSalesDevEnabled($biz)&&dteSaleTestReady(db())&&advanceDispatchSchemaReady(db())&&advanceWarrantySchemaReady(db()),'environment'=>'development','deferred_entire_cart'=>true]);
     });
 }
+
+/** Shared read model for warehouse and dashboard. Bind company, local day.
+ * Only executed cancellations release pending stock. Returned goods were
+ * already dispatched and must not reduce the commitment twice.
+ */
+function reservationPendingLinesSql(PDO $db):string {
+    $cancelled='0';
+    if(advanceExecutionSchemaReady($db)){
+        $cancelled="CASE WHEN r.sale_id IS NOT NULL AND r.quote_id IS NULL THEN
+            COALESCE((SELECT SUM(x.cancelled_quantity)
+              FROM advance_reversal_execution_items x
+              JOIN advance_reversal_executions e ON e.business_id=x.business_id
+                AND e.id=x.execution_id AND e.sale_id=x.sale_id
+              JOIN advance_reversal_plans a ON a.business_id=e.business_id
+                AND a.id=e.plan_id AND a.sale_id=e.sale_id
+              WHERE x.business_id=i.business_id AND x.sale_id=r.sale_id
+                AND x.product_id=i.product_id AND a.reservation_id=r.id
+                AND x.cancelled_quantity>0),0) ELSE 0 END";
+    }
+    return "SELECT i.business_id,i.product_id,r.warehouse_id,r.id AS reservation_id,
+        CASE WHEN r.sale_id IS NOT NULL AND r.quote_id IS NULL THEN 0 ELSE 1 END AS ordinary,
+        GREATEST(0,i.quantity-i.dispatched_quantity-($cancelled)) AS pending
+        FROM serial_reservation_items i JOIN serial_reservations r
+          ON r.id=i.reservation_id AND r.business_id=i.business_id
+        WHERE i.business_id=? AND r.status='pending'
+          AND ((r.sale_id IS NOT NULL AND r.quote_id IS NULL) OR r.expires_on IS NULL OR r.expires_on>=?)";
+}
+
+function reservationLocationTotalsSql(string $lines):string {
+    return "SELECT product_id,warehouse_id,SUM(pending) AS reserved,
+        SUM(ordinary*pending) AS ordinary_reserved
+        FROM ($lines) pending_lines GROUP BY product_id,warehouse_id";
+}

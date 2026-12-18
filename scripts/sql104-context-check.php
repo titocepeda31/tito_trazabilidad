@@ -8,6 +8,7 @@ require __DIR__.'/../backend/private/advance_reservations.php';
 require __DIR__.'/../backend/private/reservations.php';
 require __DIR__.'/../backend/private/origin_catalog.php';
 require __DIR__.'/../backend/private/serials.php';
+require __DIR__.'/../backend/private/management_dashboard.php';
 function fail(string $message,int $code):never{throw new RuntimeException($message,$code);}
 function expect(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function expectConflict(callable $f,string $message):void{
@@ -101,3 +102,31 @@ try{
 }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 expect((int)$db->query('SELECT COUNT(*) FROM advance_reversal_executions')->fetchColumn()===2,'Fixture rollback');
 echo "PASS PHP SQL 104 context, cancellation projection, isolation, integrity and rollback\n";
+
+$db->beginTransaction();
+try {
+    $db->exec("INSERT INTO warehouse_stocks VALUES (1,10,1,3)");
+    $db->exec("UPDATE serial_reservations SET expires_on='2020-01-01' WHERE id=1");
+    $day=reservationToday();
+    $totals=reservationLocationTotalsSql(reservationPendingLinesSql($db));
+    $rows=dashboardRows($db,$totals,[1,$day]);
+    $reserved=array_column($rows,'reserved','product_id');
+    $pos=advanceProjectionForStock($db,1,10,1,'3.000',true);
+    expect((float)$reserved[10]===2.0 && (float)$reserved[20]===1.0,'Partial cancellation and returns');
+    expect($pos['free']===1000 && $pos['lines'][1]['pending']===(int)round($reserved[10]*1000),'Warehouse matches POS');
+    $stock=dashboardStock($db,1,$day);
+    $unit=$stock['by_unit'][0];
+    expect((float)$unit['available']===1.0 && (float)$unit['reserved']===2.0 && (float)$unit['uncovered']===1.0,'Dashboard matches POS');
+    expect((int)$stock['reservations']['active']===1 && (int)$stock['reservations']['expired']===0,'Advance stays active');
+    expect(dashboardRows($db,$totals,[2,$day])===[],'Company isolation');
+    $db->exec("UPDATE products SET is_active=0 WHERE id=10");
+    expect(dashboardStock($db,1,$day)['blocked_reservation_lines']===1,'Inactive committed product');
+    $db->exec("UPDATE advance_reversal_execution_items SET cancelled_quantity=3 WHERE business_id=1 AND product_id=10 AND cancelled_quantity>0");
+    expect(dashboardStock($db,1,$day)['blocked_reservation_lines']===0,'Full cancellation clears alert');
+    $db->exec("UPDATE serial_reservations SET sale_id=NULL,expires_on=NULL WHERE id=1");
+    $ordinary=array_column(dashboardRows($db,$totals,[1,$day]),'ordinary_reserved','product_id');
+    expect((float)$ordinary[10]===3.0,'Ordinary reservation unchanged');
+    $db->exec("UPDATE serial_reservations SET expires_on='2020-01-01' WHERE id=1");
+    expect(dashboardRows($db,$totals,[1,$day])===[],'Expired ordinary reservation');
+} finally { $db->rollBack(); }
+echo "PASS POS, dashboard and warehouse commitments\n";

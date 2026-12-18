@@ -48,3 +48,7 @@ ALTER TABLE sales ADD total_clp BIGINT UNSIGNED NOT NULL DEFAULT 100;
 UPDATE sales SET total_clp=300 WHERE id=100;
 ALTER TABLE sale_items ADD subtotal_clp BIGINT UNSIGNED NOT NULL DEFAULT 100;
 UPDATE sale_items SET subtotal_clp=200 WHERE id=1002;
+
+ALTER TABLE products ADD name VARCHAR(120) NOT NULL DEFAULT 'Fixture', ADD sku VARCHAR(50) NULL;
+ALTER TABLE warehouses ADD name VARCHAR(120) NOT NULL DEFAULT 'Fixture', ADD is_sales_location TINYINT NOT NULL DEFAULT 1;
+CREATE TABLE product_changes(business_id BIGINT UNSIGNED,product_id BIGINT UNSIGNED,changed_by BIGINT UNSIGNED,old_values_json TEXT,new_values_json TEXT) ENGINE=InnoDB;

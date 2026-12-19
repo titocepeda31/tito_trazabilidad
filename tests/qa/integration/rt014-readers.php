@@ -18,3 +18,15 @@ check(!bankTransferAccountHasActiveAllocations($db,1,1),'reversed allocation ina
 check((int)$db->query("SELECT SUM(p.amount_clp) FROM credit_payments p WHERE p.business_id=1".bankTransferActivePaymentClause($db))->fetchColumn()===350000,'ledger reader excludes reversed payment');
 $db->rollBack();
 check(bankTransferApplied($db,1,1)===500000,'rollback restores active amount');
+
+function fail(string $message,int $status):never { throw new RuntimeException($message,$status); }
+$summary=bankTransferCompanySummary($db,1);
+check($summary===['received_clp'=>550000,'applied_clp'=>500000,'remaining_clp'=>50000,'pending_count'=>1],'company financial summary');
+check(bankTransferCompanySummary($db,2)===['received_clp'=>0,'applied_clp'=>0,'remaining_clp'=>0,'pending_count'=>0],'other company financial summary');
+try { bankTransferAssertOperational($db); throw new LogicException('write gate bypassed'); } catch(RuntimeException $e){check($e->getCode()===409,'write gate rejects operations');}
+$db->beginTransaction();
+try { bankTransferGuardLegacyAdjustment($db,1,1); throw new LogicException('legacy adjustment guard bypassed'); } catch(RuntimeException $e){check($e->getCode()===409,'legacy adjustment blocked for active allocation');} finally {$db->rollBack();}
+$db->beginTransaction();
+$db->exec("UPDATE bank_transfer_allocations SET reversed_at=CURRENT_TIMESTAMP,reversed_by=11 WHERE payment_id=1");
+check(bankTransferCompanySummary($db,1)['remaining_clp']===350000,'reversal restores available deposit');
+$db->rollBack();

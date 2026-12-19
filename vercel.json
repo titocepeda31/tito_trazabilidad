@@ -12,7 +12,8 @@
     "deploymentEnabled": {
       "rt014-transferencias-multiples": false,
       "pilot-external-invoice-xml": false,
-      "pilot-dte-sales-review": false
+      "pilot-dte-sales-review": false,
+      "rt003-pos-anticipado-pruebas": false
     }
   }
 }

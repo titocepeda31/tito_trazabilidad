@@ -7,6 +7,8 @@ require_once __DIR__.'/dashboard_profit.php';
 require_once __DIR__.'/dashboard_operations.php';
 require_once __DIR__.'/credit_alerts.php';
 
+require_once __DIR__.'/product_families.php';
+
 function dashboardRows(PDO $db,string $sql,array $params):array {
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
 }
@@ -24,22 +26,27 @@ function dashboardDateRange(string $period,DateTimeImmutable $now):array {
 }
 function dashboardStock(PDO $db,int $biz,string $today):array {
     // Sale-eligible locations only. Reserve by product and warehouse, never subtract globally.
-    $balance="SELECT p.id,p.name,p.sku,p.sale_unit,w.id AS warehouse_id,w.name AS warehouse_name,COALESCE(ws.qty,0) AS stock,COALESCE(r.reserved,0) AS reserved
+    $lines=reservationPendingLinesSql($db);
+    $totals=reservationLocationTotalsSql($lines);
+    $balance="SELECT p.id,p.name,p.sku,p.sale_unit,w.id AS warehouse_id,w.name AS warehouse_name,COALESCE(ws.qty,0) AS stock,COALESCE(r.reserved,0) AS committed,LEAST(GREATEST(COALESCE(ws.qty,0),0),COALESCE(r.reserved,0)) AS reserved,COALESCE(r.ordinary_reserved,0) AS ordinary_reserved
       FROM products p CROSS JOIN warehouses w
       LEFT JOIN warehouse_stocks ws ON ws.business_id=p.business_id AND ws.product_id=p.id AND ws.warehouse_id=w.id
-      LEFT JOIN (SELECT i.product_id,s.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS reserved
-                 FROM serial_reservation_items i JOIN serial_reservations s ON s.id=i.reservation_id AND s.business_id=i.business_id
-                 WHERE i.business_id=? AND s.status='pending' AND (s.expires_on IS NULL OR s.expires_on>=?)
-                 GROUP BY i.product_id,s.warehouse_id) r ON r.product_id=p.id AND r.warehouse_id=w.id
+      LEFT JOIN ($totals) r ON r.product_id=p.id AND r.warehouse_id=w.id
       WHERE p.business_id=? AND p.is_active=1 AND w.business_id=p.business_id AND w.is_active=1 AND w.is_sales_location=1";
     $args=[$biz,$today,$biz];
-    $byUnit=dashboardRows($db,"SELECT b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.stock-b.reserved,0)) AS available,SUM(CASE WHEN b.reserved>b.stock OR b.stock<0 THEN 1 ELSE 0 END) AS inconsistent_locations FROM ($balance) b GROUP BY b.sale_unit ORDER BY b.sale_unit",$args);
-    $low="SELECT b.id,b.name,b.sku,b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.stock-b.reserved,0)) AS available FROM ($balance) b GROUP BY b.id,b.name,b.sku,b.sale_unit HAVING SUM(GREATEST(b.stock-b.reserved,0))<=5";
+    $byUnit=dashboardRows($db,"SELECT b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.committed-b.stock,0)) AS uncovered,SUM(GREATEST(b.stock-b.committed,0)) AS available,SUM(CASE WHEN b.ordinary_reserved>b.stock OR b.stock<0 THEN 1 ELSE 0 END) AS inconsistent_locations FROM ($balance) b GROUP BY b.sale_unit ORDER BY b.sale_unit",$args);
+    $low="SELECT b.id,b.name,b.sku,b.sale_unit,SUM(b.stock) AS stock,SUM(b.reserved) AS reserved,SUM(GREATEST(b.committed-b.stock,0)) AS uncovered,SUM(GREATEST(b.stock-b.committed,0)) AS available FROM ($balance) b GROUP BY b.id,b.name,b.sku,b.sale_unit HAVING SUM(GREATEST(b.stock-b.committed,0))<=5";
     $lowCount=dashboardCount($db,"SELECT COUNT(*) AS n FROM ($low) t",$args);
     $lowRows=dashboardRows($db,$low.' ORDER BY available ASC,b.name,b.id LIMIT 8',$args);
-    $blocked=dashboardCount($db,"SELECT COUNT(*) AS n FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id LEFT JOIN products p ON p.id=i.product_id AND p.business_id=i.business_id LEFT JOIN warehouses w ON w.id=r.warehouse_id AND w.business_id=r.business_id WHERE i.business_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) AND (i.quantity>i.dispatched_quantity) AND (p.id IS NULL OR p.is_active<>1 OR w.id IS NULL OR w.is_active<>1 OR w.is_sales_location<>1)",[$biz,$today]);
+    $blocked=dashboardCount($db,"SELECT COUNT(*) AS n FROM ($lines) i
+        LEFT JOIN products p ON p.id=i.product_id AND p.business_id=i.business_id
+        LEFT JOIN warehouses w ON w.id=i.warehouse_id AND w.business_id=i.business_id
+        WHERE i.pending>0 AND (p.id IS NULL OR p.is_active<>1 OR w.id IS NULL OR w.is_active<>1 OR w.is_sales_location<>1)",[$biz,$today]);
     $serial=dashboardRows($db,"SELECT x.status,COUNT(*) AS n FROM serial_units x WHERE x.business_id=? GROUP BY x.status ORDER BY x.status",[$biz]);
-    $reservations=dashboardOne($db,"SELECT COUNT(CASE WHEN expires_on IS NULL OR expires_on>=? THEN 1 END) AS active,COUNT(CASE WHEN expires_on<? THEN 1 END) AS expired FROM serial_reservations WHERE business_id=? AND status='pending'",[$today,$today,$biz]);
+    $reservations=dashboardOne($db,"SELECT COUNT(DISTINCT CASE WHEN pending>0 THEN reservation_id END) AS active,
+        (SELECT COUNT(*) FROM serial_reservations WHERE business_id=? AND status='pending'
+         AND (sale_id IS NULL OR quote_id IS NOT NULL) AND expires_on<?) AS expired
+        FROM ($lines) current_lines",[$biz,$today,$biz,$today]);
     return ['by_unit'=>$byUnit,'low_stock_count'=>$lowCount,'low_stock'=>$lowRows,'blocked_reservation_lines'=>$blocked,'serial_states'=>$serial,'reservations'=>$reservations,'active_products'=>dashboardCount($db,'SELECT COUNT(*) AS n FROM products WHERE business_id=? AND is_active=1',[$biz]),'sales_locations'=>dashboardCount($db,'SELECT COUNT(*) AS n FROM warehouses WHERE business_id=? AND is_active=1 AND is_sales_location=1',[$biz])];
 }
 function dashboardPostSale(PDO $db,int $biz):array {
@@ -53,6 +60,7 @@ function dashboardPostSale(PDO $db,int $biz):array {
     return ['case_states'=>$cases,'original_activation'=>$original,'replacement_activation'=>$replacements,'replacement_review_pending'=>$review];
 }
 function registerDashboardRoutes(RouteCollectorProxy $group):void {
+    registerFamilyRoutes($group);
     $group->get('/credit/alerts',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();$status=$p['status']??'all';
         $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>1000000]]);
@@ -100,10 +108,14 @@ function registerDashboardRoutes(RouteCollectorProxy $group):void {
             $trend=[];$utc=new DateTimeZone('UTC');
             for($i=6;$i>=0;$i--){$day=$now->setTime(0,0)->modify('-'.$i.' days');$next=$day->modify('+1 day');$r=dashboardOne($db,"SELECT COUNT(*) AS n,COALESCE(SUM(total_clp),0) AS gross_clp FROM sales WHERE business_id=? AND status='completed' AND created_at>=? AND created_at<?",[$biz,$day->setTimezone($utc)->format('Y-m-d H:i:s'),$next->setTimezone($utc)->format('Y-m-d H:i:s')]);$trend[]=['day'=>$day->format('Y-m-d'),'n'=>(int)$r['n'],'gross_clp'=>(int)$r['gross_clp']];}
             try{$profit=dashboardProfit($db,$biz,$start,$end);}catch(PDOException $e){error_log('RT-009: consulta de utilidad no disponible. SQLSTATE '.$e->getCode());$profit=['available'=>false,'reason'=>'No se pudo consultar la utilidad con el esquema disponible.'];}
+            // Gross commercial ranking: original completed sale lines, before returns.
+            $rankingWhere="s.business_id=? AND s.status='completed'".($start===null?'':' AND s.created_at>=? AND s.created_at<?');
+            $families=familyReady($db)?familyRanking($db,$rankingWhere,$args):null;
+            $productRanking=dashboardRows($db,"SELECT i.product_id,p.name,p.sku,p.sale_unit,SUM(i.quantity) AS quantity,SUM(i.subtotal_clp) AS gross_clp,COUNT(DISTINCT s.id) AS sales_count FROM sales s JOIN sale_items i ON i.sale_id=s.id JOIN products p ON p.id=i.product_id AND p.business_id=s.business_id WHERE $rankingWhere GROUP BY i.product_id,p.name,p.sku,p.sale_unit ORDER BY gross_clp DESC,i.product_id LIMIT 20",$args);
             $stock=dashboardStock($db,$biz,$today);$pos=dashboardPostSale($db,$biz);
             $cashOpen=titoCashReady($db)?dashboardCount($db,"SELECT COUNT(*) AS n FROM cash_sessions WHERE business_id=? AND status='open'",[$biz]):null;
             $db->commit();
-            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'profitability'=>$profit,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
+            return respond($response,['scope'=>$period,'generated_at'=>$now->format(DateTimeInterface::ATOM),'today'=>$today,'financial'=>$financial,'profitability'=>$profit,'family_ranking'=>$families,'product_ranking'=>$productRanking,'sales_states'=>$sales,'quotes_created'=>$quotesCreated,'quote_pipeline'=>$pipeline,'overdue_followups'=>$overdueTasks,'receivables'=>$due,'trend'=>$trend,'stock'=>$stock,'post_sale'=>$pos,'cash_open'=>$cashOpen]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

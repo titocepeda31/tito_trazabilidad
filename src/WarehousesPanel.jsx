@@ -59,7 +59,7 @@ export default function WarehousesPanel({request,notify,onChange}){
   const from=warehouses.find(w=>String(w.id)===source);
   const to=warehouses.find(w=>String(w.id)===target);
   const qtyAt=(p,w)=>Number(p.locations?.[String(w?.id)]??(w?.code==='local'?p.local_qty:w?.code==='bodega'?p.bodega_qty:0));
-  const stockFor=p=>qtyAt(p,from);
+  const stockFor=p=>Math.max(0,Number(p.available_locations?.[String(from?.id)]??(qtyAt(p,from)-Number(p.reserved_locations?.[String(from?.id)]??0))));
   const found=useMemo(()=>stocks.filter(p=>String(p.name+' '+(p.sku||'')).toLocaleLowerCase('es-CL').includes(search.toLocaleLowerCase('es-CL'))).filter(p=>!items.some(i=>i.product_id===Number(p.product_id))).slice(0,10),[stocks,search,items]);
   const filteredStocks=useMemo(()=>{
     const query=stockFilter.trim().toLocaleLowerCase('es-CL');

@@ -174,7 +174,13 @@ function titoRestoreSerialLocationStock(PDO $db,int $biz,int $pid,int $warehouse
     if($quantity<=0)fail('Cantidad devuelta inválida.',422);
     return titoApplyLocationStockCore($db,$biz,$pid,$warehouseId,$quantity,'return');
 }
-function titoApplyLocationStockCore(PDO $db,int $biz,int $pid,int $warehouseId,float $delta,string $mode,?int $reservationId=null): string {
+/** Únicamente el adaptador de cumplimiento anticipado puede consumir su asignación FIFO.
+ * Las rutas ordinarias mantienen el control de stock libre existente. */
+function titoAdvanceDispatchLocationStock(PDO $db,int $biz,int $pid,int $warehouseId,int $quantityMilli,int $reservationId,bool $controlled):string {
+    if($quantityMilli<=0||$reservationId<1)fail('Entrega inválida.',422);
+    return titoApplyLocationStockCore($db,$biz,$pid,$warehouseId,-$quantityMilli/1000,$controlled?'sale':'legacy',$reservationId,true);
+}
+function titoApplyLocationStockCore(PDO $db,int $biz,int $pid,int $warehouseId,float $delta,string $mode,?int $reservationId=null,bool $advanceDispatch=false): string {
     if(!$db->inTransaction())throw new RuntimeException('Se requiere transacción de inventario.');
     if(!is_finite($delta)||abs($delta)<0.0005||abs($delta)>1000000000
         ||abs($delta*1000-round($delta*1000))>0.00001)fail('Variación de stock inválida.',422);
@@ -196,7 +202,14 @@ function titoApplyLocationStockCore(PDO $db,int $biz,int $pid,int $warehouseId,f
     if(abs($sum-(float)$global)>0.0005)fail('Inventario sin conciliar. Operación detenida.',409);
     // Toda salida, incluso crédito/importación/ajuste normal, protege el stock comprometido.
     // Solo el despacho validado de una reserva puede excluir esa misma reserva.
-    if($delta<0)serialRequireFree($db,$biz,$pid,$warehouseId,-$delta,$reservationId);
+    if($advanceDispatch){
+        if($delta>=0||$reservationId===null||!in_array($mode,['sale','legacy'],true))throw new RuntimeException('Salida anticipada inválida.');
+        $projection=advanceProjectionForStock($db,$biz,$pid,$warehouseId,number_format($balances[$warehouseId],3,'.',''),true);
+        $coverage=$projection['lines'][$reservationId]??null;
+        if(!$coverage)fail('Compromiso anticipado sin cobertura.',409);
+        try{advanceApplyDispatch($projection['physical'],$coverage['sold'],$coverage['dispatched'],$coverage['allocated'],(int)round(-$delta*1000));}
+        catch(InvalidArgumentException $e){fail($e->getMessage(),409);}
+    }elseif($delta<0)serialRequireFree($db,$biz,$pid,$warehouseId,-$delta,$reservationId);
     $result=(float)$global+$delta;
     $resultLocation=$balances[$warehouseId]+$delta;
     if($result< -0.000001||$result>1000000000||$resultLocation< -0.000001||$resultLocation>1000000000)
@@ -529,6 +542,9 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
         foreach($stocks as $index=>$product){
             $stocks[$index]['locations']=[];
             $stocks[$index]['reserved_locations']=[];
+            $stocks[$index]['physical_reserved_locations']=[];
+            $stocks[$index]['uncovered_locations']=[];
+            $stocks[$index]['available_locations']=[];
             $indexes[(int)$product['product_id']]=$index;
         }
         if($indexes){
@@ -543,9 +559,12 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
             }
         }
         if($indexes){
-            $r=db()->prepare("SELECT i.product_id,r.warehouse_id,SUM(i.quantity-i.dispatched_quantity) AS qty FROM serial_reservation_items i JOIN serial_reservations r ON r.id=i.reservation_id AND r.business_id=i.business_id WHERE i.business_id=? AND r.status='pending' AND (r.expires_on IS NULL OR r.expires_on>=?) GROUP BY i.product_id,r.warehouse_id");$r->execute([$biz,reservationToday()]);
-            foreach($r->fetchAll() as $row)if(isset($indexes[(int)$row['product_id']]))$stocks[$indexes[(int)$row['product_id']]]['reserved_locations'][(string)$row['warehouse_id']]=(float)$row['qty'];
+            $conn=db();
+            $r=$conn->prepare(reservationLocationTotalsSql(reservationPendingLinesSql($conn)));
+            $r->execute([$biz,reservationToday()]);
+            foreach($r->fetchAll() as $row)if(isset($indexes[(int)$row['product_id']]))$stocks[$indexes[(int)$row['product_id']]]['reserved_locations'][(string)$row['warehouse_id']]=(float)$row['reserved'];
         }
+        foreach($stocks as &$row){$locations=array_unique(array_merge(array_keys($row['locations']),array_keys($row['reserved_locations'])));foreach($locations as $wid){$physical=max(0,(float)($row['locations'][$wid]??0));$committed=max(0,(float)($row['reserved_locations'][$wid]??0));$row['physical_reserved_locations'][$wid]=min($physical,$committed);$row['uncovered_locations'][$wid]=max(0,$committed-$physical);$row['available_locations'][$wid]=max(0,$physical-$committed);}}unset($row);
         return respond($response,['stocks'=>$stocks]);
     });
     $group->get('/warehouse-transfers',static function(Request $request,Response $response): Response {

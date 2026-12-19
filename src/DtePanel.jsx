@@ -13,9 +13,33 @@ import DteSandboxPanel from './DteSandboxPanel.jsx';
 import DteLab from './DteLab.jsx';
 import DteAttemptReviews from './DteAttemptReviews.jsx';
 import DteDispatchGuides from './DteDispatchGuides.jsx';
+import AdvanceReversals from './AdvanceReversals.jsx';
 import DteOriginalPanel,{DteOriginalRegister} from './DteOriginalPanel.jsx';
 const types={33:'Factura electrónica',34:'Factura no afecta o exenta',39:'Boleta electrónica',41:'Boleta no afecta o exenta'};
 const probeLabels={not_configured:'Clave de desarrollo no configurada en servidor',curl_unavailable:'Extensión cURL no disponible',invalid_server_configuration:'Configuración inválida',unreachable:'Sin conexión con el ambiente de desarrollo',provider_error:'Proveedor rechazó la consulta',unexpected_response:'Respuesta no reconocida',connected:'Conexión de desarrollo confirmada'};
+function AdvanceGuides({request}){
+ const [data,setData]=useState(null),[page,setPage]=useState(1),[selected,setSelected]=useState(null),[form,setForm]=useState({}),[preview,setPreview]=useState(null),[saved,setSaved]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const lock=useRef(false),pending=useRef(null);
+ async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e.message);}finally{lock.current=false;setBusy(false);}}
+ async function load(p){const d=await request('/dte/advance-dispatches?page='+p);setData(d);setPage(p);}
+ useEffect(()=>{run(()=>load(1));},[]);
+ const fields=[['departure_on','Fecha prevista','date'],['origin_address','Dirección origen'],['origin_commune','Comuna origen'],['destination_address','Dirección destino'],['destination_commune','Comuna destino'],['carrier_rut','RUT transportista'],['driver_rut','RUT conductor'],['driver_name','Conductor'],['vehicle_plate','Patente'],['evidence_reference','Referencia de respaldo']];
+ async function open(row){const d=await request('/dte/advance-dispatches/'+row.id+'/guide-draft');setSelected(row);setSaved(d.snapshot);setPreview(null);setForm({});}
+ async function save(){const op=pending.current||{...form,request_id:newId(),preview_hash:preview.preview_hash,confirmed:true};pending.current=op;try{await request('/dte/advance-dispatches/'+selected.id+'/guide-draft',{method:'POST',body:op});const d=await request('/dte/advance-dispatches/'+selected.id+'/guide-draft');if(!d.snapshot)throw Error('Guardado no confirmado');setSaved(d.snapshot);pending.current=null;setPreview(null);await load(page);}catch(e){if(e.status>=400&&e.status<500&&![408,429].includes(e.status))pending.current=null;throw e;}}
+ async function downloadGuide(){
+ const id=selected.id,r=await request('/dte/advance-dispatches/'+id+'/guide-file');
+ if(r.kind!=='internal_guide_json'||r.environment!=='development'||r.production_enabled!==false||r.filename!=='guia-interna-entrega-'+id+'.json'||typeof r.base64!=='string'||r.base64.length>2796204||!globalThis.crypto?.subtle)throw Error('Archivo interno no reconocido.');
+ const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
+ const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ if(bytes.length!==r.byte_size||sha!==r.sha256)throw Error('Integridad del archivo incorrecta.');
+ const url=URL.createObjectURL(new Blob([bytes],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ const snapshot=saved||preview?.snapshot;
+ return <section className="panel pad formstack"><h3>Guías por entrega anticipada · desarrollo</h3><p className="warning-box">Solo borradores internos. No autorizan traslado ni emisión tributaria.</p>{error&&<p role="alert">{error}</p>}{data?.enabled===false&&<p>Función de desarrollo no habilitada.</p>}{data?.enabled&&<><div className="table-wrap"><table><thead><tr><th>Entrega</th><th>Venta</th><th>Factura de prueba</th><th>Guía</th></tr></thead><tbody>{data.rows.map(row=><tr key={row.id}><td>{row.id}</td><td>{row.sale_id}</td><td>{row.test_invoice_folio}</td><td><button className="ghost" disabled={busy||!!pending.current} onClick={()=>run(()=>open(row))}>{row.guide_created_at?'Consultar':'Preparar'}</button></td></tr>)}</tbody></table></div>{!data.rows.length&&<p>Sin entregas registradas.</p>}<div className="inline-actions"><button disabled={busy||page===1||!!pending.current} onClick={()=>run(()=>load(page-1))}>Anterior</button><span>{page}</span><button disabled={busy||!data.more||!!pending.current} onClick={()=>run(()=>load(page+1))}>Siguiente</button></div></>}
+ {selected&&!saved&&<form className="formstack" onSubmit={e=>{e.preventDefault();run(async()=>setPreview(await request('/dte/advance-dispatches/'+selected.id+'/guide-preview',{method:'POST',body:form})));}}><h4>Entrega #{selected.id}</h4>{fields.map(([key,label,type])=><label key={key}>{label}<input required type={type||'text'} disabled={busy||!!pending.current} value={form[key]||''} onChange={e=>{setForm(v=>({...v,[key]:e.target.value}));setPreview(null);}}/></label>)}{[['confirmed_not_departed','El traslado no ha comenzado'],['confirmed_no_external_guide','No existe guía externa']].map(([key,label])=><label key={key}><input type="checkbox" required disabled={busy||!!pending.current} checked={!!form[key]} onChange={e=>{setForm(v=>({...v,[key]:e.target.checked}));setPreview(null);}}/>{label}</label>)}<button className="primary" disabled={busy||!!pending.current}>Vista previa</button></form>}
+ {snapshot&&<div className="formstack"><h4>{saved?'Borrador guardado':'Vista previa'} · Entrega #{snapshot.dispatch_id}</h4><p>Factura de prueba #{snapshot.reference.test_folio} · Sin folio oficial</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Series</th></tr></thead><tbody>{snapshot.lines.map(l=><tr key={l.sale_item_id}><td>#{l.product_id}</td><td>{l.quantity}</td><td>{l.serial_numbers.join(', ')||'—'}</td></tr>)}</tbody></table></div><p>{snapshot.transport.origin_address} → {snapshot.transport.destination_address} · {snapshot.transport.vehicle_plate}</p>{saved&&<button className="ghost" disabled={busy} onClick={()=>run(downloadGuide)}>Descargar borrador interno (JSON)</button>}{!saved&&<button className="primary" disabled={busy} onClick={()=>run(save)}>{pending.current?'Reintentar misma solicitud':'Confirmar y guardar borrador'}</button>}</div>}</section>;
+}
+
 function DevelopmentDocuments({request,initialSale}){
  const [type,setType]=useState(''),[sale,setSale]=useState(String(initialSale||'')),[folio,setFolio]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null);
  const version=useRef(0),detailRef=useRef(null),fileLock=useRef(false);
@@ -103,7 +127,7 @@ export default function DtePanel({request,notify,onNavigate,initialSale='',initi
  <button className={screen==='card'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('card')}>Pagos con tarjeta</button>
  <button className={screen==='tax'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('tax')}>Impuestos por producto</button>
  </div></details></nav>
- {screen==='development'&&<DevelopmentDocuments request={request} initialSale={initialSale}/>}
+ {screen==='development'&&<><DevelopmentDocuments request={request} initialSale={initialSale}/><AdvanceGuides request={request}/><AdvanceReversals request={request} initialSale={initialSale}/></>}
 
  {screen==='saleIssue'&&(target?.sale_id||initialSale)&&<DteSaleIssue key={target?.sale_id||initialSale} request={request} saleId={target?.sale_id||initialSale} onOpen={id=>read(()=>view(id))} onConfig={()=>read(async()=>{await loadConfig();setScreen('config');})} onCard={()=>setScreen('card')} onRegistry={()=>setScreen('registry')}/>}
  {screen==='salesReview'&&<DteSalesReview request={request} onOpen={saleId=>{setTarget({sale_id:saleId});setScreen('saleIssue');}}/>}

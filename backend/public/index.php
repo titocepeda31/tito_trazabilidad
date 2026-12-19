@@ -16,6 +16,11 @@ require __DIR__ . '/../private/product_labels.php';
 require __DIR__ . '/../private/users_sales.php';
 require __DIR__ . '/../private/commission_monthly_report.php';
 require __DIR__ . '/../private/pos_clients.php';
+require __DIR__ . '/../private/advance_fulfillment.php';
+require __DIR__ . '/../private/advance_reservations.php';
+require __DIR__ . '/../private/advance_dispatches.php';
+require __DIR__ . '/../private/advance_reversals.php';
+require __DIR__ . '/../private/advance_warranties.php';
 require __DIR__ . '/../private/access_roles.php';
 require __DIR__ . '/../private/organization.php';
 require __DIR__ . '/../private/sales_points.php';
@@ -328,6 +333,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             if($bankReference!==null)$canonical[]=['bank_reference'=>$bankReference];
             $serialHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         }elseif(array_key_exists('serial_client_id',$b))fail('Cliente serializado sin series.',422);
+        $deferred=advanceSaleRequest($b,$hasSerial,$reservationId,$clientId);
         $commercialRaw=$b['commercial']??null;
         if($commercialRaw!==null){
             if(!is_array($commercialRaw)||array_diff(array_keys($commercialRaw),['operation_unit','expected','discounts'])||!is_string($commercialRaw['operation_unit']??null)||!is_string($commercialRaw['expected']??null)||!preg_match('/^[a-f0-9]{64}$/D',$commercialRaw['expected']))fail('Confirmación comercial inválida.',422);
@@ -341,6 +347,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         if($commercialRaw!==null)$canonical[]=['commercial'=>$commercialRaw];
         if($mixed)$canonical[]=['mixed'=>$mixedPlan];
         if($bankReference!==null)$canonical[]=['bank_reference'=>$bankReference];
+        if($deferred)$canonical[]=['deferred_delivery'=>true];
         $directHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
@@ -348,17 +355,24 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             originLockCompany($db,$biz);
             $old=$db->prepare('SELECT s.id,s.sold_by,s.total_clp,s.warehouse_id,s.direct_payload_hash,s.client_id,ss.payload_hash FROM sales s LEFT JOIN serial_sale_snapshots ss ON ss.sale_id=s.id AND ss.business_id=s.business_id WHERE s.business_id=? AND s.request_id=? FOR UPDATE');$old->execute([$biz,$requestId]);$prior=$old->fetch();$old->closeCursor();
             if($prior){
-                if((int)$prior['sold_by']!==$uid||($prior['payload_hash']!==null&&(!$hasSerial||!hash_equals((string)$prior['payload_hash'],$serialHash)))||($hasSerial&&$prior['payload_hash']===null))fail('Identificador de venta reutilizado con otros datos.',409);
+                if((int)$prior['sold_by']!==$uid)fail('Identificador de venta reutilizado con otros datos.',409);
+                if($deferred){
+                    if($prior['direct_payload_hash']===null||($prior['payload_hash']!==null&&!hash_equals((string)$prior['payload_hash'],$directHash)))fail('Identificador de venta anticipada reutilizado con otros datos.',409);
+                }elseif(($prior['payload_hash']!==null&&(!$hasSerial||!hash_equals((string)$prior['payload_hash'],$serialHash)))||($hasSerial&&$prior['payload_hash']===null))fail('Identificador de venta reutilizado con otros datos.',409);
                 if($prior['direct_payload_hash']!==null&&!hash_equals((string)$prior['direct_payload_hash'],$directHash))fail('Identificador de venta reutilizado con otros datos.',409);
                 if(($mixed||$bankReference!==null)&&$prior['direct_payload_hash']===null)fail('Identificador histórico no válido para pagos mixtos.',409);
                 if($prior['direct_payload_hash']===null&&!$hasSerial&&$clientId!==null)fail('No se puede reasignar el cliente de una venta ya registrada.',409);
-                $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]);
+                $commitment=$deferred?advanceSaleCommitment($db,$biz,(int)$prior['id']):null;
+                if($deferred&&!$commitment)fail('Venta anticipada existente: verifica su estado antes de reintentar.',409);
+                $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]+($deferred?['deferred_delivery'=>true,'reservation_id'=>(int)$commitment['id'],'delivery_status'=>$commitment['status'],'invoice_status'=>'review']:[]));
             }
             if($mixed){
                 if(!mixedPaymentOperationalEnabled())fail('Pagos mixtos en revisión: falta habilitar conciliación, devoluciones y DTE.',409);
                 if(!mixedPaymentReady($db))fail('Falta instalar el esquema de pagos mixtos.',503);
             }
             posRequireCustomerChoice($b,$clientId);
+            if($deferred&&(!advanceSalesDevEnabled($biz)||!dteSaleTestReady($db)))fail('La venta anticipada está deshabilitada fuera de la prueba controlada.',403);
+            if($deferred&&(!advanceDispatchSchemaReady($db)||!advanceWarrantySchemaReady($db)))fail('Falta el esquema de entregas y garantías anticipadas.',503);
             $commercial=null;$commercialLines=[];
             if($commercialRaw!==null){
                 $input=[];foreach($wanted as $pid=>$spec)$input[]=['product_id'=>$pid,'quantity'=>$spec['quantity']];
@@ -373,6 +387,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             }
             $clientName=null;$clientRut=null;
             if($clientId!==null){$c=$db->prepare('SELECT name,rut FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$c->execute([$biz,$clientId]);$customer=$c->fetch();$c->closeCursor();if(!$customer)throw new HttpError('Cliente activo no encontrado.',422,'client_id');$clientName=$customer['name'];$clientRut=$customer['rut'];}
+            if($deferred){$rut=titoCommercialRut($clientRut);if($rut===null||$rut==='66666666-6')fail('Venta anticipada requiere RUT real.',422);}
             $saleLocation=titoSaleLocation($db,$user,$b['warehouse_id']??null,true,$request);
             if($reservationId!==null)reservationLockForSale($db,$biz,$reservationId,$clientId,$saleLocation,$wanted);
             $cashSessionId=titoCashSessionForSale($db,$user,$saleLocation,$request);
@@ -393,7 +408,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $qty=decimalQuantity($spec['quantity'],false,$product['sale_unit']!=='unidad');
                 if((float)$qty<=0)fail('Cantidad inválida.',422);
                 $remaining=(float)$product['stock_qty']-(float)$qty;
-                if($remaining< -0.00001)fail('Stock insuficiente para '.$product['name'],409);
+                if(!$deferred&&$remaining< -0.00001)fail('Stock insuficiente para '.$product['name'],409);
                 $next=number_format(max(0,$remaining),3,'.','');
                 $listPrice=$commercial?(int)($commercialLines[$id]['list_price_clp']??$commercialLines[$id]['unit_price_clp']):(int)$product['price_clp'];
                 if($discountApproval!==null){
@@ -421,7 +436,10 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $total+=$sub;
                 if($total>1000000000000)fail('Venta demasiado grande.',422);
                 $controlled=serialControlled($db,$biz,$id);$numbers=$spec['serial_numbers']??[];
-                if($controlled){
+                if($deferred){
+                    if($controlled&&$product['sale_unit']!=='unidad')fail('Producto serializado inconsistente.',409);
+                    $next=(string)$product['stock_qty'];
+                }elseif($controlled){
                     if(!$hasSerial||$product['sale_unit']!=='unidad'||(float)$qty!==(float)count($numbers))throw new HttpError('Selecciona una serie disponible por unidad de '.$product['name'].'.',422,'serial_numbers');
                     serialReconcile($db,$biz,$id,(float)$product['stock_qty']);
                     serialRequireFree($db,$biz,$id,$saleLocation,(float)$qty,$reservationId);
@@ -432,20 +450,23 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 }
                 $insert->execute([$saleId,$id,$product['name'],$qty,$unitPrice,$listPrice,$reason,$sub]);
                 $lineId=(int)$db->lastInsertId();
-                if($controlled){serialSaleRecord($db,$user,$id,$saleLocation,$saleId,$lineId,$unitPrice,$numbers);serialReconcile($db,$biz,$id,(float)$next);}
-                move($db,$biz,$id,$saleId,$uid,'sale',number_format(-(float)$qty,3,'.',''),$next,'Venta registrada');
+                if(!$deferred){if($controlled){serialSaleRecord($db,$user,$id,$saleLocation,$saleId,$lineId,$unitPrice,$numbers);serialReconcile($db,$biz,$id,(float)$next);}
+                    move($db,$biz,$id,$saleId,$uid,'sale',number_format(-(float)$qty,3,'.',''),$next,'Venta registrada');}
             }
             if(!$mixed&&$payment==='transferencia')bankTransferStoreDirectReference($db,$biz,$uid,$saleId,$total,$bankReference);
             if($commercial&&$total!==$commercial['total_clp'])fail('Total comercial inconsistente.',409);
+            if($deferred&&($total<1||$total>1000000))fail('El entorno DTE de prueba admite ventas de hasta $1.000.000 CLP.',422);
             $st=$db->prepare('UPDATE sales SET total_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$saleId,$biz]);
             if($mixed)mixedPaymentStore($db,$biz,$uid,$saleId,$cashSessionId,$requestId,$total,$mixedPlan);
             else titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$saleId,$requestId,$total,$payment);
             if($reservationId!==null)reservationComplete($db,$biz,$reservationId,$saleId,$uid);
-            warrantyRecordSale($db,$biz,$saleId,$clientId);
+            $advanceReservation=null;
+            if($deferred){$advanceReservation=advanceReserveRecordedSale($db,$biz,$saleId,$uid,$requestId);advanceWarrantyRecordTerms($db,$biz,$saleId);}
+            else warrantyRecordSale($db,$biz,$saleId,$clientId);
             titoRecordSaleCommission($db,$biz,$saleId,$uid,$total);
             $db->commit();
-            return respond($response,['ok'=>true,'sale_id'=>$saleId,'total_clp'=>$total,'warehouse_id'=>$saleLocation],201);
+            return respond($response,['ok'=>true,'sale_id'=>$saleId,'total_clp'=>$total,'warehouse_id'=>$saleLocation]+($deferred?['deferred_delivery'=>true,'reservation_id'=>$advanceReservation,'invoice_status'=>'pending']:[]),201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
             if($e instanceof PDOException && (int)($e->errorInfo[1]??0)===1062){
@@ -484,6 +505,9 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerUserAndSaleDetailRoutes($group);
     registerCommissionMonthlyReportRoutes($group);
     registerPosClientRoutes($group);
+    registerAdvanceSaleRoutes($group);
+    registerAdvanceDispatchRoutes($group);
+    registerAdvanceReversalRoutes($group);
     registerAccessRoleRoutes($group);
     registerOrganizationRoutes($group);
     registerSalesPointRoutes($group);

@@ -83,6 +83,7 @@ function dteSaleTestNotePayload(array $base,array $fixture,array $note,string $d
     return ['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>61,'Folio'=>0,'FchEmis'=>$day],'Emisor'=>$h['Emisor'],'Receptor'=>$h['Receptor'],'Totales'=>['MntNeto'=>$t['net_clp'],'TasaIVA'=>19,'IVA'=>$t['vat_clp'],'MntTotal'=>$t['total_clp']]],'Detalle'=>$items,'Referencia'=>[['NroLinRef'=>1,'TpoDocRef'=>(string)$ref['document_type'],'FolioRef'=>(string)$ref['folio'],'FchRef'=>$ref['issue_on'],'CodRef'=>$note['reference_code'],'RazonRef'=>'PRUEBA SIN VALOR TRIBUTARIO']]]];
 }
 function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities,?int $returnId=null):array{
+    advanceRequireInvoiceType($db,$biz,$sale,$type);
     $source=dteSaleTestSource($sale,$type);$day=quoteToday();
     $s=dteOne($db,'SELECT id,status,created_at,total_clp,payment_method FROM sales WHERE business_id=? AND id=? FOR UPDATE',[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);

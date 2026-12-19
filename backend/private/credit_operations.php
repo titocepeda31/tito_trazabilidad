@@ -307,6 +307,7 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
             }
             if($a['status']!=='active'||$a['sale_status']!=='completed')fail('Esta cuenta ya no permite devoluciones.',409);
             bankTransferGuardLegacyAdjustment($db,$biz,$id);
+            advanceGuardLegacySaleMutation($db,$biz,(int)$a['sale_id']);
             dteSaleMutationGuard($db,$biz,(int)$a['sale_id']);
             [$lines,$amount]=titoCreditAdjustmentLines($db,$biz,(int)$a['sale_id'],$wanted,$kind,$series);
             if($amount<=0)fail('Una devolución a crédito debe tener importe positivo. Solicita revisión manual de líneas gratuitas.',422);
@@ -343,6 +344,7 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
             }
             if($a['status']!=='active'||$a['sale_status']!=='completed')fail('La venta ya fue anulada.',409);
             bankTransferGuardLegacyAdjustment($db,$biz,$id);
+            advanceGuardLegacySaleMutation($db,$biz,(int)$a['sale_id']);
             dteSaleMutationGuard($db,$biz,(int)$a['sale_id']);
             $st=$db->prepare('SELECT COUNT(*) FROM credit_adjustments WHERE business_id=? AND account_id=?');
             $st->execute([$biz,$id]);

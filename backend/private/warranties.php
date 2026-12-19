@@ -48,10 +48,15 @@ function warrantyRecordSale(PDO $db,int $biz,int $sale,?int $client,bool $histor
         }
     }
 }
-// Periods apply to legal/manufacturer coverages of the same historical line/unit.
+// A suspension affects only the same line/unit AND delivery scope.
+// c.* lacks this column before SQL 102, so the legacy schema remains readable.
+function warrantyDeliveryScope(array $c):array{
+    return array_key_exists('advance_dispatch_id',$c)?[' AND a.advance_dispatch_id <=> ?',[$c['advance_dispatch_id']]]:['',[]];
+}
 function warrantySuspensions(PDO $db,int $biz,array $c): array {
-    $s=$db->prepare("SELECT p.id,p.coverage_id,p.starts_on,p.resumed_on,p.created_by,p.resumed_by,p.created_at FROM warranty_suspensions p JOIN sale_warranty_coverages a ON a.id=p.coverage_id AND a.business_id=p.business_id WHERE p.business_id=? AND a.sale_item_id=? AND a.unit_key=? ORDER BY p.starts_on,p.id");
-    $s->execute([$biz,$c['sale_item_id'],$c['unit_key']]);$rows=$s->fetchAll();$s->closeCursor();return $rows;
+    [$scope,$scopeParams]=warrantyDeliveryScope($c);
+    $s=$db->prepare("SELECT p.id,p.coverage_id,p.starts_on,p.resumed_on,p.created_by,p.resumed_by,p.created_at FROM warranty_suspensions p JOIN sale_warranty_coverages a ON a.id=p.coverage_id AND a.business_id=p.business_id WHERE p.business_id=? AND a.sale_item_id=? AND a.unit_key=?".$scope." ORDER BY p.starts_on,p.id");
+    $s->execute([$biz,$c['sale_item_id'],$c['unit_key'],...$scopeParams]);$rows=$s->fetchAll();$s->closeCursor();return $rows;
 }
 // Pure calendar calculation: half-open periods [start,resume), merge overlaps.
 // Open periods are provisional through today. Periods outside the estimated
@@ -102,6 +107,7 @@ function registerWarrantyRoutes(RouteCollectorProxy $group): void {
         $db=db();$db->beginTransaction();try{originLockCompany($db,$biz);
             $s=$db->prepare('SELECT s.id,s.client_id,ss.client_id AS serial_client,ca.client_id AS credit_client FROM sales s LEFT JOIN serial_sale_snapshots ss ON ss.sale_id=s.id AND ss.business_id=s.business_id LEFT JOIN credit_accounts ca ON ca.sale_id=s.id AND ca.business_id=s.business_id WHERE s.business_id=? AND s.id=? FOR UPDATE');$s->execute([$biz,$sale]);$row=$s->fetch();$s->closeCursor();if(!$row)fail('Venta no encontrada.',404);
             $s=$db->prepare('SELECT e.payload_hash,c.sale_id FROM warranty_coverage_events e JOIN sale_warranty_coverages c ON c.id=e.coverage_id AND c.business_id=e.business_id WHERE e.business_id=? AND e.request_id=?');$s->execute([$biz,$rid]);$old=$s->fetch();$s->closeCursor();if($old){if((int)$old['sale_id']!==$sale||!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true,'already_recorded'=>true]);}
+            if(advanceSaleCommitment($db,$biz,$sale)||advanceDispatchHasHistory($db,$biz,$sale))fail('Venta anticipada: las coberturas corresponden exclusivamente a las entregas registradas.',409);
             $ids=array_values(array_unique(array_map('intval',array_filter([$row['client_id'],$row['serial_client'],$row['credit_client']],static fn($x)=>$x!==null))));
             if(count($ids)>1)fail('Identidad histórica de cliente inconsistente; revisar antes de importar.',409);
             $s=$db->prepare('SELECT id FROM sale_warranty_coverages WHERE business_id=? AND sale_id=? LIMIT 1');$s->execute([$biz,$sale]);$existing=$s->fetchColumn();$s->closeCursor();if($existing)fail('La venta ya tiene coberturas; no se duplicarán ni sobrescribirán.',409);
@@ -151,7 +157,7 @@ function registerWarrantyRoutes(RouteCollectorProxy $group): void {
         [$rid,$rev,$hash]=quoteCommand($b);$hash=hash('sha256',$id.':'.$uid.':'.$hash);$kind=$b['kind']??null;$day=reservationDate($b['event_on']??null);$note=warrantyText($b,'note',1000);$ref=warrantyText($b,'evidence_reference',250);
         if(!in_array($kind,['base_date','reported','confirmed','observed','note','policy','legal_review','suspend','resume'],true)||$day>quoteToday())fail('Evento inválido.',422);
         $db=db();$db->beginTransaction();try{originLockCompany($db,$biz);
-            $s=$db->prepare('SELECT c.*,s.status AS sale_status,si.product_id FROM sale_warranty_coverages c JOIN sales s ON s.id=c.sale_id AND s.business_id=c.business_id JOIN sale_items si ON si.id=c.sale_item_id AND si.sale_id=s.id WHERE c.business_id=? AND c.id=? FOR UPDATE');$s->execute([$biz,$id]);$c=$s->fetch();$s->closeCursor();if(!$c)fail('Cobertura no encontrada.',404);
+            $s=$db->prepare('SELECT c.*,s.status AS sale_status,s.created_at AS sold_at,si.product_id FROM sale_warranty_coverages c JOIN sales s ON s.id=c.sale_id AND s.business_id=c.business_id JOIN sale_items si ON si.id=c.sale_item_id AND si.sale_id=s.id WHERE c.business_id=? AND c.id=? FOR UPDATE');$s->execute([$biz,$id]);$c=$s->fetch();$s->closeCursor();if(!$c)fail('Cobertura no encontrada.',404);
             $s=$db->prepare('SELECT coverage_id,payload_hash FROM warranty_coverage_events WHERE business_id=? AND request_id=?');$s->execute([$biz,$rid]);$old=$s->fetch();$s->closeCursor();if($old){if((int)$old['coverage_id']!==$id||!hash_equals($old['payload_hash'],$hash))fail('Solicitud reutilizada.',409);$db->commit();return respond($response,['ok'=>true]);}
             if((int)$c['revision']!==$rev||$c['sale_status']!=='completed')fail('Cobertura modificada o venta anulada.',409);
             $details=null;
@@ -167,16 +173,22 @@ function registerWarrantyRoutes(RouteCollectorProxy $group): void {
             }elseif($kind==='resume'){
                 if(!in_array($c['kind'],['legal','manufacturer'],true))fail('Cobertura inválida.',422);
                 $pid=originId($b['suspension_id']??null,'suspension_id');
-                $s=$db->prepare('SELECT p.id,p.starts_on,p.resumed_on FROM warranty_suspensions p JOIN sale_warranty_coverages a ON a.id=p.coverage_id AND a.business_id=p.business_id WHERE p.business_id=? AND p.id=? AND a.sale_item_id=? AND a.unit_key=? FOR UPDATE');$s->execute([$biz,$pid,$c['sale_item_id'],$c['unit_key']]);$p=$s->fetch();$s->closeCursor();if(!$p||$p['resumed_on']!==null||$day<$p['starts_on'])fail('Período inexistente, cerrado o fecha anterior al inicio.',409);
+                [$scope,$scopeParams]=warrantyDeliveryScope($c);$s=$db->prepare('SELECT p.id,p.starts_on,p.resumed_on FROM warranty_suspensions p JOIN sale_warranty_coverages a ON a.id=p.coverage_id AND a.business_id=p.business_id WHERE p.business_id=? AND p.id=? AND a.sale_item_id=? AND a.unit_key=?'.$scope.' FOR UPDATE');$s->execute([$biz,$pid,$c['sale_item_id'],$c['unit_key'],...$scopeParams]);$p=$s->fetch();$s->closeCursor();if(!$p||$p['resumed_on']!==null||$day<$p['starts_on'])fail('Período inexistente, cerrado o fecha anterior al inicio.',409);
                 $s=$db->prepare('UPDATE warranty_suspensions SET resumed_on=?,resumed_by=? WHERE business_id=? AND id=? AND resumed_on IS NULL');$s->execute([$day,$uid,$biz,$pid]);$details=['suspension_id'=>$pid,'resumed_on'=>$day];
             }elseif($kind==='policy'){
                 if($c['kind']==='legal'||$c['policy_id']!==null||$c['legacy_warranty_id']!==null)fail('Solo se permite documentar condiciones antes desconocidas.',409);
                 $pid=originId($b['policy_id']??null,'policy_id');$s=$db->prepare('SELECT * FROM warranty_policies WHERE business_id=? AND id=? AND kind=? AND (product_id=? OR product_id IS NULL)');$s->execute([$biz,$pid,$c['kind'],$c['product_id']]);$p=$s->fetch();$s->closeCursor();if(!$p)fail('Política no corresponde.',422);
                 $start=(int)$p['offered']&&$p['start_event']==='sale'?$day:null;
+                if(!empty($c['advance_dispatch_id'])&&(int)$p['offered']){
+                    // Documenting previously unknown conditions must not replace the known sale or receipt date.
+                    if($p['start_event']==='receipt')$start=$c['delivered_on'];
+                    elseif($p['start_event']==='sale')$start=advanceWarrantyChileDate($c['sold_at']);
+                }
                 $act=$c['kind']==='manufacturer'?((int)$p['offered']?((int)$p['requires_notification']?'pending':'not_required'):'unknown'):'not_required';
                 $s=$db->prepare('UPDATE sale_warranty_coverages SET policy_id=?,offered=?,duration_value=?,duration_unit=?,start_event=?,starts_on=?,ends_on=?,terms=?,activation_status=? WHERE id=? AND business_id=?');$s->execute([$p['id'],$p['offered'],$p['duration_value'],$p['duration_unit'],$p['start_event'],$start,warrantyEnd($start,$p['duration_value']===null?null:(int)$p['duration_value'],$p['duration_unit']),$p['terms'],$act,$id,$biz]);
             }elseif($kind==='base_date'){
                 if($c['start_event']==='sale'||$c['starts_on']!==null||$c['duration_value']===null||($c['kind']!=='legal'&&(int)$c['offered']!==1))fail('No corresponde registrar otra fecha base.',409);
+                if(!empty($c['advance_dispatch_id'])&&$day<$c['delivered_on'])fail('La fecha base no puede anteceder la entrega registrada.',422);
                 $s=$db->prepare('UPDATE sale_warranty_coverages SET starts_on=?,ends_on=? WHERE business_id=? AND id=?');$s->execute([$day,warrantyEnd($day,(int)$c['duration_value'],$c['duration_unit']),$biz,$id]);
             }elseif($kind!=='note'){
                 $allowed=['pending'=>['reported'],'reported'=>['confirmed','observed'],'observed'=>['reported']];

@@ -71,3 +71,41 @@ MySQL desechable con migraciones y datos sintéticos; dos empresas, administrado
 | DASH-05 | Dashboard | Períodos Chile y aislamiento | /reports/management-dashboard | sales, sale_items, serial_units, receipt_xml_sources | Pendiente | — |
 ## Orden de ejecución
 P0: accesos, inventario, compras, caja, POS, cotizaciones, créditos y RT014; P1: devoluciones, garantías, conciliación, catálogo, dashboard; DTE y guías probar bloqueos y sandbox sin habilitar producción. No aprobar piloto operativo con fallos críticos de aislamiento, dinero, stock, duplicidad o emisión. Separar QA técnico de autorización comercial. Pendiente desarrollar fixtures y automatización, verificar rutas exactas por caso y ejecutar.
+
+## Mejoras UI/UX del piloto — casos adicionales
+
+Se añaden dos mejoras con diez subcasos de validación, sin sustituir los 64 casos iniciales. Ejecutar sobre la rama `fix/ui-ux-piloto` o una integración que contenga ambos commits, con datos sintéticos y sin emitir DTE reales. La documentación en esta rama no implica que el código esté fusionado ni que las pruebas estén aprobadas. Referencia: [Issue #41](https://github.com/titocepeda31/tito_trazabilidad/issues/41).
+
+### UI-001 — Cierre ciego y permisos de rendición
+
+- **Módulos:** Vender (POS), Gestión de cajas (turnos, cierre, historial y PDF).
+- **Mejora:** ocultar efectivo esperado y diferencias antes de confirmar; restringir datos de conciliación en las respuestas de caja. Después del cierre, solo el administrador consulta esperado, faltante/sobrante, movimientos y PDF; el cajero consulta su conteo y observaciones. Observaciones opcionales, sin validación dependiente de la diferencia.
+- **Archivos modificados:** `src/main.jsx`, `src/CashSessionsPanel.jsx`, `backend/private/cash_register.php`, `backend/tests/cash_blind_close_test.php`.
+- **Commits:** [288af99](https://github.com/titocepeda31/tito_trazabilidad/commit/288af99f7798d9e78ff76e85b2de68952ad70f5e) (cierre visual y validación); [9b529e5](https://github.com/titocepeda31/tito_trazabilidad/commit/9b529e5bb56408a013b332709bb82b10ef09e764) (permisos API, historial y prueba PHP).
+- **Estado:** Pendiente de validación.
+
+| ID de caso | Pasos para reproducir | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|
+| UI-001-01 (QA-UI-001) | Abrir turno como cajero; registrar venta en efectivo; entrar a Vender, Gestión de cajas, detalle y arqueo; repetir como administrador con turno abierto. | No se muestran esperado, faltante, sobrante ni indicador de cuadre antes de confirmar. | Pendiente de validación | — |
+| UI-001-02 (QA-UI-002) | Preparar cuatro turnos independientes con esperado conocido; cerrar con conteo exacto, inferior, superior y cero; dejar observaciones vacías. | Se acepta cada conteo válido sin exigir explicación según diferencia; no se revela el resultado antes de confirmar. | Pendiente de validación | — |
+| UI-001-03 (QA-UI-003) | Inspeccionar respuestas de GET /cash/current, GET /cash/history, GET /cash/sessions/{id}, POST /cash/sessions/{id}/close y /withdraw con roles autorizados; revisar red, movimientos, resúmenes, impresión y otras vías indirectas. | Los endpoints de caja no exponen conciliación de turnos abiertos; cajero tampoco recibe diferencias tras cerrar; retiros no devuelven saldo esperado. Identificar cualquier fuga indirecta como fallo. | Pendiente de validación | — |
+| UI-001-04 (QA-UI-004) | Consultar turnos cerrados como cajero y administrador; intentar consultar otro cajero y otra empresa; repetir cierre propio como administrador; abrir historial y PDF. | Solo administrador de la empresa consulta esperado, diferencia, movimientos y PDF de turnos cerrados; etiquetas Caja cuadrada, Faltante o Sobrante correctas; acceso ajeno no autorizado rechazado. | Pendiente de validación | — |
+| UI-001-05 (QA-UI-005) | Confirmar cierre; comprobar cash_sessions antes/después; intentar segundo cierre; simular pérdida de respuesta y consultar historial antes de reintentar. | Se conservan contado, esperado, diferencia, observaciones, usuario y fecha; no se duplica cierre ni se altera el resultado; recuperación verificable sin repetir efectos. | Pendiente de validación | — |
+| UI-001-06 (QA-UI-006) | Abrir con fondo fijo; registrar ventas, abonos, anticipos, devoluciones, reembolsos y retiro administrativo; cerrar y comparar libro de caja con cálculo independiente. | Se conserva fórmula contable, permisos de operaciones y persistencia; no hay regresiones ni migración SQL requerida. | Pendiente de validación | — |
+
+### UI-002 — Arqueo adaptable por denominaciones
+
+- **Módulo:** Gestión de cajas → Turnos activos → Cerrar y cuadrar caja (incluido acceso desde Vender).
+- **Mejora:** separar billetes y monedas en filas de valor, cantidad y subtotal; distribución adaptable a pantalla dividida y móvil, total contado visible sin comparación con esperado; mantener conteo manual.
+- **Archivos modificados:** `src/CashSessionsPanel.jsx`, `src/cash-drawers.css`.
+- **Commit:** [288af99](https://github.com/titocepeda31/tito_trazabilidad/commit/288af99f7798d9e78ff76e85b2de68952ad70f5e).
+- **Estado:** Pendiente de validación.
+
+| ID de caso | Pasos para reproducir | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|
+| UI-002-01 (QA-UI-007) | Abrir arqueo en escritorio completo, pantalla dividida y móvil; reducir ancho y revisar ambas agrupaciones. | Billetes y monedas separados, filas legibles, campos utilizables, sin solapamiento ni desbordamiento horizontal del formulario. | Pendiente de validación | — |
+| UI-002-02 (QA-UI-008) | Ingresar 2 billetes de $20.000, 3 monedas de $500 y 1 de $100; verificar subtotales y $41.600; cambiar a manual; probar cero, vacío, negativos, decimales y límites del servidor. | Subtotales y total correctos; cambio de método no arrastra conteo anterior; cero explícito aceptado; entradas inválidas o fuera de límite no producen cierre ni cambios persistentes. | Pendiente de validación | — |
+| UI-002-03 (QA-UI-009) | Navegar con teclado, comprobar etiquetas y foco; cancelar confirmación, volver a confirmar; simular petición lenta. | Controles accesibles, cancelación sin cierre, confirmación clara, estados de carga y bloqueo de acciones duplicadas. | Pendiente de validación | — |
+| UI-002-04 (QA-UI-010) | Ejecutar npm run build, pruebas JS existentes y pruebas PHP existentes, incluida backend/tests/cash_blind_close_test.php; ejecutar casos funcionales UI-001/UI-002 en entorno de ensayo. | Compilación y pruebas sin errores; evidencias por caso antes de fusionar; ningún caso se aprueba únicamente por CI. | Pendiente de validación | — |
+
+**Validación pendiente:** registrar evidencia real por subcaso, incluyendo commit probado, rol, fixture, ancho de pantalla cuando corresponda, respuesta API redactada y persistencia SQL cuando aplique. Las comprobaciones locales parciales anteriores no equivalen a aprobación integral. No se requiere migración SQL. No fusionar cambios de UI con main hasta resolver los bloqueantes.

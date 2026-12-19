@@ -556,3 +556,13 @@
   .sidebar { overflow-y: auto; }
   .sidebar > nav { flex: 0 0 auto; overflow: visible; }
 }
+
+/* UI-003: resumen de pago mixto junto al total del carrito, sin alterar el POS. */
+.mixed-payment-summary{min-width:0;display:grid;gap:8px;padding:14px;border:1px solid #dbe3e7;border-radius:10px;background:#f8fafb;color:#435365}
+.mixed-payment-summary>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.mixed-payment-summary strong{color:#1a2733;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.mixed-payment-summary .mixed-payment-difference{border-top:1px solid #dbe3e7;padding-top:10px;font-weight:800;color:#9d5e16}
+.mixed-payment-summary .mixed-payment-difference strong{font-size:clamp(18px,3vw,23px);color:inherit}
+.mixed-payment-summary.mixed-payment-balanced{background:#f2fbf6;border-color:#c4dfd4}
+.mixed-payment-balanced .mixed-payment-difference,.mixed-payment-balanced small{color:#087654}
+.mixed-payment-overpaid .mixed-payment-difference{color:#a32c2d}

@@ -52,3 +52,21 @@ test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/credit/bank-transfers")" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' "$base/credit/bank-transfers")" = 409
 echo 'RT014 HTTP read-only checks passed'
+
+login() {
+  curl -fsS -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"QA-only-password-2026\"}" "$base/auth/login" | jq -er '.token'
+}
+cashier=$(login cashier-a@example.invalid)
+other=$(login admin-b@example.invalid)
+test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $cashier" "$base/credit/bank-transfers")" = 403
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.total == 0 and .summary.received_clp == 0'
+preview_status() {
+  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$2" "$base/credit/bank-transfers/preview"
+}
+test "$(preview_status "$token" '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300001}]}')" = 409
+test "$(preview_status "$token" '{"client_id":101,"amount_clp":550000,"items":[{"account_id":304,"amount_clp":50000}]}')" = 409
+status=$(preview_status "$other" '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300000}]}')
+case "$status" in 404|409) ;; *) echo "Unexpected cross-company response: $status"; exit 1;; esac
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 0
+echo 'RT014 HTTP authorization and negative checks passed'

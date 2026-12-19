@@ -1,29 +1,23 @@
 # Manual técnico por procesos
-Estado: inicial, no constituye certificación de producción.
-Cada ficha identifica interfaz, método y ruta API, archivos y funciones, entradas, tablas leídas/escritas, transacciones, permisos, dependencias, errores y evidencia QA. Distinguir SQL directo de dependencias transitivas; no inferir tablas por nombres. Registrar commit de referencia y actualizar con cada cambio.
-## Índice
-| Proceso | Estado |
-|---|---|
-| [RT-014 Transferencias múltiples](rt-014-transferencias.md) | Documentado parcialmente desde código |
-| Empresas, usuarios y sucursales | Pendiente |
-| Productos, familias, proveedores | Pendiente |
-| Compras y XML | Pendiente |
-| Inventario y series | Pendiente |
-| Cotizaciones | Pendiente |
-| Ventas POS | Pendiente |
-| Cajas | Pendiente |
-| Crédito y cuotas | Pendiente |
-| Conciliación bancaria | Pendiente |
-| Garantías | Pendiente |
-| Devoluciones y NC | Pendiente |
-| Guías de despacho | Pendiente |
-| DTE | Pendiente |
-| Dashboard y reportes | Pendiente |
+Primera pasada: 15/15 fichas. Cobertura inicial, no certificación de producción. PR40 exclusivamente documental.
 
-## Plantilla
-1. Objetivo y pantalla.
-2. Secuencia interfaz → API → funciones → tablas → respuesta.
-3. Contrato de API, permisos y errores.
-4. Matriz CRUD por tabla y ruta, con referencias al código.
-5. Reglas, transacciones, idempotencia y dependencias.
-6. Casos QA, evidencia, pendientes y estado operativo.
+| Nº | Proceso | Estado |
+|---|---|---|
+| 1 | [Transferencias múltiples](rt-014-transferencias.md) | Parcial; QA pendiente |
+| 2 | [Cotizaciones](cotizaciones.md) | Parcial; QA pendiente |
+| 3 | [Ventas POS](ventas-pos.md) | Parcial; QA pendiente |
+| 4 | [Créditos y cuotas](creditos-cuotas.md) | Parcial; QA pendiente |
+| 5 | [Inventario y series](inventario-series.md) | Parcial; QA pendiente |
+| 6 | [Compras y recepción XML](compras-recepcion-xml.md) | Parcial; QA pendiente |
+| 7 | [Cajas y movimientos](cajas-movimientos.md) | Parcial; QA pendiente |
+| 8 | [Garantías y servicio](garantias-servicio.md) | Parcial; QA pendiente |
+| 9 | [Devoluciones y NC](devoluciones-notas-credito.md) | Parcial; QA pendiente |
+| 10 | [Guías de despacho](guias-despacho.md) | Parcial; QA pendiente |
+| 11 | [Facturación electrónica](facturacion-electronica.md) | Parcial; QA pendiente |
+| 12 | [Conciliación bancaria](conciliacion-bancaria.md) | Parcial; QA pendiente |
+| 13 | [Productos, familias y proveedores](productos-familias-proveedores.md) | Parcial; QA pendiente |
+| 14 | [Empresas, sucursales y usuarios](empresas-sucursales-usuarios.md) | Parcial; QA pendiente |
+| 15 | [Dashboard gerencial](dashboard-gerencial.md) | Parcial; QA pendiente |
+
+## Segunda pasada
+Verificar interfaz, contratos completos, dependencias transitivas, esquema desplegado, permisos, casos QA y evidencia. Referencias de código por ficha; revisar diferencias entre commits y PR39. No habilitar operaciones ni emitir DTE reales por documentar. Notion pendiente.

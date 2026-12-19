@@ -129,3 +129,50 @@ Se añaden dos mejoras con diez subcasos de validación, sin sustituir los 64 ca
 | UI-003-06 (QA-UI-016) | Revisar resumen en PC (distribución POS actual), tableta/pantalla dividida y móvil; probar navegación por teclado; ejecutar pruebas JS/PHP y npm run build. | Resumen legible y adaptable sin alterar distribución general del POS; registros de evidencia en los tres tamaños y pruebas técnicas sin errores. | Pendiente de validación | — |
 
 **Evidencia parcial:** se ejecutó localmente `node --test tests/mixedPayments.test.js` (3 pruebas correctas). Faltan PHP (runtime no disponible localmente), compilación completa, pruebas HTTP, revisión de navegador y evidencia integral. No marcar casos como aprobados.
+
+
+### UI-004 — Autocompletado de proveedores
+
+- **Módulo:** Mercadería → Nueva recepción, Historial de recepciones y Costos por proveedor.
+- **Mejora:** búsqueda por nombre o RUT (con o sin formato), resultados acotados a 12 sugerencias por búsqueda, selección por identificador, limpieza y navegación por teclado; en ingreso XML se conserva la selección automática bloqueada.
+- **Archivos modificados:** `src/receipts.jsx`, `src/ReceiptSupplierPicker.jsx`, `src/receiptHistoryFilters.js`, `src/styles.css`, `tests/receiptHistoryFilters.test.js`.
+- **Commit:** [5b5118b](https://github.com/titocepeda31/tito_trazabilidad/commit/5b5118b915463618e63f57a1366d4732a72a103a) en `fix/ui-ux-piloto`.
+- **Estado:** Pendiente de validación.
+
+| ID de caso | Pasos para reproducir | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|
+| UI-004-01 (QA-UI-017) | Cargar proveedores activos sintéticos; buscar por nombre parcial, tildes y RUT con/sin puntos y guion; seleccionar en nueva recepción y costos; probar sin coincidencias y limpiar. | Sugerencias pertinentes y acotadas; el campo guarda el ID seleccionado, no el texto libre; limpieza y estado vacío correctos. | Pendiente de validación | — |
+| UI-004-02 (QA-UI-018) | Usar flechas, Enter, Escape y Tab; comprobar con ratón y tableta; escribir sin seleccionar, intentar revisión o consulta; seleccionar y luego editar. | Navegación y foco utilizables; escritura no se confunde con proveedor válido; no se envía un ID obsoleto ni se crea un proveedor por error. | Pendiente de validación | — |
+| UI-004-03 (QA-UI-019) | Preparar recepción manual, cambiar de pestaña y volver; importar XML reconocido y cancelar; verificar que selección y datos del documento se conservan y que el proveedor XML no es editable. | Se conserva borrador y proveedor seleccionado; reglas de XML/manual y validación de proveedor activo permanecen sin modificaciones. | Pendiente de validación | — |
+
+### UI-005 — Mercadería por secciones con filtros
+
+- **Módulo:** Mercadería.
+- **Mejora:** botones independientes Nueva recepción (predeterminada), Historial de recepciones y Costos por proveedor. Mantiene ambas consultas originales. Filtra recepciones cargadas por fecha inclusiva, proveedor, bodega y documento/número de recepción; conserva proveedor/producto de costos y agrega filtro de fechas local. No descarta borradores cuando se navega entre secciones.
+- **Límite:** la API actual entrega hasta 100 recepciones o 100 líneas de costo por consulta. Se informa este alcance en pantalla. No se incorpora búsqueda global ni filtro de producto en listado de recepciones, porque este no incluye sus líneas; el producto sí se filtra en Costos por proveedor.
+- **Archivos modificados:** `src/receipts.jsx`, `src/receiptHistoryFilters.js`, `src/ReceiptSupplierPicker.jsx`, `src/styles.css`, `tests/receiptHistoryFilters.test.js`.
+- **Commit:** [5b5118b](https://github.com/titocepeda31/tito_trazabilidad/commit/5b5118b915463618e63f57a1366d4732a72a103a) en `fix/ui-ux-piloto`.
+- **Estado:** Pendiente de validación.
+
+| ID de caso | Pasos para reproducir | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|
+| UI-005-01 (QA-UI-020) | Entrar a Mercadería en PC, tableta/pantalla dividida y móvil; pulsar las tres secciones; navegar con teclado. | Nueva recepción abre por defecto; solo una sección visible a la vez; botones legibles, estado activo claro y sin tener que desplazarse a otra función. | Pendiente de validación | — |
+| UI-005-02 (QA-UI-021) | Cargar recepciones de varias fechas, proveedores y bodegas, incluidos registros históricos sin vínculo; combinar fechas, proveedor, bodega, folio y número; invertir rango, limpiar y actualizar. | Coincidencias correctas sobre registros cargados, fechas inclusivas, registros heredados accesibles, rango invertido señalizado, filtros limpios recuperan listado. Límite de 100 explícito. | Pendiente de validación | — |
+| UI-005-03 (QA-UI-022) | Consultar costos por proveedor y producto; filtrar por fechas; cambiar de sección y volver, cambiar proveedor o producto y consultar de nuevo. | Costos originales de líneas, cantidades, fechas y totales no se alteran; filtros y resultados conservados al alternar; el cambio de criterio elimina resultados previos; límite de 100 informado. | Pendiente de validación | — |
+| UI-005-04 (QA-UI-023) | Preparar recepción manual/XML con productos y series; cambiar de sección y volver; revisar, cancelar, simular respuesta incierta y consultar historial antes de reintentar el mismo identificador. | Borrador y revisión conservados; aviso de pendiente accesible; confirmación/reintento comerciales mantienen las reglas de stock e idempotencia sin repetir efectos. | Pendiente de validación | — |
+
+### UI-006 — Detalle de recepción en pantalla completa
+
+- **Módulo:** Mercadería → Historial de recepciones → Ver.
+- **Mejora:** sustituir el modal por una vista dentro del módulo con botón Volver al historial; mostrar proveedor, bodega, documento, origen XML, usuario, productos, series, cantidades, costo unitario, subtotales históricos, stock anterior/posterior y total registrado en distribución adaptable.
+- **Archivos modificados:** `src/receipts.jsx`, `src/styles.css`.
+- **Commit:** [5b5118b](https://github.com/titocepeda31/tito_trazabilidad/commit/5b5118b915463618e63f57a1366d4732a72a103a) en `fix/ui-ux-piloto`.
+- **Estado:** Pendiente de validación.
+
+| ID de caso | Pasos para reproducir | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|
+| UI-006-01 (QA-UI-024) | Filtrar historial y abrir una recepción; comparar detalle contra la respuesta existente de GET /receipts/{id}, incluida recepción antigua, XML y series. | Se conserva la información histórica y los importes almacenados; el detalle es de solo lectura y aparece dentro del módulo sin modal. | Pendiente de validación | — |
+| UI-006-02 (QA-UI-025) | Abrir detalle en PC, tableta/pantalla dividida y móvil con nombres y series largos; volver por botón y comprobar foco, filtros y listado; abrir otro registro; simular error al consultar detalle. | Datos legibles sin desplazamiento horizontal en el detalle; regreso conserva filtros y recupera foco; sin datos cruzados ni pérdida de lista ante error. | Pendiente de validación | — |
+| UI-006-03 (QA-UI-026) | Ejecutar node --test tests/receiptHistoryFilters.test.js, pruebas técnicas existentes y npm run build; validar UI-004 a UI-006 en navegador y verificar que consultas no modifican datos. | Compilación y pruebas sin errores; evidencia por caso y tamaño; ninguna API, esquema ni regla de recepción se modifica. | Pendiente de validación | — |
+
+**Evidencia parcial:** tres pruebas JS locales de normalización, búsqueda, fechas y filtros correctas. Faltan compilación completa, validación de navegación y accesibilidad en navegador, pruebas HTTP y regresión funcional. No se requiere SQL. No marcar aprobaciones ni fusionar hasta completar comprobaciones.

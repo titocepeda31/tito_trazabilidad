@@ -4,9 +4,10 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
-// Hard stop until guide, post-sale transitions and transaction QA are integrated.
-// Neither configuration nor installing SQL 101 unlocks physical delivery.
-function advanceDispatchEnabled():bool{return false;}
+// Explicit opt-in only on isolated test companies. No commercial DTE.
+function advanceDispatchEnabled(int $biz=0):bool{
+    return $biz>0 && getenv('TITO_ADVANCE_DISPATCH_QA_'.$biz)==='1' && advanceSalesDevEnabled($biz);
+}
 
 function advanceDispatchSchemaReady(PDO $db):bool{
     $q=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB' AND TABLE_NAME IN ('advance_dispatches','advance_dispatch_items','advance_dispatch_units')");
@@ -28,12 +29,17 @@ function advanceDispatchInput(array $b):array{
     $raw=$b['items']??null;if(!is_array($raw)||!array_is_list($raw)||count($raw)<1||count($raw)>100)fail('Selecciona entre 1 y 100 productos.',422);
     $items=[];
     foreach($raw as $i){
-        if(!is_array($i)||array_diff(array_keys($i),['product_id','quantity','serial_numbers'])||!isset($i['product_id'],$i['quantity']))fail('Línea de entrega inválida.',422);
+        if(!is_array($i)||array_diff(array_keys($i),['product_id','quantity','serial_numbers','expected_pending_milli'])||!isset($i['product_id'],$i['quantity']))fail('Línea de entrega inválida.',422);
         $pid=originId($i['product_id'],'product_id');
         try{$qty=advanceMilli($i['quantity']);}catch(InvalidArgumentException $e){fail($e->getMessage(),422);}
         if(!$pid||!$qty||isset($items[$pid]))fail('Producto repetido o cantidad inválida.',422);
         $numbers=array_key_exists('serial_numbers',$i)?serialNormalizeList($i['serial_numbers']):null;
         $items[$pid]=['quantity_milli'=>$qty,'serial_numbers'=>$numbers];
+        if(array_key_exists('expected_pending_milli',$i)){
+            $expected=$i['expected_pending_milli'];
+            if(!is_int($expected)||$expected<$qty)fail('Saldo de vista previa inválido.',422);
+            $items[$pid]['expected_pending_milli']=$expected;
+        }
     }
     ksort($items,SORT_NUMERIC);
     return ['request_id'=>strtolower($req),'warehouse_id'=>$wid,'items'=>$items];
@@ -81,7 +87,8 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
         $sale=(int)$res['sale_id'];
         // Never treat a sandbox document as a real fiscal document; proof is only for dev QA.
         $s=$db->prepare("SELECT id,folio,xml_bytes,xml_sha256 FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=? AND source_key=? AND document_type=33 AND status='provider_confirmed' FOR UPDATE");
-        $s->execute([$biz,$sale,'sale:'.$sale]);$invoice=$s->fetch();$s->closeCursor();
+        $s->execute([$biz,$sale,'sale:'.$sale]);$invoice=$s->fetch();$duplicate=$s->fetch();$s->closeCursor();
+        if($duplicate)fail('Hay más de una factura confirmada para la venta.',409);
         if(!$invoice||!(int)$invoice['folio']||!$invoice['xml_bytes']||!hash_equals((string)$invoice['xml_sha256'],hash('sha256',$invoice['xml_bytes'])))fail('Requiere factura de prueba confirmada y XML recuperado.',409);
 
         $s=$db->prepare('SELECT i.product_id,i.quantity,i.dispatched_quantity,p.sale_unit,p.stock_qty,si.id AS sale_item_id,si.quantity AS sold_quantity,si.unit_price_clp FROM serial_reservation_items i JOIN products p ON p.business_id=i.business_id AND p.id=i.product_id JOIN sale_items si ON si.sale_id=? AND si.product_id=i.product_id WHERE i.business_id=? AND i.reservation_id=? ORDER BY i.product_id,si.id FOR UPDATE');
@@ -106,7 +113,9 @@ function advancePersistDispatch(PDO $db,array $actor,int $rid,array $input,Reque
         foreach($input['items'] as $pid=>$spec){
             $l=$lines[$pid]??null;if(!$l)fail('Producto ajeno al compromiso.',422);
             $qty=$spec['quantity_milli'];
-            if($qty>advanceCommitmentBalance($states[$pid]['sold'],$states[$pid]['delivered'],$states[$pid]['cancelled'])['pending'])fail('Entrega supera saldo pendiente.',409);
+            $pending=advanceCommitmentBalance($states[$pid]['sold'],$states[$pid]['delivered'],$states[$pid]['cancelled'])['pending'];
+            if(($spec['expected_pending_milli']??null)!==$pending)fail('Cambió el saldo. Vuelve a validar la entrega.',409);
+            if($qty>$pending)fail('Entrega supera saldo pendiente.',409);
             $controlled=serialControlled($db,$biz,$pid);$numbers=$spec['serial_numbers'];
             if($l['sale_unit']==='unidad'&&$qty%1000!==0)fail('Producto requiere unidades enteras.',422);
             if($controlled&&$l['sale_unit']!=='unidad')fail('Control de serie inconsistente.',409);
@@ -300,7 +309,8 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
 
     $group->post('/sales/reservations/{id:[0-9]+}/advance-dispatch',static function(Request $request,Response $response,array $args):Response{
         $actor=$request->getAttribute('currentUser');$biz=(int)$actor['business_id'];
-        if(!advanceDispatchEnabled()||!advanceSalesDevEnabled($biz))fail('El despacho efectivo anticipado está bloqueado hasta completar integración y QA.',403);
+        adminOnly($request);
+        if(!advanceDispatchEnabled($biz))fail('Despacho disponible solo en pruebas autorizadas.',403);
         $db=db();if(!advanceGuideSchemaReady($db)||!advanceWarrantySchemaReady($db)||!dteSaleTestReady($db))fail('Esquema de despacho de prueba no disponible.',503);
         $input=advanceDispatchInput(requestBody($request));
         $result=advancePersistDispatch($db,$actor,(int)$args['id'],$input,$request);

@@ -18,5 +18,14 @@ CREATE TRIGGER fixture_balance AFTER UPDATE ON products FOR EACH ROW UPDATE ware
 CREATE TABLE advance_warranty_terms(business_id BIGINT,sale_id BIGINT,sale_item_id BIGINT,kind VARCHAR(30),policy_id BIGINT,offered INT,duration_value INT,duration_unit VARCHAR(20),start_event VARCHAR(20),terms TEXT,manufacturer_name TEXT,activation_status VARCHAR(30),sold_on DATE) ENGINE=InnoDB;
 INSERT INTO advance_warranty_terms VALUES(1,101,1011,'legal',1,1,6,'months','receipt','','','not_required','2020-01-01');
 CREATE TABLE sale_warranty_coverages(business_id BIGINT,sale_id BIGINT,sale_item_id BIGINT,unit_id BIGINT,unit_key BIGINT,client_id BIGINT,kind VARCHAR(30),policy_id BIGINT,offered INT,duration_value INT,duration_unit VARCHAR(20),start_event VARCHAR(20),starts_on DATE,ends_on DATE,terms TEXT,manufacturer_name TEXT,activation_status VARCHAR(30),legacy_warranty_id BIGINT,advance_dispatch_id BIGINT,covered_quantity DECIMAL(14,3),delivered_on DATE,advance_dispatch_key BIGINT GENERATED ALWAYS AS (COALESCE(advance_dispatch_id,0)) STORED,UNIQUE KEY uq_warranty_delivery_scope(sale_item_id,kind,unit_key,advance_dispatch_key)) ENGINE=InnoDB;
-CREATE TABLE fixture_moves(id BIGINT AUTO_INCREMENT PRIMARY KEY,delta DECIMAL(14,3),balance DECIMAL(14,3)) ENGINE=InnoDB AUTO_INCREMENT=500;
-CREATE TRIGGER fixture_move AFTER INSERT ON fixture_moves FOR EACH ROW INSERT INTO stock_movements VALUES(NEW.id,1,101,10);
+CREATE TABLE fixture_moves(sale_id BIGINT,id BIGINT AUTO_INCREMENT PRIMARY KEY,delta DECIMAL(14,3),balance DECIMAL(14,3)) ENGINE=InnoDB AUTO_INCREMENT=500;
+CREATE TRIGGER fixture_move AFTER INSERT ON fixture_moves FOR EACH ROW INSERT INTO stock_movements VALUES(NEW.id,1,NEW.sale_id,10);
+
+CREATE TABLE serial_sale_snapshots(sale_id BIGINT PRIMARY KEY,business_id BIGINT,client_id BIGINT,client_name VARCHAR(100),payload_hash CHAR(64)) ENGINE=InnoDB;
+ALTER TABLE serial_sale_units ADD unit_price_clp BIGINT;
+CREATE TABLE serial_unit_events(business_id BIGINT,unit_id BIGINT,actor_id BIGINT,event_type VARCHAR(20),details TEXT) ENGINE=InnoDB;
+INSERT INTO sales(id,business_id,direct_payload_hash) VALUES(102,1,SHA2('sale102',256));
+INSERT INTO sale_items(id,sale_id,product_id,quantity) VALUES(1021,102,10,2);
+INSERT INTO serial_reservations(id,business_id,sale_id,status) VALUES(4,1,102,'dispatched');
+INSERT INTO serial_reservation_items VALUES(4,1,10,2,0);
+INSERT INTO dte_sale_test_attempts VALUES(98,1,102,'sale:102',33,'provider_confirmed',89,'serial',SHA2('serial',256));

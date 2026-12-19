@@ -28,12 +28,12 @@ $db=new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=maderas7_ttrazabilidad;c
 
 function receiptXmlReady(PDO $db):bool{return false;}
 function move($db,$biz,$pid,$sale,$uid,$type,$delta,$balance,$description):void{
-    expect([$biz,$pid,$sale,$uid,$type]===[1,10,101,11,'sale'],'Unexpected movement');
-    $db->prepare('INSERT INTO fixture_moves(delta,balance) VALUES(?,?)')->execute([$delta,$balance]);
+    expect(in_array($sale,[101,102],true)&&[$biz,$pid,$uid,$type]===[1,10,11,'sale'],'Unexpected movement');
+    $db->prepare('INSERT INTO fixture_moves(sale_id,delta,balance) VALUES(?,?,?)')->execute([$sale,$delta,$balance]);
 }
 $request=new class implements \Psr\Http\Message\ServerRequestInterface {};
-$send=static function(int $key,int $qty)use($db,$request){
-    $input=advanceDispatchInput(['request_id'=>sprintf('12345678-1234-4234-8123-%012d',$key),'warehouse_id'=>1,'items'=>[['product_id'=>10,'quantity'=>(string)$qty]]]);
+$send=static function(int $key,int $qty,?int $pending=null)use($db,$request){
+    $input=advanceDispatchInput(['request_id'=>sprintf('12345678-1234-4234-8123-%012d',$key),'warehouse_id'=>1,'items'=>[['product_id'=>10,'quantity'=>(string)$qty,'expected_pending_milli'=>$pending??($key===1?3000:2000)]]]);
     return advancePersistDispatch($db,['business_id'=>1,'id'=>11],2,$input,$request);
 };
 $check=static function(int $stock,int $count)use($db){
@@ -56,8 +56,9 @@ $a=$send(1,1);
 expect(!$a['already_recorded']&&(float)$a['items'][0]['pending_after']===2.0,'Partial delivery');
 $check(2,1);
 expectConflict(fn()=>$send(1,2),'Changed retry');
-expectConflict(fn()=>$send(2,3),'Overdelivery');
+expectConflict(fn()=>$send(2,3,3000),'Overdelivery');
 $check(2,1);
+expectConflict(fn()=>$send(3,1,3000),'Stale partial delivery');
 $b=$send(2,2);
 expect((int)$b['dispatch']['completes_commitment']===1,'Final delivery');
 $check(0,2);
@@ -67,4 +68,23 @@ foreach([1=>$a,2=>$b] as $key=>$original){
 }
 $check(0,2);
 echo "PASS partial dispatch, rollback, closure and retry\n";
+
+$db->exec("INSERT INTO advance_warranty_terms SELECT 1,102,1021,kind,policy_id,offered,duration_value,duration_unit,start_event,terms,manufacturer_name,activation_status,sold_on FROM advance_warranty_terms WHERE sale_id=101");
+$db->exec("UPDATE serial_reservations SET status='pending' WHERE id=4");
+$db->exec("INSERT INTO serial_product_controls(product_id,business_id) VALUES(10,1)");
+$db->exec("INSERT INTO serial_units(id,business_id,product_id,warehouse_id,status,serial_number) VALUES(801,1,10,1,'in_stock','TEST-A'),(802,1,10,1,'in_stock','TEST-B')");
+$db->exec("UPDATE products SET stock_qty=2 WHERE id=10");
+$serial=static function(int $key,string $number,int $pending)use($db,$request){
+    $input=advanceDispatchInput(['request_id'=>sprintf('12345678-1234-4234-9123-%012d',$key),'warehouse_id'=>1,'items'=>[['product_id'=>10,'quantity'=>'1','expected_pending_milli'=>$pending,'serial_numbers'=>[$number]]]]);
+    return advancePersistDispatch($db,['business_id'=>1,'id'=>11],4,$input,$request);
+};
+$serial(1,'TEST-A',2000);
+expectConflict(fn()=>$serial(2,'TEST-A',1000),'Previously delivered unit');
+expect($serial(1,'TEST-A',2000)['already_recorded'],'Retry serialized delivery');
+$final=$serial(2,'TEST-B',1000);
+expect((int)$final['dispatch']['completes_commitment']===1,'Serialized closure');
+expect((int)$db->query('SELECT COUNT(*) FROM serial_unit_events')->fetchColumn()===2,'One event per serial');
+expect((int)$db->query('SELECT COUNT(*) FROM sale_warranty_coverages WHERE sale_id=102 AND unit_id IN (801,802)')->fetchColumn()===6,'Serial warranties');
+serialReconcile($db,1,10,0);
+echo "PASS serialized dispatch and unit warranties\n";
 }

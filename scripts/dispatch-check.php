@@ -28,7 +28,7 @@ $db=new PDO('mysql:host=127.0.0.1;port='.$port.';dbname=maderas7_ttrazabilidad;c
 
 function receiptXmlReady(PDO $db):bool{return false;}
 function move($db,$biz,$pid,$sale,$uid,$type,$delta,$balance,$description):void{
-    expect(in_array($sale,[101,102],true)&&[$biz,$pid,$uid,$type]===[1,10,11,'sale'],'Unexpected movement');
+    expect(in_array($sale,[101,102],true)&&[$biz,$pid,$uid]===[1,10,11]&&in_array($type,['sale','adjustment'],true),'Unexpected movement');
     $db->prepare('INSERT INTO fixture_moves(sale_id,delta,balance) VALUES(?,?,?)')->execute([$sale,$delta,$balance]);
 }
 $request=new class implements \Psr\Http\Message\ServerRequestInterface {};
@@ -52,6 +52,19 @@ $check(3,0);
 foreach(['manufacturer','satisfaction'] as $kind){
     $db->prepare("INSERT INTO advance_warranty_terms VALUES(1,101,1011,?,1,0,NULL,NULL,'receipt','','','not_required','2020-01-01')")->execute([$kind]);
 }
+$reverse=static function(int $sale,int $rid,int $key,array $lines)use($db){
+    $uuid=sprintf('87654321-1234-4234-9123-%012d',$key);
+    $db->beginTransaction();
+    $ctx=advanceReversalContext($db,1,$sale);
+    $input=advanceReversalInput(['request_id'=>$uuid,'reason'=>'Prueba comercial','lines'=>$lines]);
+    $snapshot=advanceReversalSnapshot($ctx,$input);
+    $hash=advanceReversalDigest($snapshot);
+    $db->prepare("INSERT INTO advance_reversal_plans(business_id,sale_id,reservation_id,created_by,request_id,payload_sha256,snapshot_json,snapshot_sha256,reason) VALUES(1,?,?,11,?,?,?,?,?)")->execute([$sale,$rid,$uuid,$hash,advanceReversalJson($snapshot),$hash,'Prueba comercial']);
+    $id=(int)$db->lastInsertId();$db->commit();
+    $op=fn()=>advanceCommercialExecution($db,['business_id'=>1,'id'=>11],$sale,$id,1,$hash);
+    $r=$op();$again=$op();
+    expect(!$r['already_recorded']&&$again['already_recorded']&&$again['id']===$r['id'],'Idempotent commercial reversal');
+};
 $a=$send(1,1);
 expect(!$a['already_recorded']&&(float)$a['items'][0]['pending_after']===2.0,'Partial delivery');
 $check(2,1);
@@ -59,14 +72,18 @@ expectConflict(fn()=>$send(1,2),'Changed retry');
 expectConflict(fn()=>$send(2,3,3000),'Overdelivery');
 $check(2,1);
 expectConflict(fn()=>$send(3,1,3000),'Stale partial delivery');
-$b=$send(2,2);
+$reverse(101,2,1,[['sale_item_id'=>1011,'cancel_quantity'=>'1']]);
+expect((int)$db->query('SELECT stock_qty FROM products WHERE id=10')->fetchColumn()===2,'Cancellation releases reservation only');
+$b=$send(2,1,1000);
 expect((int)$b['dispatch']['completes_commitment']===1,'Final delivery');
-$check(0,2);
+expect((int)$db->query("SELECT stock_qty FROM products WHERE id=10")->fetchColumn()===1,'Final stock after cancellation');
 foreach([1=>$a,2=>$b] as $key=>$original){
-    $retry=$send($key,$key);
+    $retry=$send($key,1,$key===1?3000:1000);
     expect($retry['already_recorded']&&$retry['dispatch']['id']===$original['dispatch']['id'],'Replay after closure');
 }
-$check(0,2);
+expect((int)$db->query("SELECT stock_qty FROM products WHERE id=10")->fetchColumn()===1,'Final stock after cancellation');
+$reverse(101,2,2,[['sale_item_id'=>1011,'dispatch_id'=>(int)$a['dispatch']['id'],'return_quantity'=>'1']]);
+expect((int)$db->query('SELECT stock_qty FROM products WHERE id=10')->fetchColumn()===2,'Bulk restock');
 echo "PASS partial dispatch, rollback, closure and retry\n";
 
 $db->exec("INSERT INTO advance_warranty_terms SELECT 1,102,1021,kind,policy_id,offered,duration_value,duration_unit,start_event,terms,manufacturer_name,activation_status,sold_on FROM advance_warranty_terms WHERE sale_id=101");
@@ -87,4 +104,10 @@ expect((int)$db->query('SELECT COUNT(*) FROM serial_unit_events')->fetchColumn()
 expect((int)$db->query('SELECT COUNT(*) FROM sale_warranty_coverages WHERE sale_id=102 AND unit_id IN (801,802)')->fetchColumn()===6,'Serial warranties');
 serialReconcile($db,1,10,0);
 echo "PASS serialized dispatch and unit warranties\n";
+
+$reverse(102,4,3,[['sale_item_id'=>1021,'dispatch_id'=>(int)$final['dispatch']['id'],'return_quantity'=>'1','unit_ids'=>[802]]]);
+serialReconcile($db,1,10,1);
+expect($db->query('SELECT status FROM serial_units WHERE id=802')->fetchColumn()==='in_stock','Restored serial');
+expect((int)$db->query("SELECT COUNT(*) FROM customer_returns WHERE refund_status='pending'")->fetchColumn()===3,'One pending refund per execution');
+echo "PASS cancellation and returns: serial, bulk, retry and refund origin\n";
 }

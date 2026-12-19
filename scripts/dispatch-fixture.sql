@@ -29,3 +29,11 @@ INSERT INTO sale_items(id,sale_id,product_id,quantity) VALUES(1021,102,10,2);
 INSERT INTO serial_reservations(id,business_id,sale_id,status) VALUES(4,1,102,'dispatched');
 INSERT INTO serial_reservation_items VALUES(4,1,10,2,0);
 INSERT INTO dte_sale_test_attempts VALUES(98,1,102,'sale:102',33,'provider_confirmed',89,'serial',SHA2('serial',256));
+
+-- Reset only the old synthetic delivery for the reused test sale.
+DELETE FROM advance_dispatch_units WHERE dispatch_id=11;
+DELETE FROM advance_dispatch_items WHERE dispatch_id=11;
+DELETE FROM advance_dispatches WHERE id=11;
+ALTER TABLE customer_returns MODIFY id BIGINT UNSIGNED AUTO_INCREMENT, ADD created_by BIGINT, ADD request_id CHAR(36) UNIQUE, ADD payload_hash CHAR(64), ADD return_kind VARCHAR(32), ADD item_condition VARCHAR(32), ADD resolution VARCHAR(32), ADD reason TEXT, ADD amount_clp BIGINT, ADD refund_status VARCHAR(32);
+CREATE TABLE customer_return_items(return_id BIGINT,sale_item_id BIGINT,product_id BIGINT,quantity DECIMAL(14,3),unit_price_clp BIGINT,amount_clp BIGINT,restocked TINYINT,PRIMARY KEY(return_id,sale_item_id)) ENGINE=InnoDB;
+ALTER TABLE serial_sale_reversals ADD return_id BIGINT, ADD warehouse_id BIGINT, ADD actor_id BIGINT, ADD reversal_kind VARCHAR(30), ADD credit_adjustment_id BIGINT;

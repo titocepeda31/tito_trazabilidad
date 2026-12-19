@@ -9,6 +9,8 @@ const intClp=value=>{
   return /^\d{1,12}$/.test(text)?Number(text):NaN;
 };
 const clp=n=>pesos(Number(n)||0);
+const cashDifferenceLabel=n=>Number(n)===0?'Caja cuadrada':Number(n)<0?'Faltante: '+clp(Math.abs(Number(n))):'Sobrante: '+clp(n);
+const hasReconciliation=session=>session?.status==='closed'&&session.closing_expected_clp!=null&&session.closing_difference_clp!=null;
 const denominations=[20000,10000,5000,2000,1000,500,100,50,10,5,1];
 // Native dialog provides focus trapping, Escape handling and a top-layer surface.
 function DrawerDialog({title,busy=false,onDismiss,children}){
@@ -158,7 +160,11 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     const match=url.match(/^\/cash\/sessions\/(\d+)\/close$/);
     if(!match)return;
     const id=Number(match[1]);
-    const patch={status:'closed',closing_counted_clp:result?.counted_clp??body.counted_clp,closing_expected_clp:result?.expected_clp,closing_difference_clp:result?.difference_clp,closing_reason:body.reason};
+    const patch={status:'closed',closing_counted_clp:result?.counted_clp??body.counted_clp,closing_reason:body.reason};
+    if(isAdmin&&result?.expected_clp!=null&&result?.difference_clp!=null){
+      patch.closing_expected_clp=result.expected_clp;
+      patch.closing_difference_clp=result.difference_clp;
+    }
     setCurrent(prev=>Number(prev?.session?.id)===id?{...prev,session:null}:prev);
     if(Number(current?.session?.id)===id)onCashStatusChanged?.({...current,session:null});
     setDetail(prev=>Number(prev?.session?.id)===id?{...prev,session:{...prev.session,...patch}}:prev);
@@ -193,7 +199,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     finally{setBusy(false);}
   }
   async function printDetail(){
-    if(!detail?.session||printing)return;
+    if(!isAdmin||!hasReconciliation(detail?.session)||detail.session.current_expected_clp==null||printing)return;
     const tab=window.open('','_blank');
     setPrinting(true);
     try{await printCashReport(detail,tab);}
@@ -274,6 +280,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const owner=selected&&Number(selected.cashier_id)===Number(userId);
   const canClose=detailIsOpen&&(isAdmin||owner);
   const canWithdraw=detailIsOpen&&isAdmin;
+  const canViewReconciliation=isAdmin&&hasReconciliation(selected);
+  const canViewReport=canViewReconciliation&&selected.current_expected_clp!=null;
 
   return <div className="cash-management">
     <div className="section-intro"><div>
@@ -302,7 +310,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <p className="helper">Turno activo. El resultado del arqueo se registra al confirmar el cierre.</p>
       {session.opening_authorized_by&&<p className="helper">Fondo autorizado por {session.opening_authorized_email||('Usuario #'+session.opening_authorized_by)} · {session.opening_authorized_at} UTC.</p>}
       <p className="helper">A cargo de {session.cashier_email}. Comenzó {session.opened_at} UTC. No está asociado de manera permanente a ningún computador o celular.</p>
-      <div className="inline-actions" style={{flexWrap:"wrap",marginTop:12}}><button className="ghost" type="button" disabled={busy} onClick={()=>viewDetail(session.id)}>Ver movimientos</button><button className="primary" type="button" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(session.id,"close")}>Cerrar y cuadrar caja</button></div>
+      <div className="inline-actions" style={{flexWrap:"wrap",marginTop:12}}><button className="ghost" type="button" disabled={busy} onClick={()=>viewDetail(session.id)}>Ver turno</button><button className="primary" type="button" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(session.id,"close")}>Cerrar y cuadrar caja</button></div>
       <p className="helper">Tarjetas, transferencias y fiados sin pagar no suman efectivo. Los abonos cobrados y reembolsos entregados sí ajustan el libro de dinero.</p>
     </section>:
     <section className="panel pad">
@@ -348,7 +356,17 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Observaciones del cierre (opcional)<textarea rows={2} maxLength={250} value={closingReason} onChange={e=>setClosingReason(e.target.value)}/></label>
         <button className="primary" disabled={busy||Boolean(pendingAction)||counted===''||!Number.isSafeInteger(intClp(counted))}>Cerrar y cuadrar caja</button>
       </form>}
-      {(!detailIsOpen||isAdmin&&!owner)&&<details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
+      {!detailIsOpen&&<div className="cash-close-result" role="status">
+        <strong>Turno cerrado · Efectivo contado: {clp(selected.closing_counted_clp)}</strong>
+        {canViewReconciliation&&<>
+          <h3>{cashDifferenceLabel(selected.closing_difference_clp)}</h3>
+          <p>Esperado al cierre: {clp(selected.closing_expected_clp)} · Diferencia: {clp(selected.closing_difference_clp)}</p>
+        </>}
+        {isAdmin&&!canViewReconciliation&&<p>Actualiza el detalle para consultar el resultado de la cuadratura.</p>}
+        <p>Este turno no se puede cerrar nuevamente.</p>
+        {selected.closing_reason&&<p>Observaciones: {selected.closing_reason}</p>}
+      </div>}
+      {canViewReport&&<details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
       <div className="cash-figures">
         <div><span>Fondo inicial</span><strong>{clp(selected.opening_clp)}</strong></div>
         <div><span>Ventas en efectivo</span><strong>{clp(selected.cash_sales_clp)}</strong></div>
@@ -367,12 +385,6 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <h4>Reembolsos de crédito por medio</h4>
       {(selected.credit_refunds_by_method||[]).map((p,i)=><div className="cash-breakdown" key={'credito'+i}><span>{p.method} ({p.n})</span><strong>−{clp(p.total)}</strong></div>)}
       <p className="helper">Tarjetas y transferencias se informan, pero no cuentan como efectivo físico ni como liquidaciones bancarias acreditadas.</p>
-      {!detailIsOpen&&<div className="cash-close-result">
-        <strong>Turno cerrado · Efectivo contado: {clp(selected.closing_counted_clp)}</strong>
-        <p>{Number(selected.closing_difference_clp)===0?'Caja cuadrada':Number(selected.closing_difference_clp)<0?'Faltante: '+clp(Math.abs(Number(selected.closing_difference_clp))):'Sobrante: '+clp(selected.closing_difference_clp)}. Este turno no se puede cerrar nuevamente.</p>
-        <p>Esperado al cierre: {clp(selected.closing_expected_clp)} · Diferencia: {clp(selected.closing_difference_clp)}</p>
-        {selected.closing_reason&&<p>Justificación: {selected.closing_reason}</p>}
-      </div>}
       <div className="cash-movements">
         <h4>Movimientos de efectivo (últimos 200)</h4>
         {(detail.movements||[]).map(m=><div className="cash-breakdown" key={m.id}>
@@ -401,7 +413,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Motivo<input required maxLength={250} value={withdrawalReason} onChange={e=>setWithdrawalReason(e.target.value)}/></label>
         <button className="ghost" disabled={busy||Boolean(pendingAction)}>Registrar entrega de dinero</button>
       </form>}
-      {(!detailIsOpen||isAdmin&&!owner)&&<button type="button" className="ghost" disabled={printing} onClick={printDetail}>Imprimir rendición · PDF 80 mm</button>}
+      {canViewReport&&<button type="button" className="ghost" disabled={printing} onClick={printDetail}>Imprimir rendición · PDF 80 mm</button>}
       <button type="button" className="ghost mini" onClick={()=>setDetail(null)}>Cerrar detalle</button>
     </section>}
 
@@ -500,7 +512,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>setHistoryDrawer(null)}>Ver todas las cajas</button></div>}
       {!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
         {(showHistory?closedRows:activeRows).map(s=><div className="cash-history-row" key={s.id}>
-          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small></div>
+          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
           <div className="inline-actions"><button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>{s.status==='open'&&<button type="button" className="ghost mini" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(s.id,'close')}>Cuadrar y cerrar</button>}</div>
         </div>)}
       </div>}

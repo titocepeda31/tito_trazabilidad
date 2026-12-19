@@ -205,6 +205,22 @@ function titoCashBalance(PDO $db,int $businessId,int $sessionId): array {
     $st->execute([$businessId,$sessionId]);$session['credit_refunds_by_method']=$st->fetchAll();$st->closeCursor();
     return $session;
 }
+/**
+ * El libro de caja se calcula íntegramente en el servidor. Solo un administrador
+ * puede consultar sus importes de conciliación una vez cerrado el turno.
+ * La lista permitida evita exponer totales o nuevos campos contables por error.
+ */
+function titoCashCanViewReconciliation(array $session,array $user): bool {
+    return ($user['role']??'')==='admin'&&($session['status']??'')==='closed';
+}
+function titoCashPublicSession(array $session,array $user): array {
+    if(titoCashCanViewReconciliation($session,$user))return $session;
+    $fields=['id','business_id','warehouse_id','drawer_id','cashier_id','status',
+      'opening_clp','opened_at','closed_at','drawer_code','drawer_name','warehouse_name',
+      'cashier_email','opening_authorized_by','opening_authorized_at','opening_authorized_email'];
+    if(($session['status']??'')==='closed')array_push($fields,'closing_counted_clp','closing_reason');
+    return array_intersect_key($session,array_flip($fields));
+}
 function registerCashRoutes(RouteCollectorProxy $group): void {
     $group->get('/cash/current',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$db=db();$biz=(int)$u['business_id'];
@@ -219,7 +235,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $st->execute($params);$drawers=$st->fetchAll();$st->closeCursor();
         return respond($response,[
           'warehouse_id'=>$warehouseId,'required'=>true,'linked_drawer_id'=>$linked,'fixed_fund_ready'=>$fundReady,
-          'drawers'=>$drawers,'session'=>$sid===false?null:titoCashBalance($db,$biz,(int)$sid)
+          'drawers'=>$drawers,'session'=>$sid===false?null:titoCashPublicSession(titoCashBalance($db,$biz,(int)$sid),$u)
         ]);
     });
     $group->get('/cash/history',static function(Request $request,Response $response): Response {
@@ -233,12 +249,14 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         $args=[$biz];
         if(($u['role']??'')!=='admin'){$sql.=' AND cs.cashier_id=?';$args[]=(int)$u['id'];}
         $st=db()->prepare($sql.' ORDER BY cs.id DESC LIMIT 100');$st->execute($args);
-        return respond($response,['sessions'=>$st->fetchAll()]);
+        return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$st->fetchAll())]);
     });
     $group->get('/cash/sessions/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$sid=(int)$args['id'];$db=db();
         $session=titoCashBalance($db,$biz,$sid);
         if(($u['role']??'')!=='admin'&&(int)$session['cashier_id']!==(int)$u['id'])fail('No puedes consultar la caja de otro cajero.',403);
+        if(!titoCashCanViewReconciliation($session,$u))
+            return respond($response,['session'=>titoCashPublicSession($session,$u),'movements'=>[]]);
         $st=$db->prepare("SELECT id,movement_type,amount_delta_clp,source_sale_id,source_credit_payment_id,source_customer_return_id,source_credit_refund_id,source_quote_advance_id,actor_id,reason,reference,created_at
           FROM cash_movements WHERE business_id=? AND cash_session_id=? ORDER BY id DESC LIMIT 200");
         $st->execute([$biz,$sid]);$entries=$st->fetchAll();$st->closeCursor();
@@ -450,7 +468,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
           $st->execute([$biz,$sid,$rid,-$amount,(int)$admin['id'],$receiver,$reason]);
           $id=(int)$db->lastInsertId();
           $db->commit();
-          return respond($response,['ok'=>true,'movement_id'=>$id,'cash_expected_clp'=>(int)$balance['current_expected_clp']-$amount],201);
+          return respond($response,['ok'=>true,'movement_id'=>$id],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/cash/sessions/{id:[0-9]+}/close',static function(Request $request,Response $response,array $args): Response {
@@ -477,7 +495,12 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
           $st->execute([$count,$expected,$difference,$reason?:null,$uid,$sid,$biz]);
           if($st->rowCount()!==1)throw new RuntimeException('No fue posible finalizar el cierre.');
           $db->commit();
-          return respond($response,['ok'=>true,'session_id'=>$sid,'expected_clp'=>$expected,'counted_clp'=>$count,'difference_clp'=>$difference]);
+          $result=['ok'=>true,'session_id'=>$sid,'counted_clp'=>$count];
+          if(titoCashCanViewReconciliation(['status'=>'closed'],$u)){
+              $result['expected_clp']=$expected;
+              $result['difference_clp']=$difference;
+          }
+          return respond($response,$result);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/cash/policy',static function(Request $request,Response $response): Response {

@@ -1,0 +1,19 @@
+name: QA isolated SQL100
+on:
+  push:
+    branches: [qa/automated-testing]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql100:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ['mysql:8.0', 'mariadb:10.11']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Isolated SQL100 checks
+        run: bash tests/qa/run-tests.sh "${{ matrix.engine }}"

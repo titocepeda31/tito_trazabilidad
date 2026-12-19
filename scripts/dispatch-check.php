@@ -110,4 +110,17 @@ serialReconcile($db,1,10,1);
 expect($db->query('SELECT status FROM serial_units WHERE id=802')->fetchColumn()==='in_stock','Restored serial');
 expect((int)$db->query("SELECT COUNT(*) FROM customer_returns WHERE refund_status='pending'")->fetchColumn()===3,'One pending refund per execution');
 echo "PASS cancellation and returns: serial, bulk, retry and refund origin\n";
+
+require __DIR__.'/../backend/private/dte_tax.php';
+require __DIR__.'/../backend/private/dte_provider_preview.php';
+require __DIR__.'/../backend/private/dte_sale_test.php';
+$transport=['departure_on'=>'2026-12-18','origin_address'=>'A','origin_commune'=>'Talca','destination_address'=>'B','destination_commune'=>'Talca','vehicle_plate'=>'TEST11','driver_name'=>'Prueba','carrier_rut'=>'TEST','driver_rut'=>'TEST'];
+$invoice=['fixture_issuer'=>[],'fixture_recipient'=>[],'lines'=>[['sale_item_id'=>1021,'product_id'=>10,'product_name'=>'Cocina','sale_unit'=>'unidad','commercial_clp'=>23800,'quantity'=>'2.000','treatment'=>'vat19']]];
+$draft=advanceGuideDraft($final,$transport);
+$draft['reference']+=['issue_on'=>'2026-12-17','xml_sha256'=>str_repeat('a',64)];
+$doc=advanceGuideDocument($draft,$invoice,[1021=>1000]);
+expect($doc['Encabezado']['Totales']['MntTotal']===11900 && $doc['Referencia'][0]['FolioRef']==='89','Partial guide amount and invoice');
+expect($doc['Detalle'][0]['DscItem']==='Series: TEST-B'&&$doc['Encabezado']['Transporte']['Patente']==='TEST11','Transport and exact serial');
+expectConflict(fn()=>advanceGuideDocument($draft,$invoice,[1021=>2000]),'Overbilled guide');
+echo "PASS guide 52: transport, invoice, amounts and serial\n";
 }

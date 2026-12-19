@@ -40,9 +40,12 @@ function advanceCommercialExecution(PDO $db,array $actor,int $sale,int $plan,int
         $finance=advanceFinancePreview($db,$biz,$sale,$ctx,$proposal);
         if(!$finance['available']||$finance['estimated_gross_clp']<1)fail('Monto no conciliado.',409);
         $amount=$finance['estimated_gross_clp'];$request=$proposal['request_id'];
-        $reason=$proposal['reason'];$balances=$ctx['balances'];$warranties=[];
+        $reason=$proposal['reason'];$balances=$ctx['balances'];$warranties=[];$modes=[];
         foreach($proposal['lines'] as $l){
             $balances[$l['sale_item_id']]['cancelled']=$l['cancelled_after'];
+            $mode=$l['return_milli']>0?'return':'cancel';
+            if(isset($modes[$l['sale_item_id']])&&$modes[$l['sale_item_id']]!==$mode)fail('Separa anulación y devolución de un mismo producto en dos propuestas.',409);
+            $modes[$l['sale_item_id']]=$mode;
             if($l['return_milli']){
                 if($l['unit_ids'])advanceSerialReturnReadiness($db,$biz,$sale,$warehouse,$l);
                 $warranties[]=advanceWarrantyReturnEvidence($db,$biz,$sale,$l);

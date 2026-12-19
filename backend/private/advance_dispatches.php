@@ -3,6 +3,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/advance_guide_document.php';
 
 // Explicit opt-in only on isolated test companies. No commercial DTE.
 function advanceDispatchEnabled(int $biz=0):bool{
@@ -271,6 +272,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
             $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
             $draft['reference']=advanceGuideOriginal($db,$biz,$id);
             $draft['fiscal_reference_preview']=advanceGuideFiscalReference($draft);
+            $draft=advanceGuideAttachDocument($db,$biz,$draft);
             $db->rollBack();return respond($response,['snapshot'=>$draft,'preview_hash'=>dteSandboxHash($draft)]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -298,6 +300,7 @@ function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
             $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$transport);
             $draft['reference']=advanceGuideOriginal($db,$biz,$id);
             $draft['fiscal_reference_preview']=advanceGuideFiscalReference($draft);
+            $draft=advanceGuideAttachDocument($db,$biz,$draft);
             if(!hash_equals($sha,dteSandboxHash($draft)))fail('Vista previa cambió. Recalcula.',409);
             $json=dteSandboxJson($draft);
             $q=$db->prepare('UPDATE advance_dispatches SET guide_snapshot_json=?,guide_snapshot_sha256=?,guide_request_id=?,guide_payload_hash=?,guide_created_by=?,guide_created_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND guide_request_id IS NULL AND guide_snapshot_json IS NULL');

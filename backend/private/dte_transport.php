@@ -16,8 +16,17 @@ interface TitoDteTransport {
     public function labFile(array $a,string $kind,string $key):string;
 }
 
+/** Only the API selects the provider. Never accept a URL or class from a client. */
 function titoDteTransport():TitoDteTransport {
-    require_once __DIR__.'/dte_openfactura_transport.php';
-    static $adapter;
-    return $adapter??=new TitoOpenFacturaTransport();
+    $configured=getenv('TITO_DTE_PROVIDER');
+    $provider=$configured===false?'openfactura':strtolower(trim($configured));
+    static $adapters=[];
+    if(isset($adapters[$provider]))return $adapters[$provider];
+    switch($provider){
+        case 'openfactura':
+            require_once __DIR__.'/dte_openfactura_transport.php';
+            return $adapters[$provider]=new TitoOpenFacturaTransport();
+        default:
+            fail('Proveedor DTE no habilitado en la API. Revisa TITO_DTE_PROVIDER.',503);
+    }
 }

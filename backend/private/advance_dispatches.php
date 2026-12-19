@@ -228,27 +228,6 @@ function advanceGuideSchemaReady(PDO $db):bool{
 }
 
 function registerAdvanceDispatchRoutes(RouteCollectorProxy $group):void{
-    $group->post('/dte/advance-dispatches/{id:[0-9]+}/lab-export',static function(Request $request,Response $response,array $args):Response{
-        $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];$db=db();
-        if(!advanceSalesDevEnabled($biz)||!advanceGuideSchemaReady($db)||!advanceExecutionSchemaReady($db))fail('Exportación de prueba no disponible.',403);
-        $db->beginTransaction();
-        try{
-            originLockCompany($db,$biz);
-            $row=dteOne($db,"SELECT d.guide_request_id,d.guide_snapshot_json,d.guide_snapshot_sha256 FROM advance_dispatches d
-                JOIN sales s ON s.business_id=d.business_id AND s.id=d.sale_id WHERE d.business_id=? AND d.id=? AND s.status='completed' FOR UPDATE",[$biz,$id]);
-            if(!$row||!$row['guide_snapshot_json'])fail('Guarda la guía antes de exportarla.',409);
-            $saved=json_decode($row['guide_snapshot_json'],true,64,JSON_THROW_ON_ERROR);
-            $draft=advanceGuideDraft(advanceDispatchResult($db,$biz,$id,false),$saved['transport']);
-            $draft['reference']=advanceGuideOriginal($db,$biz,$id);
-            $draft['fiscal_reference_preview']=advanceGuideFiscalReference($draft);
-            $draft=advanceGuideAttachDocument($db,$biz,$draft);
-            if(!hash_equals($row['guide_snapshot_sha256'],hash('sha256',$row['guide_snapshot_json']))||!hash_equals(dteSandboxHash($draft),dteSandboxHash($saved)))fail('El borrador ya no coincide con la entrega.',409);
-            $payload=advanceLabGuide($draft,$row['guide_request_id'],requestBody($request));
-            $db->rollBack();
-            return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','payload'=>$payload]);
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-    });
-
     $group->get('/dte/advance-dispatches/{id:[0-9]+}/guide-file',static function(Request $request,Response $response,array $args):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$id=(int)$args['id'];$db=db();
         if(!advanceSalesDevEnabled($biz)||!advanceGuideSchemaReady($db))fail('Recuperación de prueba no disponible.',403);

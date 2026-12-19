@@ -58,25 +58,3 @@ function advanceGuideAttachDocument(PDO $db,int $biz,array $draft):array{
     $draft['dte_preview']=advanceGuideDocument($draft,$invoice,$previous);
     return $draft;
 }
-
-/** Export to TitUp laboratory only. Company and customer IDs are independent of POS IDs. */
-function advanceLabGuide(array $draft,string $id,array $input):array{
-    $uuid='/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
-    $customer=$input['customer_id']??null;$city=$input['destination_city']??null;$type=$input['dispatch_type']??null;
-    if(!is_string($customer)||!preg_match($uuid,$customer)||!preg_match($uuid,$id)||!is_string($city)||trim($city)===''||mb_strlen($city)>20||!in_array($type,[1,2,3],true))fail('Revisa cliente del laboratorio, ciudad y tipo de despacho.',422);
-    $d=$draft['dte_preview']??null;$t=$draft['transport'];$r=$draft['reference'];
-    if(!$d||count($d['Detalle'])>60||mb_strlen($t['driver_name'])>30||!preg_match('/^[A-Z0-9]{4,8}$/D',str_replace('-','',$t['vehicle_plate'])))fail('Revisa los límites de carga, patente y conductor del laboratorio.',422);
-    $lines=[];
-    foreach($d['Detalle'] as $k=>$row){
-        $qty=$draft['lines'][$k]['quantity'];$price=rtrim(rtrim(number_format((float)$row['PrcItem'],6,'.',''),'0'),'.');
-        $desc=$row['DscItem']??'';
-        if(mb_strlen($desc)>800||(float)$qty>999999||(float)$price>100000000||(int)round((float)$price*(float)$qty)!==(int)$row['MontoItem'])fail('Detalle incompatible con el laboratorio. Revisa series, precio y cantidad.',409);
-        $lines[]=['name'=>$row['NmbItem'],'description'=>$desc,'quantity'=>$qty,'unit'=>$row['UnmdItem'],'price'=>$price,'exempt'=>false];
-    }
-    return ['id'=>$id,'customer_id'=>$customer,'issued_on'=>$t['departure_on'],
-        'transport'=>['dispatch_type'=>$type,'transfer_type'=>1,'origin'=>$t['origin_address'],'origin_commune'=>$t['origin_commune'],
-            'destination'=>$t['destination_address'],'destination_commune'=>$t['destination_commune'],'destination_city'=>trim($city),
-            'carrier_rut'=>$t['carrier_rut'],'driver_rut'=>$t['driver_rut'],'driver_name'=>$t['driver_name'],'plate'=>$t['vehicle_plate']],
-        'lines'=>$lines,'invoice_reference'=>['folio'=>$r['test_folio'],'issued_on'=>$r['issue_on'],'sale_id'=>$draft['sale_id'],
-            'dispatch_id'=>$draft['dispatch_id'],'xml_sha256'=>$r['xml_sha256'],'expected_total'=>$d['Encabezado']['Totales']['MntTotal']]];
-}

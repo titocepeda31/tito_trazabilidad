@@ -114,7 +114,7 @@ echo "PASS cancellation and returns: serial, bulk, retry and refund origin\n";
 require __DIR__.'/../backend/private/dte_tax.php';
 require __DIR__.'/../backend/private/dte_provider_preview.php';
 require __DIR__.'/../backend/private/dte_sale_test.php';
-$transport=['departure_on'=>'2026-12-18','origin_address'=>'A','origin_commune'=>'Talca','destination_address'=>'B','destination_commune'=>'Talca','vehicle_plate'=>'TEST11','driver_name'=>'Prueba','carrier_rut'=>'12345678-5','driver_rut'=>'12345678-5'];
+$transport=['departure_on'=>'2026-12-18','origin_address'=>'A','origin_commune'=>'Talca','destination_address'=>'B','destination_commune'=>'Talca','vehicle_plate'=>'TEST11','driver_name'=>'Prueba','carrier_rut'=>'TEST','driver_rut'=>'TEST'];
 $invoice=['fixture_issuer'=>[],'fixture_recipient'=>[],'lines'=>[['sale_item_id'=>1021,'product_id'=>10,'product_name'=>'Cocina','sale_unit'=>'unidad','commercial_clp'=>23800,'quantity'=>'2.000','treatment'=>'vat19']]];
 $draft=advanceGuideDraft($final,$transport);
 $draft['reference']+=['issue_on'=>'2026-12-17','xml_sha256'=>str_repeat('a',64)];
@@ -123,10 +123,4 @@ expect($doc['Encabezado']['Totales']['MntTotal']===11900 && $doc['Referencia'][0
 expect($doc['Detalle'][0]['DscItem']==='Series: TEST-B'&&$doc['Encabezado']['Transporte']['Patente']==='TEST11','Transport and exact serial');
 expectConflict(fn()=>advanceGuideDocument($draft,$invoice,[1021=>2000]),'Overbilled guide');
 echo "PASS guide 52: transport, invoice, amounts and serial\n";
-
-$sample=json_decode(file_get_contents(__DIR__.'/pos-guide.json'),true,64,JSON_THROW_ON_ERROR);
-$draft['dispatch_id']=42;$draft['dte_preview']=$doc;
-$export=advanceLabGuide($draft,$sample['id'],['customer_id'=>$sample['customer_id'],'destination_city'=>'Talca','dispatch_type'=>2]);
-expect($export===$sample,'Exact TitUp lab guide contract');
-echo "PASS TitUp guide contract\n";
 }

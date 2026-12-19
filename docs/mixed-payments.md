@@ -2,7 +2,7 @@
 
 ## Fase 1: distribución
 
-POS de vista previa y API autenticada sin escrituras. Permite hasta 12 componentes de efectivo, transferencia, débito, tarjeta de crédito y otro. Referencias no efectivo obligatorias (regla inicial propuesta). Montos CLP enteros positivos, suma exacta de pagos más saldo financiado. El crédito directo no es una tarjeta ni un pago recibido. El total en vista previa es referencial; no autoriza crédito ni garantiza stock/precio.
+POS de vista previa y API autenticada sin escrituras. Permite hasta 12 componentes de efectivo, transferencia, débito, tarjeta de crédito y otro. UI-003: referencias opcionales únicamente en la vista previa, incluido el calendario propuesto. Cuando se indica referencia de transferencia, mantiene formato, normalización y rechazo de duplicados. El registro comercial real conserva las validaciones de referencia vigentes. Montos CLP enteros positivos, suma exacta de pagos más saldo financiado. El crédito directo no es una tarjeta ni un pago recibido. El total en vista previa es referencial; no autoriza crédito ni garantiza stock/precio.
 
 ## Fase 2: registro de venta y gaveta (implementado, no habilitado)
 

@@ -1103,7 +1103,6 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:16}}>
         <div><small className="helper">SUCURSAL</small><br/><strong>{saleLocations.find(w=>Number(w.id)===Number(saleLocationId))?.name||cashStatus.session.warehouse_name||'Verificando sucursal…'}</strong></div>
         <div><small className="helper">TURNO ACTIVO</small><br/><strong style={{color:"#078d6c"}}>● {cashStatus.session.drawer_name}</strong></div>
-        <div><small className="helper">EFECTIVO ESPERADO · ÚLTIMA CONSULTA</small><br/><strong>{pesos(cashStatus.session.current_expected_clp)}</strong></div>
       </div>
       <div className="inline-actions" style={{flexWrap:"wrap"}}>
         <button type="button" className="ghost mini" disabled={busy||remoteBusy||saleDocBusy||Boolean(pending)} onClick={()=>onOpenCash(false)}>Rendición</button>

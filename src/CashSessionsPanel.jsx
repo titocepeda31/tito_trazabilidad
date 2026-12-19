@@ -9,6 +9,8 @@ const intClp=value=>{
   return /^\d{1,12}$/.test(text)?Number(text):NaN;
 };
 const clp=n=>pesos(Number(n)||0);
+const cashDifferenceLabel=n=>Number(n)===0?'Caja cuadrada':Number(n)<0?'Faltante: '+clp(Math.abs(Number(n))):'Sobrante: '+clp(n);
+const hasReconciliation=session=>session?.status==='closed'&&session.closing_expected_clp!=null&&session.closing_difference_clp!=null;
 const denominations=[20000,10000,5000,2000,1000,500,100,50,10,5,1];
 // Native dialog provides focus trapping, Escape handling and a top-layer surface.
 function DrawerDialog({title,busy=false,onDismiss,children}){
@@ -158,7 +160,11 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     const match=url.match(/^\/cash\/sessions\/(\d+)\/close$/);
     if(!match)return;
     const id=Number(match[1]);
-    const patch={status:'closed',closing_counted_clp:result?.counted_clp??body.counted_clp,closing_expected_clp:result?.expected_clp,closing_difference_clp:result?.difference_clp,closing_reason:body.reason};
+    const patch={status:'closed',closing_counted_clp:result?.counted_clp??body.counted_clp,closing_reason:body.reason};
+    if(isAdmin&&result?.expected_clp!=null&&result?.difference_clp!=null){
+      patch.closing_expected_clp=result.expected_clp;
+      patch.closing_difference_clp=result.difference_clp;
+    }
     setCurrent(prev=>Number(prev?.session?.id)===id?{...prev,session:null}:prev);
     if(Number(current?.session?.id)===id)onCashStatusChanged?.({...current,session:null});
     setDetail(prev=>Number(prev?.session?.id)===id?{...prev,session:{...prev.session,...patch}}:prev);
@@ -193,7 +199,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     finally{setBusy(false);}
   }
   async function printDetail(){
-    if(!detail?.session||printing)return;
+    if(!isAdmin||!hasReconciliation(detail?.session)||detail.session.current_expected_clp==null||printing)return;
     const tab=window.open('','_blank');
     setPrinting(true);
     try{await printCashReport(detail,tab);}
@@ -274,6 +280,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const owner=selected&&Number(selected.cashier_id)===Number(userId);
   const canClose=detailIsOpen&&(isAdmin||owner);
   const canWithdraw=detailIsOpen&&isAdmin;
+  const canViewReconciliation=isAdmin&&hasReconciliation(selected);
+  const canViewReport=canViewReconciliation&&selected.current_expected_clp!=null;
 
   return <div className="cash-management">
     <div className="section-intro"><div>
@@ -299,19 +307,10 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     {showTurns&&(session?<section className="panel pad">
       <p className="eyebrow">TURNO ABIERTO · SUCURSAL {session.warehouse_name}</p>
       <h3>{session.drawer_name} · {session.drawer_code}</h3>
-      <SalesSummary session={session}/>
+      <p className="helper">Turno activo. El resultado del arqueo se registra al confirmar el cierre.</p>
       {session.opening_authorized_by&&<p className="helper">Fondo autorizado por {session.opening_authorized_email||('Usuario #'+session.opening_authorized_by)} · {session.opening_authorized_at} UTC.</p>}
       <p className="helper">A cargo de {session.cashier_email}. Comenzó {session.opened_at} UTC. No está asociado de manera permanente a ningún computador o celular.</p>
-      <div className="cash-figures">
-        <div><span>Fondo inicial</span><strong>{clp(session.opening_clp)}</strong></div>
-        <div><span>Ventas en efectivo</span><strong>{clp(session.cash_sales_clp)}</strong></div>
-        <div><span>Abonos de fiados en efectivo</span><strong>+{clp(session.credit_received_cash_clp)}</strong></div><div><span>Anticipos en efectivo</span><strong>+{clp(session.quote_advance_cash_clp||0)}</strong></div><div><span>Reembolsos de anticipos</span><strong>−{clp(session.quote_advance_refund_cash_clp||0)}</strong></div>
-        <div><span>Devoluciones de productos en efectivo</span><strong>−{clp(session.customer_refunds_cash_clp)}</strong></div>
-        <div><span>Reembolsos de crédito en efectivo</span><strong>−{clp(session.credit_refunds_cash_clp)}</strong></div>
-        <div><span>Retirado por recaudación</span><strong>−{clp(session.withdrawals_clp)}</strong></div>
-        <div><span>Efectivo esperado</span><strong>{clp(session.current_expected_clp)}</strong></div>
-      </div>
-      <div className="inline-actions" style={{flexWrap:"wrap",marginTop:12}}><button className="ghost" type="button" disabled={busy} onClick={()=>viewDetail(session.id)}>Ver movimientos</button><button className="primary" type="button" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(session.id,"close")}>Cerrar y cuadrar caja</button></div>
+      <div className="inline-actions" style={{flexWrap:"wrap",marginTop:12}}><button className="ghost" type="button" disabled={busy} onClick={()=>viewDetail(session.id)}>Ver turno</button><button className="primary" type="button" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(session.id,"close")}>Cerrar y cuadrar caja</button></div>
       <p className="helper">Tarjetas, transferencias y fiados sin pagar no suman efectivo. Los abonos cobrados y reembolsos entregados sí ajustan el libro de dinero.</p>
     </section>:
     <section className="panel pad">
@@ -343,25 +342,31 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         e.preventDefault();
         const amount=intClp(counted);
         if(!Number.isSafeInteger(amount)){notify('Ingresa un monto contado válido.','error');return;}
-        if(amount!==Number(selected.current_expected_clp)&&closingReason.trim().length<5){notify('Explica el faltante o sobrante antes de cerrar.','error');return;}
         if(!window.confirm('¿Cerrar definitivamente este turno con '+clp(amount)+' contados?'))return;
         void execute('Cuadratura y cierre',{url:'/cash/sessions/'+selected.id+'/close',body:{counted_clp:amount,reason:closingReason.trim()}});
       }}>
         <h3>Arqueo y cierre definitivo</h3>
-        <p className="helper">Efectivo esperado: <strong>{clp(selected.current_expected_clp)}</strong>. Ingresa el dinero contado físicamente; no incluyas tarjetas ni transferencias.</p>
+        <p className="helper">Cierre ciego: ingresa el dinero contado físicamente, sin incluir tarjetas ni transferencias.</p>
         <label>Método de conteo<select value={countMode} onChange={e=>{setCountMode(e.target.value);resetCount();}}><option value="pieces">Por monedas y billetes</option><option value="manual">Ingresar total manualmente</option></select></label>
-        {countMode==='pieces'?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
-          {denominations.map(d=><label key={d} style={{border:"1px solid #dce7e3",borderRadius:8,padding:10}}>{d>=1000?'Billetes':'Monedas'} de {clp(d)}<input aria-label={'Cantidad de '+clp(d)} type="number" min="0" step="1" max="100000000000" placeholder="0" value={pieces[d]??''} onChange={e=>setPieces(old=>({...old,[d]:e.target.value}))}/><span className="helper">Subtotal: {clp(d*Number(pieces[d]||0))}</span></label>)}
-          <p className="helper">Deja en blanco las denominaciones que no tienes. Si no hay efectivo, escribe 0 en al menos una cantidad.</p>
+        {countMode==='pieces'?<div className="cash-count-groups">
+          {[['Billetes',denominations.filter(d=>d>=1000)],['Monedas',denominations.filter(d=>d<1000)]].map(([title,values])=><fieldset className="cash-count-group" key={title}><legend>{title}</legend><div className="cash-count-row cash-count-heading"><span>Valor</span><span>Cantidad</span><span>Subtotal</span></div>{values.map(d=><label className="cash-count-row" key={d}><span>{clp(d)}</span><input aria-label={'Cantidad de '+clp(d)} type="number" min="0" step="1" max="100000000000" placeholder="0" value={pieces[d]??''} onChange={e=>setPieces(old=>({...old,[d]:e.target.value}))}/><strong>{clp(d*Number(pieces[d]||0))}</strong></label>)}</fieldset>)}
+          <p className="helper cash-count-hint">Deja en blanco las denominaciones que no tienes. Si no hay efectivo, escribe 0 en al menos una cantidad.</p>
         </div>:<label>Efectivo contado físicamente (CLP)<input type="number" min="0" step="1" required value={manualCount} onChange={e=>setManualCount(e.target.value)}/></label>}
-        {counted!==''&&Number.isSafeInteger(intClp(counted))&&<div role="status" style={{padding:14,borderRadius:8,background:intClp(counted)===Number(selected.current_expected_clp)?"#e5f7ed":"#fff2e4"}}>
-          <p>Total contado: <strong>{clp(intClp(counted))}</strong></p>
-          <strong>{intClp(counted)===Number(selected.current_expected_clp)?'Caja cuadrada':intClp(counted)<Number(selected.current_expected_clp)?'Faltante: '+clp(Number(selected.current_expected_clp)-intClp(counted)):'Sobrante: '+clp(intClp(counted)-Number(selected.current_expected_clp))}</strong>
-        </div>}
-        <label>Justificación (obligatoria ante diferencia)<textarea rows={2} maxLength={250} value={closingReason} onChange={e=>setClosingReason(e.target.value)}/></label>
+        {counted!==''&&Number.isSafeInteger(intClp(counted))&&<div role="status" className="cash-count-total"><span>Total efectivo contado</span><strong>{clp(intClp(counted))}</strong></div>}
+        <label>Observaciones del cierre (opcional)<textarea rows={2} maxLength={250} value={closingReason} onChange={e=>setClosingReason(e.target.value)}/></label>
         <button className="primary" disabled={busy||Boolean(pendingAction)||counted===''||!Number.isSafeInteger(intClp(counted))}>Cerrar y cuadrar caja</button>
       </form>}
-      <details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
+      {!detailIsOpen&&<div className="cash-close-result" role="status">
+        <strong>Turno cerrado · Efectivo contado: {clp(selected.closing_counted_clp)}</strong>
+        {canViewReconciliation&&<>
+          <h3>{cashDifferenceLabel(selected.closing_difference_clp)}</h3>
+          <p>Esperado al cierre: {clp(selected.closing_expected_clp)} · Diferencia: {clp(selected.closing_difference_clp)}</p>
+        </>}
+        {isAdmin&&!canViewReconciliation&&<p>Actualiza el detalle para consultar el resultado de la cuadratura.</p>}
+        <p>Este turno no se puede cerrar nuevamente.</p>
+        {selected.closing_reason&&<p>Observaciones: {selected.closing_reason}</p>}
+      </div>}
+      {canViewReport&&<details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
       <div className="cash-figures">
         <div><span>Fondo inicial</span><strong>{clp(selected.opening_clp)}</strong></div>
         <div><span>Ventas en efectivo</span><strong>{clp(selected.cash_sales_clp)}</strong></div>
@@ -380,12 +385,6 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <h4>Reembolsos de crédito por medio</h4>
       {(selected.credit_refunds_by_method||[]).map((p,i)=><div className="cash-breakdown" key={'credito'+i}><span>{p.method} ({p.n})</span><strong>−{clp(p.total)}</strong></div>)}
       <p className="helper">Tarjetas y transferencias se informan, pero no cuentan como efectivo físico ni como liquidaciones bancarias acreditadas.</p>
-      {!detailIsOpen&&<div className="cash-close-result">
-        <strong>Turno cerrado · Efectivo contado: {clp(selected.closing_counted_clp)}</strong>
-        <p>{Number(selected.closing_difference_clp)===0?'Caja cuadrada':Number(selected.closing_difference_clp)<0?'Faltante: '+clp(Math.abs(Number(selected.closing_difference_clp))):'Sobrante: '+clp(selected.closing_difference_clp)}. Este turno no se puede cerrar nuevamente.</p>
-        <p>Esperado al cierre: {clp(selected.closing_expected_clp)} · Diferencia: {clp(selected.closing_difference_clp)}</p>
-        {selected.closing_reason&&<p>Justificación: {selected.closing_reason}</p>}
-      </div>}
       <div className="cash-movements">
         <h4>Movimientos de efectivo (últimos 200)</h4>
         {(detail.movements||[]).map(m=><div className="cash-breakdown" key={m.id}>
@@ -400,6 +399,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
           <strong>{Number(m.amount_delta_clp)>0?'+':''}{clp(m.amount_delta_clp)}</strong>
         </div>)}
       </div>
+      </details>}
       {canWithdraw&&<form className="formstack" onSubmit={e=>{
         e.preventDefault();
         const amount=intClp(withdrawal);
@@ -413,8 +413,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Motivo<input required maxLength={250} value={withdrawalReason} onChange={e=>setWithdrawalReason(e.target.value)}/></label>
         <button className="ghost" disabled={busy||Boolean(pendingAction)}>Registrar entrega de dinero</button>
       </form>}
-      </details>
-      <button type="button" className="ghost" disabled={printing} onClick={printDetail}>Imprimir rendición · PDF 80 mm</button>
+      {canViewReport&&<button type="button" className="ghost" disabled={printing} onClick={printDetail}>Imprimir rendición · PDF 80 mm</button>}
       <button type="button" className="ghost mini" onClick={()=>setDetail(null)}>Cerrar detalle</button>
     </section>}
 
@@ -513,7 +512,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>setHistoryDrawer(null)}>Ver todas las cajas</button></div>}
       {!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
         {(showHistory?closedRows:activeRows).map(s=><div className="cash-history-row" key={s.id}>
-          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small></div>
+          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
           <div className="inline-actions"><button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>{s.status==='open'&&<button type="button" className="ghost mini" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(s.id,'close')}>Cuadrar y cerrar</button>}</div>
         </div>)}
       </div>}

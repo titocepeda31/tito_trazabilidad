@@ -2,6 +2,8 @@ import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 
 import ReceiptXmlImport,{CompactSerialInput} from './ReceiptXmlImport.jsx';
+import ReceiptSupplierPicker from './ReceiptSupplierPicker.jsx';
+import {filterReceiptHistory,filterReceiptDates,historySupplierOptions,receiptDateRangeValid} from './receiptHistoryFilters.js';
 
 const storageKey='tito_pending_receipt';
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
@@ -22,6 +24,18 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const sending=useRef(false);
   const [receipts,setReceipts]=useState([]);
   const [selected,setSelected]=useState(null);
+  const [section,setSection]=useState('new');
+  const [historyFilters,setHistoryFilters]=useState({from:'',to:'',supplier:'',warehouse:'',document:''});
+  const [historyReset,setHistoryReset]=useState(0);
+  const [costFrom,setCostFrom]=useState(''),[costTo,setCostTo]=useState('');
+  const detailTitle=useRef(null),returnButton=useRef(null),returnTarget=useRef(null);
+  const historySuppliers=useMemo(()=>historySupplierOptions(receipts),[receipts]);
+  const historyWarehouses=useMemo(()=>[...new Map(receipts.map(r=>[String(r.warehouse_id??'legacy'),r.warehouse_name||'Sin registro histórico'])).entries()],[receipts]);
+  const historyRows=useMemo(()=>filterReceiptHistory(receipts,historyFilters),[receipts,historyFilters]);
+  const costRows=useMemo(()=>filterReceiptDates(costs||[],costFrom,costTo),[costs,costFrom,costTo]);
+  function setHistoryFilter(key,value){setHistoryFilters(old=>({...old,[key]:value}));}
+  function resetHistory(){setHistoryFilters({from:'',to:'',supplier:'',warehouse:'',document:''});setHistoryReset(n=>n+1);}
+  useEffect(()=>{if(selected){detailTitle.current?.focus();detailTitle.current?.scrollIntoView({block:'start'});}else if(returnTarget.current){const target=returnTarget.current;returnTarget.current=null;section==='history'&&target.isConnected?target.focus():returnButton.current?.focus();}},[selected,section]);
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(false);
   const [pending,setPending]=useState(()=>{
@@ -132,9 +146,9 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     setPending(body);setReview(null);void send(body);
   }
 
-  async function view(id){
+  async function view(id,trigger){
     setBusy(true);
-    try{const data=await request('/receipts/'+id);setSelected(data);}
+    try{const data=await request('/receipts/'+id);returnTarget.current=trigger;setSelected(data);}
     catch(error){notify(error.message,'error');}
     finally{setBusy(false);}
   }
@@ -144,7 +158,12 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   }
 
   return <div className="receipts-page">
-    <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Ingreso de mercadería</h2><p className="muted">Recibe productos, registra costos y suma cantidades al stock existente.</p></div></div>
+    <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Mercadería</h2><p className="muted">Registra ingresos de mercadería y consulta recepciones y costos de adquisición.</p></div></div>
+    <nav className="receipt-section-nav" aria-label="Secciones de mercadería">
+      {[['new','Nueva recepción'],['history','Historial de recepciones'],['costs','Costos por proveedor']].map(([key,label])=><button key={key} type="button" ref={key===section?returnButton:null} className={key===section?'active':''} aria-current={key===section?'page':undefined} disabled={busy||showNew} onClick={()=>{setSelected(null);setSection(key);}}>{label}</button>)}
+    </nav>
+    {pending&&section!=='new'&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación.</strong> <button type="button" className="ghost mini" disabled={busy} onClick={()=>{setSelected(null);setSection('new');}}>Volver al registro pendiente</button></div>}
+    <div className="receipt-view" hidden={section!=='new'||Boolean(selected)}>
     <section className="panel pad formstack"><h3>¿Cómo deseas ingresar la mercadería?</h3><div className="inline-actions" role="group" aria-label="Modalidad de recepción"><button type="button" className={mode==='manual'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='manual'} onClick={()=>chooseMode('manual')}>Ingreso manual</button><button type="button" className={mode==='xml'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='xml'} onClick={()=>chooseMode('xml')}>Importar XML</button><button type="button" className={mode==='sync'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='sync'} onClick={()=>chooseMode('sync')}>Sincronizar proveedor</button></div><p className="helper">{mode==='manual'?'Ingresa el proveedor, documento y productos recibidos.':mode==='xml'?'Importa el archivo y vincula sus líneas al inventario.':'Integración pendiente de identificar el proveedor y su API. Mientras tanto puedes obtener el XML y cargarlo directamente.'}</p>{mode==='sync'&&<button type="button" className="ghost" disabled={modeLocked} onClick={()=>chooseMode('xml')}>Usar archivo XML</button>}</section>
     {mode==='xml'&&!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
     {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked||Boolean(review)} onClick={()=>{setXml(null);setLines([]);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
@@ -153,7 +172,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       {pending&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación</strong><p>No crees otra recepción hasta verificar el resultado en el historial. Puedes reintentar con el mismo identificador; el servidor evita duplicar el stock.</p><div className="receipt-buttons"><button className="primary" disabled={busy} type="button" onClick={()=>send(pending)}>{busy?'Verificando…':'Reintentar mismo registro'}</button><button className="ghost" disabled={busy} onClick={discard}>Descartar tras verificar</button></div></div>}
       <form className="formstack" onSubmit={submit}><fieldset disabled={Boolean(review)} style={{border:0,padding:0,margin:0,minWidth:0,display:'contents'}}>
         <div className="receipt-fields">
-          <label>Proveedor<select required value={supplier} disabled={locked||!!xml} aria-invalid={Boolean(supplierError)} onChange={e=>{setSupplier(e.target.value);setSupplierError('');}}><option value="">Seleccionar proveedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}{s.tax_id?' · '+s.tax_id:''}</option>)}</select>{supplierError&&<small className="role-field-error" role="alert">{supplierError}</small>}</label>
+          <ReceiptSupplierPicker suppliers={suppliers} value={supplier} required disabled={locked||!!xml||Boolean(review)} error={supplierError} fallbackLabel={xml?.document?.supplier_name} onChange={value=>{setSupplier(value);setSupplierError('');}}/>
           {!suppliers.length&&<p className="helper">Crea un proveedor activo en Fabricantes y proveedores. <button type="button" className="ghost mini" onClick={loadSuppliers} disabled={locked}>Actualizar proveedores</button></p>}
           <label>Bodega de destino<select required value={warehouseId} disabled={locked} aria-invalid={Boolean(warehouseError)} onChange={e=>{setWarehouseId(e.target.value);setWarehouseError('');}}><option value="">Seleccionar bodega</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>{warehouseError&&<small className="role-field-error" role="alert">{warehouseError}</small>}</label>
           {!warehouses.length&&<p className="helper">No hay ubicaciones activas disponibles. <button type="button" className="ghost mini" disabled={locked} onClick={loadWarehouses}>Actualizar bodegas</button></p>}
@@ -188,14 +207,33 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       </fieldset></form>
     </section>}
     {review&&<section className="panel pad formstack"><h3>Revisar recepción antes de confirmar</h3><p className="helper">No se ha actualizado el inventario. Confirma que recibiste físicamente todas las cantidades.</p><p><strong>Proveedor:</strong> {review.supplier} · <strong>Bodega:</strong> {review.warehouse}</p><p>{review.body.document_type} {review.body.document_number||''} · Fecha de recepción: {review.body.received_at}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Series</th><th>Subtotal</th></tr></thead><tbody>{review.rows.map(r=><tr key={r.key}><td>{r.name}{r.isNew&&<small className="sub">Nuevo producto</small>}</td><td>{qtyFormat(r.quantity)}</td><td>{pesos(r.cost)}</td><td>{r.serials||'—'}{review.body.items[review.rows.indexOf(r)]?.serial_numbers?.length>0&&<small className="sub">{review.body.items[review.rows.indexOf(r)].serial_numbers.join(', ')}</small>}</td><td>{pesos(Math.round(Number(r.quantity)*Number(r.cost)))}</td></tr>)}</tbody></table></div><div className="receipt-total"><span>Costo de recepción</span><strong>{pesos(review.total)}</strong></div><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>setReview(null)}>Volver a editar</button><button type="button" className="primary" disabled={locked} onClick={confirmReview}>Confirmar ingreso y actualizar stock</button></div></section>}
-    <section className="panel"><div className="panel-heading pad"><div><h3>Últimas recepciones</h3><p>Historial de ingresos realizados.</p></div><button className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>
-      <div className="table-wrap"><table><thead><tr><th>#</th><th>Fecha recepción</th><th>Proveedor</th><th>Bodega de ingreso</th><th>Documento</th><th>Productos</th><th>Costo total</th><th></th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td><strong>#{r.id}</strong></td><td>{r.received_at}</td><td>{r.supplier_name}<small className="sub">{r.supplier_id?'Proveedor vinculado':'Registro heredado'}</small></td><td>{r.warehouse_name||'Sin registro histórico'}</td><td>{r.document_type==='sin_documento'?'Sin documento':r.document_type+' '+(r.document_number||'')}</td><td>{r.item_count}</td><td><strong>{pesos(r.total_cost_clp)}</strong></td><td><button type="button" className="ghost mini" disabled={busy} onClick={()=>view(r.id)}>Ver</button></td></tr>)}</tbody></table>{!loading&&!receipts.length&&<p className="muted receipt-no-data">No hay recepciones registradas.</p>}</div>
+    </div>
+    <div className="receipt-view" hidden={section!=='history'||Boolean(selected)}>
+    <section className="panel receipt-history-panel"><div className="panel-heading pad"><div><h3>Historial de recepciones</h3><p>Filtros sobre las últimas 100 recepciones disponibles.</p></div><button type="button" className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>
+      <div className="receipt-history-filters">
+        <label>Desde<input type="date" value={historyFilters.from} onChange={e=>setHistoryFilter('from',e.target.value)}/></label>
+        <label>Hasta<input type="date" value={historyFilters.to} onChange={e=>setHistoryFilter('to',e.target.value)}/></label>
+        <ReceiptSupplierPicker key={historyReset} suppliers={historySuppliers} value={historyFilters.supplier} label="Proveedor (opcional)" onChange={value=>setHistoryFilter('supplier',value)}/>
+        <label>Bodega<select value={historyFilters.warehouse} onChange={e=>setHistoryFilter('warehouse',e.target.value)}><option value="">Todas las bodegas</option>{historyWarehouses.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+        <label>Documento o número de recepción<input type="search" value={historyFilters.document} placeholder="Buscar folio o # recepción" onChange={e=>setHistoryFilter('document',e.target.value)}/></label>
+        <button type="button" className="ghost" onClick={resetHistory}>Limpiar filtros</button>
+      </div>
+      {!receiptDateRangeValid(historyFilters.from,historyFilters.to)&&<p className="receipt-filter-note warning-box" role="alert">La fecha desde no puede ser posterior a hasta.</p>}
+      <p className="receipt-filter-note helper" role="status">{loading?'Cargando recepciones…':historyRows.length+' de '+receipts.length+' recepciones cargadas'}</p>
+      <div className="table-wrap"><table><thead><tr><th>#</th><th>Fecha recepción</th><th>Proveedor</th><th>Bodega de ingreso</th><th>Documento</th><th>Productos</th><th>Costo total</th><th></th></tr></thead><tbody>{historyRows.map(r=><tr key={r.id}><td><strong>#{r.id}</strong></td><td>{r.received_at}</td><td>{r.supplier_name}<small className="sub">{r.supplier_id?'Proveedor vinculado':'Registro heredado'}</small></td><td>{r.warehouse_name||'Sin registro histórico'}</td><td>{r.document_type==='sin_documento'?'Sin documento':r.document_type+' '+(r.document_number||'')}</td><td>{r.item_count}</td><td><strong>{pesos(r.total_cost_clp)}</strong></td><td><button type="button" className="ghost mini" disabled={busy} onClick={e=>view(r.id,e.currentTarget)}>Ver</button></td></tr>)}</tbody></table>{!loading&&!historyRows.length&&<p className="muted receipt-no-data">{receipts.length?'No hay recepciones con estos filtros.':'No hay recepciones cargadas.'}</p>}</div>
     </section>
-    <section className="panel pad"><h3>Historial de costos por proveedor</h3><p className="muted">Compras confirmadas con proveedor identificado; los costos provienen de las líneas originales de recepción (CLP).</p>
-      <form className="formstack" onSubmit={loadCosts}><label>Proveedor<select value={costSupplier} disabled={costBusy} onChange={e=>{setCostSupplier(e.target.value);setCosts(null);}}><option value="">Seleccionar</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Producto (opcional)<select value={costProduct} disabled={costBusy} onChange={e=>{setCostProduct(e.target.value);setCosts(null);}}><option value="">Todos los productos</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.sku||'Sin SKU'}</option>)}</select></label><button className="ghost" disabled={costBusy||!costSupplier}>{costBusy?'Consultando…':'Consultar costos'}</button></form>
+    </div>
+    <div className="receipt-view" hidden={section!=='costs'||Boolean(selected)}>
+    <section className="panel pad receipt-history-panel"><h3>Historial de costos por proveedor</h3><p className="muted">Compras confirmadas con proveedor identificado; los costos provienen de las líneas originales de recepción (CLP).</p>
+      <form className="formstack" onSubmit={loadCosts}><ReceiptSupplierPicker suppliers={suppliers} value={costSupplier} required disabled={costBusy} onChange={value=>{setCostSupplier(value);setCosts(null);setCostError('');}}/><label>Producto (opcional)<select value={costProduct} disabled={costBusy} onChange={e=>{setCostProduct(e.target.value);setCosts(null);}}><option value="">Todos los productos</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.sku||'Sin SKU'}</option>)}</select></label><button className="ghost" disabled={costBusy||!costSupplier}>{costBusy?'Consultando…':'Consultar costos'}</button></form>
+      <div className="receipt-cost-date-filter"><label>Desde<input type="date" value={costFrom} onChange={e=>setCostFrom(e.target.value)}/></label><label>Hasta<input type="date" value={costTo} onChange={e=>setCostTo(e.target.value)}/></label></div>
+      {!suppliers.length&&<p className="helper">No hay proveedores activos cargados. <button type="button" className="ghost mini" disabled={costBusy} onClick={loadSuppliers}>Actualizar proveedores</button></p>}
+      <p className="helper">Fechas aplicadas sobre hasta 100 líneas de costo devueltas por la consulta.</p>
+      {!receiptDateRangeValid(costFrom,costTo)&&<p role="alert" className="warning-box">La fecha desde no puede ser posterior a hasta.</p>}
       {costError&&<p className="role-error" role="alert">{costError}</p>}
-      {costs&&<div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Recepción</th><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Total</th></tr></thead><tbody>{costs.map(c=><tr key={c.line_id}><td>{c.received_at}</td><td>#{c.receipt_id}</td><td>{c.product_name_snapshot}</td><td>{qtyFormat(c.quantity)}</td><td>{pesos(c.unit_cost_clp)}</td><td>{pesos(c.line_total_clp)}</td></tr>)}</tbody></table>{!costs.length&&<p className="muted">No hay compras vinculadas para este filtro.</p>}</div>}
+      {costs&&<div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Recepción</th><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Total</th></tr></thead><tbody>{costRows.map(c=><tr key={c.line_id}><td>{c.received_at}</td><td>#{c.receipt_id}</td><td>{c.product_name_snapshot}</td><td>{qtyFormat(c.quantity)}</td><td>{pesos(c.unit_cost_clp)}</td><td>{pesos(c.line_total_clp)}</td></tr>)}</tbody></table>{!costRows.length&&<p className="muted">No hay compras vinculadas para este filtro.</p>}</div>}
     </section>
+    </div>
     {showNew&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowNew(false);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Agregar producto nuevo"><div className="modal-head"><h3>Nuevo producto para esta recepción</h3><button type="button" className="ghost close" onClick={()=>setShowNew(false)} aria-label="Cerrar">×</button></div>
       <form className="formstack" onSubmit={addNew}>
         <label>Nombre del producto<input name="name" required maxLength="120" defaultValue={search} placeholder="Ej. Tornillo 2 pulgadas"/></label>
@@ -206,10 +244,12 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         <button type="submit" className="primary wide" disabled={locked}>Agregar a la recepción</button>
       </form>
     </div></div>}
-    {selected&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Detalle de recepción"><div className="modal-head"><h3>Recepción #{selected.receipt.id}</h3><button type="button" className="ghost close" onClick={()=>setSelected(null)} aria-label="Cerrar">×</button></div>
+    {selected&&<section className="panel pad receipt-detail-page" aria-labelledby="receipt-detail-title"><button type="button" className="ghost receipt-back" onClick={()=>setSelected(null)}>← Volver al historial</button><h3 id="receipt-detail-title" ref={detailTitle} tabIndex={-1}>Recepción #{selected.receipt.id}</h3>
       {selected.xml_source&&<p className="helper">Origen XML · DTE {selected.xml_source.document_type} · Folio {selected.xml_source.folio} · Emisor {selected.xml_source.issuer_rut}</p>}<div className="receipt-detail-meta"><p><strong>Proveedor:</strong> {selected.receipt.supplier_name}{selected.receipt.supplier_tax_id?' · '+selected.receipt.supplier_tax_id:''} <small>({selected.receipt.supplier_id?'Vinculado':'Registro heredado'})</small></p><p><strong>Bodega de ingreso:</strong> {selected.receipt.warehouse_name||'Sin registro histórico'}</p><p><strong>Fecha:</strong> {selected.receipt.received_at}</p><p><strong>Documento:</strong> {selected.receipt.document_type==='sin_documento'?'Sin documento':selected.receipt.document_type+' '+selected.receipt.document_number}</p><p><strong>Registró:</strong> {selected.receipt.entered_by_email}</p></div>
-      <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo</th><th>Stock antes</th><th>Stock después</th></tr></thead><tbody>{selected.items.map(i=><tr key={i.id}><td><strong>{i.product_name_snapshot}</strong><small className="sub">{i.sku||''}</small>{i.serial_numbers?.length>0&&<small className="sub">Series: {i.serial_numbers.join(', ')}</small>}</td><td>{qtyFormat(i.quantity)}</td><td>{pesos(i.unit_cost_clp)}</td><td>{qtyFormat(i.stock_before)}</td><td>{qtyFormat(i.stock_after)}</td></tr>)}</tbody></table></div>
+      <div className="receipt-detail-items">{selected.items.map(i=><article className="receipt-item" key={i.id}><strong>{i.product_name_snapshot}</strong>{i.sku&&<small className="sub">SKU: {i.sku}</small>}{i.serial_numbers?.length>0&&<p className="receipt-detail-series"><strong>Series:</strong> {i.serial_numbers.join(', ')}</p>}
+      <dl className="receipt-detail-values"><div><dt>Cantidad</dt><dd>{qtyFormat(i.quantity)}</dd></div><div><dt>Costo unitario</dt><dd>{pesos(i.unit_cost_clp)}</dd></div><div><dt>Subtotal</dt><dd>{pesos(i.line_total_clp)}</dd></div><div><dt>Stock antes</dt><dd>{qtyFormat(i.stock_before)}</dd></div><div><dt>Stock después</dt><dd>{qtyFormat(i.stock_after)}</dd></div></dl>
+      </article>)}</div>
       <div className="receipt-total"><span>Total registrado</span><strong>{pesos(selected.receipt.total_cost_clp)}</strong></div>
-    </div></div>}
+    </section>}
   </div>;
 }

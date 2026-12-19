@@ -471,7 +471,6 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
           $session=titoCashBalance($db,$biz,$sid);
           $expected=(int)$session['current_expected_clp'];
           $difference=$count-$expected;
-          if($difference!==0&&mb_strlen($reason)<5)fail('Explica el faltante o sobrante antes de cerrar.',422);
           $st=$db->prepare("UPDATE cash_sessions SET status='closed',closed_at=UTC_TIMESTAMP(),
             closing_counted_clp=?,closing_expected_clp=?,closing_difference_clp=?,closing_reason=?,closed_by=?
             WHERE id=? AND business_id=? AND status='open'");

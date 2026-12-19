@@ -62,11 +62,8 @@ function dteSandboxResult(int $http,mixed $raw):array{
     return $result;
 }
 function dteSandboxSend(string $key,string $idempotency,string $body):array{
-    // Destino literal de desarrollo, sin redirecciones, sin reintentos.
-    $ch=curl_init('https://dev-api.haulmer.com/v2/dte/document');$raw='';
-    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json','apikey: '.$key,'Idempotency-Key: '.$idempotency],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>65536)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
-    return dteSandboxResult($http,$ok===false?null:$raw);
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->submitSandbox($key,$idempotency,$body);
 }
 function dteSandboxHistory(PDO $db,int $biz):array{
     $s=$db->prepare('SELECT id,issue_on,document_type,sandbox_rut,status,http_status,sandbox_folio,provider_code,payload_sha256,created_at,finished_at FROM dte_sandbox_attempts WHERE business_id=? ORDER BY id DESC LIMIT 30');$s->execute([$biz]);$rows=$s->fetchAll();$s->closeCursor();return $rows;

@@ -70,3 +70,37 @@ case "$status" in 404|409) ;; *) echo "Unexpected cross-company response: $statu
 test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
 test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 0
 echo 'RT014 HTTP authorization and negative checks passed'
+
+# Enable writes only in the disposable CI checkout, never in tracked application code.
+test "${GITHUB_ACTIONS:-}" = true
+kill "$api_pid"
+wait "$api_pid" || true
+sed -i 's/function bankTransferOperationalEnabled():bool{return false;}/function bankTransferOperationalEnabled():bool{return true;}/' backend/private/bank_transfers.php
+grep -Fq 'function bankTransferOperationalEnabled():bool{return true;}' backend/private/bank_transfers.php
+export TITO_BANK_ACCOUNT_ALIASES_1='{"QA-BANCO-A":"QA-A"}'
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+for i in $(seq 1 30); do
+  if curl -fsS "$base/health" >/dev/null; then break; fi
+  sleep 1
+done
+post() {
+  curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2" "$base$1"
+}
+day=$(sql -e 'SELECT booked_on FROM bank_statement_entries WHERE id=501')
+receipt=$(jq -nc --arg day "$day" '{request_id:"40000000-0000-4000-8000-000000000001",client_id:101,bank_entry_id:501,bank_account_key:"QA-A",bank_reference:"QA-DEP-001",amount_clp:550000,received_on:$day,bank_confirmed:true}')
+id=$(post /credit/bank-transfers "$receipt" | jq -er '.transfer_id')
+post /credit/bank-transfers "$receipt" | jq -e '.already_recorded == true'
+allocation='{"request_id":"40000000-0000-4000-8000-000000000002","items":[{"account_id":301,"amount_clp":300000},{"account_id":302,"amount_clp":200000},{"account_id":303,"amount_clp":50000}]}'
+post "/credit/bank-transfers/$id/allocations" "$allocation" | jq -e '.applied_clp == 550000 and .remaining_clp == 0'
+post "/credit/bank-transfers/$id/allocations" "$allocation" | jq -e '.already_recorded == true'
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
+test "$(sql -e 'SELECT SUM(amount_clp) FROM credit_payments')" = 550000
+detail=$(curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id")
+line=$(jq -er '.allocations[] | select((.account_id|tonumber)==301) | .id' <<< "$detail")
+reverse='{"request_id":"40000000-0000-4000-8000-000000000003","reason":"QA reversal"}'
+post "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse" | jq -e '.reversed_clp == 300000 and .balance_clp == 300000 and .remaining_clp == 300000'
+post "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse" | jq -e '.already_reversed == true'
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_allocations WHERE reversed_at IS NOT NULL')" = 1
+echo 'RT014 HTTP write and reversal checks passed'

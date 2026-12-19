@@ -15,3 +15,11 @@ test "$(sql -e "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_S
 sql -e "SELECT COUNT(*) AS foreign_keys FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa'"
 test "$(sql -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME IN ('bank_transfer_receipts','bank_transfer_batches','bank_transfer_allocations','bank_transfer_sale_references')")" = 4
 echo 'Full schema restored successfully'
+sql < tests/qa/fixtures/rt014-seed.sql
+test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
+test "$(sql -e "SELECT COUNT(*) FROM users")" = 3
+test "$(sql -e "SELECT COUNT(*) FROM credit_accounts")" = 5
+test "$(sql -e "SELECT SUM(original_total_clp) FROM credit_accounts WHERE business_id=1 AND client_id=101")" = 650000
+test "$(sql -e "SELECT amount_clp FROM bank_statement_entries WHERE id=501 AND business_id=1")" = 550000
+test "$(sql -e "SELECT COUNT(*) FROM credit_payments")" = 0
+echo 'RT014 synthetic fixture verified'

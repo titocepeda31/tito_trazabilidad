@@ -108,3 +108,6 @@ reject duplicate_family 1062 "INSERT INTO product_categories(business_id,name) V
 reject foreign_family 1452 "UPDATE products SET category_id=2 WHERE id=10"
 run "UPDATE products SET category_id=1 WHERE id=20"
 php scripts/sql105-check.php "$port"
+
+db < scripts/dispatch-fixture.sql
+php scripts/dispatch-check.php "$port"

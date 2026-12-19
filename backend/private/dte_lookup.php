@@ -11,13 +11,8 @@ function dteLookupInput(array $q):array{
     return ['type'=>(int)$type,'folio'=>$folio];
 }
 function dteLookupHttp(string $environment,string $path,string $key):array{
-    if(!function_exists('curl_init'))fail('Extensión cURL no disponible.',503);
-    $hosts=['development'=>'https://dev-api.haulmer.com','production'=>'https://api.haulmer.com'];
-    if(!isset($hosts[$environment])||!preg_match('#^/v2/dte/(?:organization|document/[0-9]+-[0-9Kk]/(?:33|34|39|41|52|56|61)/[1-9][0-9]{0,9}/status)$#D',$path))fail('Ruta de consulta inválida.',500);
-    $ch=curl_init($hosts[$environment].$path);$raw='';
-    curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPHEADER=>['Accept: application/json','apikey: '.$key],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>65536)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
-    return [$http,$ok===false?null:$raw];
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->lookup($environment,$path,$key);
 }
 function dteLookupStatus(int $http,?string $raw,string $folio):array{
     $out=['result'=>'provider_error','sii_status'=>'not_checked','http_status'=>$http?:null];

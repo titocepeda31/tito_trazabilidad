@@ -54,11 +54,8 @@ function dteSandboxQueryResult(int $http,mixed $raw,array $origin,array $attempt
     return $result;
 }
 function dteSandboxListRead(string $key,array $origin,int $page):array{
-    // POST de consulta (no emisión), host y ruta fijos.
-    $body=dteSandboxJson(['Page'=>(string)$page,'TipoDTE'=>['eq'=>(string)$origin['type']],'FchEmis'=>['eq'=>$origin['day']],'RUTRecep'=>['eq'=>(int)explode('-',$origin['recipient'])[0]]]);
-    $ch=curl_init('https://dev-api.haulmer.com/v2/dte/document/issued');$raw='';
-    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json','apikey: '.$key],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>262144)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);return [$http,$ok===false?null:$raw];
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->searchSandbox($key,$origin,$page);
 }
 function registerDteSandboxRecoveryRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/sandbox/attempts/{id:[0-9]+}/queries',static function(Request $request,Response $response,array $args):Response{

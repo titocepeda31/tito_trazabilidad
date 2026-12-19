@@ -125,9 +125,9 @@ function registerAdvanceSaleRoutes(RouteCollectorProxy $group):void {
                     $seenUnits[(int)$match['id']]=true;$selected[]=$match['serial_number'];
                 }
                 $allSeriesValidated=$allSeriesValidated&&$validated;
-                $out[]=['series_validated'=>$validated,'validated_serial_numbers'=>$selected,'product_id' =>$pid,'name'=>$line['name'],'sale_unit'=>$line['sale_unit'],'serial_selection_required'=>(int)$line['serial_control']===1,'quantity_milli'=>$qty,'physical_before_milli'=>$projection['physical'],'physical_after_milli'=>$next['physical'],'allocated_before_milli'=>$coverage['allocated'],'allocated_after_milli'=>$next['allocated'],'pending_after_milli'=>$next['pending']];
+                $out[]=['series_validated'=>$validated,'validated_serial_numbers'=>$selected,'product_id' =>$pid,'name'=>$line['name'],'sale_unit'=>$line['sale_unit'],'serial_selection_required'=>(int)$line['serial_control']===1,'quantity_milli'=>$qty,'physical_before_milli'=>$projection['physical'],'physical_after_milli'=>$next['physical'],'allocated_before_milli'=>$coverage['allocated'],'allocated_after_milli'=>$next['allocated'],'pending_before_milli'=>$coverage['pending'],'pending_after_milli'=>$coverage['pending']-$qty];
             }
-            $db->rollBack();return respond($response,['preview_only'=>true,'dispatch_enabled'=>false,'all_series_validated'=>$allSeriesValidated,'reservation_id'=>$rid,'sale_id'=>(int)$reservation['sale_id'],'items'=>$out]);
+            $db->rollBack();return respond($response,['preview_only'=>true,'dispatch_enabled'=>advanceDispatchEnabled($biz)&&($u['role']??null)==='admin','all_series_validated'=>$allSeriesValidated,'reservation_id'=>$rid,'sale_id'=>(int)$reservation['sale_id'],'items'=>$out]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->get('/sales/advance-settings',static function(Request $request,Response $response):Response{

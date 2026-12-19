@@ -55,11 +55,8 @@ function dteCommercialEmissionResult(int $http,?string $raw):array{
     return $r;
 }
 function dteCommercialTransmit(int $biz,string $key,string $idem,string $body):array{
-    if(!dteCommercialEmissionEnabled($biz))fail('Emisión comercial deshabilitada en esta versión.',503);
-    $ch=curl_init('https://api.haulmer.com/v2/dte/document');$raw='';
-    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json','apikey: '.$key,'Idempotency-Key: '.$idem],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>65536)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
-    return dteCommercialEmissionResult($http,$ok===false?null:$raw);
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->submitCommercial($biz,$key,$idem,$body);
 }
 function registerDteCommercialEmissionRoutes(RouteCollectorProxy $group):void{
     $group->get('/sales/{id:[0-9]+}/dte-emission',static function(Request $request,Response $response,array $args):Response{

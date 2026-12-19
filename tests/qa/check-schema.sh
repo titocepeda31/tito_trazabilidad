@@ -5,6 +5,11 @@ name="tito-schema-qa-$$"
 test ! -e backend/private/config.php
 cleanup() {
   if [[ -n "${api_pid:-}" ]]; then kill "$api_pid" 2>/dev/null || true; fi
+  if [[ -n "${api_pid_2:-}" ]]; then kill "$api_pid_2" 2>/dev/null || true; fi
+  if [[ -n "${qa_tmp:-}" ]]; then
+    if [[ -f "$qa_tmp/bank_transfers.php" ]]; then cp "$qa_tmp/bank_transfers.php" backend/private/bank_transfers.php; fi
+    rm -rf "$qa_tmp"
+  fi
   rm -f backend/private/config.php
   docker rm -f "$name" >/dev/null 2>&1 || true
 }
@@ -75,6 +80,8 @@ echo 'RT014 HTTP authorization and negative checks passed'
 test "${GITHUB_ACTIONS:-}" = true
 kill "$api_pid"
 wait "$api_pid" || true
+qa_tmp=$(mktemp -d)
+cp backend/private/bank_transfers.php "$qa_tmp/bank_transfers.php"
 sed -i 's/function bankTransferOperationalEnabled():bool{return false;}/function bankTransferOperationalEnabled():bool{return true;}/' backend/private/bank_transfers.php
 grep -Fq 'function bankTransferOperationalEnabled():bool{return true;}' backend/private/bank_transfers.php
 export TITO_BANK_ACCOUNT_ALIASES_1='{"QA-BANCO-A":"QA-A"}'
@@ -104,3 +111,68 @@ post "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse" | jq -e '
 test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
 test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_allocations WHERE reversed_at IS NOT NULL')" = 1
 echo 'RT014 HTTP write and reversal checks passed'
+
+# Negative writes must not leak another tenant's data or change monetary totals.
+status() {
+  curl --max-time 30 -sS -o "$qa_tmp/response.json" -w '%{http_code}' -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$3" "$base$2"
+}
+expect_status() {
+  local expected="$1" actual
+  shift
+  actual=$(status "$@")
+  if [[ "$actual" != "$expected" ]]; then
+    echo "Expected HTTP $expected, got $actual"
+    cat "$qa_tmp/response.json"
+    return 1
+  fi
+}
+path="/credit/bank-transfers/$id/allocations"
+bad='{"request_id":"40000000-0000-4000-8000-000000000004","items":[{"account_id":301,"amount_clp":10000}]}'
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $other" "$base/credit/bank-transfers/$id")" = 404
+expect_status 404 "$other" "$path" "$bad"
+expect_status 403 "$cashier" "$path" "$bad"
+expect_status 404 "$other" "$path/$line/reverse" '{"request_id":"40000000-0000-4000-8000-000000000005","reason":"QA denied"}'
+expect_status 409 "$token" "$path" '{"request_id":"40000000-0000-4000-8000-000000000002","items":[{"account_id":301,"amount_clp":10000}]}'
+expect_status 409 "$token" "$path/$line/reverse" '{"request_id":"40000000-0000-4000-8000-000000000003","reason":"Changed reason"}'
+expect_status 409 "$token" /credit/bank-transfers "$(jq -c '.request_id="40000000-0000-4000-8000-000000000006"' <<< "$receipt")"
+expect_status 409 "$token" /credit/bank-transfers "$(jq -c '.amount_clp=1' <<< "$receipt")"
+expect_status 409 "$other" /credit/bank-transfers "$(jq -c '.client_id=201 | .request_id="40000000-0000-4000-8000-000000000007"' <<< "$receipt")"
+expect_status 409 "$token" "$path" '{"request_id":"40000000-0000-4000-8000-000000000008","items":[{"account_id":301,"amount_clp":10000},{"account_id":304,"amount_clp":10000}]}'
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 1
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_batches')" = 1
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_allocations WHERE reversed_at IS NOT NULL')" = 1
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers" | jq -e '.summary.received_clp == 550000 and .summary.applied_clp == 250000 and .summary.remaining_clp == 300000'
+echo 'RT014 HTTP denied writes and atomic rollback passed'
+
+# Two independent PHP processes share the same SQL database. Each attempts
+# to spend 200000 of the same remaining 300000, with different request IDs.
+php -S 127.0.0.1:8766 -t backend/public backend/public/index.php > "$qa_tmp/api2.log" 2>&1 &
+api_pid_2=$!
+base2=http://127.0.0.1:8766/tito-trazabilidad-api
+for i in $(seq 1 30); do
+  if curl -fsS "$base2/health" >/dev/null; then break; fi
+  sleep 1
+done
+curl -fsS "$base2/health" | jq -e '.ok == true'
+race() {
+  curl --max-time 30 -sS -o "$qa_tmp/race-$2.json" -w '%{http_code}\n' -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$3" "$1$path" > "$qa_tmp/race-$2.status"
+}
+race "$base" 1 '{"request_id":"40000000-0000-4000-8000-000000000009","items":[{"account_id":301,"amount_clp":200000}]}' &
+race1=$!
+race "$base2" 2 '{"request_id":"40000000-0000-4000-8000-000000000010","items":[{"account_id":301,"amount_clp":200000}]}' &
+race2=$!
+wait "$race1"
+wait "$race2"
+if [[ "$(sort "$qa_tmp"/race-*.status | paste -sd, -)" != 201,409 ]]; then
+  cat "$qa_tmp"/race-*.status "$qa_tmp"/race-*.json
+  exit 1
+fi
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_batches')" = 2
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 4
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments WHERE business_id<>1 OR cash_session_id IS NOT NULL OR method<>"transferencia"')" = 0
+test "$(sql -e 'SELECT SUM(p.amount_clp) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id WHERE l.reversed_at IS NULL')" = 450000
+test "$(sql -e 'SELECT SUM(p.amount_clp) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id WHERE l.reversed_at IS NULL AND l.account_id=301')" = 200000
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id" | jq -e '.transfer.applied_clp == 450000 and .transfer.remaining_clp == 100000 and (.allocations | length) == 4'
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.total == 0 and .summary.received_clp == 0'
+echo 'RT014 HTTP concurrent allocation and tenant accounting checks passed'

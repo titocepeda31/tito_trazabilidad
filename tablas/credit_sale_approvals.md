@@ -31,3 +31,36 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/092_credit_sale_approvals.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/092_credit_sale_approvals.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/092_credit_sale_approvals.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | cashier_id | BIGINT UNSIGNED; NOT NULL | database/092_credit_sale_approvals.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/092_credit_sale_approvals.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/092_credit_sale_approvals.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | cash_session_id | BIGINT UNSIGNED; NOT NULL | database/092_credit_sale_approvals.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/092_credit_sale_approvals.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/092_credit_sale_approvals.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | snapshot_json | TEXT; NOT NULL | database/092_credit_sale_approvals.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | status | VARCHAR(16); NOT NULL; DEFAULT declarado | database/092_credit_sale_approvals.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | requested_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/092_credit_sale_approvals.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | expires_at | DATETIME; NOT NULL | database/092_credit_sale_approvals.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | decided_by | BIGINT UNSIGNED; NULL | database/092_credit_sale_approvals.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | decided_at | DATETIME; NULL | database/092_credit_sale_approvals.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | decision_reason | VARCHAR(250); NULL | database/092_credit_sale_approvals.sql | 18 | condicional/candidato |
+| CREATE | COLUMN | used_sale_id | BIGINT UNSIGNED; NULL | database/092_credit_sale_approvals.sql | 19 | condicional/candidato |
+| CREATE | COLUMN | used_at | DATETIME; NULL | database/092_credit_sale_approvals.sql | 20 | condicional/candidato |
+| CREATE | UNIQUE | uq_credit_approval_request | (business_id, request_id) | database/092_credit_sale_approvals.sql | 21 | condicional/candidato |
+| CREATE | UNIQUE | uq_credit_approval_sale | (used_sale_id) | database/092_credit_sale_approvals.sql | 22 | condicional/candidato |
+| CREATE | KEY | idx_credit_approval_queue | (business_id, status, expires_at, id) | database/092_credit_sale_approvals.sql | 23 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/092_credit_sale_approvals.sql | 24 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (cashier_id) → users(id) | database/092_credit_sale_approvals.sql | 25 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (client_id) → habitual_clients(id) | database/092_credit_sale_approvals.sql | 26 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (decided_by) → users(id) | database/092_credit_sale_approvals.sql | 27 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (used_sale_id) → sales(id) | database/092_credit_sale_approvals.sql | 28 | condicional/candidato |

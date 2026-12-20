@@ -40,3 +40,22 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/007_origin_catalog.sql | 45 | condicional/candidato |
+| CREATE | PRIMARY | primary | (product_id) | database/007_origin_catalog.sql | 45 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/007_origin_catalog.sql | 46 | condicional/candidato |
+| CREATE | COLUMN | manufacturer_id | BIGINT UNSIGNED; NULL | database/007_origin_catalog.sql | 47 | condicional/candidato |
+| CREATE | COLUMN | brand_id | BIGINT UNSIGNED; NULL | database/007_origin_catalog.sql | 48 | condicional/candidato |
+| CREATE | COLUMN | model | VARCHAR(120); NOT NULL; DEFAULT declarado | database/007_origin_catalog.sql | 49 | condicional/candidato |
+| CREATE | KEY | idx_origin_manufacturer | (business_id, manufacturer_id) | database/007_origin_catalog.sql | 50 | condicional/candidato |
+| CREATE | KEY | idx_origin_brand | (business_id, brand_id) | database/007_origin_catalog.sql | 51 | condicional/candidato |
+| CREATE | FOREIGN | fk_origin_product | (product_id) → products(id) | database/007_origin_catalog.sql | 52 | condicional/candidato |
+| CREATE | FOREIGN | fk_origin_business | (business_id) → businesses(id) | database/007_origin_catalog.sql | 53 | condicional/candidato |
+| CREATE | FOREIGN | fk_origin_manufacturer | (business_id, manufacturer_id) → manufacturers(business_id, id) | database/007_origin_catalog.sql | 54 | condicional/candidato |
+| CREATE | FOREIGN | fk_origin_brand | (business_id, brand_id) → brands(business_id, id) | database/007_origin_catalog.sql | 55 | condicional/candidato |

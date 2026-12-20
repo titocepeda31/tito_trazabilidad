@@ -178,3 +178,17 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | client_id | BIGINT UNSIGNED; NULL | database/016_sale_clients.sql | 3 | condicional/candidato |
+| ADD | COLUMN | client_name_snapshot | VARCHAR(150); NULL | database/016_sale_clients.sql | 4 | condicional/candidato |
+| ADD | COLUMN | client_rut_snapshot | VARCHAR(16); NULL | database/016_sale_clients.sql | 5 | condicional/candidato |
+| ADD | COLUMN | customer_mode | VARCHAR(20); NULL | database/016_sale_clients.sql | 6 | condicional/candidato |
+| ADD | COLUMN | direct_payload_hash | CHAR(64); NULL | database/016_sale_clients.sql | 7 | condicional/candidato |
+| CREATE | INDEX | idx_sales_commercial_client | (business_id, client_id, id) | database/016_sale_clients.sql | 8 | condicional/candidato |
+| ADD | UNIQUE | uq_adv104_sale_scope | (business_id, id) | database/104_advance_reversal_executions.sql | 13 | condicional/candidato |

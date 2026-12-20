@@ -46,3 +46,34 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/036_dte_drafts.sql | 23 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/036_dte_drafts.sql | 23 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/036_dte_drafts.sql | 24 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/036_dte_drafts.sql | 25 | condicional/candidato |
+| CREATE | COLUMN | active_sale_id | BIGINT UNSIGNED; NULL | database/036_dte_drafts.sql | 26 | condicional/candidato |
+| CREATE | COLUMN | config_id | BIGINT UNSIGNED; NOT NULL | database/036_dte_drafts.sql | 27 | condicional/candidato |
+| CREATE | COLUMN | document_type | SMALLINT UNSIGNED; NOT NULL | database/036_dte_drafts.sql | 28 | condicional/candidato |
+| CREATE | COLUMN | status | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/036_dte_drafts.sql | 29 | condicional/candidato |
+| CREATE | COLUMN | snapshot_json | MEDIUMTEXT; NOT NULL | database/036_dte_drafts.sql | 30 | condicional/candidato |
+| CREATE | COLUMN | commercial_total_clp | BIGINT UNSIGNED; NOT NULL | database/036_dte_drafts.sql | 31 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/036_dte_drafts.sql | 32 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/036_dte_drafts.sql | 33 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/036_dte_drafts.sql | 34 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/036_dte_drafts.sql | 35 | condicional/candidato |
+| CREATE | COLUMN | discarded_by | BIGINT UNSIGNED; NULL | database/036_dte_drafts.sql | 36 | condicional/candidato |
+| CREATE | COLUMN | discarded_at | DATETIME; NULL | database/036_dte_drafts.sql | 37 | condicional/candidato |
+| CREATE | COLUMN | discard_reason | VARCHAR(500); NULL | database/036_dte_drafts.sql | 38 | condicional/candidato |
+| CREATE | UNIQUE | uq_dte_active_sale | (business_id, active_sale_id) | database/036_dte_drafts.sql | 39 | condicional/candidato |
+| CREATE | UNIQUE | uq_dte_draft_request | (business_id, request_id) | database/036_dte_drafts.sql | 40 | condicional/candidato |
+| CREATE | KEY | idx_dte_documents_history | (business_id, id) | database/036_dte_drafts.sql | 41 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_doc_business | (business_id) → businesses(id) | database/036_dte_drafts.sql | 42 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_doc_sale | (sale_id) → sales(id) | database/036_dte_drafts.sql | 44 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_doc_config | (config_id) → dte_config_versions(id) | database/036_dte_drafts.sql | 46 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_doc_actor | (actor_id) → users(id) | database/036_dte_drafts.sql | 48 | condicional/candidato |

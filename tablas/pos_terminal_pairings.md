@@ -18,3 +18,14 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | target_terminal_id | BIGINT UNSIGNED; NULL | database/081_terminal_registry.sql | 7 | condicional/candidato |
+| ADD | COLUMN | cancelled_at | DATETIME; NULL | database/081_terminal_registry.sql | 8 | condicional/candidato |
+| ADD | INDEX | if |  | database/081_terminal_registry.sql | 9 | condicional/candidato |
+| MODIFY | COLUMN | kind | ENUM(valores omitidos); NOT NULL | database/082_terminal_permanent.sql | 5 | declarado |

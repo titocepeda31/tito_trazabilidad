@@ -30,3 +30,17 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | user_id | BIGINT UNSIGNED; NOT NULL | database/004_access_roles.sql | 23 | condicional/candidato |
+| CREATE | PRIMARY | primary | (user_id) | database/004_access_roles.sql | 23 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/004_access_roles.sql | 24 | condicional/candidato |
+| CREATE | COLUMN | role_id | BIGINT UNSIGNED; NOT NULL | database/004_access_roles.sql | 25 | condicional/candidato |
+| CREATE | KEY | idx_access_assignment_role | (business_id, role_id) | database/004_access_roles.sql | 26 | condicional/candidato |
+| CREATE | FOREIGN | fk_access_assignment_user | (user_id) → users(id) | database/004_access_roles.sql | 27 | condicional/candidato |
+| CREATE | FOREIGN | fk_access_assignment_role | (business_id, role_id) → access_roles(business_id, id) | database/004_access_roles.sql | 28 | condicional/candidato |

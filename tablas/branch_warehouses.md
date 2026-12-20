@@ -28,3 +28,17 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/001_organization.sql | 31 | condicional/candidato |
+| CREATE | PRIMARY | primary | (warehouse_id) | database/001_organization.sql | 31 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/001_organization.sql | 32 | condicional/candidato |
+| CREATE | COLUMN | branch_id | BIGINT UNSIGNED; NOT NULL | database/001_organization.sql | 33 | condicional/candidato |
+| CREATE | KEY | idx_org_branch_warehouse | (business_id, branch_id) | database/001_organization.sql | 34 | condicional/candidato |
+| CREATE | FOREIGN | fk_org_bw_warehouse | (warehouse_id) → warehouses(id) | database/001_organization.sql | 35 | condicional/candidato |
+| CREATE | FOREIGN | fk_org_bw_branch | (business_id, branch_id) → branches(business_id, id) | database/001_organization.sql | 36 | condicional/candidato |

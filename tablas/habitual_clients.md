@@ -101,3 +101,18 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | client_type | VARCHAR(12); NULL | database/015_commercial_clients.sql | 4 | condicional/candidato |
+| ADD | COLUMN | rut | VARCHAR(16); NULL | database/015_commercial_clients.sql | 5 | condicional/candidato |
+| ADD | COLUMN | business_activity | VARCHAR(150); NULL | database/015_commercial_clients.sql | 6 | condicional/candidato |
+| ADD | COLUMN | address | VARCHAR(200); NULL | database/015_commercial_clients.sql | 7 | condicional/candidato |
+| ADD | COLUMN | commune | VARCHAR(100); NULL | database/015_commercial_clients.sql | 8 | condicional/candidato |
+| ADD | COLUMN | contact_name | VARCHAR(150); NULL | database/015_commercial_clients.sql | 9 | condicional/candidato |
+| ADD | COLUMN | billing_email | VARCHAR(254); NULL | database/015_commercial_clients.sql | 10 | condicional/candidato |
+| CREATE | UNIQUE | uq_habitual_clients_business_rut | (business_id, rut) | database/015_commercial_clients.sql | 11 | condicional/candidato |

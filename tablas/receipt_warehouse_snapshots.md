@@ -25,3 +25,21 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | receipt_id | BIGINT UNSIGNED; NOT NULL | database/010_receipt_warehouses.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (receipt_id) | database/010_receipt_warehouses.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/010_receipt_warehouses.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/010_receipt_warehouses.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | warehouse_name | VARCHAR(120); NOT NULL | database/010_receipt_warehouses.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | warehouse_code | VARCHAR(80); NOT NULL | database/010_receipt_warehouses.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/010_receipt_warehouses.sql | 9 | condicional/candidato |
+| CREATE | KEY | idx_receipt_warehouse | (business_id, warehouse_id, receipt_id) | database/010_receipt_warehouses.sql | 10 | condicional/candidato |
+| CREATE | FOREIGN | fk_receipt_location_receipt | (receipt_id) → goods_receipts(id) | database/010_receipt_warehouses.sql | 11 | condicional/candidato |
+| CREATE | FOREIGN | fk_receipt_location_warehouse | (warehouse_id) → warehouses(id) | database/010_receipt_warehouses.sql | 12 | condicional/candidato |
+| CREATE | FOREIGN | fk_receipt_location_business | (business_id) → businesses(id) | database/010_receipt_warehouses.sql | 13 | condicional/candidato |

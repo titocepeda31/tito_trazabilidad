@@ -25,3 +25,14 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| MODIFY | COLUMN | movement_type | ENUM(valores omitidos); NOT NULL | database/025_quote_advances.sql | 34 | declarado |
+| ADD | COLUMN | source_quote_advance_id | BIGINT UNSIGNED; NULL | database/025_quote_advances.sql | 35 | condicional/candidato |
+| CREATE | UNIQUE | uq_cash_quote_advance | (source_quote_advance_id) | database/025_quote_advances.sql | 36 | condicional/candidato |
+| ADD | FOREIGN | fk_cash_quote_advance | (source_quote_advance_id) → quote_advance_movements(id) | database/025_quote_advances.sql | 39 | declarado |

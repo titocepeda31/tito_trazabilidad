@@ -32,3 +32,21 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | receipt_id | BIGINT UNSIGNED; NOT NULL | database/008_receipt_suppliers.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (receipt_id) | database/008_receipt_suppliers.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/008_receipt_suppliers.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | supplier_id | BIGINT UNSIGNED; NOT NULL | database/008_receipt_suppliers.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | supplier_name | VARCHAR(150); NOT NULL | database/008_receipt_suppliers.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | tax_country | VARCHAR(2); NOT NULL | database/008_receipt_suppliers.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | tax_id | VARCHAR(50); NULL | database/008_receipt_suppliers.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/008_receipt_suppliers.sql | 10 | condicional/candidato |
+| CREATE | KEY | idx_receipt_supplier_history | (business_id, supplier_id, receipt_id) | database/008_receipt_suppliers.sql | 11 | condicional/candidato |
+| CREATE | FOREIGN | fk_receipt_supplier_catalog | (business_id, supplier_id) → suppliers(business_id, id) | database/008_receipt_suppliers.sql | 12 | condicional/candidato |
+| CREATE | FOREIGN | fk_receipt_supplier_receipt | (receipt_id) → goods_receipts(id) | database/008_receipt_suppliers.sql | 13 | condicional/candidato |

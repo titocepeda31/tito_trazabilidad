@@ -32,3 +32,24 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | cheque_id | BIGINT UNSIGNED; NOT NULL | database/099_credit_cheque_collections.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (cheque_id) | database/099_credit_cheque_collections.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/099_credit_cheque_collections.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | account_id | BIGINT UNSIGNED; NOT NULL | database/099_credit_cheque_collections.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | payment_id | BIGINT UNSIGNED; NOT NULL | database/099_credit_cheque_collections.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | collected_by | BIGINT UNSIGNED; NOT NULL | database/099_credit_cheque_collections.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | collected_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/099_credit_cheque_collections.sql | 9 | condicional/candidato |
+| CREATE | UNIQUE | uq_cheque_collection_payment | (payment_id) | database/099_credit_cheque_collections.sql | 10 | condicional/candidato |
+| CREATE | KEY | idx_cheque_collection_account | (business_id, account_id) | database/099_credit_cheque_collections.sql | 11 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (cheque_id) → credit_cheques(id) | database/099_credit_cheque_collections.sql | 12 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/099_credit_cheque_collections.sql | 13 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (account_id) → credit_accounts(id) | database/099_credit_cheque_collections.sql | 14 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (payment_id) → credit_payments(id) | database/099_credit_cheque_collections.sql | 15 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (collected_by) → users(id) | database/099_credit_cheque_collections.sql | 16 | condicional/candidato |

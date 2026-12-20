@@ -25,3 +25,18 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | user_id | BIGINT UNSIGNED; NOT NULL | database/005_user_branches.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/005_user_branches.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | branch_id | BIGINT UNSIGNED; NOT NULL | database/005_user_branches.sql | 13 | condicional/candidato |
+| CREATE | PRIMARY | primary | (user_id, branch_id) | database/005_user_branches.sql | 14 | condicional/candidato |
+| CREATE | KEY | idx_access_branch_tenant | (business_id, branch_id) | database/005_user_branches.sql | 15 | condicional/candidato |
+| CREATE | KEY | idx_access_branch_scope | (user_id, business_id) | database/005_user_branches.sql | 16 | condicional/candidato |
+| CREATE | FOREIGN | fk_access_branch_scope | (user_id, business_id) → access_user_branch_scopes(user_id, business_id) | database/005_user_branches.sql | 17 | condicional/candidato |
+| CREATE | FOREIGN | fk_access_branch_org | (business_id, branch_id) → branches(business_id, id) | database/005_user_branches.sql | 18 | condicional/candidato |

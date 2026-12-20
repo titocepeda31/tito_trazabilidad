@@ -33,3 +33,26 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/037_dte_tax_reviews.sql | 25 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/037_dte_tax_reviews.sql | 25 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/037_dte_tax_reviews.sql | 26 | condicional/candidato |
+| CREATE | COLUMN | document_id | BIGINT UNSIGNED; NOT NULL | database/037_dte_tax_reviews.sql | 27 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/037_dte_tax_reviews.sql | 28 | condicional/candidato |
+| CREATE | COLUMN | result_status | ENUM(valores omitidos); NOT NULL | database/037_dte_tax_reviews.sql | 29 | condicional/candidato |
+| CREATE | COLUMN | result_json | MEDIUMTEXT; NOT NULL | database/037_dte_tax_reviews.sql | 30 | condicional/candidato |
+| CREATE | COLUMN | evidence_reference | VARCHAR(250); NOT NULL | database/037_dte_tax_reviews.sql | 31 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/037_dte_tax_reviews.sql | 32 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/037_dte_tax_reviews.sql | 33 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/037_dte_tax_reviews.sql | 34 | condicional/candidato |
+| CREATE | UNIQUE | uq_dte_tax_request | (business_id, request_id) | database/037_dte_tax_reviews.sql | 35 | condicional/candidato |
+| CREATE | KEY | idx_dte_tax_review | (business_id, document_id, id) | database/037_dte_tax_reviews.sql | 36 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_tax_review_document | (document_id) → dte_documents(id) | database/037_dte_tax_reviews.sql | 37 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_tax_review_business | (business_id) → businesses(id) | database/037_dte_tax_reviews.sql | 39 | condicional/candidato |
+| CREATE | FOREIGN | fk_dte_tax_review_actor | (actor_id) → users(id) | database/037_dte_tax_reviews.sql | 41 | condicional/candidato |

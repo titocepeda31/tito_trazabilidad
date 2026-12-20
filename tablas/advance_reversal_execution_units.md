@@ -19,3 +19,19 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 85 | condicional/candidato |
+| CREATE | COLUMN | execution_item_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 86 | condicional/candidato |
+| CREATE | COLUMN | dispatch_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 87 | condicional/candidato |
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 88 | condicional/candidato |
+| CREATE | COLUMN | unit_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 89 | condicional/candidato |
+| CREATE | PRIMARY | primary | (execution_item_id, unit_id) | database/104_advance_reversal_executions.sql | 90 | condicional/candidato |
+| CREATE | UNIQUE | uq_adv_exec_returned_unit | (dispatch_id, unit_id) | database/104_advance_reversal_executions.sql | 91 | condicional/candidato |
+| CREATE | FOREIGN | fk_adv_exec_unit_item | (business_id, execution_item_id, dispatch_id, product_id) → advance_reversal_execution_items(business_id, id, dispatch_id, product_id) | database/104_advance_reversal_executions.sql | 92 | condicional/candidato |
+| CREATE | FOREIGN | fk_adv_exec_unit_dispatch | (business_id, dispatch_id, product_id, unit_id) → advance_dispatch_units(business_id, dispatch_id, product_id, unit_id) | database/104_advance_reversal_executions.sql | 93 | condicional/candidato |

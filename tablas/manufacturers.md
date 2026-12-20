@@ -34,3 +34,22 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/007_origin_catalog.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/007_origin_catalog.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/007_origin_catalog.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | name | VARCHAR(150); NOT NULL | database/007_origin_catalog.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | country | VARCHAR(100); NOT NULL; DEFAULT declarado | database/007_origin_catalog.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | website | VARCHAR(250); NOT NULL; DEFAULT declarado | database/007_origin_catalog.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | email | VARCHAR(160); NOT NULL; DEFAULT declarado | database/007_origin_catalog.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | phone | VARCHAR(40); NOT NULL; DEFAULT declarado | database/007_origin_catalog.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | is_active | TINYINT(1); NOT NULL; DEFAULT declarado | database/007_origin_catalog.sql | 11 | condicional/candidato |
+| CREATE | UNIQUE | uq_manufacturer_name | (business_id, name) | database/007_origin_catalog.sql | 12 | condicional/candidato |
+| CREATE | UNIQUE | uq_manufacturer_tenant | (business_id, id) | database/007_origin_catalog.sql | 13 | condicional/candidato |
+| CREATE | FOREIGN | fk_manufacturer_business | (business_id) → businesses(id) | database/007_origin_catalog.sql | 14 | condicional/candidato |

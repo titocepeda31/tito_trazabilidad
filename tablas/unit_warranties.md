@@ -30,3 +30,28 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/026_service_cases.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/026_service_cases.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/026_service_cases.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/026_service_cases.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | unit_id | BIGINT UNSIGNED; NOT NULL | database/026_service_cases.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/026_service_cases.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | manufacturer_name | VARCHAR(150); NOT NULL | database/026_service_cases.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | starts_on | DATE; NOT NULL | database/026_service_cases.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | ends_on | DATE; NOT NULL | database/026_service_cases.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | terms | VARCHAR(1000); NOT NULL | database/026_service_cases.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | evidence_reference | VARCHAR(250); NULL | database/026_service_cases.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/026_service_cases.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/026_service_cases.sql | 15 | condicional/candidato |
+| CREATE | UNIQUE | uq_unit_warranty_sale | (unit_id, sale_id) | database/026_service_cases.sql | 16 | condicional/candidato |
+| CREATE | KEY | idx_unit_warranty_client | (business_id, client_id, id) | database/026_service_cases.sql | 17 | condicional/candidato |
+| CREATE | FOREIGN | fk_unit_warranty_sold | (unit_id, sale_id) → serial_sale_units(unit_id, sale_id) | database/026_service_cases.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | fk_unit_warranty_client | (client_id) → habitual_clients(id) | database/026_service_cases.sql | 20 | condicional/candidato |
+| CREATE | FOREIGN | fk_unit_warranty_actor | (created_by) → users(id) | database/026_service_cases.sql | 22 | condicional/candidato |

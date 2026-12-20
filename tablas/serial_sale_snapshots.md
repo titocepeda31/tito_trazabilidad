@@ -45,3 +45,20 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 3 | condicional/candidato |
+| CREATE | PRIMARY | primary | (sale_id) | database/011_serial_sales.sql | 3 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | client_name | VARCHAR(150); NOT NULL | database/011_serial_sales.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/011_serial_sales.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/011_serial_sales.sql | 8 | condicional/candidato |
+| CREATE | KEY | idx_serial_sale_client | (business_id, client_id) | database/011_serial_sales.sql | 9 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_sale_sale | (sale_id) → sales(id) | database/011_serial_sales.sql | 10 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_sale_business | (business_id) → businesses(id) | database/011_serial_sales.sql | 11 | condicional/candidato |

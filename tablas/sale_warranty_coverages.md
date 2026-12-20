@@ -45,3 +45,43 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/027_warranty_coverages.sql | 24 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/027_warranty_coverages.sql | 24 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/027_warranty_coverages.sql | 25 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/027_warranty_coverages.sql | 26 | condicional/candidato |
+| CREATE | COLUMN | sale_item_id | BIGINT UNSIGNED; NOT NULL | database/027_warranty_coverages.sql | 27 | condicional/candidato |
+| CREATE | COLUMN | unit_id | BIGINT UNSIGNED; NULL | database/027_warranty_coverages.sql | 28 | condicional/candidato |
+| CREATE | COLUMN | unit_key | BIGINT UNSIGNED; NOT NULL; DEFAULT declarado | database/027_warranty_coverages.sql | 29 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NULL | database/027_warranty_coverages.sql | 30 | condicional/candidato |
+| CREATE | COLUMN | kind | ENUM(valores omitidos); NOT NULL | database/027_warranty_coverages.sql | 31 | condicional/candidato |
+| CREATE | COLUMN | policy_id | BIGINT UNSIGNED; NULL | database/027_warranty_coverages.sql | 32 | condicional/candidato |
+| CREATE | COLUMN | offered | TINYINT UNSIGNED; NULL | database/027_warranty_coverages.sql | 33 | condicional/candidato |
+| CREATE | COLUMN | duration_value | SMALLINT UNSIGNED; NULL | database/027_warranty_coverages.sql | 34 | condicional/candidato |
+| CREATE | COLUMN | duration_unit | ENUM(valores omitidos); NULL | database/027_warranty_coverages.sql | 35 | condicional/candidato |
+| CREATE | COLUMN | start_event | ENUM(valores omitidos); NOT NULL | database/027_warranty_coverages.sql | 36 | condicional/candidato |
+| CREATE | COLUMN | starts_on | DATE; NULL | database/027_warranty_coverages.sql | 37 | condicional/candidato |
+| CREATE | COLUMN | ends_on | DATE; NULL | database/027_warranty_coverages.sql | 38 | condicional/candidato |
+| CREATE | COLUMN | terms | VARCHAR(1000); NOT NULL | database/027_warranty_coverages.sql | 39 | condicional/candidato |
+| CREATE | COLUMN | manufacturer_name | VARCHAR(150); NULL | database/027_warranty_coverages.sql | 40 | condicional/candidato |
+| CREATE | COLUMN | activation_status | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/027_warranty_coverages.sql | 41 | condicional/candidato |
+| CREATE | COLUMN | notified_on | DATE; NULL | database/027_warranty_coverages.sql | 42 | condicional/candidato |
+| CREATE | COLUMN | confirmed_on | DATE; NULL | database/027_warranty_coverages.sql | 43 | condicional/candidato |
+| CREATE | COLUMN | revision | INT UNSIGNED; NOT NULL; DEFAULT declarado | database/027_warranty_coverages.sql | 44 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/027_warranty_coverages.sql | 45 | condicional/candidato |
+| CREATE | UNIQUE | uq_sale_warranty_line | (sale_item_id, unit_key, kind) | database/027_warranty_coverages.sql | 46 | condicional/candidato |
+| CREATE | KEY | idx_sale_warranty_business | (business_id, kind, activation_status, id) | database/027_warranty_coverages.sql | 47 | condicional/candidato |
+| CREATE | KEY | idx_sale_warranty_client | (business_id, client_id, id) | database/027_warranty_coverages.sql | 48 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_warranty_sale | (sale_id) → sales(id) | database/027_warranty_coverages.sql | 49 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_warranty_line | (sale_item_id) → sale_items(id) | database/027_warranty_coverages.sql | 50 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_warranty_unit | (unit_id) → serial_units(id) | database/027_warranty_coverages.sql | 51 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_warranty_policy | (policy_id) → warranty_policies(id) | database/027_warranty_coverages.sql | 52 | condicional/candidato |
+| ADD | COLUMN | legal_review_until | DATE; NULL | database/028_warranty_review_suspensions.sql | 4 | condicional/candidato |
+| ADD | COLUMN | legacy_warranty_id | BIGINT UNSIGNED; NULL | database/028_warranty_review_suspensions.sql | 5 | condicional/candidato |
+| ADD | FOREIGN | fk_coverage_legacy_warranty | (legacy_warranty_id) → unit_warranties(id) | database/028_warranty_review_suspensions.sql | 7 | declarado |

@@ -42,3 +42,27 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | unit_id | BIGINT UNSIGNED; NOT NULL | database/013_serial_returns.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/013_serial_returns.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/013_serial_returns.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | return_id | BIGINT UNSIGNED; NULL | database/013_serial_returns.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/013_serial_returns.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/013_serial_returns.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | reversal_kind | VARCHAR(24); NOT NULL | database/013_serial_returns.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/013_serial_returns.sql | 13 | condicional/candidato |
+| CREATE | PRIMARY | primary | (unit_id, sale_id) | database/013_serial_returns.sql | 14 | condicional/candidato |
+| CREATE | KEY | idx_serial_reversal_sale | (business_id, sale_id) | database/013_serial_returns.sql | 15 | condicional/candidato |
+| CREATE | KEY | idx_serial_reversal_return | (business_id, return_id) | database/013_serial_returns.sql | 16 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_reversal_sale_unit | (unit_id, sale_id) → serial_sale_units(unit_id, sale_id) | database/013_serial_returns.sql | 17 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_reversal_return | (return_id) → customer_returns(id) | database/013_serial_returns.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_reversal_wh | (warehouse_id) → warehouses(id) | database/013_serial_returns.sql | 19 | condicional/candidato |
+| ADD | COLUMN | credit_adjustment_id | BIGINT UNSIGNED; NULL | database/024_credit_serial_reversals.sql | 4 | condicional/candidato |
+| CREATE | INDEX | idx_serial_reversal_credit | (business_id, credit_adjustment_id) | database/024_credit_serial_reversals.sql | 5 | condicional/candidato |
+| ADD | FOREIGN | fk_serial_reversal_credit | (credit_adjustment_id) → credit_adjustments(id) | database/024_credit_serial_reversals.sql | 8 | declarado |

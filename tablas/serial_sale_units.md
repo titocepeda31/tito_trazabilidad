@@ -58,3 +58,24 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | unit_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 14 | condicional/candidato |
+| CREATE | PRIMARY | primary | (unit_id) | database/011_serial_sales.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | sale_item_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 18 | condicional/candidato |
+| CREATE | COLUMN | unit_price_clp | BIGINT UNSIGNED; NOT NULL | database/011_serial_sales.sql | 19 | condicional/candidato |
+| CREATE | KEY | idx_serial_sale_units | (business_id, sale_id, sale_item_id) | database/011_serial_sales.sql | 20 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_sale_unit | (unit_id) → serial_units(id) | database/011_serial_sales.sql | 21 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_sale_snapshot | (sale_id) → serial_sale_snapshots(sale_id) | database/011_serial_sales.sql | 22 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_sale_item | (sale_item_id) → sale_items(id) | database/011_serial_sales.sql | 23 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_sale_warehouse | (warehouse_id) → warehouses(id) | database/011_serial_sales.sql | 24 | condicional/candidato |
+| DROP | PRIMARY | primary |  | database/013_serial_returns.sql | 4 | declarado |
+| ADD | PRIMARY | primary | (unit_id, sale_id) | database/013_serial_returns.sql | 4 | declarado |

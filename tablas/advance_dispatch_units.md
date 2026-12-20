@@ -24,3 +24,20 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | dispatch_id | BIGINT UNSIGNED; NOT NULL | database/101_advance_dispatches.sql | 59 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/101_advance_dispatches.sql | 60 | condicional/candidato |
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/101_advance_dispatches.sql | 61 | condicional/candidato |
+| CREATE | COLUMN | unit_id | BIGINT UNSIGNED; NOT NULL | database/101_advance_dispatches.sql | 62 | condicional/candidato |
+| CREATE | COLUMN | serial_number | VARCHAR(120); NOT NULL | database/101_advance_dispatches.sql | 63 | condicional/candidato |
+| CREATE | COLUMN | net_cost_clp | BIGINT UNSIGNED; NULL | database/101_advance_dispatches.sql | 64 | condicional/candidato |
+| CREATE | PRIMARY | primary | (dispatch_id, unit_id) | database/101_advance_dispatches.sql | 65 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id, dispatch_id, product_id) → advance_dispatch_items(business_id, dispatch_id, product_id) | database/101_advance_dispatches.sql | 66 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (unit_id) → serial_units(id) | database/101_advance_dispatches.sql | 67 | condicional/candidato |
+| ADD | UNIQUE | uq_adv104_dispatch_unit_scope | (business_id, dispatch_id, product_id, unit_id) | database/104_advance_reversal_executions.sql | 33 | condicional/candidato |

@@ -210,3 +210,12 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | category_id | BIGINT UNSIGNED; NULL | database/105_product_categories.sql | 18 | condicional/candidato |
+| ADD | FOREIGN | fk_product_category_scope | (business_id, category_id) → product_categories(business_id, id) | database/105_product_categories.sql | 22 | condicional/candidato |

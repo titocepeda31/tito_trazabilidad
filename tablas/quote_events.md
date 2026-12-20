@@ -22,3 +22,27 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/018_quote_workflow.sql | 7 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/018_quote_workflow.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/018_quote_workflow.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | quote_id | BIGINT UNSIGNED; NOT NULL | database/018_quote_workflow.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/018_quote_workflow.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NULL | database/018_quote_workflow.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NULL | database/018_quote_workflow.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | event_type | VARCHAR(24); NOT NULL | database/018_quote_workflow.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | from_status | VARCHAR(24); NULL | database/018_quote_workflow.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | to_status | VARCHAR(24); NOT NULL | database/018_quote_workflow.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | note | VARCHAR(500); NULL | database/018_quote_workflow.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | details_json | LONGTEXT; NULL | database/018_quote_workflow.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/018_quote_workflow.sql | 18 | condicional/candidato |
+| CREATE | UNIQUE | uq_quote_event_request | (quote_id, request_id) | database/018_quote_workflow.sql | 19 | condicional/candidato |
+| CREATE | KEY | idx_quote_events_business | (business_id, quote_id, id) | database/018_quote_workflow.sql | 20 | condicional/candidato |
+| CREATE | FOREIGN | fk_quote_events_quote | (quote_id) → quotes(id) | database/018_quote_workflow.sql | 21 | condicional/candidato |
+| CREATE | FOREIGN | fk_quote_events_actor | (actor_id) → users(id) | database/018_quote_workflow.sql | 22 | condicional/candidato |

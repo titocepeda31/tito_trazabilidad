@@ -52,3 +52,22 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | reservation_id | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | quantity | INT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 17 | condicional/candidato |
+| CREATE | PRIMARY | primary | (reservation_id, product_id) | database/012_serial_reservations.sql | 18 | condicional/candidato |
+| CREATE | KEY | idx_res_product | (business_id, product_id, reservation_id) | database/012_serial_reservations.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | fk_res_item_parent | (business_id, reservation_id) → serial_reservations(business_id, id) | database/012_serial_reservations.sql | 19 | condicional/candidato |
+| CREATE | FOREIGN | fk_res_item_control | (business_id, product_id) → serial_product_controls(business_id, product_id) | database/012_serial_reservations.sql | 20 | condicional/candidato |
+| DROP | FOREIGN | fk_res_item_control |  | database/020_general_quote_reservations.sql | 6 | declarado |
+| MODIFY | COLUMN | quantity | DECIMAL(14,3) UNSIGNED; NOT NULL | database/020_general_quote_reservations.sql | 7 | declarado |
+| ADD | FOREIGN | fk_res_item_product | (product_id) → products(id) | database/020_general_quote_reservations.sql | 8 | declarado |
+| ADD | COLUMN | dispatched_quantity | DECIMAL(14,3) UNSIGNED; NOT NULL; DEFAULT declarado | database/021_quote_partial_dispatch.sql | 6 | condicional/candidato |

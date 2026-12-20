@@ -28,3 +28,24 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | account_id | BIGINT UNSIGNED; NOT NULL | database/091_credit_installment_plans.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (account_id) | database/091_credit_installment_plans.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/091_credit_installment_plans.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | initial_payment_id | BIGINT UNSIGNED; NOT NULL | database/091_credit_installment_plans.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | initial_payment_clp | BIGINT UNSIGNED; NOT NULL | database/091_credit_installment_plans.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | installments_json | TEXT; NOT NULL | database/091_credit_installment_plans.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/091_credit_installment_plans.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/091_credit_installment_plans.sql | 10 | condicional/candidato |
+| CREATE | UNIQUE | uq_credit_plan_initial_payment | (initial_payment_id) | database/091_credit_installment_plans.sql | 11 | condicional/candidato |
+| CREATE | KEY | idx_credit_plan_business | (business_id, account_id) | database/091_credit_installment_plans.sql | 12 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (account_id) → credit_accounts(id) | database/091_credit_installment_plans.sql | 13 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (initial_payment_id) → credit_payments(id) | database/091_credit_installment_plans.sql | 14 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/091_credit_installment_plans.sql | 15 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (created_by) → users(id) | database/091_credit_installment_plans.sql | 16 | condicional/candidato |

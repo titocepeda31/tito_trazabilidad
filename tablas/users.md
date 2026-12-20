@@ -256,3 +256,11 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | UNIQUE | uq_adv104_actor_scope | (business_id, id) | database/104_advance_reversal_executions.sql | 17 | condicional/candidato |

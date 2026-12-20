@@ -60,3 +60,19 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | client_id | BIGINT UNSIGNED; NULL | database/017_quote_clients.sql | 4 | condicional/candidato |
+| ADD | COLUMN | customer_rut | VARCHAR(16); NULL | database/017_quote_clients.sql | 5 | condicional/candidato |
+| ADD | COLUMN | customer_email | VARCHAR(254); NULL | database/017_quote_clients.sql | 6 | condicional/candidato |
+| CREATE | INDEX | idx_quotes_commercial_client | (business_id, client_id, id) | database/017_quote_clients.sql | 7 | condicional/candidato |
+| MODIFY | COLUMN | status | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/018_quote_workflow.sql | 4 | declarado |
+| ADD | COLUMN | revision | INT UNSIGNED; NOT NULL; DEFAULT declarado | database/018_quote_workflow.sql | 5 | condicional/candidato |
+| MODIFY | COLUMN | status | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/019_quote_reservations.sql | 4 | declarado |
+| MODIFY | COLUMN | status | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/021_quote_partial_dispatch.sql | 4 | declarado |
+| MODIFY | COLUMN | status | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/022_reservation_expiry.sql | 8 | declarado |

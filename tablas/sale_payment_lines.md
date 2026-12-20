@@ -41,3 +41,25 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/093_sale_payment_lines.sql | 6 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/093_sale_payment_lines.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/093_sale_payment_lines.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/093_sale_payment_lines.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | line_number | SMALLINT UNSIGNED; NOT NULL | database/093_sale_payment_lines.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | method | VARCHAR(24); NOT NULL | database/093_sale_payment_lines.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | amount_clp | BIGINT UNSIGNED; NOT NULL | database/093_sale_payment_lines.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | reference | VARCHAR(120); NULL | database/093_sale_payment_lines.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/093_sale_payment_lines.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/093_sale_payment_lines.sql | 14 | condicional/candidato |
+| CREATE | UNIQUE | uq_sale_payment_line | (business_id, sale_id, line_number) | database/093_sale_payment_lines.sql | 15 | condicional/candidato |
+| CREATE | KEY | idx_sale_payment_method | (business_id, method, created_at) | database/093_sale_payment_lines.sql | 16 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/093_sale_payment_lines.sql | 17 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (sale_id) → sales(id) | database/093_sale_payment_lines.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (created_by) → users(id) | database/093_sale_payment_lines.sql | 19 | condicional/candidato |

@@ -31,3 +31,40 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/023_quote_followups.sql | 3 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/023_quote_followups.sql | 3 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/023_quote_followups.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | quote_id | BIGINT UNSIGNED; NOT NULL | database/023_quote_followups.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/023_quote_followups.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | kind | ENUM(valores omitidos); NOT NULL | database/023_quote_followups.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | channel | ENUM(valores omitidos); NOT NULL | database/023_quote_followups.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | note | VARCHAR(1000); NOT NULL | database/023_quote_followups.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | due_on | DATE; NULL | database/023_quote_followups.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | assigned_to | BIGINT UNSIGNED; NOT NULL | database/023_quote_followups.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/023_quote_followups.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/023_quote_followups.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/023_quote_followups.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | status | ENUM(valores omitidos); NOT NULL | database/023_quote_followups.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/023_quote_followups.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | closed_by | BIGINT UNSIGNED; NULL | database/023_quote_followups.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | closed_at | DATETIME; NULL | database/023_quote_followups.sql | 18 | condicional/candidato |
+| CREATE | COLUMN | close_note | VARCHAR(500); NULL | database/023_quote_followups.sql | 19 | condicional/candidato |
+| CREATE | COLUMN | close_request_id | CHAR(36); NULL | database/023_quote_followups.sql | 20 | condicional/candidato |
+| CREATE | COLUMN | close_payload_hash | CHAR(64); NULL | database/023_quote_followups.sql | 21 | condicional/candidato |
+| CREATE | UNIQUE | uq_followup_request | (business_id, request_id) | database/023_quote_followups.sql | 22 | condicional/candidato |
+| CREATE | UNIQUE | uq_followup_close | (business_id, close_request_id) | database/023_quote_followups.sql | 23 | condicional/candidato |
+| CREATE | KEY | idx_followup_quote | (business_id, quote_id, id) | database/023_quote_followups.sql | 24 | condicional/candidato |
+| CREATE | KEY | idx_followup_client | (business_id, client_id, id) | database/023_quote_followups.sql | 25 | condicional/candidato |
+| CREATE | KEY | idx_followup_due | (business_id, status, due_on, id) | database/023_quote_followups.sql | 26 | condicional/candidato |
+| CREATE | FOREIGN | fk_followup_quote | (quote_id) → quotes(id) | database/023_quote_followups.sql | 27 | condicional/candidato |
+| CREATE | FOREIGN | fk_followup_client | (client_id) → habitual_clients(id) | database/023_quote_followups.sql | 28 | condicional/candidato |
+| CREATE | FOREIGN | fk_followup_assignee | (assigned_to) → users(id) | database/023_quote_followups.sql | 29 | condicional/candidato |
+| CREATE | FOREIGN | fk_followup_creator | (created_by) → users(id) | database/023_quote_followups.sql | 30 | condicional/candidato |
+| CREATE | FOREIGN | fk_followup_closer | (closed_by) → users(id) | database/023_quote_followups.sql | 31 | condicional/candidato |

@@ -29,3 +29,22 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/006_sales_points.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/006_sales_points.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/006_sales_points.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | branch_id | BIGINT UNSIGNED; NOT NULL | database/006_sales_points.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | code | VARCHAR(30); NOT NULL | database/006_sales_points.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | name | VARCHAR(120); NOT NULL | database/006_sales_points.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | is_active | TINYINT(1); NOT NULL; DEFAULT declarado | database/006_sales_points.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/006_sales_points.sql | 10 | condicional/candidato |
+| CREATE | UNIQUE | uq_sales_point_code | (business_id, code) | database/006_sales_points.sql | 11 | condicional/candidato |
+| CREATE | UNIQUE | uq_sales_point_tenant | (business_id, id) | database/006_sales_points.sql | 12 | condicional/candidato |
+| CREATE | KEY | idx_sales_point_branch | (business_id, branch_id) | database/006_sales_points.sql | 13 | condicional/candidato |
+| CREATE | FOREIGN | fk_sales_point_branch | (business_id, branch_id) → branches(business_id, id) | database/006_sales_points.sql | 14 | condicional/candidato |

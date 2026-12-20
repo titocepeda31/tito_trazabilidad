@@ -75,3 +75,38 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/012_serial_reservations.sql | 3 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/012_serial_reservations.sql | 3 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | client_name | VARCHAR(150); NOT NULL | database/012_serial_reservations.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/012_serial_reservations.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/012_serial_reservations.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/012_serial_reservations.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | status | VARCHAR(24); NOT NULL; DEFAULT declarado | database/012_serial_reservations.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | note | VARCHAR(250); NOT NULL; DEFAULT declarado | database/012_serial_reservations.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NULL | database/012_serial_reservations.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | closed_by | BIGINT UNSIGNED; NULL | database/012_serial_reservations.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | closed_at | DATETIME; NULL | database/012_serial_reservations.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | cancel_reason | VARCHAR(250); NULL | database/012_serial_reservations.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/012_serial_reservations.sql | 9 | condicional/candidato |
+| CREATE | UNIQUE | uq_res_request | (business_id, request_id) | database/012_serial_reservations.sql | 10 | condicional/candidato |
+| CREATE | UNIQUE | uq_res_sale | (sale_id) | database/012_serial_reservations.sql | 10 | condicional/candidato |
+| CREATE | UNIQUE | uq_res_tenant | (business_id, id) | database/012_serial_reservations.sql | 10 | condicional/candidato |
+| CREATE | KEY | idx_res_warehouse | (business_id, warehouse_id, status, id) | database/012_serial_reservations.sql | 11 | condicional/candidato |
+| CREATE | FOREIGN | fk_res_biz | (business_id) → businesses(id) | database/012_serial_reservations.sql | 12 | condicional/candidato |
+| CREATE | FOREIGN | fk_res_warehouse | (warehouse_id) → warehouses(id) | database/012_serial_reservations.sql | 13 | condicional/candidato |
+| CREATE | FOREIGN | fk_res_sale | (sale_id) → sales(id) | database/012_serial_reservations.sql | 14 | condicional/candidato |
+| ADD | COLUMN | quote_id | BIGINT UNSIGNED; NULL | database/019_quote_reservations.sql | 6 | condicional/candidato |
+| CREATE | INDEX | idx_res_quote | (business_id, quote_id, id) | database/019_quote_reservations.sql | 7 | condicional/candidato |
+| ADD | FOREIGN | fk_serial_reservation_quote | (quote_id) → quotes(id) | database/019_quote_reservations.sql | 12 | declarado |
+| ADD | COLUMN | expires_on | DATE; NULL | database/022_reservation_expiry.sql | 4 | condicional/candidato |
+| CREATE | INDEX | idx_res_expiry | (business_id, status, expires_on, id) | database/022_reservation_expiry.sql | 5 | condicional/candidato |

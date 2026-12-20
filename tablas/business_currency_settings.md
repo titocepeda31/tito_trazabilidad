@@ -33,3 +33,18 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/038_currency_units.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (business_id) | database/038_currency_units.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | default_unit | ENUM(valores omitidos); NOT NULL; DEFAULT declarado | database/038_currency_units.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | allow_both | TINYINT(1); NOT NULL; DEFAULT declarado | database/038_currency_units.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | updated_by | BIGINT UNSIGNED; NOT NULL | database/038_currency_units.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | updated_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/038_currency_units.sql | 8 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/038_currency_units.sql | 9 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (updated_by) → users(id) | database/038_currency_units.sql | 10 | condicional/candidato |

@@ -47,3 +47,31 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/025_quote_advances.sql | 3 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/025_quote_advances.sql | 3 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/025_quote_advances.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | quote_id | BIGINT UNSIGNED; NOT NULL | database/025_quote_advances.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/025_quote_advances.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/025_quote_advances.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | kind | ENUM(valores omitidos); NOT NULL | database/025_quote_advances.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | amount_clp | BIGINT UNSIGNED; NOT NULL | database/025_quote_advances.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | method | ENUM(valores omitidos); NOT NULL | database/025_quote_advances.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | reference | VARCHAR(120); NULL | database/025_quote_advances.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | reason | VARCHAR(250); NOT NULL | database/025_quote_advances.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | cash_session_id | BIGINT UNSIGNED; NULL | database/025_quote_advances.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/025_quote_advances.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/025_quote_advances.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/025_quote_advances.sql | 16 | condicional/candidato |
+| CREATE | UNIQUE | uq_quote_advance_request | (business_id, request_id) | database/025_quote_advances.sql | 17 | condicional/candidato |
+| CREATE | KEY | idx_quote_advance_quote | (business_id, quote_id, id) | database/025_quote_advances.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | fk_quote_advance_quote | (quote_id) → quotes(id) | database/025_quote_advances.sql | 19 | condicional/candidato |
+| CREATE | FOREIGN | fk_quote_advance_client | (client_id) → habitual_clients(id) | database/025_quote_advances.sql | 20 | condicional/candidato |
+| CREATE | FOREIGN | fk_quote_advance_actor | (actor_id) → users(id) | database/025_quote_advances.sql | 21 | condicional/candidato |
+| CREATE | FOREIGN | fk_quote_advance_session | (cash_session_id) → cash_sessions(id) | database/025_quote_advances.sql | 22 | condicional/candidato |

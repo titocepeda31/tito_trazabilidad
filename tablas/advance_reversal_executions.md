@@ -38,3 +38,26 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/104_advance_reversal_executions.sql | 42 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/104_advance_reversal_executions.sql | 42 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 43 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 44 | condicional/candidato |
+| CREATE | COLUMN | plan_id | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 45 | condicional/candidato |
+| CREATE | COLUMN | executed_by | BIGINT UNSIGNED; NOT NULL | database/104_advance_reversal_executions.sql | 46 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/104_advance_reversal_executions.sql | 47 | condicional/candidato |
+| CREATE | COLUMN | snapshot_json | MEDIUMTEXT; NOT NULL | database/104_advance_reversal_executions.sql | 48 | condicional/candidato |
+| CREATE | COLUMN | snapshot_sha256 | CHAR(64); NOT NULL | database/104_advance_reversal_executions.sql | 49 | condicional/candidato |
+| CREATE | COLUMN | executed_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/104_advance_reversal_executions.sql | 50 | condicional/candidato |
+| CREATE | UNIQUE | uq_adv_exec_plan | (plan_id) | database/104_advance_reversal_executions.sql | 51 | condicional/candidato |
+| CREATE | UNIQUE | uq_adv_exec_request | (business_id, request_id) | database/104_advance_reversal_executions.sql | 52 | condicional/candidato |
+| CREATE | UNIQUE | uq_adv_exec_scope | (business_id, id, sale_id) | database/104_advance_reversal_executions.sql | 53 | condicional/candidato |
+| CREATE | FOREIGN | fk_adv_exec_sale | (business_id, sale_id) → sales(business_id, id) | database/104_advance_reversal_executions.sql | 54 | condicional/candidato |
+| CREATE | FOREIGN | fk_adv_exec_plan | (business_id, plan_id, sale_id) → advance_reversal_plans(business_id, id, sale_id) | database/104_advance_reversal_executions.sql | 55 | condicional/candidato |
+| CREATE | FOREIGN | fk_adv_exec_actor | (business_id, executed_by) → users(business_id, id) | database/104_advance_reversal_executions.sql | 56 | condicional/candidato |

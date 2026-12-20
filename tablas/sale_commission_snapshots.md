@@ -29,3 +29,29 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/087_sale_commission_snapshots.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | sale_id | BIGINT UNSIGNED; NOT NULL | database/087_sale_commission_snapshots.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | seller_id | BIGINT UNSIGNED; NOT NULL | database/087_sale_commission_snapshots.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | seller_email | VARCHAR(254); NOT NULL | database/087_sale_commission_snapshots.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | quote_id | BIGINT UNSIGNED; NULL | database/087_sale_commission_snapshots.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | rate_version_id | BIGINT UNSIGNED; NULL | database/087_sale_commission_snapshots.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | rate_bps | SMALLINT UNSIGNED; NULL | database/087_sale_commission_snapshots.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | base_total_clp | BIGINT UNSIGNED; NOT NULL | database/087_sale_commission_snapshots.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | commission_clp | BIGINT UNSIGNED; NULL | database/087_sale_commission_snapshots.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | recorded_at | DATETIME; NOT NULL; DEFAULT declarado | database/087_sale_commission_snapshots.sql | 13 | condicional/candidato |
+| CREATE | PRIMARY | primary | (sale_id) | database/087_sale_commission_snapshots.sql | 14 | condicional/candidato |
+| CREATE | KEY | idx_sale_commission_seller | (business_id, seller_id, recorded_at, sale_id) | database/087_sale_commission_snapshots.sql | 15 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_commission_business | (business_id) → businesses(id) | database/087_sale_commission_snapshots.sql | 16 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_commission_sale | (sale_id) → sales(id) | database/087_sale_commission_snapshots.sql | 17 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_commission_seller | (seller_id) → users(id) | database/087_sale_commission_snapshots.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_commission_quote | (quote_id) → quotes(id) | database/087_sale_commission_snapshots.sql | 19 | condicional/candidato |
+| CREATE | FOREIGN | fk_sale_commission_version | (rate_version_id) → seller_commission_history(id) | database/087_sale_commission_snapshots.sql | 20 | condicional/candidato |
+| CREATE | CHECK | chk_sale_commission_rate | expresión omitida; consultar migración | database/087_sale_commission_snapshots.sql | 21 | condicional/candidato |
+| CREATE | CHECK | chk_sale_commission_config | expresión omitida; consultar migración | database/087_sale_commission_snapshots.sql | 22 | condicional/candidato |

@@ -32,3 +32,32 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/073_dte_attempt_reviews.sql | 3 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/073_dte_attempt_reviews.sql | 3 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/073_dte_attempt_reviews.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | attempt_kind | ENUM(valores omitidos); NOT NULL | database/073_dte_attempt_reviews.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | attempt_id | BIGINT UNSIGNED; NOT NULL | database/073_dte_attempt_reviews.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/073_dte_attempt_reviews.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/073_dte_attempt_reviews.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/073_dte_attempt_reviews.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | attempt_sha256 | CHAR(64); NOT NULL | database/073_dte_attempt_reviews.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | attempt_status | VARCHAR(32); NOT NULL | database/073_dte_attempt_reviews.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | decision | ENUM(valores omitidos); NOT NULL | database/073_dte_attempt_reviews.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | ticket | VARCHAR(160); NOT NULL | database/073_dte_attempt_reviews.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | evidence | MEDIUMTEXT; NOT NULL | database/073_dte_attempt_reviews.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | reported_folio | BIGINT UNSIGNED; NULL | database/073_dte_attempt_reviews.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | review_of_id | BIGINT UNSIGNED; NULL | database/073_dte_attempt_reviews.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/073_dte_attempt_reviews.sql | 17 | condicional/candidato |
+| CREATE | UNIQUE | uq_attempt_review_approval | (business_id, review_of_id) | database/073_dte_attempt_reviews.sql | 18 | condicional/candidato |
+| CREATE | UNIQUE | uq_attempt_review_request | (business_id, request_id) | database/073_dte_attempt_reviews.sql | 19 | condicional/candidato |
+| CREATE | KEY | idx_attempt_review | (business_id, attempt_kind, attempt_id, id) | database/073_dte_attempt_reviews.sql | 20 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/073_dte_attempt_reviews.sql | 21 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (review_of_id) → dte_attempt_reviews(id) | database/073_dte_attempt_reviews.sql | 22 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (actor_id) → users(id) | database/073_dte_attempt_reviews.sql | 23 | condicional/candidato |

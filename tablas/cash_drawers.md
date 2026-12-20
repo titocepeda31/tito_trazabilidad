@@ -55,3 +55,13 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | default_opening_clp | BIGINT UNSIGNED; NULL | database/084_cash_fixed_opening_fund.sql | 5 | condicional/candidato |
+| ADD | COLUMN | opening_fund_set_by | BIGINT UNSIGNED; NULL | database/084_cash_fixed_opening_fund.sql | 6 | condicional/candidato |
+| ADD | COLUMN | opening_fund_set_at | DATETIME; NULL | database/084_cash_fixed_opening_fund.sql | 7 | condicional/candidato |

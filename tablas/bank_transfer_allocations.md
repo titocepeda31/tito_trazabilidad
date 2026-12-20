@@ -39,3 +39,34 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/100_bank_transfer_receipts.sql | 53 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/100_bank_transfer_receipts.sql | 53 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 54 | condicional/candidato |
+| CREATE | COLUMN | transfer_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 55 | condicional/candidato |
+| CREATE | COLUMN | batch_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 56 | condicional/candidato |
+| CREATE | COLUMN | account_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 57 | condicional/candidato |
+| CREATE | COLUMN | payment_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 58 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 59 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/100_bank_transfer_receipts.sql | 60 | condicional/candidato |
+| CREATE | COLUMN | reversed_by | BIGINT UNSIGNED; NULL | database/100_bank_transfer_receipts.sql | 61 | condicional/candidato |
+| CREATE | COLUMN | reversed_at | TIMESTAMP; nulabilidad no explícita; DEFAULT declarado | database/100_bank_transfer_receipts.sql | 62 | condicional/candidato |
+| CREATE | COLUMN | reverse_reason | VARCHAR(250); NULL | database/100_bank_transfer_receipts.sql | 63 | condicional/candidato |
+| CREATE | COLUMN | reverse_request_id | CHAR(36); NULL | database/100_bank_transfer_receipts.sql | 64 | condicional/candidato |
+| CREATE | COLUMN | reverse_payload_hash | CHAR(64); NULL | database/100_bank_transfer_receipts.sql | 65 | condicional/candidato |
+| CREATE | UNIQUE | uq_transfer_allocation_reverse | (business_id, reverse_request_id) | database/100_bank_transfer_receipts.sql | 66 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (reversed_by) → users(id) | database/100_bank_transfer_receipts.sql | 67 | condicional/candidato |
+| CREATE | UNIQUE | uq_transfer_payment | (payment_id) | database/100_bank_transfer_receipts.sql | 68 | condicional/candidato |
+| CREATE | KEY | idx_transfer_allocations | (business_id, transfer_id, id) | database/100_bank_transfer_receipts.sql | 69 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/100_bank_transfer_receipts.sql | 70 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (transfer_id) → bank_transfer_receipts(id) | database/100_bank_transfer_receipts.sql | 71 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (batch_id) → bank_transfer_batches(id) | database/100_bank_transfer_receipts.sql | 72 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (account_id) → credit_accounts(id) | database/100_bank_transfer_receipts.sql | 73 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (payment_id) → credit_payments(id) | database/100_bank_transfer_receipts.sql | 74 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (created_by) → users(id) | database/100_bank_transfer_receipts.sql | 75 | condicional/candidato |

@@ -34,3 +34,29 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/040_product_commercial_prices.sql | 9 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/040_product_commercial_prices.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/040_product_commercial_prices.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/040_product_commercial_prices.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | price_unit | ENUM(valores omitidos); NOT NULL | database/040_product_commercial_prices.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | source_amount | DECIMAL(15,4); NOT NULL | database/040_product_commercial_prices.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | source_basis | ENUM(valores omitidos); NOT NULL | database/040_product_commercial_prices.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | tax_treatment | ENUM(valores omitidos); NOT NULL | database/040_product_commercial_prices.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | final_amount | DECIMAL(17,6); NOT NULL | database/040_product_commercial_prices.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | reference_clp | BIGINT UNSIGNED; NOT NULL | database/040_product_commercial_prices.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | uf_rate_id | BIGINT UNSIGNED; NULL | database/040_product_commercial_prices.sql | 18 | condicional/candidato |
+| CREATE | COLUMN | reference_date | DATE; NULL | database/040_product_commercial_prices.sql | 19 | condicional/candidato |
+| CREATE | COLUMN | actor_id | BIGINT UNSIGNED; NOT NULL | database/040_product_commercial_prices.sql | 20 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/040_product_commercial_prices.sql | 21 | condicional/candidato |
+| CREATE | KEY | idx_commercial_price | (business_id, product_id, id) | database/040_product_commercial_prices.sql | 22 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/040_product_commercial_prices.sql | 23 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (product_id) → products(id) | database/040_product_commercial_prices.sql | 24 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (uf_rate_id) → business_uf_rates(id) | database/040_product_commercial_prices.sql | 25 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (actor_id) → users(id) | database/040_product_commercial_prices.sql | 26 | condicional/candidato |

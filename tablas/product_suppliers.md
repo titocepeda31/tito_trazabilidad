@@ -24,3 +24,17 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/007_origin_catalog.sql | 58 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/007_origin_catalog.sql | 59 | condicional/candidato |
+| CREATE | COLUMN | supplier_id | BIGINT UNSIGNED; NOT NULL | database/007_origin_catalog.sql | 60 | condicional/candidato |
+| CREATE | PRIMARY | primary | (product_id, supplier_id) | database/007_origin_catalog.sql | 61 | condicional/candidato |
+| CREATE | KEY | idx_product_supplier_tenant | (business_id, supplier_id) | database/007_origin_catalog.sql | 62 | condicional/candidato |
+| CREATE | FOREIGN | fk_product_supplier_product | (product_id) → products(id) | database/007_origin_catalog.sql | 63 | condicional/candidato |
+| CREATE | FOREIGN | fk_product_supplier_supplier | (business_id, supplier_id) → suppliers(business_id, id) | database/007_origin_catalog.sql | 64 | condicional/candidato |

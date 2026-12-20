@@ -29,3 +29,16 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | user_id | BIGINT UNSIGNED; NOT NULL | database/005_user_branches.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (user_id) | database/005_user_branches.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/005_user_branches.sql | 5 | condicional/candidato |
+| CREATE | UNIQUE | uq_access_scope_tenant | (user_id, business_id) | database/005_user_branches.sql | 6 | condicional/candidato |
+| CREATE | FOREIGN | fk_access_scope_assignment | (user_id) → access_user_roles(user_id) | database/005_user_branches.sql | 7 | condicional/candidato |
+| CREATE | FOREIGN | fk_access_scope_business | (business_id) → businesses(id) | database/005_user_branches.sql | 8 | condicional/candidato |

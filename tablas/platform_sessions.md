@@ -23,3 +23,15 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | token_hash | CHAR(64); NOT NULL | database/002_platform.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (token_hash) | database/002_platform.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | key_fingerprint | CHAR(64); NOT NULL | database/002_platform.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | expires_at | DATETIME; NOT NULL | database/002_platform.sql | 6 | condicional/candidato |
+| CREATE | KEY | idx_platform_expiry | (expires_at) | database/002_platform.sql | 7 | condicional/candidato |

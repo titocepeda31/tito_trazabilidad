@@ -49,3 +49,9 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+Sin declaraciones de columnas/restricciones identificadas; consultar migraciones y esquema autorizado.

@@ -74,3 +74,13 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| ADD | COLUMN | advance_quote_id | BIGINT UNSIGNED; NULL | database/025_quote_advances.sql | 26 | condicional/candidato |
+| CREATE | INDEX | idx_credit_payment_advance | (business_id, advance_quote_id) | database/025_quote_advances.sql | 27 | condicional/candidato |
+| ADD | FOREIGN | fk_credit_payment_advance | (advance_quote_id) → quotes(id) | database/025_quote_advances.sql | 30 | declarado |

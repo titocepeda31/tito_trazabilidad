@@ -29,3 +29,20 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | payment_id | BIGINT UNSIGNED; NOT NULL | database/096_credit_initial_payment_lines.sql | 5 | condicional/candidato |
+| CREATE | PRIMARY | primary | (payment_id) | database/096_credit_initial_payment_lines.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/096_credit_initial_payment_lines.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | account_id | BIGINT UNSIGNED; NOT NULL | database/096_credit_initial_payment_lines.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | line_number | SMALLINT UNSIGNED; NOT NULL | database/096_credit_initial_payment_lines.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | instrument | VARCHAR(24); NOT NULL | database/096_credit_initial_payment_lines.sql | 9 | condicional/candidato |
+| CREATE | UNIQUE | uq_credit_initial_line | (business_id, account_id, line_number) | database/096_credit_initial_payment_lines.sql | 10 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (payment_id) → credit_payments(id) | database/096_credit_initial_payment_lines.sql | 11 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/096_credit_initial_payment_lines.sql | 12 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (account_id) → credit_accounts(id) | database/096_credit_initial_payment_lines.sql | 13 | condicional/candidato |

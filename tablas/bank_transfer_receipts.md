@@ -50,3 +50,39 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/100_bank_transfer_receipts.sql | 5 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/100_bank_transfer_receipts.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | client_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | bank_entry_id | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | bank_account_key | VARCHAR(80); NOT NULL | database/100_bank_transfer_receipts.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | bank_reference | VARCHAR(120); NOT NULL | database/100_bank_transfer_receipts.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | amount_clp | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | received_on | DATE; NOT NULL | database/100_bank_transfer_receipts.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/100_bank_transfer_receipts.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | request_id | CHAR(36); NOT NULL | database/100_bank_transfer_receipts.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | payload_hash | CHAR(64); NOT NULL | database/100_bank_transfer_receipts.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/100_bank_transfer_receipts.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | cancelled_by | BIGINT UNSIGNED; NULL | database/100_bank_transfer_receipts.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | cancelled_at | TIMESTAMP; nulabilidad no explícita; DEFAULT declarado | database/100_bank_transfer_receipts.sql | 18 | condicional/candidato |
+| CREATE | COLUMN | cancellation_reason | VARCHAR(250); NULL | database/100_bank_transfer_receipts.sql | 19 | condicional/candidato |
+| CREATE | COLUMN | cancellation_request_id | CHAR(36); NULL | database/100_bank_transfer_receipts.sql | 20 | condicional/candidato |
+| CREATE | COLUMN | cancellation_payload_hash | CHAR(64); NULL | database/100_bank_transfer_receipts.sql | 21 | condicional/candidato |
+| CREATE | UNIQUE | uq_transfer_cancel_request | (business_id, cancellation_request_id) | database/100_bank_transfer_receipts.sql | 22 | condicional/candidato |
+| CREATE | UNIQUE | uq_transfer_bank_entry | (bank_entry_id) | database/100_bank_transfer_receipts.sql | 23 | condicional/candidato |
+| CREATE | UNIQUE | uq_transfer_bank_reference | (business_id, bank_reference) | database/100_bank_transfer_receipts.sql | 25 | condicional/candidato |
+| CREATE | UNIQUE | uq_transfer_receipt_request | (business_id, request_id) | database/100_bank_transfer_receipts.sql | 26 | condicional/candidato |
+| CREATE | KEY | idx_transfer_client | (business_id, client_id, id) | database/100_bank_transfer_receipts.sql | 27 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/100_bank_transfer_receipts.sql | 28 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (cancelled_by) → users(id) | database/100_bank_transfer_receipts.sql | 29 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (bank_entry_id) → bank_statement_entries(id) | database/100_bank_transfer_receipts.sql | 30 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (client_id) → habitual_clients(id) | database/100_bank_transfer_receipts.sql | 31 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (created_by) → users(id) | database/100_bank_transfer_receipts.sql | 32 | condicional/candidato |
+| CREATE | CHECK | sin nombre | expresión omitida; consultar migración | database/100_bank_transfer_receipts.sql | 33 | condicional/candidato |

@@ -120,3 +120,39 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | id | BIGINT UNSIGNED; NOT NULL; AUTO_INCREMENT | database/009_serial_units.sql | 12 | condicional/candidato |
+| CREATE | PRIMARY | primary | (id) | database/009_serial_units.sql | 12 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/009_serial_units.sql | 13 | condicional/candidato |
+| CREATE | COLUMN | product_id | BIGINT UNSIGNED; NOT NULL | database/009_serial_units.sql | 14 | condicional/candidato |
+| CREATE | COLUMN | serial_number | VARCHAR(120); NOT NULL | database/009_serial_units.sql | 15 | condicional/candidato |
+| CREATE | COLUMN | receipt_id | BIGINT UNSIGNED; NOT NULL | database/009_serial_units.sql | 16 | condicional/candidato |
+| CREATE | COLUMN | supplier_id | BIGINT UNSIGNED; NOT NULL | database/009_serial_units.sql | 17 | condicional/candidato |
+| CREATE | COLUMN | warehouse_id | BIGINT UNSIGNED; NOT NULL | database/009_serial_units.sql | 18 | condicional/candidato |
+| CREATE | COLUMN | unit_cost_clp | BIGINT UNSIGNED; NOT NULL | database/009_serial_units.sql | 19 | condicional/candidato |
+| CREATE | COLUMN | received_at | DATE; NOT NULL | database/009_serial_units.sql | 20 | condicional/candidato |
+| CREATE | COLUMN | status | VARCHAR(24); NOT NULL; DEFAULT declarado | database/009_serial_units.sql | 21 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/009_serial_units.sql | 22 | condicional/candidato |
+| CREATE | UNIQUE | uq_serial_unit | (business_id, product_id, serial_number) | database/009_serial_units.sql | 23 | condicional/candidato |
+| CREATE | KEY | idx_serial_lookup | (business_id, serial_number) | database/009_serial_units.sql | 24 | condicional/candidato |
+| CREATE | KEY | idx_serial_receipt | (business_id, receipt_id) | database/009_serial_units.sql | 25 | condicional/candidato |
+| CREATE | KEY | idx_serial_supplier | (business_id, supplier_id) | database/009_serial_units.sql | 26 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_unit_control | (business_id, product_id) → serial_product_controls(business_id, product_id) | database/009_serial_units.sql | 27 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_unit_receipt | (receipt_id) → goods_receipts(id) | database/009_serial_units.sql | 28 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_unit_supplier | (business_id, supplier_id) → suppliers(business_id, id) | database/009_serial_units.sql | 29 | condicional/candidato |
+| CREATE | FOREIGN | fk_serial_unit_warehouse | (warehouse_id) → warehouses(id) | database/009_serial_units.sql | 30 | condicional/candidato |
+| DROP | FOREIGN | fk_serial_unit_receipt |  | database/034_serial_opening_batches.sql | 27 | declarado |
+| DROP | FOREIGN | fk_serial_unit_supplier |  | database/034_serial_opening_batches.sql | 28 | declarado |
+| MODIFY | COLUMN | receipt_id | BIGINT UNSIGNED; NULL | database/034_serial_opening_batches.sql | 30 | declarado |
+| MODIFY | COLUMN | supplier_id | BIGINT UNSIGNED; NULL | database/034_serial_opening_batches.sql | 31 | declarado |
+| MODIFY | COLUMN | unit_cost_clp | BIGINT UNSIGNED; NULL | database/034_serial_opening_batches.sql | 32 | declarado |
+| ADD | COLUMN | opening_id | BIGINT UNSIGNED; NULL | database/034_serial_opening_batches.sql | 33 | condicional/candidato |
+| ADD | FOREIGN | fk_serial_unit_receipt | (receipt_id) → goods_receipts(id) | database/034_serial_opening_batches.sql | 35 | declarado |
+| ADD | FOREIGN | fk_serial_unit_supplier | (business_id, supplier_id) → suppliers(business_id, id) | database/034_serial_opening_batches.sql | 37 | declarado |
+| ADD | FOREIGN | fk_serial_unit_opening | (opening_id) → serial_opening_batches(id) | database/034_serial_opening_batches.sql | 39 | declarado |

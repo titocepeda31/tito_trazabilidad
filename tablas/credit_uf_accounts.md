@@ -39,3 +39,28 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+
+## Schema Map — historial de declaraciones
+
+No es el esquema vigente. Las declaraciones condicionales no demuestran ejecución; puede faltar la estructura base. Los valores literales se omiten.
+
+| Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
+|---|---|---|---|---|---|---|
+| CREATE | COLUMN | account_id | BIGINT UNSIGNED; NOT NULL | database/045_credit_uf_ledger.sql | 4 | condicional/candidato |
+| CREATE | PRIMARY | primary | (account_id) | database/045_credit_uf_ledger.sql | 4 | condicional/candidato |
+| CREATE | COLUMN | business_id | BIGINT UNSIGNED; NOT NULL | database/045_credit_uf_ledger.sql | 5 | condicional/candidato |
+| CREATE | COLUMN | sale_snapshot_id | BIGINT UNSIGNED; NOT NULL | database/045_credit_uf_ledger.sql | 6 | condicional/candidato |
+| CREATE | COLUMN | principal_uf | DECIMAL(23,6); NOT NULL | database/045_credit_uf_ledger.sql | 7 | condicional/candidato |
+| CREATE | COLUMN | origin_date | DATE; NOT NULL | database/045_credit_uf_ledger.sql | 8 | condicional/candidato |
+| CREATE | COLUMN | origin_uf_rate_id | BIGINT UNSIGNED; NOT NULL | database/045_credit_uf_ledger.sql | 9 | condicional/candidato |
+| CREATE | COLUMN | origin_reference_clp | BIGINT UNSIGNED; NOT NULL | database/045_credit_uf_ledger.sql | 10 | condicional/candidato |
+| CREATE | COLUMN | created_by | BIGINT UNSIGNED; NOT NULL | database/045_credit_uf_ledger.sql | 11 | condicional/candidato |
+| CREATE | COLUMN | created_at | TIMESTAMP; NOT NULL; DEFAULT declarado | database/045_credit_uf_ledger.sql | 12 | condicional/candidato |
+| CREATE | UNIQUE | uq_credit_uf_sale_snapshot | (sale_snapshot_id) | database/045_credit_uf_ledger.sql | 13 | condicional/candidato |
+| CREATE | KEY | idx_credit_uf_business | (business_id, origin_date) | database/045_credit_uf_ledger.sql | 14 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (account_id) → credit_accounts(id) | database/045_credit_uf_ledger.sql | 15 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (business_id) → businesses(id) | database/045_credit_uf_ledger.sql | 16 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (sale_snapshot_id) → sale_commercial_snapshots(id) | database/045_credit_uf_ledger.sql | 17 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (origin_uf_rate_id) → business_uf_rates(id) | database/045_credit_uf_ledger.sql | 18 | condicional/candidato |
+| CREATE | FOREIGN | sin nombre | (created_by) → users(id) | database/045_credit_uf_ledger.sql | 19 | condicional/candidato |
+| CREATE | CHECK | sin nombre | expresión omitida; consultar migración | database/045_credit_uf_ledger.sql | 20 | condicional/candidato |

@@ -46,4 +46,4 @@ Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigenci
 
 ## Índice de impacto de datos (CRUD)
 
-Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-index` (una vez publicado) y comprobar `SOURCE_COMMIT.txt`. Para venta consultar `procesos/venta.md`; para una tabla, `tablas/<tabla>.md`; para archivos, `archivos/`. El índice es evidencia estática aproximada: confirmar código y QA antes de modificar. No conecta a producción. Si no está disponible o está desactualizado, verificar directamente el código.
+Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-index` (una vez publicado) y comprobar `SOURCE_COMMIT.txt`. Para venta consultar `procesos/venta.md`; para una tabla, `tablas/<tabla>.md` (CRUD, relaciones y Schema Map histórico de columnas/restricciones); para archivos, `archivos/`. El índice es evidencia estática aproximada: confirmar código y QA antes de modificar. No conecta a producción. Si no está disponible o está desactualizado, verificar directamente el código.

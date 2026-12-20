@@ -4,6 +4,7 @@ import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
+from schema_map import parse_migrations, render_schema
 
 IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
 # Optional database qualifier; capture the actual table, never the schema name.
@@ -118,9 +119,12 @@ def build(php, migrations):
         result.append((path, method, route, ln, sorted(set(direct)), sorted(indirect-set(direct))))
     return tables, relations, triggers, sorted(set(entries)), result
 
-def write_index(out, data, commit, schema_tables=None):
+def write_index(out, data, commit, schema_tables=None, schema_map=None):
     tables, relations, triggers, entries, routes = data
     schema_tables = tables if schema_tables is None else schema_tables
+    schema_map = schema_map or {}
+    tables = tables | set(schema_map)
+    schema_tables = schema_tables | set(schema_map)
     by_table, by_file, reverse = defaultdict(list), defaultdict(list), defaultdict(set)
     def write(name, content):
         target = out / name
@@ -147,13 +151,13 @@ def write_index(out, data, commit, schema_tables=None):
     for table in sorted(tables):
         rel = [r for r in relations if table in r[:2]]
         trg = [r for r in triggers if table==r[0]]
-        write("tablas/"+table+".md","# "+table+"\n\n"+header+("Origen: migraciones versionadas (declaración o referencia).\n\n" if table in schema_tables else "Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si es tabla real o alias.\n\n")+md(by_table[table])+"\n## Rutas candidatas\n\n"+"".join(f"- [{m} {r}](../{f})\n" for m,r,f in sorted(reverse[table]))+"\n## Relaciones históricas de migraciones\n\n"+"".join(f"- {a} → {b} ({p}:{n})\n" for a,b,p,n in rel)+"\n## Triggers declarados\n\n"+"".join(f"- {t} {when} {op} ({p}:{n})\n" for _,t,when,op,p,n in trg))
+        write("tablas/"+table+".md","# "+table+"\n\n"+header+("Origen: migraciones versionadas (declaración o referencia).\n\n" if table in schema_tables else "Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si es tabla real o alias.\n\n")+md(by_table[table])+"\n## Rutas candidatas\n\n"+"".join(f"- [{m} {r}](../{f})\n" for m,r,f in sorted(reverse[table]))+"\n## Relaciones históricas de migraciones\n\n"+"".join(f"- {a} → {b} ({p}:{n})\n" for a,b,p,n in rel)+"\n## Triggers declarados\n\n"+"".join(f"- {t} {when} {op} ({p}:{n})\n" for _,t,when,op,p,n in trg)+render_schema(schema_map.get(table, [])))
     for path, rows in by_file.items():
         write("archivos/"+path+".md","# "+path+"\n\n"+header+md(rows))
     write("README.md","# Índice de impacto\n\n"+header+"No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL fragmentado, funciones dinámicas, cascadas y triggers ejecutados. Las tablas sin evidencia de migración son candidatos SQL (pueden ser alias/CTE). Las rutas pueden compartir nombres; comprobar archivo/línea y commit.\n\n## Procesos\n\n"+"\n".join(links)+"\n\n## Tablas\n\n"+"\n".join(f"- [{t}](tablas/{t}.md)" for t in sorted(tables))+"\n")
     write("matriz-crud.md",header+md(entries))
     write("SOURCE_COMMIT.txt",commit+"\n")
-    write("summary.json",json.dumps(dict(schema_candidates=len(schema_tables),sql_only_candidates=len(tables-schema_tables),total_candidates=len(tables),indexed_tables=sum(bool(v) for v in by_table.values()),indexed_files=len(by_file),routes=len(routes),foreign_key_candidates=len(relations),trigger_candidates=len(triggers)),indent=2)+"\n")
+    write("summary.json",json.dumps(dict(schema_candidates=len(schema_tables),sql_only_candidates=len(tables-schema_tables),total_candidates=len(tables),indexed_tables=sum(bool(v) for v in by_table.values()),indexed_files=len(by_file),routes=len(routes),foreign_key_candidates=len(relations),trigger_candidates=len(triggers), schema_map_tables=len(schema_map), schema_map_declarations=sum(map(len, schema_map.values()))),indent=2)+"\n")
 
 def main():
     paths = subprocess.check_output(["git","ls-files","-z"],text=True).split("\0")
@@ -163,7 +167,7 @@ def main():
     out = Path("database-impact-output")
     if out.exists():
         raise RuntimeError("Use a fresh output directory")
-    write_index(out,build(php,migrations),subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),schema(migrations)[0])
+    write_index(out,build(php,migrations),subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),schema(migrations)[0],parse_migrations(migrations))
     print((out/"summary.json").read_text())
 
 if __name__ == "__main__":

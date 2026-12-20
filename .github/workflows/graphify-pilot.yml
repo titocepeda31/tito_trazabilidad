@@ -2,8 +2,12 @@ name: Graphify pilot
 on:
   workflow_dispatch:
   push:
-    branches: [main, docs/graphify-pilot]
-    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml']
+    branches: [main, docs/graphify-pilot, docs/graphify-dependency-index]
+    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml', 'scripts/graphify_file_index.py']
+
+concurrency:
+  group: graphify-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -77,6 +81,16 @@ jobs:
               raise SystemExit("Graph must include frontend and backend")
           print("Graph nodes:", len(graph["nodes"]))
           PY
+      - name: Generate file index
+        run: |
+          python scripts/graphify_file_index.py "$RUNNER_TEMP/graphify-result/graphify-out/graph.json" "$RUNNER_TEMP/graphify-index" "$GITHUB_SHA"
+      - name: Upload file index
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: graphify-file-index
+          path: ${{ runner.temp }}/graphify-index/
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload graph and report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -87,3 +101,27 @@ jobs:
             ${{ runner.temp }}/graphify-result/graphify-out/graph.html
           retention-days: 7
           if-no-files-found: error
+
+  publish-index:
+    if: github.ref == 'refs/heads/main'
+    needs: graph
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: graphify-file-index
+          path: index
+      - name: Publish generated index only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd index
+          test "$(cat SOURCE_COMMIT.txt)" = "$GITHUB_SHA"
+          git init -b graphify-index
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Graphify index for $GITHUB_SHA"
+          git -c http.extraHeader="AUTHORIZATION: bearer $GH_TOKEN" push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/graphify-index

@@ -215,3 +215,40 @@ test "$(sql -e 'SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_
 test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 4
 get_qa "$token" "/reports/financial-summary" | jq -e '.summary | .receivables_clp==290000 and .net_collections_declared_clp==550000 and .bank_transfer_unapplied_clp==100000'
 echo 'RT014 reconciliation creation, reversal, rematch and accounting invariants passed'
+
+# ACC / RT001 / RT005: real HTTP user lifecycle and custom role restrictions.
+expect_status 403 "$cashier" /users '{"email":"denied@example.invalid","role":"admin","password":"QA-only-password-2026"}'
+expect_status 404 "$token" /users/21/update '{"is_active":false}'
+expect_status 409 "$token" /users/11/update '{"is_active":false}'
+newuser=$(post /users '{"email":"seller-qa@example.invalid","role":"cashier","password":"QA-only-password-2026"}' | jq -er '.user_id')
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /me | jq -e 'type=="object"'
+get_qa "$token" /users | jq -e --argjson uid "$newuser" '(.users | any((.id|tonumber)==$uid)) and (.users | all((.id|tonumber)!=21 and (has("password_hash")|not)))'
+expect_status 422 "$token" /access/roles '{"name":"Invalid QA","permissions":["quotes.create"]}'
+role=$(post /access/roles '{"name":"QA seller","permissions":["inventory.view","quotes.view","quotes.create","sales.own_view"]}' | jq -er '.id')
+post "/access/users/$newuser/role" "$(jq -nc --argjson role "$role" '{role_id:$role}')" | jq -e '.ok'
+httpget() { curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $1" "$base$2"; }
+test "$(httpget "$seller" /me)" = 401
+seller=$(login seller-qa@example.invalid)
+test "$(httpget "$seller" /quotes)" = 200
+test "$(httpget "$seller" /products)" = 200
+test "$(httpget "$seller" /users)" = 403
+test "$(httpget "$seller" /reports/financial-summary)" = 403
+test "$(httpget "$seller" /sales/1001)" = 404
+test "$(httpget "$seller" /sales/2001)" = 404
+expect_status 404 "$other" "/access/users/$newuser/role" "$(jq -nc --argjson role "$role" '{role_id:$role}')"
+post "/access/users/$newuser/branches" '{"scope":"selected","branch_ids":[]}' | jq -e '.ok'
+test "$(httpget "$seller" /me)" = 401
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /access/branch-inventory | jq -e '.products==[]'
+test "$(httpget "$seller" /products)" = 403
+test "$(httpget "$seller" /quotes)" = 403
+expect_status 409 "$token" "/access/users/$newuser/role" '{"role_id":null}'
+post "/access/users/$newuser/branches" '{"scope":"all","branch_ids":[]}' | jq -e '.ok'
+post "/access/roles/$role/update" '{"name":"QA seller","permissions":["inventory.view"]}' | jq -e '.ok'
+seller=$(login seller-qa@example.invalid)
+test "$(httpget "$seller" /quotes)" = 403
+post "/users/$newuser/update" '{"is_active":false}' | jq -e '.ok'
+test "$(httpget "$seller" /me)" = 401
+test "$(sql -e "SELECT is_active FROM users WHERE id=$newuser AND business_id=1")" = 0
+echo 'ACC HTTP user lifecycle, roles, scope and session invalidation passed'

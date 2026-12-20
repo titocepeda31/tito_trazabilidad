@@ -1,0 +1,18 @@
+# pos_staff_permission_changes
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si es tabla real o alias.
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| pos_staff_permission_changes | C | backend/private/delegated_permissions.php | 69 |
+
+## Rutas candidatas
+
+
+## Relaciones históricas de migraciones
+
+
+## Triggers declarados
+

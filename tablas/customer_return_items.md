@@ -1,0 +1,23 @@
+# customer_return_items
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si es tabla real o alias.
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| customer_return_items | C | backend/private/customer_returns.php | 214 |
+| customer_return_items | R | backend/private/customer_returns.php | 61 |
+| customer_return_items | R | backend/private/customer_returns.php | 115 |
+| customer_return_items | R | backend/private/customer_returns.php | 183 |
+| customer_return_items | R | backend/private/dte_credit_notes.php | 29 |
+| customer_return_items | R | backend/private/habitual_credit.php | 169 |
+
+## Rutas candidatas
+
+
+## Relaciones históricas de migraciones
+
+
+## Triggers declarados
+

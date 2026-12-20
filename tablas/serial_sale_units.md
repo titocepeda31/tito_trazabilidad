@@ -1,0 +1,60 @@
+# serial_sale_units
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: migraciones versionadas (declaración o referencia).
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| serial_sale_units | C | backend/private/serials.php | 67 |
+| serial_sale_units | R | backend/private/advance_reversals.php | 150 |
+| serial_sale_units | R | backend/private/advance_warranties.php | 88 |
+| serial_sale_units | R | backend/private/customer_returns.php | 87 |
+| serial_sale_units | R | backend/private/customer_returns.php | 93 |
+| serial_sale_units | R | backend/private/dashboard_profit.php | 51 |
+| serial_sale_units | R | backend/private/habitual_credit.php | 172 |
+| serial_sale_units | R | backend/private/management_dashboard.php | 56 |
+| serial_sale_units | R | backend/private/serials.php | 80 |
+| serial_sale_units | R | backend/private/serials.php | 85 |
+| serial_sale_units | R | backend/private/serials.php | 90 |
+| serial_sale_units | R | backend/private/serials.php | 156 |
+| serial_sale_units | R | backend/private/service_cases.php | 20 |
+| serial_sale_units | R | backend/private/service_cases.php | 69 |
+| serial_sale_units | R | backend/private/service_cases.php | 89 |
+| serial_sale_units | R | backend/private/service_cases.php | 223 |
+| serial_sale_units | R | backend/private/service_cases.php | 241 |
+| serial_sale_units | R | backend/private/service_cases.php | 258 |
+| serial_sale_units | R | backend/private/traceability.php | 69 |
+| serial_sale_units | R | backend/private/users_sales.php | 196 |
+| serial_sale_units | R | backend/private/warranties.php | 25 |
+
+## Rutas candidatas
+
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /serials/units](../procesos/serials-get-serials-units-152.md)
+- [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
+- [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
+- [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
+- [POST /service/replacements](../procesos/service_cases-post-service-replacements-226.md)
+- [POST /service/warranties](../procesos/service_cases-post-service-warranties-261.md)
+
+## Relaciones históricas de migraciones
+
+- serial_sale_reversals → serial_sale_units (database/013_serial_returns.sql:17)
+- serial_sale_units → sale_items (database/011_serial_sales.sql:23)
+- serial_sale_units → serial_sale_snapshots (database/011_serial_sales.sql:22)
+- serial_sale_units → serial_units (database/011_serial_sales.sql:21)
+- serial_sale_units → warehouses (database/011_serial_sales.sql:24)
+- service_cases → serial_sale_units (database/026_service_cases.sql:46)
+- unit_warranties → serial_sale_units (database/026_service_cases.sql:19)
+- warranty_free_exchanges → serial_sale_units (database/031_warranty_free_exchanges.sql:27)
+- warranty_replacements → serial_sale_units (database/030_warranty_replacements.sql:25)
+- warranty_replacements → serial_sale_units (database/030_warranty_replacements.sql:27)
+
+## Triggers declarados
+

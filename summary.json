@@ -1,0 +1,10 @@
+{
+  "schema_candidates": 157,
+  "sql_only_candidates": 22,
+  "total_candidates": 179,
+  "indexed_tables": 179,
+  "indexed_files": 113,
+  "routes": 185,
+  "foreign_key_candidates": 422,
+  "trigger_candidates": 0
+}

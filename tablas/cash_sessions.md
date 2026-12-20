@@ -1,0 +1,59 @@
+# cash_sessions
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: migraciones versionadas (declaración o referencia).
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| cash_sessions | C | backend/private/cash_register.php | 429 |
+| cash_sessions | R | backend/private/cash_register.php | 88 |
+| cash_sessions | R | backend/private/cash_register.php | 229 |
+| cash_sessions | R | backend/private/cash_register.php | 246 |
+| cash_sessions | R | backend/private/cash_register.php | 273 |
+| cash_sessions | R | backend/private/cash_register.php | 274 |
+| cash_sessions | R | backend/private/cash_register.php | 367 |
+| cash_sessions | R | backend/private/cash_register.php | 389 |
+| cash_sessions | R | backend/private/cash_register.php | 420 |
+| cash_sessions | R | backend/private/cash_register.php | 453 |
+| cash_sessions | R | backend/private/cash_register.php | 485 |
+| cash_sessions | R | backend/private/cash_register.php | 522 |
+| cash_sessions | R | backend/private/management_dashboard.php | 116 |
+| cash_sessions | R | backend/private/warehouses.php | 57 |
+| cash_sessions | R | backend/private/warehouses.php | 66 |
+| cash_sessions | R | backend/private/warehouses.php | 101 |
+| cash_sessions | R | backend/private/warehouses.php | 123 |
+| cash_sessions | R | backend/private/warehouses.php | 345 |
+| cash_sessions | R | backend/private/warehouses.php | 377 |
+| cash_sessions | R | backend/private/warehouses.php | 420 |
+| cash_sessions | R | backend/private/warehouses.php | 500 |
+| cash_sessions | U | backend/private/cash_register.php | 492 |
+
+## Rutas candidatas
+
+- [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
+- [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
+- [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-265.md)
+- [GET /cash/history](../procesos/cash_register-get-cash-history-241.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
+- [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-506.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-398.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
+- [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
+- [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
+- [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
+
+## Relaciones históricas de migraciones
+
+- pos_client_requests → cash_sessions (database/089_pos_client_requests.sql:17)
+- quote_advance_movements → cash_sessions (database/025_quote_advances.sql:22)
+
+## Triggers declarados
+

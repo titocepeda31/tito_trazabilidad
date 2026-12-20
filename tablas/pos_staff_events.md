@@ -1,0 +1,22 @@
+# pos_staff_events
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si es tabla real o alias.
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| pos_staff_events | C | backend/private/delegated_permissions.php | 23 |
+| pos_staff_events | R | backend/private/delegated_permissions.php | 78 |
+
+## Rutas candidatas
+
+- [GET /staff/events](../procesos/delegated_permissions-get-staff-events-76.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+
+## Relaciones históricas de migraciones
+
+
+## Triggers declarados
+

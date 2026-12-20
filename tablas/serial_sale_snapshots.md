@@ -1,0 +1,47 @@
+# serial_sale_snapshots
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: migraciones versionadas (declaración o referencia).
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| serial_sale_snapshots | C | backend/private/advance_dispatches.php | 138 |
+| serial_sale_snapshots | C | backend/private/habitual_credit.php | 388 |
+| serial_sale_snapshots | C | backend/private/quotes.php | 689 |
+| serial_sale_snapshots | C | backend/public/index.php | 398 |
+| serial_sale_snapshots | R | backend/private/advance_dispatches.php | 133 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 90 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 99 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 112 |
+| serial_sale_snapshots | R | backend/private/serials.php | 156 |
+| serial_sale_snapshots | R | backend/private/service_cases.php | 20 |
+| serial_sale_snapshots | R | backend/private/service_cases.php | 69 |
+| serial_sale_snapshots | R | backend/private/service_cases.php | 223 |
+| serial_sale_snapshots | R | backend/private/service_cases.php | 258 |
+| serial_sale_snapshots | R | backend/private/traceability.php | 69 |
+| serial_sale_snapshots | R | backend/private/users_sales.php | 189 |
+| serial_sale_snapshots | R | backend/private/warranties.php | 108 |
+| serial_sale_snapshots | R | backend/public/index.php | 356 |
+
+## Rutas candidatas
+
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /serials/units](../procesos/serials-get-serials-units-152.md)
+- [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
+- [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
+- [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
+- [POST /service/replacements](../procesos/service_cases-post-service-replacements-226.md)
+- [POST /service/warranties](../procesos/service_cases-post-service-warranties-261.md)
+
+## Relaciones históricas de migraciones
+
+- serial_sale_snapshots → businesses (database/011_serial_sales.sql:11)
+- serial_sale_snapshots → sales (database/011_serial_sales.sql:10)
+- serial_sale_units → serial_sale_snapshots (database/011_serial_sales.sql:22)
+
+## Triggers declarados
+

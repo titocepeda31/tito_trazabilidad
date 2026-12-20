@@ -1,0 +1,375 @@
+# Índice de impacto
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL fragmentado, funciones dinámicas, cascadas y triggers ejecutados. Las tablas sin evidencia de migración son candidatos SQL (pueden ser alias/CTE). Las rutas pueden compartir nombres; comprobar archivo/línea y commit.
+
+## Procesos
+
+- [GET /access/roles](procesos/access_roles-get-access-roles-91.md) — backend/private/access_roles.php:91
+- [GET /access/branch-inventory](procesos/access_roles-get-access-branch-inventory-125.md) — backend/private/access_roles.php:125
+- [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-231.md) — backend/private/advance_dispatches.php:231
+- [GET /sales/advance-settings](procesos/advance_reservations-get-sales-advance-settings-133.md) — backend/private/advance_reservations.php:133
+- [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-263.md) — backend/private/advance_reversals.php:263
+- [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — backend/private/bank_card_settlements.php:34
+- [POST /reports/bank-reconciliation/card-settlement-reverse](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-reverse-55.md) — backend/private/bank_card_settlements.php:55
+- [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md) — backend/private/bank_reconciliation.php:111
+- [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-116.md) — backend/private/bank_reconciliation.php:116
+- [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md) — backend/private/bank_reconciliation.php:129
+- [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-145.md) — backend/private/bank_reconciliation.php:145
+- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-167.md) — backend/private/bank_transfers.php:167
+- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-182.md) — backend/private/bank_transfers.php:182
+- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-199.md) — backend/private/bank_transfers.php:199
+- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-224.md) — backend/private/bank_transfers.php:224
+- [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — backend/private/cash_register.php:225
+- [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — backend/private/cash_register.php:241
+- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — backend/private/cash_register.php:265
+- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-281.md) — backend/private/cash_register.php:281
+- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-398.md) — backend/private/cash_register.php:398
+- [POST /cash/policy](procesos/cash_register-post-cash-policy-506.md) — backend/private/cash_register.php:506
+- [POST /clients/import/preview](procesos/client_import-post-clients-import-preview-41.md) — backend/private/client_import.php:41
+- [GET /clients/import/batches](procesos/client_import-get-clients-import-batches-48.md) — backend/private/client_import.php:48
+- [POST /clients/import](procesos/client_import-post-clients-import-53.md) — backend/private/client_import.php:53
+- [POST /currency/operation-preview](procesos/commercial_prices-post-currency-operation-preview-91.md) — backend/private/commercial_prices.php:91
+- [GET /commissions/monthly](procesos/commission_monthly_report-get-commissions-monthly-51.md) — backend/private/commission_monthly_report.php:51
+- [GET /credit/approvals](procesos/credit_approvals-get-credit-approvals-33.md) — backend/private/credit_approvals.php:33
+- [GET /credit/approvals/mine/{rid}](procesos/credit_approvals-get-credit-approvals-mine-rid-39.md) — backend/private/credit_approvals.php:39
+- [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — backend/private/credit_approvals.php:59
+- [GET /credit/cheques](procesos/credit_cheques-get-credit-cheques-44.md) — backend/private/credit_cheques.php:44
+- [POST /credit/cheques](procesos/credit_cheques-post-credit-cheques-63.md) — backend/private/credit_cheques.php:63
+- [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-248.md) — backend/private/credit_operations.php:248
+- [GET /reports/financial-summary](procesos/credit_operations-get-reports-financial-summary-254.md) — backend/private/credit_operations.php:254
+- [GET /credit/uf/status](procesos/credit_uf-get-credit-uf-status-137.md) — backend/private/credit_uf.php:137
+- [GET /currency/settings](procesos/currency_units-get-currency-settings-33.md) — backend/private/currency_units.php:33
+- [POST /currency/settings](procesos/currency_units-post-currency-settings-36.md) — backend/private/currency_units.php:36
+- [GET /currency/uf](procesos/currency_units-get-currency-uf-43.md) — backend/private/currency_units.php:43
+- [GET /currency/uf/coverage](procesos/currency_units-get-currency-uf-coverage-47.md) — backend/private/currency_units.php:47
+- [POST /currency/uf/sync-range](procesos/currency_units-post-currency-uf-sync-range-51.md) — backend/private/currency_units.php:51
+- [POST /currency/uf/sync](procesos/currency_units-post-currency-uf-sync-56.md) — backend/private/currency_units.php:56
+- [POST /currency/uf](procesos/currency_units-post-currency-uf-69.md) — backend/private/currency_units.php:69
+- [POST /currency/preview](procesos/currency_units-post-currency-preview-84.md) — backend/private/currency_units.php:84
+- [GET /returns](procesos/customer_returns-get-returns-11.md) — backend/private/customer_returns.php:11
+- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-19.md) — backend/private/customer_returns.php:19
+- [GET /returns/search](procesos/customer_returns-get-returns-search-81.md) — backend/private/customer_returns.php:81
+- [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-40.md) — backend/private/delegated_permissions.php:40
+- [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-45.md) — backend/private/delegated_permissions.php:45
+- [GET /staff/events](procesos/delegated_permissions-get-staff-events-76.md) — backend/private/delegated_permissions.php:76
+- [POST /sales/delegated-discount-approve](procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md) — backend/private/delegated_permissions.php:83
+- [GET /sales/commercial-settings](procesos/direct_commercial_sales-get-sales-commercial-settings-97.md) — backend/private/direct_commercial_sales.php:97
+- [POST /sales/commercial-preview](procesos/direct_commercial_sales-post-sales-commercial-preview-101.md) — backend/private/direct_commercial_sales.php:101
+- [POST /sales/discount-approve](procesos/discount_approvals-post-sales-discount-approve-87.md) — backend/private/discount_approvals.php:87
+- [GET /dte/config](procesos/dte-get-dte-config-109.md) — backend/private/dte.php:109
+- [POST /dte/config](procesos/dte-post-dte-config-112.md) — backend/private/dte.php:112
+- [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-129.md) — backend/private/dte.php:129
+- [GET /dte/documents](procesos/dte-get-dte-documents-133.md) — backend/private/dte.php:133
+- [POST /dte/documents](procesos/dte-post-dte-documents-143.md) — backend/private/dte.php:143
+- [GET /dte/reviews](procesos/dte_attempt_reviews-get-dte-reviews-52.md) — backend/private/dte_attempt_reviews.php:52
+- [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — backend/private/dte_card_policy.php:51
+- [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — backend/private/dte_card_policy.php:55
+- [GET /dte/dispatch-guides](procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md) — backend/private/dte_dispatch_guides.php:62
+- [GET /dte/lab](procesos/dte_lab-get-dte-lab-114.md) — backend/private/dte_lab.php:114
+- [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-118.md) — backend/private/dte_lab.php:118
+- [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-124.md) — backend/private/dte_lab.php:124
+- [GET /dte/provider/lookup](procesos/dte_lookup-get-dte-provider-lookup-57.md) — backend/private/dte_lookup.php:57
+- [GET /dte/sandbox/lookup](procesos/dte_lookup-get-dte-sandbox-lookup-63.md) — backend/private/dte_lookup.php:63
+- [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — backend/private/dte_originals.php:110
+- [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — backend/private/dte_registry.php:133
+- [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — backend/private/dte_registry.php:137
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-114.md) — backend/private/dte_sale_test.php:114
+- [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — backend/private/dte_sandbox.php:75
+- [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — backend/private/dte_sandbox.php:80
+- [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — backend/private/dte_tax.php:107
+- [POST /dte/tax/products](procesos/dte_tax-post-dte-tax-products-114.md) — backend/private/dte_tax.php:114
+- [GET /clients/commercial](procesos/habitual_credit-get-clients-commercial-108.md) — backend/private/habitual_credit.php:108
+- [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-193.md) — backend/private/habitual_credit.php:193
+- [GET /clients](procesos/habitual_credit-get-clients-211.md) — backend/private/habitual_credit.php:211
+- [POST /clients](procesos/habitual_credit-post-clients-221.md) — backend/private/habitual_credit.php:221
+- [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-248.md) — backend/private/habitual_credit.php:248
+- [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-271.md) — backend/private/habitual_credit.php:271
+- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-274.md) — backend/private/habitual_credit.php:274
+- [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-10.md) — backend/private/inventory_reports.php:10
+- [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-29.md) — backend/private/inventory_reports.php:29
+- [GET /inventory/export](procesos/inventory_reports-get-inventory-export-97.md) — backend/private/inventory_reports.php:97
+- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — backend/private/management_dashboard.php:64
+- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — backend/private/management_dashboard.php:74
+- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — backend/private/management_dashboard.php:82
+- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-101.md) — backend/private/mixed_payments.php:101
+- [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — backend/private/monthly_closures.php:33
+- [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — backend/private/monthly_closures.php:53
+- [GET /reports/monthly-collections](procesos/monthly_collections-get-reports-monthly-collections-134.md) — backend/private/monthly_collections.php:134
+- [POST /account/push-subscriptions/register](procesos/onesignal_push-post-account-push-subscriptions-register-78.md) — backend/private/onesignal_push.php:78
+- [POST /account/push-subscriptions/unregister](procesos/onesignal_push-post-account-push-subscriptions-unregister-103.md) — backend/private/onesignal_push.php:103
+- [POST /account/push-subscriptions/test](procesos/onesignal_push-post-account-push-subscriptions-test-111.md) — backend/private/onesignal_push.php:111
+- [GET /organization](procesos/organization-get-organization-41.md) — backend/private/organization.php:41
+- [POST /organization/profile](procesos/organization-post-organization-profile-51.md) — backend/private/organization.php:51
+- [POST /organization/branches](procesos/organization-post-organization-branches-63.md) — backend/private/organization.php:63
+- [GET /origin-catalog](procesos/origin_catalog-get-origin-catalog-46.md) — backend/private/origin_catalog.php:46
+- [GET /origin-catalog/products](procesos/origin_catalog-get-origin-catalog-products-100.md) — backend/private/origin_catalog.php:100
+- [POST /account/password](procesos/pilot_completion-post-account-password-10.md) — backend/private/pilot_completion.php:10
+- [GET /warehouse-adjustments](procesos/pilot_completion-get-warehouse-adjustments-42.md) — backend/private/pilot_completion.php:42
+- [POST /stock/adjust-by-location](procesos/pilot_completion-post-stock-adjust-by-location-49.md) — backend/private/pilot_completion.php:49
+- [GET /pilot/setup](procesos/pilot_setup-get-pilot-setup-8.md) — backend/private/pilot_setup.php:8
+- [POST /platform/login](procesos/platform-post-platform-login-41.md) — backend/private/platform.php:41
+- [POST /platform/logout](procesos/platform-post-platform-logout-55.md) — backend/private/platform.php:55
+- [GET /platform/businesses](procesos/platform-get-platform-businesses-60.md) — backend/private/platform.php:60
+- [POST /platform/businesses](procesos/platform-post-platform-businesses-68.md) — backend/private/platform.php:68
+- [GET /sales/clients/by-rut](procesos/pos_clients-get-sales-clients-by-rut-18.md) — backend/private/pos_clients.php:18
+- [POST /sales/clients](procesos/pos_clients-post-sales-clients-24.md) — backend/private/pos_clients.php:24
+- [GET /inventory/creations](procesos/product_creations-get-inventory-creations-23.md) — backend/private/product_creations.php:23
+- [GET /reports/product-families](procesos/product_families-get-reports-product-families-26.md) — backend/private/product_families.php:26
+- [POST /reports/product-families](procesos/product_families-post-reports-product-families-40.md) — backend/private/product_families.php:40
+- [GET /labels/search](procesos/product_labels-get-labels-search-18.md) — backend/private/product_labels.php:18
+- [GET /currency/product-drafts](procesos/product_price_drafts-get-currency-product-drafts-79.md) — backend/private/product_price_drafts.php:79
+- [POST /currency/product-drafts/preview](procesos/product_price_drafts-post-currency-product-drafts-preview-83.md) — backend/private/product_price_drafts.php:83
+- [POST /currency/product-drafts](procesos/product_price_drafts-post-currency-product-drafts-88.md) — backend/private/product_price_drafts.php:88
+- [GET /incidents](procesos/qa_incidents-get-incidents-30.md) — backend/private/qa_incidents.php:30
+- [POST /incidents](procesos/qa_incidents-post-incidents-48.md) — backend/private/qa_incidents.php:48
+- [POST /quotes/commercial-preview](procesos/quote_commercial-post-quotes-commercial-preview-90.md) — backend/private/quote_commercial.php:90
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-135.md) — backend/private/quotes.php:135
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-194.md) — backend/private/quotes.php:194
+- [GET /quotes](procesos/quotes-get-quotes-203.md) — backend/private/quotes.php:203
+- [POST /quotes](procesos/quotes-post-quotes-249.md) — backend/private/quotes.php:249
+- [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — backend/private/receipt_xml.php:149
+- [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — backend/private/receipt_xml.php:171
+- [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-34.md) — backend/private/receipts.php:34
+- [GET /receipts/supplier-costs](procesos/receipts-get-receipts-supplier-costs-39.md) — backend/private/receipts.php:39
+- [GET /receipts](procesos/receipts-get-receipts-52.md) — backend/private/receipts.php:52
+- [POST /receipts](procesos/receipts-post-receipts-73.md) — backend/private/receipts.php:73
+- [POST /sales/discount-requests](procesos/remote_discount_requests-post-sales-discount-requests-158.md) — backend/private/remote_discount_requests.php:158
+- [GET /sales/discount-requests](procesos/remote_discount_requests-get-sales-discount-requests-193.md) — backend/private/remote_discount_requests.php:193
+- [GET /warranties/replacements](procesos/replacement_warranties-get-warranties-replacements-20.md) — backend/private/replacement_warranties.php:20
+- [GET /sales/reservations](procesos/reservations-get-sales-reservations-67.md) — backend/private/reservations.php:67
+- [POST /sales/reservations](procesos/reservations-post-sales-reservations-88.md) — backend/private/reservations.php:88
+- [GET /sales-points](procesos/sales_points-get-sales-points-38.md) — backend/private/sales_points.php:38
+- [POST /serials/opening/preview](procesos/serial_opening-post-serials-opening-preview-25.md) — backend/private/serial_opening.php:25
+- [GET /serials/opening/batches](procesos/serial_opening-get-serials-opening-batches-29.md) — backend/private/serial_opening.php:29
+- [POST /serials/opening](procesos/serial_opening-post-serials-opening-34.md) — backend/private/serial_opening.php:34
+- [GET /sales/serial-clients](procesos/serials-get-sales-serial-clients-103.md) — backend/private/serials.php:103
+- [GET /sales/serial-available](procesos/serials-get-sales-serial-available-110.md) — backend/private/serials.php:110
+- [GET /serials/available](procesos/serials-get-serials-available-120.md) — backend/private/serials.php:120
+- [GET /serials/products](procesos/serials-get-serials-products-130.md) — backend/private/serials.php:130
+- [GET /serials/units](procesos/serials-get-serials-units-152.md) — backend/private/serials.php:152
+- [GET /service/held-units](procesos/service_cases-get-service-held-units-115.md) — backend/private/service_cases.php:115
+- [GET /service/free-exchanges](procesos/service_cases-get-service-free-exchanges-165.md) — backend/private/service_cases.php:165
+- [GET /service/free-exchange-stock](procesos/service_cases-get-service-free-exchange-stock-171.md) — backend/private/service_cases.php:171
+- [POST /service/free-exchanges](procesos/service_cases-post-service-free-exchanges-177.md) — backend/private/service_cases.php:177
+- [GET /service/replacements](procesos/service_cases-get-service-replacements-213.md) — backend/private/service_cases.php:213
+- [GET /service/replacement-units](procesos/service_cases-get-service-replacement-units-220.md) — backend/private/service_cases.php:220
+- [POST /service/replacements](procesos/service_cases-post-service-replacements-226.md) — backend/private/service_cases.php:226
+- [GET /service/repair-warranties](procesos/service_cases-get-service-repair-warranties-248.md) — backend/private/service_cases.php:248
+- [GET /service/equipment](procesos/service_cases-get-service-equipment-255.md) — backend/private/service_cases.php:255
+- [POST /service/warranties](procesos/service_cases-post-service-warranties-261.md) — backend/private/service_cases.php:261
+- [GET /service/cases](procesos/service_cases-get-service-cases-275.md) — backend/private/service_cases.php:275
+- [POST /service/cases](procesos/service_cases-post-service-cases-286.md) — backend/private/service_cases.php:286
+- [GET /traceability/units](procesos/traceability-get-traceability-units-48.md) — backend/private/traceability.php:48
+- [GET /users/commissions](procesos/users_sales-get-users-commissions-44.md) — backend/private/users_sales.php:44
+- [GET /users](procesos/users_sales-get-users-117.md) — backend/private/users_sales.php:117
+- [POST /users](procesos/users_sales-post-users-124.md) — backend/private/users_sales.php:124
+- [GET /account/terminal-status](procesos/warehouses-get-account-terminal-status-247.md) — backend/private/warehouses.php:247
+- [GET /terminals](procesos/warehouses-get-terminals-257.md) — backend/private/warehouses.php:257
+- [POST /terminals/pair](procesos/warehouses-post-terminals-pair-271.md) — backend/private/warehouses.php:271
+- [POST /account/terminal-activate](procesos/warehouses-post-account-terminal-activate-274.md) — backend/private/warehouses.php:274
+- [POST /account/terminal-revoke-self](procesos/warehouses-post-account-terminal-revoke-self-277.md) — backend/private/warehouses.php:277
+- [POST /terminals/enforcement](procesos/warehouses-post-terminals-enforcement-387.md) — backend/private/warehouses.php:387
+- [GET /account/sales-location](procesos/warehouses-get-account-sales-location-395.md) — backend/private/warehouses.php:395
+- [GET /warehouses/locations](procesos/warehouses-get-warehouses-locations-435.md) — backend/private/warehouses.php:435
+- [GET /warehouses](procesos/warehouses-get-warehouses-441.md) — backend/private/warehouses.php:441
+- [POST /warehouses](procesos/warehouses-post-warehouses-448.md) — backend/private/warehouses.php:448
+- [GET /warehouses/stock](procesos/warehouses-get-warehouses-stock-534.md) — backend/private/warehouses.php:534
+- [GET /warehouse-transfers](procesos/warehouses-get-warehouse-transfers-570.md) — backend/private/warehouses.php:570
+- [POST /warehouse-transfers](procesos/warehouses-post-warehouse-transfers-588.md) — backend/private/warehouses.php:588
+- [GET /warranties/policies](procesos/warranties-get-warranties-policies-122.md) — backend/private/warranties.php:122
+- [POST /warranties/policies](procesos/warranties-post-warranties-policies-126.md) — backend/private/warranties.php:126
+- [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-141.md) — backend/private/warranties.php:141
+- [GET /health](procesos/index-get-health-168.md) — backend/public/index.php:168
+- [POST /auth/login](procesos/index-post-auth-login-173.md) — backend/public/index.php:173
+- [GET /me](procesos/index-get-me-216.md) — backend/public/index.php:216
+- [POST /auth/logout](procesos/index-post-auth-logout-219.md) — backend/public/index.php:219
+- [GET /products](procesos/index-get-products-225.md) — backend/public/index.php:225
+- [POST /products/import](procesos/index-post-products-import-232.md) — backend/public/index.php:232
+- [POST /products](procesos/index-post-products-239.md) — backend/public/index.php:239
+- [GET /sales](procesos/index-get-sales-278.md) — backend/public/index.php:278
+- [POST /sales](procesos/index-post-sales-288.md) — backend/public/index.php:288
+- [POST /stock/adjust](procesos/index-post-stock-adjust-480.md) — backend/public/index.php:480
+
+## Tablas
+
+- [access_role_events](tablas/access_role_events.md)
+- [access_role_permissions](tablas/access_role_permissions.md)
+- [access_roles](tablas/access_roles.md)
+- [access_user_branch_scopes](tablas/access_user_branch_scopes.md)
+- [access_user_branches](tablas/access_user_branches.md)
+- [access_user_roles](tablas/access_user_roles.md)
+- [advance_dispatch_items](tablas/advance_dispatch_items.md)
+- [advance_dispatch_units](tablas/advance_dispatch_units.md)
+- [advance_dispatches](tablas/advance_dispatches.md)
+- [advance_reversal_execution_items](tablas/advance_reversal_execution_items.md)
+- [advance_reversal_execution_units](tablas/advance_reversal_execution_units.md)
+- [advance_reversal_executions](tablas/advance_reversal_executions.md)
+- [advance_reversal_plans](tablas/advance_reversal_plans.md)
+- [advance_warranty_terms](tablas/advance_warranty_terms.md)
+- [bank_card_settlement_lines](tablas/bank_card_settlement_lines.md)
+- [bank_card_settlements](tablas/bank_card_settlements.md)
+- [bank_reconciliation_matches](tablas/bank_reconciliation_matches.md)
+- [bank_statement_entries](tablas/bank_statement_entries.md)
+- [bank_transfer_allocations](tablas/bank_transfer_allocations.md)
+- [bank_transfer_batches](tablas/bank_transfer_batches.md)
+- [bank_transfer_receipts](tablas/bank_transfer_receipts.md)
+- [bank_transfer_sale_references](tablas/bank_transfer_sale_references.md)
+- [branch_warehouses](tablas/branch_warehouses.md)
+- [branches](tablas/branches.md)
+- [brands](tablas/brands.md)
+- [business_access_events](tablas/business_access_events.md)
+- [business_access_state](tablas/business_access_state.md)
+- [business_currency_settings](tablas/business_currency_settings.md)
+- [business_profiles](tablas/business_profiles.md)
+- [business_uf_rates](tablas/business_uf_rates.md)
+- [businesses](tablas/businesses.md)
+- [cash_drawer_fund_history](tablas/cash_drawer_fund_history.md)
+- [cash_drawers](tablas/cash_drawers.md)
+- [cash_movements](tablas/cash_movements.md)
+- [cash_policy](tablas/cash_policy.md)
+- [cash_sessions](tablas/cash_sessions.md)
+- [client_import_batches](tablas/client_import_batches.md)
+- [credit_accounts](tablas/credit_accounts.md)
+- [credit_adjustment_items](tablas/credit_adjustment_items.md)
+- [credit_adjustments](tablas/credit_adjustments.md)
+- [credit_cheque_collections](tablas/credit_cheque_collections.md)
+- [credit_cheque_events](tablas/credit_cheque_events.md)
+- [credit_cheques](tablas/credit_cheques.md)
+- [credit_initial_payment_lines](tablas/credit_initial_payment_lines.md)
+- [credit_installment_plans](tablas/credit_installment_plans.md)
+- [credit_payments](tablas/credit_payments.md)
+- [credit_refund_payment_links](tablas/credit_refund_payment_links.md)
+- [credit_refunds](tablas/credit_refunds.md)
+- [credit_sale_approvals](tablas/credit_sale_approvals.md)
+- [credit_uf_accounts](tablas/credit_uf_accounts.md)
+- [credit_uf_payment_snapshots](tablas/credit_uf_payment_snapshots.md)
+- [customer_return_assessments](tablas/customer_return_assessments.md)
+- [customer_return_items](tablas/customer_return_items.md)
+- [customer_returns](tablas/customer_returns.md)
+- [discount_authorization_failures](tablas/discount_authorization_failures.md)
+- [dte_attempt_reviews](tablas/dte_attempt_reviews.md)
+- [dte_card_sale_evidence](tablas/dte_card_sale_evidence.md)
+- [dte_commercial_attempts](tablas/dte_commercial_attempts.md)
+- [dte_commercial_mail](tablas/dte_commercial_mail.md)
+- [dte_commercial_queries](tablas/dte_commercial_queries.md)
+- [dte_commercial_reconciliations](tablas/dte_commercial_reconciliations.md)
+- [dte_config_versions](tablas/dte_config_versions.md)
+- [dte_credit_note_discards](tablas/dte_credit_note_discards.md)
+- [dte_credit_note_drafts](tablas/dte_credit_note_drafts.md)
+- [dte_debit_note_discards](tablas/dte_debit_note_discards.md)
+- [dte_debit_note_drafts](tablas/dte_debit_note_drafts.md)
+- [dte_dispatch_guide_drafts](tablas/dte_dispatch_guide_drafts.md)
+- [dte_documents](tablas/dte_documents.md)
+- [dte_external_credit_notes](tablas/dte_external_credit_notes.md)
+- [dte_guide_attempts](tablas/dte_guide_attempts.md)
+- [dte_guide_queries](tablas/dte_guide_queries.md)
+- [dte_guide_reconciliations](tablas/dte_guide_reconciliations.md)
+- [dte_lab_attempts](tablas/dte_lab_attempts.md)
+- [dte_lab_queries](tablas/dte_lab_queries.md)
+- [dte_nc_attempts](tablas/dte_nc_attempts.md)
+- [dte_nc_queries](tablas/dte_nc_queries.md)
+- [dte_nc_reconciliations](tablas/dte_nc_reconciliations.md)
+- [dte_nd_attempts](tablas/dte_nd_attempts.md)
+- [dte_nd_queries](tablas/dte_nd_queries.md)
+- [dte_nd_reconciliations](tablas/dte_nd_reconciliations.md)
+- [dte_original_documents](tablas/dte_original_documents.md)
+- [dte_original_verifications](tablas/dte_original_verifications.md)
+- [dte_payment_policies](tablas/dte_payment_policies.md)
+- [dte_retry_decisions](tablas/dte_retry_decisions.md)
+- [dte_retry_requests](tablas/dte_retry_requests.md)
+- [dte_review_associations](tablas/dte_review_associations.md)
+- [dte_review_folio_checks](tablas/dte_review_folio_checks.md)
+- [dte_sale_test_attempts](tablas/dte_sale_test_attempts.md)
+- [dte_sandbox_attempts](tablas/dte_sandbox_attempts.md)
+- [dte_sandbox_files](tablas/dte_sandbox_files.md)
+- [dte_sandbox_mail](tablas/dte_sandbox_mail.md)
+- [dte_sandbox_queries](tablas/dte_sandbox_queries.md)
+- [dte_tax_reviews](tablas/dte_tax_reviews.md)
+- [goods_receipt_items](tablas/goods_receipt_items.md)
+- [goods_receipts](tablas/goods_receipts.md)
+- [habitual_clients](tablas/habitual_clients.md)
+- [manufacturers](tablas/manufacturers.md)
+- [monthly_collection_closures](tablas/monthly_collection_closures.md)
+- [monthly_collection_reopenings](tablas/monthly_collection_reopenings.md)
+- [onesignal_push_subscriptions](tablas/onesignal_push_subscriptions.md)
+- [origin_catalog_events](tablas/origin_catalog_events.md)
+- [platform_business_creations](tablas/platform_business_creations.md)
+- [platform_sessions](tablas/platform_sessions.md)
+- [pos_client_requests](tablas/pos_client_requests.md)
+- [pos_staff_events](tablas/pos_staff_events.md)
+- [pos_staff_permission_changes](tablas/pos_staff_permission_changes.md)
+- [pos_staff_permissions](tablas/pos_staff_permissions.md)
+- [pos_terminal_pairings](tablas/pos_terminal_pairings.md)
+- [pos_terminal_policy](tablas/pos_terminal_policy.md)
+- [pos_terminals](tablas/pos_terminals.md)
+- [product_categories](tablas/product_categories.md)
+- [product_changes](tablas/product_changes.md)
+- [product_commercial_prices](tablas/product_commercial_prices.md)
+- [product_creation_audit](tablas/product_creation_audit.md)
+- [product_import_chunks](tablas/product_import_chunks.md)
+- [product_origins](tablas/product_origins.md)
+- [product_price_drafts](tablas/product_price_drafts.md)
+- [product_suppliers](tablas/product_suppliers.md)
+- [product_tax_versions](tablas/product_tax_versions.md)
+- [products](tablas/products.md)
+- [qa_incident_events](tablas/qa_incident_events.md)
+- [qa_incidents](tablas/qa_incidents.md)
+- [quote_advance_movements](tablas/quote_advance_movements.md)
+- [quote_advance_uf_snapshots](tablas/quote_advance_uf_snapshots.md)
+- [quote_commercial_versions](tablas/quote_commercial_versions.md)
+- [quote_dispatches](tablas/quote_dispatches.md)
+- [quote_events](tablas/quote_events.md)
+- [quote_followups](tablas/quote_followups.md)
+- [quote_items](tablas/quote_items.md)
+- [quotes](tablas/quotes.md)
+- [receipt_supplier_codes](tablas/receipt_supplier_codes.md)
+- [receipt_supplier_snapshots](tablas/receipt_supplier_snapshots.md)
+- [receipt_warehouse_snapshots](tablas/receipt_warehouse_snapshots.md)
+- [receipt_xml_sources](tablas/receipt_xml_sources.md)
+- [remote_discount_requests](tablas/remote_discount_requests.md)
+- [replacement_coverage_events](tablas/replacement_coverage_events.md)
+- [sale_commercial_snapshots](tablas/sale_commercial_snapshots.md)
+- [sale_commission_snapshots](tablas/sale_commission_snapshots.md)
+- [sale_discount_approvals](tablas/sale_discount_approvals.md)
+- [sale_items](tablas/sale_items.md)
+- [sale_payment_lines](tablas/sale_payment_lines.md)
+- [sale_point_snapshots](tablas/sale_point_snapshots.md)
+- [sale_refund_lines](tablas/sale_refund_lines.md)
+- [sale_warranty_coverages](tablas/sale_warranty_coverages.md)
+- [sales](tablas/sales.md)
+- [sales_point_events](tablas/sales_point_events.md)
+- [sales_point_terminals](tablas/sales_point_terminals.md)
+- [sales_points](tablas/sales_points.md)
+- [seller_commission_history](tablas/seller_commission_history.md)
+- [serial_opening_batches](tablas/serial_opening_batches.md)
+- [serial_product_controls](tablas/serial_product_controls.md)
+- [serial_reservation_items](tablas/serial_reservation_items.md)
+- [serial_reservations](tablas/serial_reservations.md)
+- [serial_sale_reversals](tablas/serial_sale_reversals.md)
+- [serial_sale_snapshots](tablas/serial_sale_snapshots.md)
+- [serial_sale_units](tablas/serial_sale_units.md)
+- [serial_unit_events](tablas/serial_unit_events.md)
+- [serial_units](tablas/serial_units.md)
+- [service_case_events](tablas/service_case_events.md)
+- [service_cases](tablas/service_cases.md)
+- [service_repair_warranties](tablas/service_repair_warranties.md)
+- [sessions](tablas/sessions.md)
+- [stock_movements](tablas/stock_movements.md)
+- [supplier_contacts](tablas/supplier_contacts.md)
+- [suppliers](tablas/suppliers.md)
+- [trim](tablas/trim.md)
+- [unit_warranties](tablas/unit_warranties.md)
+- [users](tablas/users.md)
+- [warehouse_adjustments](tablas/warehouse_adjustments.md)
+- [warehouse_stocks](tablas/warehouse_stocks.md)
+- [warehouse_transfer_items](tablas/warehouse_transfer_items.md)
+- [warehouse_transfers](tablas/warehouse_transfers.md)
+- [warehouses](tablas/warehouses.md)
+- [warranty_coverage_events](tablas/warranty_coverage_events.md)
+- [warranty_free_exchanges](tablas/warranty_free_exchanges.md)
+- [warranty_hold_events](tablas/warranty_hold_events.md)
+- [warranty_policies](tablas/warranty_policies.md)
+- [warranty_replacements](tablas/warranty_replacements.md)
+- [warranty_suspensions](tablas/warranty_suspensions.md)

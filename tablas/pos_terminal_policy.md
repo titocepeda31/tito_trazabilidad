@@ -1,0 +1,18 @@
+# pos_terminal_policy
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si es tabla real o alias.
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| pos_terminal_policy | R | backend/private/warehouses.php | 90 |
+
+## Rutas candidatas
+
+
+## Relaciones históricas de migraciones
+
+
+## Triggers declarados
+

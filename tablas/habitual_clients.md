@@ -1,0 +1,103 @@
+# habitual_clients
+
+Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
+
+Origen: migraciones versionadas (declaración o referencia).
+
+| Tabla | CRUD | Archivo | Línea |
+|---|---|---|---|
+| habitual_clients | C | backend/private/client_import.php | 63 |
+| habitual_clients | C | backend/private/habitual_credit.php | 196 |
+| habitual_clients | C | backend/private/habitual_credit.php | 229 |
+| habitual_clients | C | backend/private/pos_clients.php | 37 |
+| habitual_clients | R | backend/private/bank_transfers.php | 175 |
+| habitual_clients | R | backend/private/bank_transfers.php | 232 |
+| habitual_clients | R | backend/private/client_commercial_summary.php | 60 |
+| habitual_clients | R | backend/private/client_import.php | 16 |
+| habitual_clients | R | backend/private/client_import.php | 17 |
+| habitual_clients | R | backend/private/credit_operations.php | 250 |
+| habitual_clients | R | backend/private/dashboard_operations.php | 37 |
+| habitual_clients | R | backend/private/dte.php | 54 |
+| habitual_clients | R | backend/private/dte_commercial_mail.php | 43 |
+| habitual_clients | R | backend/private/dte_dispatch_guides.php | 40 |
+| habitual_clients | R | backend/private/habitual_credit.php | 58 |
+| habitual_clients | R | backend/private/habitual_credit.php | 76 |
+| habitual_clients | R | backend/private/habitual_credit.php | 119 |
+| habitual_clients | R | backend/private/habitual_credit.php | 121 |
+| habitual_clients | R | backend/private/habitual_credit.php | 130 |
+| habitual_clients | R | backend/private/habitual_credit.php | 206 |
+| habitual_clients | R | backend/private/habitual_credit.php | 213 |
+| habitual_clients | R | backend/private/habitual_credit.php | 243 |
+| habitual_clients | R | backend/private/habitual_credit.php | 302 |
+| habitual_clients | R | backend/private/monthly_collections.php | 35 |
+| habitual_clients | R | backend/private/pilot_setup.php | 35 |
+| habitual_clients | R | backend/private/pos_clients.php | 21 |
+| habitual_clients | R | backend/private/pos_clients.php | 33 |
+| habitual_clients | R | backend/private/quotes.php | 121 |
+| habitual_clients | R | backend/private/quotes.php | 199 |
+| habitual_clients | R | backend/private/quotes.php | 297 |
+| habitual_clients | R | backend/private/quotes.php | 366 |
+| habitual_clients | R | backend/private/quotes.php | 420 |
+| habitual_clients | R | backend/private/quotes.php | 445 |
+| habitual_clients | R | backend/private/quotes.php | 624 |
+| habitual_clients | R | backend/private/reservations.php | 106 |
+| habitual_clients | R | backend/private/serials.php | 107 |
+| habitual_clients | R | backend/private/service_cases.php | 31 |
+| habitual_clients | R | backend/private/service_cases.php | 62 |
+| habitual_clients | R | backend/private/service_cases.php | 75 |
+| habitual_clients | R | backend/private/service_cases.php | 259 |
+| habitual_clients | R | backend/private/service_cases.php | 279 |
+| habitual_clients | R | backend/private/service_cases.php | 283 |
+| habitual_clients | R | backend/private/traceability.php | 76 |
+| habitual_clients | R | backend/private/warranties.php | 96 |
+| habitual_clients | R | backend/public/index.php | 389 |
+| habitual_clients | U | backend/private/habitual_credit.php | 204 |
+| habitual_clients | U | backend/private/habitual_credit.php | 241 |
+
+## Rutas candidatas
+
+- [GET /clients](../procesos/habitual_credit-get-clients-211.md)
+- [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
+- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
+- [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
+- [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
+- [GET /quotes/clients](../procesos/quotes-get-quotes-clients-194.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /sales/clients/by-rut](../procesos/pos_clients-get-sales-clients-by-rut-18.md)
+- [GET /sales/serial-clients](../procesos/serials-get-sales-serial-clients-103.md)
+- [GET /service/cases](../procesos/service_cases-get-service-cases-275.md)
+- [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
+- [GET /service/free-exchanges](../procesos/service_cases-get-service-free-exchanges-165.md)
+- [GET /service/repair-warranties](../procesos/service_cases-get-service-repair-warranties-248.md)
+- [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
+- [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
+- [POST /clients](../procesos/habitual_credit-post-clients-221.md)
+- [POST /clients/commercial](../procesos/habitual_credit-post-clients-commercial-193.md)
+- [POST /clients/import](../procesos/client_import-post-clients-import-53.md)
+- [POST /clients/import/preview](../procesos/client_import-post-clients-import-preview-41.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /quotes](../procesos/quotes-post-quotes-249.md)
+- [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
+- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
+- [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
+
+## Relaciones históricas de migraciones
+
+- bank_transfer_receipts → habitual_clients (database/100_bank_transfer_receipts.sql:31)
+- credit_cheques → habitual_clients (database/098_credit_cheques.sql:22)
+- credit_sale_approvals → habitual_clients (database/092_credit_sale_approvals.sql:26)
+- pos_client_requests → habitual_clients (database/089_pos_client_requests.sql:18)
+- quote_advance_movements → habitual_clients (database/025_quote_advances.sql:20)
+- quote_followups → habitual_clients (database/023_quote_followups.sql:28)
+- service_cases → habitual_clients (database/026_service_cases.sql:48)
+- unit_warranties → habitual_clients (database/026_service_cases.sql:21)
+
+## Triggers declarados
+

@@ -176,3 +176,29 @@ Se añaden dos mejoras con diez subcasos de validación, sin sustituir los 64 ca
 | UI-006-03 (QA-UI-026) | Ejecutar node --test tests/receiptHistoryFilters.test.js, pruebas técnicas existentes y npm run build; validar UI-004 a UI-006 en navegador y verificar que consultas no modifican datos. | Compilación y pruebas sin errores; evidencia por caso y tamaño; ninguna API, esquema ni regla de recepción se modifica. | Pendiente de validación | — |
 
 **Evidencia parcial:** tres pruebas JS locales de normalización, búsqueda, fechas y filtros correctas. Faltan compilación completa, validación de navegación y accesibilidad en navegador, pruebas HTTP y regresión funcional. No se requiere SQL. No marcar aprobaciones ni fusionar hasta completar comprobaciones.
+
+
+### UI-007 — Estandarización de navegación interna
+
+- **Módulos:** Gestión de cajas, Clientes, historial de cliente, DTE, Devoluciones, Garantías, Trazabilidad, Historial de inventario, Hoja de vida, Catálogos de origen, Series, Bodegas, Mercadería y ficha de Usuarios.
+- **Mejora:** componente común de pestañas visuales con subrayado verde, navegación nativa por teclado, indicador de sección actual y desplazamiento horizontal en pantallas estrechas. Se conservan acciones independientes, callbacks, bloqueos y roles. Sin cambios en API, base de datos o lógica comercial.
+- **Archivos modificados:** `src/ClientsPanel.jsx`, `src/ReturnsPanel.jsx`, `src/InventoryHistory.jsx`, `src/ProductLife.jsx`, `src/TraceabilityPanel.jsx`, `src/SerialsPanel.jsx`, `src/OriginCatalogPanel.jsx`, `src/ClientHistoryPanel.jsx`, `src/WarehousesPanel.jsx`, `src/receipts.jsx`, `src/main.jsx`, `src/WarrantiesPanel.jsx`, `src/DtePanel.jsx`, `src/SectionNav.jsx`, `src/section-nav.css`.
+- **Commit:** [53acf51](https://github.com/titocepeda31/tito_trazabilidad/commit/53acf51506904bb0fec7322a8be4f48e74e62832) — PR #43.
+- **Estado:** Pendiente de validación.
+
+| ID de caso | Módulo | Pasos para reproducir | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|---|
+| UI-007-01 (QA-UI-027) | Gestión de cajas | Cambiar Cajas y gavetas, Turnos activos e Historial con admin; repetir con cajero y pulsar Ir a vender. | La pestaña activa se subraya; se respeta visibilidad por rol y la acción Ir a vender permanece separada. | Pendiente de validación | — |
+| UI-007-02 (QA-UI-028) | Clientes | Alternar Clientes, Importar clientes, Documentos por cobrar, Cheques y Transferencias; abrir alta de cliente desde venta. | Se conserva el destino de cada sección, y el formulario de alta mantiene su navegación original. | Pendiente de validación | — |
+| UI-007-03 (QA-UI-029) | Historial de cliente | Abrir ficha de cliente, alternar secciones y acceder desde el resumen comercial a una sección fuera del área visible. | Se muestran los datos de la sección correspondiente; el indicador activo queda visible. | Pendiente de validación | — |
+| UI-007-04 (QA-UI-030) | DTE | Alternar ventas por revisar, documentos comerciales/desarrollo, borradores y guías; abrir administración, alternar sus opciones y entrar en Nuevo borrador. | Dos grupos consistentes; una sección actual marcada por grupo; Nuevo borrador y Facturar venta son acciones separadas y respetan bloqueos. | Pendiente de validación | — |
+| UI-007-05 (QA-UI-031) | Devoluciones | Alternar Nueva devolución, Historial y Evaluaciones con borrador y con registro pendiente en entorno de prueba. | Conserva comportamiento y avisos previos, sin inicios de operaciones al cambiar pestaña. | Pendiente de validación | — |
+| UI-007-06 (QA-UI-032) | Garantías | Alternar Coberturas, Configurar políticas, Garantías de reparación, Cambios y reemplazos, Equipos retenidos, Garantías de sustitutos y Venta histórica. | Se marca la vista actual y conserva las consultas y bloqueos. | Pendiente de validación | — |
+| UI-007-07 (QA-UI-033) | Trazabilidad | Abrir unidad y alternar todas las secciones, incluidas las fuera del ancho visible. | Cada sección consulta sus registros existentes, sin cambiar unidad ni perder el indicador. | Pendiente de validación | — |
+| UI-007-08 (QA-UI-034) | Historial de inventario | Alternar Movimientos de stock, Cambios de productos y Creación de productos; comprobar filtros y Excel. | Las consultas y exportaciones mantienen sus controles originales. | Pendiente de validación | — |
+| UI-007-09 (QA-UI-035) | Hoja de vida | Entrar en la hoja de vida de producto y cambiar movimientos, compras, ventas y documentos. | La sección activa corresponde a su contenido, sin modificar registros. | Pendiente de validación | — |
+| UI-007-10 (QA-UI-036) | Catálogo de origen y series | Alternar Fabricantes, Marcas, Proveedores, Origen de productos, Control de productos y Unidades registradas. | Se conserva la navegación y sus estados deshabilitados durante carga. | Pendiente de validación | — |
+| UI-007-11 (QA-UI-037) | Bodegas, Mercadería y Usuarios | Alternar pestañas en cada vista, preparar recepción y volver desde historial; abrir ficha de usuario y alternar sus secciones. | El estilo es idéntico al resto; se conservan borradores, foco al volver y permisos. | Pendiente de validación | — |
+| UI-007-12 (QA-UI-038) | Transversal PC/tablet/móvil | Abrir las 14 vistas a 1440, 768 y 390 px; probar teclado Tab/Enter/Espacio, scroll horizontal y estados de carga; consultar acciones y filtros. | Sin desbordar la página; pestaña visible y con foco distinguible; acciones y filtros no se confunden con navegación; botones deshabilitados conservan su estado. | Pendiente de validación | — |
+
+**No marcar aprobaciones:** comprobaciones técnicas y validación visual/funcional independientes. Los casos anteriores permanecen intactos.

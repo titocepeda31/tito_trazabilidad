@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import './warehouse-views.css';
 import {newId,qtyFormat} from './api.js';
@@ -187,7 +188,7 @@ export default function WarehousesPanel({request,notify,onChange}){
 </div>;
   return <div className="warehouses-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2 ref={heading} tabIndex={-1}>Bodegas</h2></div>{tab==='warehouses'&&<button type="button" className="primary" disabled={locked||creating} onClick={()=>{setLocationName('');setLocationType('storage');setScreen('create');}}>+ Nueva bodega</button>}</div>
-    <nav className="warehouse-view-tabs" aria-label="Secciones de bodegas">{[['warehouses','Bodegas'],['stock','Existencias'],['transfers','Traslados']].map(([key,label])=><button key={key} type="button" aria-current={tab===key?'page':undefined} className={tab===key?'active':''} disabled={busy} onClick={()=>setTab(key)}>{label}</button>)}</nav>
+    <SectionNav label="Secciones de bodegas">{[['warehouses','Bodegas'],['stock','Existencias'],['transfers','Traslados']].map(([key,label])=><SectionNavItem key={key} active={tab===key} disabled={busy} onClick={()=>setTab(key)}>{label}</SectionNavItem>)}</SectionNav>
     {pending&&<div className="receipt-alert warehouse-pending"><strong>Hay un traslado por confirmar.</strong><button type="button" className="ghost mini" disabled={busy} onClick={openTransfer}>Revisar traslado</button></div>}
     {tab==='warehouses'&&<section className="panel warehouse-section warehouse-list-section">
       <div className="panel-heading warehouse-section-heading"><div><h3>Listado de bodegas</h3></div></div>

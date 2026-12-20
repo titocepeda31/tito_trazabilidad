@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useMemo,useState} from 'react';
 import {qtyFormat,pesos} from './api.js';
 import {saveExcel} from './excelExport.js';
@@ -108,7 +109,7 @@ export default function InventoryHistory({request,notify,onBack,products}){
       <button className="primary" disabled={exporting} onClick={exportInventory}>{exporting?'Exportando…':'↓ Descargar Excel (.xlsx)'}</button>
     </section>
     <section className="panel pad audit-panel">
-      <div className="audit-tabbar" role="tablist"><button type="button" className={tab==='movements'?'primary':'ghost'} onClick={()=>setTab('movements')}>Movimientos de stock</button><button type="button" className={tab==='changes'?'primary':'ghost'} onClick={()=>setTab('changes')}>Cambios de productos</button><button type="button" className={tab==='creations'?'primary':'ghost'} onClick={()=>setTab('creations')}>Creación de productos</button></div>
+      <SectionNav label="Historial de inventario"><SectionNavItem active={tab==='movements'} onClick={()=>setTab('movements')}>Movimientos de stock</SectionNavItem><SectionNavItem active={tab==='changes'} onClick={()=>setTab('changes')}>Cambios de productos</SectionNavItem><SectionNavItem active={tab==='creations'} onClick={()=>setTab('creations')}>Creación de productos</SectionNavItem></SectionNav>
       <div className="audit-filters">
         {tab==='movements'&&<label>Filtrar por producto<select value={product} onChange={e=>setProduct(e.target.value)}><option value="">Todos los productos</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.sku||'Sin SKU'}</option>)}</select></label>}
         <button type="button" className="ghost" disabled={loading||!rows.length} onClick={exportHistory}>↓ Excel (filas cargadas)</button>

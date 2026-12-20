@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { readSheet } from 'read-excel-file/browser';
@@ -457,7 +458,7 @@ function App() {
         {page==='importar' && <><ImportPanel request={request} refresh={()=>refresh(false)} notify={notify} />{isAdmin&&<details className="panel pad"><summary>Consultar borradores de precios (opcional, no modifica inventario)</summary><ProductPriceDraftEntry request={request} mode="file"/></details>}</>}
         {page==='recepciones' && isAdmin && <ReceiptsPanel products={products} request={request} onChange={()=>refresh(false)} notify={notify} />}
         {page==='bodegas' && isAdmin && <WarehousesPanel request={request} notify={notify} onChange={()=>refresh(false)} />}
-        {page==='caja'&&<section className="panel pad" style={{marginBottom:16}}><div className="section-intro"><div><h2>Gestión de cajas</h2><p className="helper">1. Asigna una caja y su responsable · 2. Inicia sesión · 3. Abre el turno para vender. No se requiere QR.</p></div></div><div className="inline-actions" role="group" aria-label="Secciones de gestión de cajas" style={{flexWrap:'wrap',gap:8}}>{[...(isAdmin?[{key:'drawers',label:'Cajas y gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:'Historial'}].map(tab=><button type="button" key={tab.key} aria-pressed={cashSection===tab.key} className={cashSection===tab.key?'primary':'ghost'} onClick={()=>goCash(tab.key)}>{tab.label}</button>)}<button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div></section>}
+        {page==='caja'&&<section className="panel pad" style={{marginBottom:16}}><div className="section-intro"><div><h2>Gestión de cajas</h2><p className="helper">1. Asigna una caja y su responsable · 2. Inicia sesión · 3. Abre el turno para vender. No se requiere QR.</p></div></div><SectionNav label="Secciones de gestión de cajas">{[...(isAdmin?[{key:'drawers',label:'Cajas y gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:'Historial'}].map(tab=><SectionNavItem key={tab.key} active={cashSection===tab.key} onClick={()=>goCash(tab.key)}>{tab.label}</SectionNavItem>)}</SectionNav><div className="inline-actions"><button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div></section>}
         {(page==='vender'||(page==='caja'&&cashSection==='turns'))&&(!terminalCanSell||terminalChecking)&&<section className="panel pad" role="status">
           <p className="eyebrow">SUCURSAL DE VENTA</p>
           <h2>{terminalChecking?'Verificando tu sucursal…':'No se pudo confirmar tu sucursal'}</h2>
@@ -1438,7 +1439,7 @@ function UsersPanel({request,notify,ownId}) {
     </section>
     </>}
     {managed&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={userBusy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">FICHA DE USUARIO</p><h2 ref={detailHeading} tabIndex={-1}>{managed.email}</h2><p className="muted">{managed.role==='admin'?'Administrador':'Cajero / vendedor'} · {locationLabel(managed)} · {Number(managed.is_active)===1?'Activo':'Desactivado'}</p></div></div>
-      <nav className="user-detail-tabs" aria-label="Secciones de usuario">{[['access','Acceso y sucursal'],['commission','Comisiones'],['permissions','Permisos']].map(([key,label])=><button type="button" key={key} aria-current={detailTab===key?'page':undefined} className={detailTab===key?'active':''} disabled={userBusy} onClick={()=>selectDetailTab(key)}>{label}</button>)}</nav>
+      <SectionNav label="Secciones de usuario">{[['access','Acceso y sucursal'],['commission','Comisiones'],['permissions','Permisos']].map(([key,label])=><SectionNavItem key={key} active={detailTab===key} disabled={userBusy} onClick={()=>selectDetailTab(key)}>{label}</SectionNavItem>)}</SectionNav>
       <section className="panel pad user-detail-content">
       <div className="users-manage-sections">
         {detailTab==='access'&&<section><h3>Acceso y sucursal</h3><div className="formstack"><label>Rol<select value={managed.role} disabled={userBusy||Number(managed.id)===ownId} onChange={e=>update(managed.id,{role:e.target.value},'¿Cambiar el rol de '+managed.email+'?')}><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></label>

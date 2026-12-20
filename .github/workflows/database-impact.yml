@@ -7,7 +7,20 @@ on:
       - 'backend/public/**'
       - 'database/**'
       - 'scripts/database_impact.py'
+      - 'scripts/schema_map.py'
+      - 'scripts/test_schema_map.py'
       - 'scripts/test_database_impact.py'
+      - '.github/workflows/database-impact.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/private/**'
+      - 'backend/public/**'
+      - 'database/**'
+      - 'scripts/database_impact.py'
+      - 'scripts/schema_map.py'
+      - 'scripts/test_database_impact.py'
+      - 'scripts/test_schema_map.py'
       - '.github/workflows/database-impact.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p test_database_impact.py -v
+      - run: python3 -m unittest discover -s scripts -p test_schema_map.py -v
       - run: python3 scripts/database_impact.py
       - name: Verify POS pilot
         run: |
@@ -34,6 +48,11 @@ jobs:
               assert f'| {table} | {crud} |' in p, (table, crud)
           table = Path('database-impact-output/tablas/sale_payment_lines.md').read_text()
           assert 'sale_payment_lines → sales' in table
+          assert '| CREATE | COLUMN | amount_clp | BIGINT UNSIGNED;' in table
+          assert '| CREATE | UNIQUE | uq_sale_payment_line | (business_id, sale_id, line_number)' in table
+          products = Path('database-impact-output/tablas/products.md').read_text()
+          assert '| ADD | COLUMN | category_id | BIGINT UNSIGNED;' in products
+          assert 'fk_product_category_scope' in products
           assert Path('database-impact-output/tablas/business_profiles.md').is_file()
           assert not Path('database-impact-output/tablas/maderas7_ttrazabilidad.md').exists()
           PY

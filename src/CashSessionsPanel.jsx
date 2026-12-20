@@ -55,6 +55,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [assignedCashier,setAssignedCashier]=useState('');
   const [history,setHistory]=useState([]);
   const [detail,setDetail]=useState(null);
+  const [detailSection,setDetailSection]=useState(null);
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
   const [fixedFundReady,setFixedFundReady]=useState(false);
@@ -91,12 +92,12 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const scrollTarget=useRef(null);
   const initialCloseHandled=useRef(false);
   useEffect(()=>{
-    if(!detail||!scrollTarget.current)return;
+    if(!detail||detailSection!==section||!scrollTarget.current)return;
     const target=scrollTarget.current==='close'?(closeRef.current||detailRef.current):detailRef.current;
     scrollTarget.current=null;
     target?.scrollIntoView({block:'start',behavior:'auto'});
     target?.focus({preventScroll:true});
-  },[detail,detailMode]);
+  },[detail,detailMode,detailSection,section]);
 
   async function refresh(){
     setLoading(true);
@@ -150,7 +151,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     try{
       const next=await request('/cash/sessions/'+id);
       resetCount();setClosingReason('');setWithdrawal('');setReceiver('');setWithdrawalReason('');
-      scrollTarget.current=mode;setDetailMode(mode);setDetail(next);
+      scrollTarget.current=mode;setDetailSection(section);setDetailMode(mode);setDetail(next);
     }
     catch(e){notify('No se pudo abrir la rendición: '+e.message,'error');}
     finally{setBusy(false);}
@@ -285,7 +286,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
 
   return <div className="cash-management">
     <div className="section-intro"><div>
-      <h2>{showDrawers?'Cajas y gavetas':showHistory?'Historial de rendiciones':'Turnos activos'}</h2>
+      <h2>Cajas y gavetas</h2>
       <p className="muted">La sesión pertenece al cajero y su caja. No depende del computador o celular utilizado.</p>
     </div><button type="button" className="ghost mini" disabled={loading||busy} onClick={refresh}>{loading?'Cargando…':'Actualizar'}</button></div>
 
@@ -334,7 +335,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       {!loading&&current&&(current.drawers||[]).length===0&&<div className="warning-box">No tienes una gaveta asignada en este local. {isAdmin?<button type="button" className="ghost mini" onClick={()=>onSectionChange?.(current.linked_drawer_id!=null?'devices':'drawers')}>Crear o asignar gaveta</button>:'Pide al administrador que te asigne una.'}</div>}
     </section>)}
 
-    {selected&&(showTurns||showHistory||showDrawers)&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
+    {selected&&detailSection===section&&(showTurns||showHistory||showDrawers)&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
       <h3>Rendición del turno #{selected.id}</h3>
       <p className="helper">{selected.cashier_email} · {selected.drawer_name} · {selected.warehouse_name}</p>
       {selected.opening_authorized_by?<p className="helper">Fondo inicial de {clp(selected.opening_clp)} autorizado por {selected.opening_authorized_email||('Usuario #'+selected.opening_authorized_by)} el {selected.opening_authorized_at} UTC y confirmado por el cajero al abrir.</p>:<p className="helper">Turno histórico sin autorización de fondo fijo registrada.</p>}
@@ -491,11 +492,12 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
           <tbody>{group.drawers.map(d=>{
             const state=drawerStatus(d),turnId=drawerTurnId(d,history),open=Number(d.active_sessions)>0;
             const title=d.terminal_label||d.name;
+            const latest=history.filter(s=>Number(s.drawer_id)===Number(d.id)).sort((a,b)=>String(b.opened_at||'').localeCompare(String(a.opened_at||'')))[0];
             return <tr key={d.id}>
               <td className="drawer-name-cell"><strong>{title}</strong><small>{d.code}</small>{d.terminal_label&&d.name!==title&&<small>{d.name}</small>}</td>
               <td data-label="Responsable"><span>{d.assigned_email||'Sin asignar'}</span></td>
               <td data-label="Fondo fijo"><strong>{d.default_opening_clp==null?'Sin configurar':clp(d.default_opening_clp)}</strong><button type="button" className="drawer-link" disabled={busy||!fundHistoryReady} onClick={()=>viewFundHistory(d)}>Historial de fondos</button></td>
-              <td data-label="Estado"><span className={'drawer-state drawer-state-'+state.key}>{state.label}</span>{open&&turnId&&<small>Turno #{turnId}</small>}</td>
+              <td data-label="Estado"><span className={'drawer-state drawer-state-'+state.key}>{state.label}</span>{open&&turnId&&<small>Turno #{turnId}</small>}{latest?.opened_at&&<small>Apertura: {latest.opened_at} UTC</small>}{!open&&latest?.closed_at&&<small>Cierre: {latest.closed_at} UTC</small>}</td>
               <td className="drawer-table-actions"><div className="drawer-actions">
                 {open&&<button type="button" className="primary mini" disabled={busy||Boolean(pendingAction)} onClick={()=>turnId?void viewDetail(turnId,'close'):onSectionChange?.('turns')}>{turnId?'Rendir turno':'Ver turnos'}</button>}
                 <button type="button" className="ghost mini" disabled={busy} onClick={()=>setManageDrawerId(d.id)}>Gestionar</button>

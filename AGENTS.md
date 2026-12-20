@@ -10,3 +10,7 @@
 - Informar qué pruebas se ejecutaron y cuáles quedan pendientes.
 
 Piloto Graphify: [docs/graphify.md](docs/graphify.md).
+
+## Índice automático de relaciones
+
+Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigencia respecto al código analizado. Para un archivo como `src/ManagementDashboard.jsx`, consultar `src/ManagementDashboard.jsx.md` en esa rama. Son relaciones estáticas no dirigidas de Graphify, no contratos API ni dependencias de ejecución confirmadas. Si falta el índice o está desactualizado, verificar directamente el código. La rama es generada y reemplazable; no editarla manualmente.

@@ -2222,8 +2222,8 @@ CREATE TABLE `products` (
 --
 DELIMITER $$
 CREATE TRIGGER `tito_uf_catalog_block_legacy_update` BEFORE UPDATE ON `products` FOR EACH ROW BEGIN
- IF NEW.price_clp<>OLD.price_clp AND COALESCE((SELECT price_unit FROM maderas7_ttrazabilidad.product_commercial_prices WHERE business_id=OLD.business_id AND product_id=OLD.id ORDER BY id DESC LIMIT 1),'CLP')='UF'
- AND NEW.price_clp<>COALESCE((SELECT reference_clp FROM maderas7_ttrazabilidad.product_commercial_prices WHERE business_id=OLD.business_id AND product_id=OLD.id ORDER BY id DESC LIMIT 1),OLD.price_clp) THEN
+ IF NEW.price_clp<>OLD.price_clp AND COALESCE((SELECT price_unit FROM product_commercial_prices WHERE business_id=OLD.business_id AND product_id=OLD.id ORDER BY id DESC LIMIT 1),'CLP')='UF'
+ AND NEW.price_clp<>COALESCE((SELECT reference_clp FROM product_commercial_prices WHERE business_id=OLD.business_id AND product_id=OLD.id ORDER BY id DESC LIMIT 1),OLD.price_clp) THEN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Producto UF: cambia la unidad o el precio desde el catálogo comercial.';
  END IF;
 END
@@ -2517,14 +2517,14 @@ CREATE TABLE `quotes` (
 --
 DELIMITER $$
 CREATE TRIGGER `tito_uf_quote_require_sale_snapshot` BEFORE UPDATE ON `quotes` FOR EACH ROW BEGIN
- IF EXISTS(SELECT 1 FROM maderas7_ttrazabilidad.quote_commercial_versions v WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id) THEN
+ IF EXISTS(SELECT 1 FROM quote_commercial_versions v WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id) THEN
   IF NEW.status<>OLD.status AND (NEW.status IN ('reserved','partial_closed') OR (NEW.status='converted' AND NOT EXISTS(
-   SELECT 1 FROM maderas7_ttrazabilidad.sale_commercial_snapshots v JOIN maderas7_ttrazabilidad.sales s ON s.id=v.sale_id AND s.business_id=v.business_id WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id AND v.sale_id=NEW.converted_sale_id AND v.total_clp=s.total_clp
+   SELECT 1 FROM sale_commercial_snapshots v JOIN sales s ON s.id=v.sale_id AND s.business_id=v.business_id WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id AND v.sale_id=NEW.converted_sale_id AND v.total_clp=s.total_clp
   ))) THEN
    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Cotizacion comercial: requiere liquidacion registrada.';
   END IF;
   IF OLD.status='draft' AND NEW.status='draft' AND NEW.revision<>OLD.revision AND NOT EXISTS(
-   SELECT 1 FROM maderas7_ttrazabilidad.quote_commercial_versions v WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id AND v.revision=NEW.revision
+   SELECT 1 FROM quote_commercial_versions v WHERE v.business_id=OLD.business_id AND v.quote_id=OLD.id AND v.revision=NEW.revision
   ) THEN
    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Cotizacion comercial: requiere nueva version de precios.';
   END IF;
@@ -2689,8 +2689,8 @@ CREATE TABLE `quote_items` (
 --
 DELIMITER $$
 CREATE TRIGGER `tito_uf_quote_require_snapshot` BEFORE INSERT ON `quote_items` FOR EACH ROW BEGIN
- IF COALESCE((SELECT price_unit FROM maderas7_ttrazabilidad.product_commercial_prices WHERE product_id=NEW.product_id ORDER BY id DESC LIMIT 1),'CLP')='UF'
- AND NOT EXISTS(SELECT 1 FROM maderas7_ttrazabilidad.quote_commercial_versions v WHERE v.quote_id=NEW.quote_id) THEN
+ IF COALESCE((SELECT price_unit FROM product_commercial_prices WHERE product_id=NEW.product_id ORDER BY id DESC LIMIT 1),'CLP')='UF'
+ AND NOT EXISTS(SELECT 1 FROM quote_commercial_versions v WHERE v.quote_id=NEW.quote_id) THEN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Producto UF: requiere cotizacion comercial con snapshot.';
  END IF;
 END
@@ -2996,13 +2996,13 @@ CREATE TABLE `sale_items` (
 --
 DELIMITER $$
 CREATE TRIGGER `tito_uf_sale_require_commercial_snapshot` BEFORE INSERT ON `sale_items` FOR EACH ROW BEGIN
- IF COALESCE((SELECT price_unit FROM maderas7_ttrazabilidad.product_commercial_prices WHERE product_id=NEW.product_id ORDER BY id DESC LIMIT 1),'CLP')='UF'
+ IF COALESCE((SELECT price_unit FROM product_commercial_prices WHERE product_id=NEW.product_id ORDER BY id DESC LIMIT 1),'CLP')='UF'
  AND NOT EXISTS(
- SELECT 1 FROM maderas7_ttrazabilidad.sale_commercial_snapshots v
- JOIN maderas7_ttrazabilidad.sales s ON s.id=v.sale_id AND s.business_id=v.business_id
+ SELECT 1 FROM sale_commercial_snapshots v
+ JOIN sales s ON s.id=v.sale_id AND s.business_id=v.business_id
  WHERE v.sale_id=NEW.sale_id AND (
  (v.quote_id IS NULL AND v.quote_version_id IS NULL AND JSON_CONTAINS(v.snapshot_json,JSON_OBJECT('product_id',CAST(NEW.product_id AS UNSIGNED)), '$.lines')=1)
- OR EXISTS(SELECT 1 FROM maderas7_ttrazabilidad.quote_items i WHERE i.quote_id=v.quote_id AND i.product_id=NEW.product_id)
+ OR EXISTS(SELECT 1 FROM quote_items i WHERE i.quote_id=v.quote_id AND i.product_id=NEW.product_id)
  )) THEN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Producto UF: requiere snapshot comercial de venta.';
  END IF;

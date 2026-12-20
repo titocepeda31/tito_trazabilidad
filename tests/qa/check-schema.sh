@@ -176,3 +176,15 @@ test "$(sql -e 'SELECT SUM(p.amount_clp) FROM bank_transfer_allocations l JOIN c
 curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id" | jq -e '.transfer.applied_clp == 450000 and .transfer.remaining_clp == 100000 and (.allocations | length) == 4'
 curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.total == 0 and .summary.received_clp == 0'
 echo 'RT014 HTTP concurrent allocation and tenant accounting checks passed'
+
+# Cross-module regression on the same isolated fixture after allocation/reversal.
+get_qa() { curl -fsS -H "Authorization: Bearer $1" "$base$2"; }
+for period in all_time month; do
+  get_qa "$token" "/reports/financial-summary?period=$period" | jq -e '.summary | .receivables_clp == 290000 and .bank_transfer_received_clp == 550000 and .bank_transfer_unapplied_clp == 100000 and .credit_payments_clp == 0 and .net_collections_declared_clp == 550000'
+  get_qa "$other" "/reports/financial-summary?period=$period" | jq -e '.summary | .receivables_clp == 250000 and .bank_transfer_received_clp == 0 and .net_collections_declared_clp == 0'
+  get_qa "$token" "/reports/management-dashboard?period=$period" | jq -e '.financial | .receivables_clp == 290000 and .bank_transfer_received_clp == 550000 and .net_collections_declared_clp == 550000'
+done
+month=${day:0:7}
+get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson id "$id" '.enabled == true and (.sources | length) == 1 and .sources[0].kind == "bank_transfer_receipt" and .sources[0].amount_clp == 550000 and (.entries | any((.id|tonumber)==501 and .reserved_transfer_id==$id))'
+get_qa "$other" "/reports/bank-reconciliation?month=$month" | jq -e '(.sources | length)==0 and (.entries | length)==1 and (.entries[0].id|tonumber)==601'
+echo 'RT014 cross-module credit, financial dashboard and bank reconciliation checks passed'

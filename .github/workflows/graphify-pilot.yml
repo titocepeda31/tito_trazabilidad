@@ -2,8 +2,8 @@ name: Graphify pilot
 on:
   workflow_dispatch:
   push:
-    branches: [docs/graphify-pilot]
-    paths: ['.github/workflows/graphify-pilot.yml']
+    branches: [main, docs/graphify-pilot]
+    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml']
 
 permissions:
   contents: read

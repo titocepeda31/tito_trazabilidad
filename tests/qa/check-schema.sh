@@ -265,3 +265,28 @@ post /users/12/commission "$(jq -nc --argjson v "$v1" '{commission_bps:300,expec
 get_qa "$token" /users/12/commission-history | jq -e '(.history|length)==2 and (.history[0].new_bps|tonumber)==300 and (.history[1].new_bps|tonumber)==250'
 get_qa "$token" /users/commissions | jq -e '(.commissions|any((.user_id|tonumber)==11 and (.commission_bps|tonumber)==400)) and (.commissions|any((.user_id|tonumber)==12 and (.commission_bps|tonumber)==300))'
 echo 'RT002 HTTP commission configuration and history passed'
+
+# Branch lifecycle and positive inventory isolation with synthetic stock.
+a=$(post /organization/branches '{"code":"QA-A","name":"QA North"}' | jq -er '.id')
+b=$(post /organization/branches '{"code":"QA-B","name":"QA South"}' | jq -er '.id')
+expect_status 403 "$cashier" /organization/branches '{"code":"DENIED","name":"Denied"}'
+expect_status 404 "$other" "/organization/branches/$a/update" '{"name":"Denied","is_active":true}'
+post "/organization/branches/$a/update" '{"name":"QA North updated","city":"Talca","is_active":true}' | jq -e '.ok'
+get_qa "$token" /organization | jq -e --argjson a "$a" '.branches|any((.id|tonumber)==$a and .name=="QA North updated" and .city=="Talca")'
+sql -e "INSERT INTO warehouses(id,business_id,code,name) VALUES(901,1,'QA-W1','QA Warehouse 1'),(902,1,'QA-W2','QA Warehouse 2'),(903,2,'QA-W3','QA Warehouse 3'); INSERT INTO products(id,business_id,name,price_clp,stock_qty) VALUES(901,1,'QA Product A',1000,12),(902,2,'QA Product B',1000,9); INSERT INTO warehouse_stocks(business_id,warehouse_id,product_id,qty) VALUES(1,901,901,5),(1,902,901,7),(2,903,902,9)"
+post /organization/warehouses/901/branch "$(jq -nc --argjson a "$a" '{branch_id:$a}')" | jq -e '.ok'
+post /organization/warehouses/902/branch "$(jq -nc --argjson b "$b" '{branch_id:$b}')" | jq -e '.ok'
+expect_status 404 "$token" /organization/warehouses/903/branch "$(jq -nc --argjson a "$a" '{branch_id:$a}')"
+expect_status 409 "$token" "/organization/branches/$a/update" '{"name":"QA North updated","is_active":false}'
+post "/users/$newuser/update" '{"is_active":true}' | jq -e '.ok'
+post "/access/users/$newuser/branches" "$(jq -nc --argjson a "$a" '{scope:"selected",branch_ids:[$a]}')" | jq -e '.ok'
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /access/branch-inventory | jq -e '(.products|length)==1 and (.products[0].warehouse_id|tonumber)==901 and (.products[0].stock_qty|tonumber)==5'
+post "/access/users/$newuser/branches" "$(jq -nc --argjson b "$b" '{scope:"selected",branch_ids:[$b]}')" | jq -e '.ok'
+test "$(httpget "$seller" /me)" = 401
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /access/branch-inventory | jq -e '(.products|length)==1 and (.products[0].warehouse_id|tonumber)==902 and (.products[0].stock_qty|tonumber)==7'
+post /organization/warehouses/901/branch '{"branch_id":null}' | jq -e '.ok'
+post "/organization/branches/$a/update" '{"name":"QA North updated","is_active":false}' | jq -e '.ok'
+test "$(sql -e "SELECT is_active FROM branches WHERE id=$a")" = 0
+echo 'ACC branch creation, update, warehouse assignment, stock isolation and deactivation passed'

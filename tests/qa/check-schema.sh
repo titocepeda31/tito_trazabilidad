@@ -400,3 +400,28 @@ jq -e '.balance_clp==0' "$qa_tmp/response.json"
 test "$(sql -e "SELECT COUNT(*) FROM credit_payments WHERE account_id=$aid")" = 2
 test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$asid")" = 1000
 echo 'Credit fiado sale, stock, partial payment, settlement and tenant isolation passed'
+
+# RT010: initial payment and installment calendar on a real credit sale.
+# Replenish synthetic stock via the product trigger for this independent case.
+sql -e "UPDATE products SET stock_qty=stock_qty+3 WHERE id=901 AND business_id=1"
+d1=$(TZ=America/Santiago date -d '+30 days' +%F)
+d2=$(TZ=America/Santiago date -d '+60 days' +%F)
+d3=$(TZ=America/Santiago date -d '+90 days' +%F)
+plan=$(jq -nc --arg d1 "$d1" --arg d2 "$d2" --arg d3 "$d3" '{request_id:"a0000000-0000-4000-8000-000000000001",client_id:102,due_date:$d1,warehouse_id:901,items:[{product_id:901,quantity:3,unit_price_clp:1000}],installment_plan:{initial_payment_clp:600,initial_payment_method:"efectivo",installments:[{due_on:$d1,amount_clp:800},{due_on:$d2,amount_clp:800},{due_on:$d3,amount_clp:800}]}}')
+expect_status 422 "$token" /credit/sales "$(jq -c '.installment_plan.installments[0].amount_clp=801' <<< "$plan")"
+expect_status 201 "$token" /credit/sales "$plan"
+pid=$(jq -er '.account_id' "$qa_tmp/response.json")
+psale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /credit/sales "$plan"
+test "$(sql -e "SELECT COUNT(*) FROM credit_installment_plans WHERE account_id=$pid AND initial_payment_clp=600 AND JSON_LENGTH(installments_json)=3")" = 1
+test "$(sql -e "SELECT SUM(amount_clp) FROM credit_payments WHERE account_id=$pid")" = 600
+test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$asid")" = 1600
+test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$psale AND rate_bps=400 AND commission_clp=120")" = 1
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==2400'
+expect_status 201 "$token" "/credit/accounts/$pid/payments" '{"request_id":"a0000000-0000-4000-8000-000000000002","amount_clp":1000,"method":"efectivo"}'
+jq -e '.balance_clp==1400' "$qa_tmp/response.json"
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==1400'
+expect_status 201 "$token" "/credit/accounts/$pid/payments" '{"request_id":"a0000000-0000-4000-8000-000000000003","amount_clp":1400,"method":"efectivo"}'
+jq -e '.balance_clp==0' "$qa_tmp/response.json"
+test "$(sql -e "SELECT SUM(amount_clp) FROM credit_payments WHERE account_id=$pid")" = 3000
+echo 'RT010 initial payment, installment persistence, commission and full settlement passed'

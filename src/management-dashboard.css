@@ -36,3 +36,26 @@
 @media(max-width:1150px){.mg-dashboard .mg-results .mg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.mg-dashboard .panel.pad{padding:16px}.mg-dashboard{gap:14px}.mg-operations-summary .mg-metrics.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-trend .mg-bar-track{height:90px}}
 @media(max-width:400px){.mg-dashboard .mg-metric{padding:10px}.mg-dashboard .mg-results .mg-metric>strong{font-size:19px}.mg-dashboard .mg-periods>button{flex:1 1 auto}.mg-trend .mg-chart{gap:4px}}
+
+/* Compact executive overview; detail views retain their original layout. */
+.mg-summary{gap:12px}
+.mg-summary .mg-toolbar{padding:8px 12px;border:0;background:transparent;box-shadow:none}
+.mg-summary .mg-heading{margin-bottom:10px;align-items:center}
+.mg-summary .mg-heading h3{font-size:16px}
+.mg-summary .mg-overview .mg-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mg-summary .mg-overview .mg-metric{padding:16px;border-radius:12px;min-height:112px;box-shadow:0 2px 6px #173b3010}
+.mg-summary .mg-overview .mg-metric-featured{background:#087c68;border-color:#087c68;color:white}
+.mg-summary .mg-overview .mg-metric-featured>span,.mg-summary .mg-overview .mg-metric-featured>strong,.mg-summary .mg-overview .mg-metric-featured>small{color:white}
+.mg-summary .mg-overview .mg-metric>span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#18876f;margin-right:7px}
+.mg-summary .mg-overview .mg-metric-featured>span:before{background:#b7f0db}
+.mg-summary .mg-coverage{font-size:12px;color:#8a5a17;margin:5px 0}
+.mg-summary .mg-insights{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start}
+.mg-summary .mg-insights>.mg-split{grid-template-columns:1fr;gap:12px}
+.mg-summary .panel.pad{padding:14px}
+.mg-summary .mg-current-compact .mg-metrics,.mg-summary .mg-operations-summary .mg-metrics.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}
+.mg-summary .mg-current-compact .mg-metric,.mg-summary .mg-operations-summary .mg-metric{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px 4px;border:0;border-bottom:1px solid #e4eae8;border-radius:0;background:transparent;min-height:42px}
+.mg-summary .mg-current-compact .mg-metric>strong,.mg-summary .mg-operations-summary .mg-metric>strong{font-size:17px;letter-spacing:0}
+.mg-summary .mg-attention>strong{color:#a15b12}
+.mg-summary .mg-current-actions{margin-top:8px}
+@media(max-width:1100px){.mg-summary .mg-insights{grid-template-columns:1fr}.mg-summary .mg-insights>.mg-split{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-summary .mg-overview .mg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-summary .mg-current-compact .mg-metrics,.mg-summary .mg-operations-summary .mg-metrics.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mg-summary .mg-insights>.mg-split,.mg-summary .mg-current-compact .mg-metrics,.mg-summary .mg-operations-summary .mg-metrics.compact{grid-template-columns:1fr}.mg-summary .mg-overview .mg-metric{padding:10px;min-height:100px}}

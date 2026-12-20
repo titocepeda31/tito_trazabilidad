@@ -1196,6 +1196,7 @@ function timeChile(raw) {
 
 function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte,onStartReturn,businessName}) {
   const [detail,setDetail]=useState(null);
+  const [salesSection,setSalesSection]=useState('history');
   const [discountAuthorization,setDiscountAuthorization]=useState(null);
   const [voidTarget,setVoidTarget]=useState(null);
   const [returnCount,setReturnCount]=useState(null);
@@ -1273,23 +1274,29 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
     finally{setBusy(false);}
   }
   const lineDiscount=(item)=>Math.max(0,Math.round(Number(item.quantity)*(Number(item.list_price_clp)-Number(item.unit_price_clp))));
-  return <>
-    <div className="section-intro"><div><p className="eyebrow">HISTORIAL</p><h2>Ventas registradas</h2><p className="muted">Selecciona una venta para revisar sus productos y descuentos.</p></div><button className="ghost" onClick={onRefresh}>↻ Actualizar</button></div>
-    <div className="stats-grid two"><Stat label="Ventas listadas" value={sales.length} detail="Máximo 100 (incluye anuladas)" ico="◷"/><Stat label="Ventas vigentes (bruto)" value={pesos(total)} detail="Sin descontar devoluciones; máximo 100 ventas. NO representa cobros." ico="$"/></div>
-    {canVoid&&<FinancialSummary request={request} notify={notify} variant="compact"/>}
-    <section className="panel">
-      <div className="list-filters">
+  const showSummary=canVoid&&salesSection==='summary';
+  return <div className="sales-page">
+    <div className="section-intro"><div><p className="eyebrow">HISTORIAL</p><h2>Ventas registradas</h2><p className="muted">{showSummary?'Consulta las ventas, cobros y cuentas por cobrar del negocio.':'Selecciona una venta para revisar sus productos y descuentos.'}</p></div>{!showSummary&&<button type="button" className="ghost" disabled={busy} onClick={onRefresh}>↻ Actualizar</button>}</div>
+    {canVoid&&<SectionNav label="Secciones de ventas"><SectionNavItem active={!showSummary} disabled={busy} onClick={()=>setSalesSection('history')}>Historial de ventas</SectionNavItem><SectionNavItem active={showSummary} disabled={busy} onClick={()=>setSalesSection('summary')}>Resumen financiero</SectionNavItem></SectionNav>}
+    <div className="sales-history" hidden={showSummary}>
+    <div className="stats-grid two sales-stats"><Stat label="Ventas listadas" value={sales.length} detail="Máximo 100 (incluye anuladas)" ico="◷"/><Stat label="Ventas vigentes (bruto)" value={pesos(total)} detail="Sin descontar devoluciones; máximo 100 ventas. NO representa cobros." ico="$"/></div>
+    <section className="panel pad sales-list">
+      <div className="sales-list-heading"><h3>Historial de ventas</h3></div>
+      <div className="list-filters sales-filters">
         <label>Buscar venta<input type="search" placeholder="N.º, vendedor o medio de pago…" value={salesQuery} onChange={e=>setSalesQuery(e.target.value)}/></label>
         <label>Período<select value={salesPeriod} onChange={e=>setSalesPeriod(e.target.value)}><option value="all">Últimas cargadas</option><option value="today">Hoy</option><option value="week">Esta semana</option><option value="month">Este mes</option></select></label>
         <label>Estado<select value={salesStatus} onChange={e=>setSalesStatus(e.target.value)}><option value="all">Todas</option><option value="completed">Vigentes</option><option value="voided">Anuladas</option></select></label>
       </div><p className="list-filter-note">Los filtros y páginas se aplican solo a las últimas {sales.length} ventas descargadas (máximo 100); no consultan el historial completo del servidor.</p>
       <div className="table-wrap"><table><thead><tr><th>Venta</th><th>Cliente</th><th>Fecha Chile</th><th>Vendedor</th><th>Sucursal</th><th>Medio</th><th>Estado</th><th>Total</th><th>Detalle</th></tr></thead><tbody>{salesPageData.rows.map(s=><tr key={s.id}><td><strong>#{s.id}</strong></td><td>{s.client_name||(s.customer_mode==='consumer_final'?'Consumidor final':'—')}</td><td>{timeChile(s.created_at)}</td><td>{s.seller_email||'—'}</td><td>{s.warehouse_name||'Local original'}</td><td className="capitalize">{creditSales[s.id]?"Crédito":s.payment_method}</td><td><span className={'pill '+((s.status||'completed')==='voided'?'amber':'green')}>{(s.status||'completed')==='voided'?'Anulada':'Vigente'}</span></td><td><strong className={(s.status||'completed')==='voided'?'muted':''}>{pesos(s.total_clp)}</strong></td><td><button className="ghost mini" disabled={busy} onClick={()=>openSale(s.id)}>Ver</button></td></tr>)}</tbody></table>{filteredSales.length===0&&<Empty text={sales.length===0?"Todavía no hay ventas registradas.":"No hay ventas que coincidan con estos filtros en los registros cargados."}/>}</div>
       <div className="list-pagination"><span>{salesPageData.total} ventas encontradas · Página {salesPageData.page} de {salesPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={salesPageData.page<=1} onClick={()=>setSalesPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={salesPageData.page>=salesPageData.pages} onClick={()=>setSalesPage(p=>p+1)}>Siguiente →</button></div></div></section>
-    {detail&&<Modal title={'Venta #'+detail.sale.id+' · '+(detail.sale.warehouse_name||'Local original')} onClose={()=>setDetail(null)}>
+    </div>
+    {canVoid&&<div className="sales-summary" hidden={!showSummary}><FinancialSummary request={request} notify={notify} variant="compact"/></div>}
+    {detail&&<Modal className="sale-detail-dialog" title={'Venta #'+detail.sale.id+' · '+(detail.sale.warehouse_name||'Local original')} onClose={()=>setDetail(null)}>
+      <div className="sales-detail-body">
       {detail.sale.status==='voided'&&<div className="warning-box"><strong>Venta anulada</strong><p>Motivo: {detail.sale.void_reason||'No informado'}</p><p>Por: {detail.sale.voided_by_email||'Administrador'} · {timeChile(detail.sale.voided_at)}</p></div>}
       {discountAuthorization&&<div className="discount-authorization-audit"><strong>Descuento autorizado</strong><span>Administrador: {discountAuthorization.supervisor_email} · {timeChile(discountAuthorization.approved_at)}</span></div>}
-      <div className="sale-meta"><div><small>Fecha</small><strong>{timeChile(detail.sale.created_at)}</strong></div><div><small>Vendedor</small><strong>{detail.sale.seller_email||'—'}</strong></div><div><small>Medio registrado</small><strong className="capitalize">{creditSales[detail.sale.id]?'Crédito · pago diferido':detail.sale.payment_method}</strong></div></div>
-      <div className="table-wrap"><table className="sale-detail-table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>{detail.items.map(item=><tr key={item.id}><td><strong>{item.product_name||'Producto #'+item.product_id}</strong><small className="sub">{item.sku||''}</small>{item.serial_numbers?.length>0&&<small className="sub">Series: {item.serial_numbers.join(', ')}</small>}{lineDiscount(item)>0&&<small className="discount-line">Rebaja: {pesos(lineDiscount(item))} · {item.discount_reason||'Sin motivo registrado'}</small>}</td><td>{qtyFormat(item.quantity)}</td><td>{pesos(item.unit_price_clp)}</td><td><strong>{pesos(item.subtotal_clp)}</strong></td></tr>)}</tbody></table></div>
+      <div className="sale-meta"><div><small>Fecha</small><strong>{timeChile(detail.sale.created_at)}</strong></div><div><small>Vendedor</small><strong>{detail.sale.seller_email||'—'}</strong></div><div><small>Medio registrado</small><strong className="capitalize">{creditSales[detail.sale.id]?'Crédito · pago diferido':detail.sale.payment_method}</strong></div>{(detail.sale.client_name||detail.sale.serial_client_name||detail.sale.customer_mode==='consumer_final')&&<div><small>Cliente</small><strong>{detail.sale.client_name||detail.sale.serial_client_name||'Consumidor final'}{detail.sale.client_rut?' · '+detail.sale.client_rut:''}</strong></div>}</div>
+      <section className="sales-detail-products"><h4>Productos de la venta</h4><div className="table-wrap"><table className="sale-detail-table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>{detail.items.map(item=><tr key={item.id}><td><strong>{item.product_name||'Producto #'+item.product_id}</strong><small className="sub">{item.sku||''}</small>{item.serial_numbers?.length>0&&<small className="sub">Series: {item.serial_numbers.join(', ')}</small>}{lineDiscount(item)>0&&<small className="discount-line">Rebaja: {pesos(lineDiscount(item))} · {item.discount_reason||'Sin motivo registrado'}</small>}</td><td>{qtyFormat(item.quantity)}</td><td>{pesos(item.unit_price_clp)}</td><td><strong>{pesos(item.subtotal_clp)}</strong></td></tr>)}</tbody></table></div></section>
       {detail.sale.commercial&&<div className="panel pad"><strong>{detail.sale.commercial.quote_id?'Origen: cotización #'+detail.sale.commercial.quote_id:'Venta directa comercial'}</strong><p>Unidad acordada: {detail.sale.commercial.operation_unit} · Fecha de liquidación: {detail.sale.commercial.settlement_date}</p>{detail.sale.commercial.operation_unit==='UF'&&<p>Importe acordado: {Number(detail.sale.commercial.quoted_total_uf??detail.sale.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF · UF aplicada: ${Number(detail.sale.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}</p>}{detail.sale.commercial.quote_id?<p>Equivalente al cotizar: {pesos(detail.sale.commercial.quoted_total_clp)}</p>:detail.sale.commercial.operation_unit==='CLP'&&<p>UF de referencia: ${Number(detail.sale.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})} · {Number(detail.sale.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</p>}</div>}
       {detail.sale.payment_lines?.length>0&&<section className="panel pad"><h4>Componentes de pago</h4><div className="table-wrap"><table><thead><tr><th>Medio</th><th>Importe</th><th>Referencia</th></tr></thead><tbody>{detail.sale.payment_lines.map(p=><tr key={p.id}><td>{{efectivo:'Efectivo',transferencia:'Transferencia',debito:'Débito',tarjeta_credito:'Tarjeta de crédito',otro:'Otro'}[p.method]||p.method}</td><td>{pesos(p.amount_clp)}</td><td>{p.reference||'—'}</td></tr>)}</tbody></table></div></section>}
       <div className="sale-detail-total"><span>Total registrado</span><strong>{pesos(detail.sale.total_clp)}</strong></div>
@@ -1300,21 +1307,22 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
         <p className="helper">Se abrirá un PDF con el detalle de esta venta; podrás imprimirlo o guardarlo desde el navegador.</p>
       </div>
       {canVoid&&detail.sale.status!=='voided'&&creditSales[detail.sale.id]&&<p className="warning-box">Esta venta es a crédito. Para registrar una devolución, una anulación completa o un reembolso, usa Más → Clientes → Documentos por cobrar → Ver / gestionar. Allí se ajustan conjuntamente deuda e inventario.</p>}
-      {(detail.sale.client_name||detail.sale.serial_client_name||detail.sale.customer_mode==='consumer_final')&&<p><strong>Cliente:</strong> {detail.sale.client_name||detail.sale.serial_client_name||'Consumidor final'}{detail.sale.client_rut?' · '+detail.sale.client_rut:''}</p>}
+
       {canVoid&&detail.sale.status!=='voided'&&!creditSales[detail.sale.id]&&<div className="sale-return-actions"><button className="primary wide" type="button" disabled={busy} onClick={()=>{setDetail(null);onStartReturn(detail.sale.id);}}>↩ Registrar devolución de productos</button>
         {returnCount===0?<button className="ghost wide danger-button" disabled={busy} onClick={()=>setVoidTarget(detail.sale)}>Anular esta venta y reponer todo el stock</button>:<p className="helper">{returnCount>0?'Esta venta ya tiene devoluciones: no corresponde una anulación total.': 'La anulación total requiere verificar el historial de devoluciones en la API.'}</p>}
       </div>}
       <p className="helper">Registro interno de venta. No reemplaza boleta o factura del SII.</p>
+      </div>
     </Modal>}
-    {voidTarget&&<Modal title={'Anular venta #'+voidTarget.id} onClose={()=>setVoidTarget(null)}>
+    {voidTarget&&<Modal className="sale-void-dialog" title={'Anular venta #'+voidTarget.id} onClose={()=>setVoidTarget(null)}>
       <div className="warning-box"><strong>Operación irreversible desde Tito POS</strong><p>Se mantendrá el registro y se devolverán las cantidades al inventario una sola vez. No hay reembolso bancario ni anulación de boletas SII.</p></div>
       <form className="formstack" onSubmit={voidSale}>
-        {voidTarget.serial_client_name&&<label><input type="checkbox" name="serial_inspection_confirmed" required/> Confirmo que recibí físicamente todas las series de la venta, están completas y aptas para reventa.</label>}
+        {voidTarget.serial_client_name&&<label className="sales-inspection-check"><input type="checkbox" name="serial_inspection_confirmed" required/> Confirmo que recibí físicamente todas las series de la venta, están completas y aptas para reventa.</label>}
         <label>Motivo de anulación<textarea name="reason" required minLength="5" maxLength="250" rows="3" placeholder="Ej. Venta registrada por error"/></label>
         <button className="primary wide" disabled={busy}>{busy?'Procesando…':'Confirmar anulación'}</button>
       </form>
     </Modal>}
-  </>;
+  </div>;
 }
 
 function UsersPanel({request,notify,ownId}) {
@@ -1472,6 +1480,6 @@ function UsersPanel({request,notify,ownId}) {
     {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" defaultValue="cashier"><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label><PasswordField label="Contraseña (mínimo 12 caracteres)" name="password" minLength={12} maxLength={72} required autoComplete="new-password"/><PasswordField label="Repetir contraseña" name="confirm" minLength={12} required autoComplete="new-password"/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
   </>;
 }
-function Modal({title,onClose,children}) { useEffect(()=>{function esc(e){if(e.key==='Escape')onClose();}document.addEventListener('keydown',esc);return()=>document.removeEventListener('keydown',esc);},[onClose]);return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className="modal" role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h3>{title}</h3><button className="ghost close" onClick={onClose} aria-label="Cerrar">×</button></div>{children}</div></div>}
+function Modal({title,onClose,children,className=''}) { useEffect(()=>{function esc(e){if(e.key==='Escape')onClose();}document.addEventListener('keydown',esc);return()=>document.removeEventListener('keydown',esc);},[onClose]);return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className={className?`modal ${className}`:"modal"} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h3>{title}</h3><button className="ghost close" onClick={onClose} aria-label="Cerrar">×</button></div>{children}</div></div>}
 
 createRoot(document.getElementById('root')).render(new URLSearchParams(window.location.search).get('platform')==='1'?<PlatformPanel/>:<App/>);

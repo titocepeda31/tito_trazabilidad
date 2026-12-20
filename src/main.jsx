@@ -228,6 +228,7 @@ function App() {
   const [serverOk, setServerOk] = useState(false);
   const [approvalRequests,setApprovalRequests]=useState([]);
   const [approvalLoading,setApprovalLoading]=useState(false);
+  const [approvalSection,setApprovalSection]=useState('discounts');
   const [notice, setNotice] = useState(null);
   const [loginBusy, setLoginBusy] = useState(false);
   const noticeTimer = useRef(null);
@@ -385,14 +386,14 @@ function App() {
   const terminalCanSell=terminalVerified(terminalStatus);
   const cashCanSell=cashSessionVerified(cashStatus,terminalStatus);
   const salesScreenReady=terminalCanSell&&cashCanSell&&!terminalChecking&&!cashChecking;
-  const {handledElsewhere,loginInNewTab}=useApprovalPushNavigation({token,user,onOpen:()=>{setPage('aprobaciones');void refreshApprovals();}});
+  const {handledElsewhere,loginInNewTab}=useApprovalPushNavigation({token,user,onOpen:()=>{setApprovalSection('discounts');setPage('aprobaciones');void refreshApprovals();}});
   // Un enlace push abre la bandeja solo después de autenticar al administrador.
   useEffect(()=>{
     if(!token||user?.role!=='admin')return;
     const url=new URL(window.location.href);
     const requested=url.searchParams.get('approval_request');
     if(requested&&/^[1-9][0-9]*$/.test(requested)){
-      setPage('aprobaciones');
+      setApprovalSection('discounts');setPage('aprobaciones');
       url.searchParams.delete('approval_request');
       window.history.replaceState(null,'',url.pathname+url.search+url.hash);
     }
@@ -439,7 +440,7 @@ function App() {
         })}</nav>
         <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link" onClick={logout}>Cerrar sesión ↗</button></div>
       </aside>
-      <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{isAdmin&&<CreditAlertsIndicator key={user?.business_id} request={request} onOpen={()=>{setCreatingSaleClient(false);setManagementTarget({page:'clientes',alerts:true});setPage('clientes');}}/>}{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>setPage('aprobaciones')}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
+      <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{isAdmin&&<CreditAlertsIndicator key={user?.business_id} request={request} onOpen={()=>{setCreatingSaleClient(false);setManagementTarget({page:'clientes',alerts:true});setPage('clientes');}}/>}{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>{setApprovalSection('discounts');setPage('aprobaciones');}}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
       <main className="main-content">
         {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={(p,id)=>{setManagementTarget(p==='clientes'&&id==='alerts'?{page:p,alerts:true}:Number.isSafeInteger(id)&&id>0?{page:p,id}:null);if(p==='dte'){setDteSaleId(Number.isSafeInteger(id)&&id>0?id:null);setDteIssue(true);}if(p==='trazabilidad')setTraceUnitId(null);if(p==='caja')goCash('turns');else setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
         {page==='inicio' && !isAdmin && <><div className="section-intro"><div><p className="eyebrow">RESUMEN GENERAL</p><h2>Tu negocio, en orden.</h2><p className="muted">Productos y movimientos registrados en Tito POS.</p></div><button className="primary" onClick={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}>+ Nueva venta</button></div>
@@ -493,8 +494,15 @@ function App() {
         {page==='clientes' && isAdmin && <ClientsPanel initialAlerts={managementTarget?.page==='clientes'&&managementTarget.alerts?managementTarget:null} initialCollection={managementTarget?.page==='clientes'?managementTarget.id:null} request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='cotizaciones' && user?.role==='cashier' && !user?.custom_role && <SellerQuotePanel request={request}/> }
-        {page==='aprobaciones' && isAdmin && <CreditApprovalsPanel request={request} notify={notify}/>}
-        {page==='aprobaciones' && canApproveDiscounts && <RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin} />}
+        {page==='aprobaciones' && (isAdmin||canApproveDiscounts) && <section className="approvals-module">
+          <div className="section-intro"><div><p className="eyebrow">SUPERVISIÓN</p><h2>Autorizaciones</h2><p className="muted">{isAdmin?'Solicitudes de descuento y crédito, y su historial.':'Solicitudes de descuento y su historial.'}</p></div></div>
+          <SectionNav label="Secciones de autorizaciones">
+            {canApproveDiscounts&&<SectionNavItem active={!isAdmin||approvalSection==='discounts'} onClick={()=>setApprovalSection('discounts')}>Descuentos</SectionNavItem>}
+            {isAdmin&&<SectionNavItem active={approvalSection==='credit'} onClick={()=>setApprovalSection('credit')}>Crédito</SectionNavItem>}
+          </SectionNav>
+          {canApproveDiscounts&&<div hidden={isAdmin&&approvalSection==='credit'}><RemoteApprovalsPanel requests={approvalRequests} request={request} notify={notify} onRefresh={refreshApprovals} loading={approvalLoading} canManagePush={isAdmin}/></div>}
+          {isAdmin&&<div hidden={approvalSection!=='credit'}><CreditApprovalsPanel request={request} notify={notify}/></div>}
+        </section>}
         {page==='mas' && <div className="more-page"><div className="section-intro"><div><p className="eyebrow">OPERACIONES</p><h2>Más herramientas</h2><p className="muted">Encuentra las funciones agrupadas por proceso.</p></div></div><MenuSearch value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={moreGroups}/>{moreGroups.map(g=><section key={g.key} style={{marginBottom:24}}><h3 style={{marginBottom:10}}>{g.label}</h3><div className="more-menu">{g.items.map(m=><button type="button" key={m.key} className="panel pad more-option" onClick={()=>selectMenuModule(m.key)}><span>{m.ico}</span><strong>{m.label}{m.key==='aprobaciones'&&pendingApprovals>0?' ('+pendingApprovals+')':''}</strong><span>→</span></button>)}</div></section>)}</div>}
       </main></div>
       <nav className="bottom-nav">{visibleMenu.filter(m=>mobilePrimaryKeys.includes(m.key)).map(item=><button key={item.key} className={page===item.key?'active':''} onClick={()=>setPage(item.key)}><span>{item.ico}</span>{item.label}</button>)}<button className={page==='mas'||!mobilePrimaryKeys.includes(page)?'active':''} onClick={()=>setPage('mas')}><span>⋯</span>Más</button></nav>

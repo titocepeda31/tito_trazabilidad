@@ -115,7 +115,6 @@ export default function RemoteApprovalsPanel({request,notify,onRefresh,loading,c
   const pages=Math.max(1,Number(result.pages)||1);
   const current=Math.min(page,pages);
   return <div className="remote-approvals-page">
-    <div className="section-intro approval-page-heading"><div><p className="eyebrow">SUPERVISIÓN</p><h2>Autorizaciones</h2><p className="muted">Solicitudes de descuento y su historial.</p></div></div>
     <section className="panel pad approval-filter-panel" aria-label="Buscar y filtrar autorizaciones">
       <div className="approval-quick-filters">
         <label>Mostrar solicitudes<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);setExpanded(null);}}>

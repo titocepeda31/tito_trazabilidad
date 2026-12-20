@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,pesos} from './api.js';
 import {TaxProductsPanel,DteTaxReview} from './DteTaxPanel.jsx';
@@ -108,25 +109,27 @@ export default function DtePanel({request,notify,onNavigate,initialSale='',initi
  const s=selected?.snapshot;
  return <div className="formstack"><div className="section-intro" style={{marginBottom:0}}><div><h2>Documentos tributarios</h2><p className="helper">Consulta documentos, borradores y pruebas por separado. Emisión oficial desde Tito deshabilitada.</p></div></div>
  {error&&<p className="warning-box" role="alert">{error}</p>}{uncertain&&<button className="primary" disabled={busy} onClick={()=>command()}>Reintentar misma solicitud</button>}
- <nav aria-label="Funciones tributarias" className="panel" style={{padding:12,display:'grid',gap:10}}>
- <div className="inline-actions" style={{flexWrap:'wrap'}}>
- {initialSale&&<button type="button" className={screen==='saleIssue'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('saleIssue');}}>Facturar venta #{initialSale}</button>}
- <button className={screen==='salesReview'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('salesReview');}}>Ventas por revisar</button>
- <button className={screen==='registry'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('registry');}}>Documentos comerciales</button>
- <button className={screen==='development'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('development');}}>Documentos de desarrollo</button>
- <button className={['list','new','detail'].includes(screen)?'primary':'ghost'} disabled={locked} onClick={()=>read(()=>list(1))}>Borradores</button>
- <button className={screen==='guides'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('guides');}}>Guías de despacho</button>
+ <div className="panel dte-navigation-panel">
+ <div className="inline-actions">{initialSale&&<button type="button" className="primary" disabled={locked} onClick={()=>{setTarget(null);setScreen('saleIssue');}}>Facturar venta #{initialSale}</button>}<button type="button" className="primary" disabled={locked||!config} onClick={()=>setScreen('new')}>Nuevo borrador</button></div>
+ <SectionNav label="Funciones tributarias">
+ 
+ <SectionNavItem active={screen==='salesReview'} disabled={locked} onClick={()=>{setTarget(null);setScreen('salesReview');}}>Ventas por revisar</SectionNavItem>
+ <SectionNavItem active={screen==='registry'} disabled={locked} onClick={()=>{setTarget(null);setScreen('registry');}}>Documentos comerciales</SectionNavItem>
+ <SectionNavItem active={screen==='development'} disabled={locked} onClick={()=>{setTarget(null);setScreen('development');}}>Documentos de desarrollo</SectionNavItem>
+ <SectionNavItem active={['list','new','detail'].includes(screen)} disabled={locked} onClick={()=>read(()=>list(1))}>Borradores</SectionNavItem>
+ <SectionNavItem active={screen==='guides'} disabled={locked} onClick={()=>{setTarget(null);setScreen('guides');}}>Guías de despacho</SectionNavItem>
+ </SectionNav>
+ <details open={['originals','new','lookup','reviews','sandbox','config','card','tax'].includes(screen)||undefined}><summary style={{cursor:'pointer',fontWeight:700}}>Administración y configuración tributaria</summary><SectionNav label="Administración y configuración tributaria">
+ <SectionNavItem active={screen==='originals'} disabled={locked} onClick={()=>{setTarget(null);setScreen('originals');}}>Originales registrados</SectionNavItem>
+ 
+ <SectionNavItem active={screen==='lookup'} disabled={locked} onClick={()=>openLookup()}>Consultar en OpenFactura</SectionNavItem>
+ <SectionNavItem active={screen==='reviews'} disabled={locked} onClick={()=>setScreen('reviews')}>Revisión de emisiones</SectionNavItem>
+ <SectionNavItem active={screen==='sandbox'} disabled={locked} onClick={()=>setScreen('sandbox')}>Laboratorio de pruebas DTE</SectionNavItem>
+ <SectionNavItem active={screen==='config'} disabled={locked} onClick={()=>read(async()=>{await loadConfig();setScreen('config');})}>Configuración tributaria</SectionNavItem>
+ <SectionNavItem active={screen==='card'} disabled={locked} onClick={()=>setScreen('card')}>Pagos con tarjeta</SectionNavItem>
+ <SectionNavItem active={screen==='tax'} disabled={locked} onClick={()=>setScreen('tax')}>Impuestos por producto</SectionNavItem>
+ </SectionNav></details>
  </div>
- <details open={['originals','new','lookup','reviews','sandbox','config','card','tax'].includes(screen)||undefined}><summary style={{cursor:'pointer',fontWeight:700}}>Administración y configuración tributaria</summary><div className="inline-actions" style={{flexWrap:'wrap',paddingTop:10}}>
- <button className={screen==='originals'?'primary':'ghost'} disabled={locked} onClick={()=>{setTarget(null);setScreen('originals');}}>Originales registrados</button>
- <button className={screen==='new'?'primary':'ghost'} disabled={locked||!config} onClick={()=>setScreen('new')}>Nuevo borrador</button>
- <button className={screen==='lookup'?'primary':'ghost'} disabled={locked} onClick={()=>openLookup()}>Consultar en OpenFactura</button>
- <button className={screen==='reviews'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('reviews')}>Revisión de emisiones</button>
- <button className={screen==='sandbox'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('sandbox')}>Laboratorio de pruebas DTE</button>
- <button className={screen==='config'?'primary':'ghost'} disabled={locked} onClick={()=>read(async()=>{await loadConfig();setScreen('config');})}>Configuración tributaria</button>
- <button className={screen==='card'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('card')}>Pagos con tarjeta</button>
- <button className={screen==='tax'?'primary':'ghost'} disabled={locked} onClick={()=>setScreen('tax')}>Impuestos por producto</button>
- </div></details></nav>
  {screen==='development'&&<><DevelopmentDocuments request={request} initialSale={initialSale}/><AdvanceGuides request={request}/><AdvanceReversals request={request} initialSale={initialSale}/></>}
 
  {screen==='saleIssue'&&(target?.sale_id||initialSale)&&<DteSaleIssue key={target?.sale_id||initialSale} request={request} saleId={target?.sale_id||initialSale} onOpen={id=>read(()=>view(id))} onConfig={()=>read(async()=>{await loadConfig();setScreen('config');})} onCard={()=>setScreen('card')} onRegistry={()=>setScreen('registry')}/>}

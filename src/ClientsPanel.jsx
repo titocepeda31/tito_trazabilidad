@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useMemo,useState} from 'react';
 import {newId,pesos} from './api.js';
 import CreditOperationsPanel from './CreditOperationsPanel.jsx';
@@ -20,13 +21,13 @@ const dateChile=s=>{
 export default function ClientsPanel(props){
   const [tab,setTab]=useState(props.initialCollection||props.initialAlerts?'credit':'commercial'),[editing,setEditing]=useState(false);
   useEffect(()=>{if(props.initialAlerts&&!props.createForSale){setEditing(false);setTab('credit');}},[props.initialAlerts,props.createForSale]);
-  return <>{!editing&&!props.createForSale&&<div className="role-nav" aria-label="Gestión de clientes">
-    <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
-    <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>
-    <button type="button" className={tab==='credit'?'primary':'ghost'} onClick={()=>setTab('credit')}>Documentos por cobrar</button>
-    <button type="button" className={tab==='cheques'?'primary':'ghost'} onClick={()=>setTab('cheques')}>Cheques</button>
-    <button type="button" className={tab==='transfers'?'primary':'ghost'} onClick={()=>setTab('transfers')}>Transferencias</button>
-  </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:tab==='cheques'?<CreditChequesPanel {...props}/>:tab==='transfers'?<CreditBankTransfersPanel {...props}/>:<LegacyCreditPanel {...props}/>}</>;
+  return <>{!editing&&!props.createForSale&&<SectionNav label="Gestión de clientes">
+    <SectionNavItem active={tab==='commercial'} onClick={()=>setTab('commercial')}>Clientes</SectionNavItem>
+    <SectionNavItem active={tab==='import'} onClick={()=>setTab('import')}>Importar clientes</SectionNavItem>
+    <SectionNavItem active={tab==='credit'} onClick={()=>setTab('credit')}>Documentos por cobrar</SectionNavItem>
+    <SectionNavItem active={tab==='cheques'} onClick={()=>setTab('cheques')}>Cheques</SectionNavItem>
+    <SectionNavItem active={tab==='transfers'} onClick={()=>setTab('transfers')}>Transferencias</SectionNavItem>
+  </SectionNav>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:tab==='cheques'?<CreditChequesPanel {...props}/>:tab==='transfers'?<CreditBankTransfersPanel {...props}/>:<LegacyCreditPanel {...props}/>}</>;
 }
 function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);

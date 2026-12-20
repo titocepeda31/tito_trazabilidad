@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 
@@ -159,9 +160,9 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
 
   return <div className="receipts-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2>Mercadería</h2><p className="muted">Registra ingresos de mercadería y consulta recepciones y costos de adquisición.</p></div></div>
-    <nav className="receipt-section-nav" aria-label="Secciones de mercadería">
-      {[['new','Nueva recepción'],['history','Historial de recepciones'],['costs','Costos por proveedor']].map(([key,label])=><button key={key} type="button" ref={key===section?returnButton:null} className={key===section?'active':''} aria-current={key===section?'page':undefined} disabled={busy||showNew} onClick={()=>{setSelected(null);setSection(key);}}>{label}</button>)}
-    </nav>
+    <SectionNav label="Secciones de mercadería">
+      {[['new','Nueva recepción'],['history','Historial de recepciones'],['costs','Costos por proveedor']].map(([key,label])=><SectionNavItem key={key} ref={key===section?returnButton:null} active={key===section} disabled={busy||showNew} onClick={()=>{setSelected(null);setSection(key);}}>{label}</SectionNavItem>)}
+    </SectionNav>
     {pending&&section!=='new'&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación.</strong> <button type="button" className="ghost mini" disabled={busy} onClick={()=>{setSelected(null);setSection('new');}}>Volver al registro pendiente</button></div>}
     <div className="receipt-view" hidden={section!=='new'||Boolean(selected)}>
     <section className="panel pad formstack"><h3>¿Cómo deseas ingresar la mercadería?</h3><div className="inline-actions" role="group" aria-label="Modalidad de recepción"><button type="button" className={mode==='manual'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='manual'} onClick={()=>chooseMode('manual')}>Ingreso manual</button><button type="button" className={mode==='xml'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='xml'} onClick={()=>chooseMode('xml')}>Importar XML</button><button type="button" className={mode==='sync'?'primary':'ghost'} disabled={modeLocked} aria-pressed={mode==='sync'} onClick={()=>chooseMode('sync')}>Sincronizar proveedor</button></div><p className="helper">{mode==='manual'?'Ingresa el proveedor, documento y productos recibidos.':mode==='xml'?'Importa el archivo y vincula sus líneas al inventario.':'Integración pendiente de identificar el proveedor y su API. Mientras tanto puedes obtener el XML y cargarlo directamente.'}</p>{mode==='sync'&&<button type="button" className="ghost" disabled={modeLocked} onClick={()=>chooseMode('xml')}>Usar archivo XML</button>}</section>

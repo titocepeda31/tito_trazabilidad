@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useState} from 'react';
 import './roles.css';
 import './originCatalog.css';
@@ -30,7 +31,7 @@ export default function OriginCatalogPanel({request}){
  const errorFor=k=>field===k?<small className="role-field-error">{error}</small>:null;
  if(contactSupplier)return <SupplierContacts key={contactSupplier.id} supplier={contactSupplier} request={request} onBack={()=>setContactSupplier(null)}/>;
  return <><div className="section-intro"><div><p className="eyebrow">CATÁLOGOS DE ORIGEN</p><h2>Fabricantes, marcas y proveedores</h2><p className="muted">Identifica quién fabrica cada equipo, su marca y dónde se compra.</p></div></div>
- <div className="role-nav">{Object.entries(config).map(([k,c])=><button key={k} className={tab===k?'primary':'ghost'} disabled={busy} onClick={()=>switchTab(k)}>{c.title}</button>)}<button className={tab==='products'?'primary':'ghost'} disabled={busy} onClick={()=>switchTab('products')}>Origen de productos</button></div>
+ <SectionNav label="Catálogos de origen">{Object.entries(config).map(([k,c])=><SectionNavItem key={k} active={tab===k} disabled={busy} onClick={()=>switchTab(k)}>{c.title}</SectionNavItem>)}<SectionNavItem active={tab==='products'} disabled={busy} onClick={()=>switchTab('products')}>Origen de productos</SectionNavItem></SectionNav>
  {error&&<div role="alert" className="role-error">{error}</div>}{notice&&<div className="panel pad" role="status">{notice}</div>}
  {!loaded&&<p className="muted">Catálogo aún no cargado. <button className="ghost mini" onClick={load}>Reintentar</button></p>}
  {loaded&&tab!=='products'&&<><section className="panel pad"><div className="section-intro"><h3>{config[tab].title}</h3><button className="primary" disabled={busy} onClick={()=>open()}>+ Nuevo registro</button></div><div className="table-wrap"><table><thead><tr><th>Nombre</th><th>{tab==='brands'?'Fabricante':tab==='suppliers'?'Identificación':'País'}</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{data[tab].map(r=><tr key={r.id}><td><strong>{r.name}</strong></td><td>{tab==='brands'?nameOf(data.manufacturers,r.manufacturer_id):tab==='suppliers'?(r.tax_id||'—'):r.country||'—'}</td><td><span className={'pill '+(Number(r.is_active)?'green':'amber')}>{Number(r.is_active)?'Activo':'Inactivo'}</span></td><td><button className="ghost mini" disabled={busy} onClick={()=>open(r)}>Editar</button>{tab==='suppliers'&&<button type="button" className="ghost mini" disabled={busy||Boolean(form)} onClick={()=>setContactSupplier(r)}>Contactos</button>}</td></tr>)}</tbody></table>{!data[tab].length&&<p className="muted">Sin registros.</p>}</div></section>

@@ -273,7 +273,7 @@ expect_status 403 "$cashier" /organization/branches '{"code":"DENIED","name":"De
 expect_status 404 "$other" "/organization/branches/$a/update" '{"name":"Denied","is_active":true}'
 post "/organization/branches/$a/update" '{"name":"QA North updated","city":"Talca","is_active":true}' | jq -e '.ok'
 get_qa "$token" /organization | jq -e --argjson a "$a" '.branches|any((.id|tonumber)==$a and .name=="QA North updated" and .city=="Talca")'
-sql -e "INSERT INTO warehouses(id,business_id,code,name) VALUES(901,1,'QA-W1','QA Warehouse 1'),(902,1,'QA-W2','QA Warehouse 2'),(903,2,'QA-W3','QA Warehouse 3'); INSERT INTO products(id,business_id,name,price_clp,stock_qty) VALUES(901,1,'QA Product A',1000,12),(902,2,'QA Product B',1000,9); INSERT INTO warehouse_stocks(business_id,warehouse_id,product_id,qty) VALUES(1,901,901,5),(1,902,901,7),(2,903,902,9)"
+sql -e "INSERT INTO warehouses(id,business_id,code,name) VALUES(901,1,'QA-W1','QA Warehouse 1'),(902,1,'QA-W2','QA Warehouse 2'),(903,2,'QA-W3','QA Warehouse 3'); INSERT INTO products(id,business_id,name,price_clp,stock_qty) VALUES(901,1,'QA Product A',1000,12),(902,2,'QA Product B',1000,9); INSERT INTO warehouse_stocks(business_id,warehouse_id,product_id,qty) VALUES(1,901,901,5),(1,902,901,7),(2,903,902,9) ON DUPLICATE KEY UPDATE qty=VALUES(qty)"
 post /organization/warehouses/901/branch "$(jq -nc --argjson a "$a" '{branch_id:$a}')" | jq -e '.ok'
 post /organization/warehouses/902/branch "$(jq -nc --argjson b "$b" '{branch_id:$b}')" | jq -e '.ok'
 expect_status 404 "$token" /organization/warehouses/903/branch "$(jq -nc --argjson a "$a" '{branch_id:$a}')"

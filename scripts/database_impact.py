@@ -5,6 +5,7 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 from schema_map import parse_migrations, render_schema
+from qa_impact import load_catalog, route_slug, write_qa
 
 IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
 # Optional database qualifier; capture the actual table, never the schema name.
@@ -138,8 +139,7 @@ def write_index(out, data, commit, schema_tables=None, schema_map=None):
         by_file[row[2]].append(row)
     links = []
     for path,method,route,ln,direct,indirect in routes:
-        slug = method.lower()+"-"+re.sub(r"[^a-zA-Z0-9]+","-",route).strip("-")+"-"+str(ln)
-        slug = Path(path).stem+"-"+slug
+        slug = route_slug(path, method, route, ln)
         filename = "procesos/"+slug+".md"
         links.append(f"- [{method} {route}]({filename}) — {path}:{ln}")
         for table,*_ in direct+indirect:
@@ -167,9 +167,18 @@ def main():
     out = Path("database-impact-output")
     if out.exists():
         raise RuntimeError("Use a fresh output directory")
-    write_index(out,build(php,migrations),subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),schema(migrations)[0],parse_migrations(migrations))
+    data = build(php, migrations)
+    schema_map = parse_migrations(migrations)
+    write_index(out, data, subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(), schema(migrations)[0], schema_map)
+    stats = write_qa(out, load_catalog(), data, schema_map, set(paths))
+    summary = json.loads((out/"summary.json").read_text())
+    summary["qa_impact"] = stats
+    (out/"summary.json").write_text(json.dumps(summary, indent=2)+"\n", encoding="utf-8")
+    with (out/"README.md").open("a", encoding="utf-8") as f:
+        f.write("\n## QA Impact\n\n[Consultar candidatos y brechas](qa/README.md). No implica pruebas ejecutadas.\n")
     print((out/"summary.json").read_text())
 
 if __name__ == "__main__":
     main()
+
 

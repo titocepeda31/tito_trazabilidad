@@ -1,0 +1,2393 @@
+{
+  "source": {
+    "ref": "docs/mapa-procesos",
+    "path": "docs/procesos/matriz-qa.md",
+    "blob_sha": "bbf219ff6eb9cb765545906b557b2aecbdf9175d",
+    "project_map_blob_sha": "f150afeb392cbf215ce2dbc084b4c6816639e4b6"
+  },
+  "cases": [
+    {
+      "id": "RT014-01",
+      "group": "Transferencias múltiples",
+      "expected": "Distribuir un recibo entre tres deudas; remanente correcto",
+      "routes": [
+        "/credit/bank-transfers"
+      ],
+      "tables": [
+        "bank_transfer_receipts",
+        "bank_transfer_allocations",
+        "credit_payments"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditBankTransfersPanel.jsx",
+        "backend/private/bank_transfers.php"
+      ]
+    },
+    {
+      "id": "RT014-02",
+      "group": "Transferencias múltiples",
+      "expected": "Rechazar exceso de saldo y duplicado",
+      "routes": [
+        "/credit/bank-transfers"
+      ],
+      "tables": [
+        "bank_transfer_receipts",
+        "bank_transfer_allocations",
+        "credit_payments"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditBankTransfersPanel.jsx",
+        "backend/private/bank_transfers.php"
+      ]
+    },
+    {
+      "id": "RT014-03",
+      "group": "Transferencias múltiples",
+      "expected": "Revertir aplicación y restaurar deuda",
+      "routes": [
+        "/credit/bank-transfers"
+      ],
+      "tables": [
+        "bank_transfer_receipts",
+        "bank_transfer_allocations",
+        "credit_payments"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditBankTransfersPanel.jsx",
+        "backend/private/bank_transfers.php"
+      ]
+    },
+    {
+      "id": "RT014-04",
+      "group": "Transferencias múltiples",
+      "expected": "Dos solicitudes concurrentes no duplican aplicación",
+      "routes": [
+        "/credit/bank-transfers"
+      ],
+      "tables": [
+        "bank_transfer_receipts",
+        "bank_transfer_allocations",
+        "credit_payments"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditBankTransfersPanel.jsx",
+        "backend/private/bank_transfers.php"
+      ]
+    },
+    {
+      "id": "COT-01",
+      "group": "Cotizaciones",
+      "expected": "Crear y editar cotización con neto/IVA/total",
+      "routes": [
+        "/quotes"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "serial_reservations"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/RoleQuoteForm.jsx",
+        "src/quoteDates.js",
+        "backend/private/quotes.php",
+        "backend/private/quote_commercial.php",
+        "backend/private/quote_sale_commercial.php",
+        "backend/private/quote_advance_uf.php"
+      ]
+    },
+    {
+      "id": "COT-02",
+      "group": "Cotizaciones",
+      "expected": "Reservar y cancelar series",
+      "routes": [
+        "/quotes"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "serial_reservations"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/RoleQuoteForm.jsx",
+        "src/quoteDates.js",
+        "backend/private/quotes.php",
+        "backend/private/quote_commercial.php",
+        "backend/private/quote_sale_commercial.php",
+        "backend/private/quote_advance_uf.php"
+      ]
+    },
+    {
+      "id": "COT-03",
+      "group": "Cotizaciones",
+      "expected": "Convertir una sola vez a venta",
+      "routes": [
+        "/quotes"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "serial_reservations"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/RoleQuoteForm.jsx",
+        "src/quoteDates.js",
+        "backend/private/quotes.php",
+        "backend/private/quote_commercial.php",
+        "backend/private/quote_sale_commercial.php",
+        "backend/private/quote_advance_uf.php"
+      ]
+    },
+    {
+      "id": "COT-04",
+      "group": "Cotizaciones",
+      "expected": "Vencimiento y liberación de reserva",
+      "routes": [
+        "/quotes"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "serial_reservations"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/RoleQuoteForm.jsx",
+        "src/quoteDates.js",
+        "backend/private/quotes.php",
+        "backend/private/quote_commercial.php",
+        "backend/private/quote_sale_commercial.php",
+        "backend/private/quote_advance_uf.php"
+      ]
+    },
+    {
+      "id": "POS-01",
+      "group": "Ventas POS",
+      "expected": "Venta contado con stock y caja correctos",
+      "routes": [
+        "/sales"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "products",
+        "warehouse_stocks",
+        "serial_units",
+        "cash_movements"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/SaleDraftReview.jsx",
+        "src/MixedPaymentPreview.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "src/saleDraft.js",
+        "src/terminalSalesGate.js",
+        "backend/private/direct_commercial_sales.php",
+        "backend/private/mixed_payments.php",
+        "backend/private/advance_reservations.php"
+      ]
+    },
+    {
+      "id": "POS-02",
+      "group": "Ventas POS",
+      "expected": "Venta serializada con cliente",
+      "routes": [
+        "/sales"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "products",
+        "warehouse_stocks",
+        "serial_units",
+        "cash_movements"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/SaleDraftReview.jsx",
+        "src/MixedPaymentPreview.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "src/saleDraft.js",
+        "src/terminalSalesGate.js",
+        "backend/private/direct_commercial_sales.php",
+        "backend/private/mixed_payments.php",
+        "backend/private/advance_reservations.php"
+      ]
+    },
+    {
+      "id": "POS-03",
+      "group": "Ventas POS",
+      "expected": "Rechazar stock insuficiente y serie repetida",
+      "routes": [
+        "/sales"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "products",
+        "warehouse_stocks",
+        "serial_units",
+        "cash_movements"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/SaleDraftReview.jsx",
+        "src/MixedPaymentPreview.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "src/saleDraft.js",
+        "src/terminalSalesGate.js",
+        "backend/private/direct_commercial_sales.php",
+        "backend/private/mixed_payments.php",
+        "backend/private/advance_reservations.php"
+      ]
+    },
+    {
+      "id": "POS-04",
+      "group": "Ventas POS",
+      "expected": "Reintento UUID no duplica venta",
+      "routes": [
+        "/sales"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "products",
+        "warehouse_stocks",
+        "serial_units",
+        "cash_movements"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/SaleDraftReview.jsx",
+        "src/MixedPaymentPreview.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "src/saleDraft.js",
+        "src/terminalSalesGate.js",
+        "backend/private/direct_commercial_sales.php",
+        "backend/private/mixed_payments.php",
+        "backend/private/advance_reservations.php"
+      ]
+    },
+    {
+      "id": "POS-05",
+      "group": "Ventas POS",
+      "expected": "Pago mixto según habilitación",
+      "routes": [
+        "/sales"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "products",
+        "warehouse_stocks",
+        "serial_units",
+        "cash_movements"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/SaleDraftReview.jsx",
+        "src/MixedPaymentPreview.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "src/saleDraft.js",
+        "src/terminalSalesGate.js",
+        "backend/private/direct_commercial_sales.php",
+        "backend/private/mixed_payments.php",
+        "backend/private/advance_reservations.php"
+      ]
+    },
+    {
+      "id": "CRE-01",
+      "group": "Créditos",
+      "expected": "Crear crédito con pie y cuotas",
+      "routes": [
+        "/credit/sales",
+        "/credit/accounts/{id}/payments"
+      ],
+      "tables": [
+        "credit_accounts",
+        "credit_payments",
+        "credit_installment_plans"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "backend/private/credit_operations.php"
+      ]
+    },
+    {
+      "id": "CRE-02",
+      "group": "Créditos",
+      "expected": "Abono parcial y total",
+      "routes": [
+        "/credit/sales",
+        "/credit/accounts/{id}/payments"
+      ],
+      "tables": [
+        "credit_accounts",
+        "credit_payments",
+        "credit_installment_plans"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "backend/private/credit_operations.php"
+      ]
+    },
+    {
+      "id": "CRE-03",
+      "group": "Créditos",
+      "expected": "Calendario y mora correctos",
+      "routes": [
+        "/credit/sales",
+        "/credit/accounts/{id}/payments"
+      ],
+      "tables": [
+        "credit_accounts",
+        "credit_payments",
+        "credit_installment_plans"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "backend/private/credit_operations.php"
+      ]
+    },
+    {
+      "id": "CRE-04",
+      "group": "Créditos",
+      "expected": "Rechazar sobrepago y reversar ajuste según reglas",
+      "routes": [
+        "/credit/sales",
+        "/credit/accounts/{id}/payments"
+      ],
+      "tables": [
+        "credit_accounts",
+        "credit_payments",
+        "credit_installment_plans"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "src/CreditInstallmentForm.jsx",
+        "backend/private/credit_operations.php"
+      ]
+    },
+    {
+      "id": "INV-01",
+      "group": "Inventario",
+      "expected": "Traslado conserva stock global",
+      "routes": [
+        "/warehouse-transfers",
+        "/stock/adjust"
+      ],
+      "tables": [
+        "products",
+        "warehouse_stocks",
+        "serial_units"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/SerialsPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "backend/private/inventory_reports.php",
+        "backend/private/traceability.php",
+        "backend/private/warehouses.php"
+      ]
+    },
+    {
+      "id": "INV-02",
+      "group": "Inventario",
+      "expected": "Ajuste negativo no invade reserva",
+      "routes": [
+        "/warehouse-transfers",
+        "/stock/adjust"
+      ],
+      "tables": [
+        "products",
+        "warehouse_stocks",
+        "serial_units"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/SerialsPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "backend/private/inventory_reports.php",
+        "backend/private/traceability.php",
+        "backend/private/warehouses.php"
+      ]
+    },
+    {
+      "id": "INV-03",
+      "group": "Inventario",
+      "expected": "Serie única y trazabilidad",
+      "routes": [
+        "/warehouse-transfers",
+        "/stock/adjust"
+      ],
+      "tables": [
+        "products",
+        "warehouse_stocks",
+        "serial_units"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/SerialsPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "backend/private/inventory_reports.php",
+        "backend/private/traceability.php",
+        "backend/private/warehouses.php"
+      ]
+    },
+    {
+      "id": "INV-04",
+      "group": "Inventario",
+      "expected": "Rollback ante fallo intermedio",
+      "routes": [
+        "/warehouse-transfers",
+        "/stock/adjust"
+      ],
+      "tables": [
+        "products",
+        "warehouse_stocks",
+        "serial_units"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/SerialsPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "backend/private/inventory_reports.php",
+        "backend/private/traceability.php",
+        "backend/private/warehouses.php"
+      ]
+    },
+    {
+      "id": "COM-01",
+      "group": "Compras XML",
+      "expected": "Preview sin persistencia",
+      "routes": [
+        "/receipts",
+        "/receipts/xml/preview"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_xml_sources",
+        "products"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/receipts.jsx",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php"
+      ]
+    },
+    {
+      "id": "COM-02",
+      "group": "Compras XML",
+      "expected": "Recepción XML incrementa stock una vez",
+      "routes": [
+        "/receipts",
+        "/receipts/xml/preview"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_xml_sources",
+        "products"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/receipts.jsx",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php"
+      ]
+    },
+    {
+      "id": "COM-03",
+      "group": "Compras XML",
+      "expected": "Rechazar folio duplicado o RUT incompatible",
+      "routes": [
+        "/receipts",
+        "/receipts/xml/preview"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_xml_sources",
+        "products"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/receipts.jsx",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php"
+      ]
+    },
+    {
+      "id": "COM-04",
+      "group": "Compras XML",
+      "expected": "Recepción manual y series",
+      "routes": [
+        "/receipts",
+        "/receipts/xml/preview"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_xml_sources",
+        "products"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/receipts.jsx",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php"
+      ]
+    },
+    {
+      "id": "CAJ-01",
+      "group": "Cajas",
+      "expected": "Abrir con fondo autorizado",
+      "routes": [
+        "/cash/sessions/open",
+        "/cash/sessions/{id}/close"
+      ],
+      "tables": [
+        "cash_sessions",
+        "cash_movements",
+        "cash_drawers"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/CashSessionsPanel.jsx",
+        "src/main.jsx",
+        "backend/private/cash_register.php",
+        "backend/private/sales_points.php"
+      ]
+    },
+    {
+      "id": "CAJ-02",
+      "group": "Cajas",
+      "expected": "Venta efectivo aumenta caja y tarjeta no",
+      "routes": [
+        "/cash/sessions/open",
+        "/cash/sessions/{id}/close"
+      ],
+      "tables": [
+        "cash_sessions",
+        "cash_movements",
+        "cash_drawers"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/CashSessionsPanel.jsx",
+        "src/main.jsx",
+        "backend/private/cash_register.php",
+        "backend/private/sales_points.php"
+      ]
+    },
+    {
+      "id": "CAJ-03",
+      "group": "Cajas",
+      "expected": "Retiro sin fondos rechazado",
+      "routes": [
+        "/cash/sessions/open",
+        "/cash/sessions/{id}/close"
+      ],
+      "tables": [
+        "cash_sessions",
+        "cash_movements",
+        "cash_drawers"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/CashSessionsPanel.jsx",
+        "src/main.jsx",
+        "backend/private/cash_register.php",
+        "backend/private/sales_points.php"
+      ]
+    },
+    {
+      "id": "CAJ-04",
+      "group": "Cajas",
+      "expected": "Cierre con diferencia y motivo",
+      "routes": [
+        "/cash/sessions/open",
+        "/cash/sessions/{id}/close"
+      ],
+      "tables": [
+        "cash_sessions",
+        "cash_movements",
+        "cash_drawers"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/CashSessionsPanel.jsx",
+        "src/main.jsx",
+        "backend/private/cash_register.php",
+        "backend/private/sales_points.php"
+      ]
+    },
+    {
+      "id": "GAR-01",
+      "group": "Garantías",
+      "expected": "Cobertura generada al vender",
+      "routes": [
+        "/warranties/coverages",
+        "/service/cases"
+      ],
+      "tables": [
+        "sale_warranty_coverages",
+        "service_cases"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/WarrantiesPanel.jsx",
+        "src/ServiceCasesPanel.jsx",
+        "backend/private/warranties.php",
+        "backend/private/replacement_warranties.php",
+        "backend/private/service_cases.php",
+        "backend/private/advance_warranties.php"
+      ]
+    },
+    {
+      "id": "GAR-02",
+      "group": "Garantías",
+      "expected": "Suspensión y reanudación sin doble conteo",
+      "routes": [
+        "/warranties/coverages",
+        "/service/cases"
+      ],
+      "tables": [
+        "sale_warranty_coverages",
+        "service_cases"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/WarrantiesPanel.jsx",
+        "src/ServiceCasesPanel.jsx",
+        "backend/private/warranties.php",
+        "backend/private/replacement_warranties.php",
+        "backend/private/service_cases.php",
+        "backend/private/advance_warranties.php"
+      ]
+    },
+    {
+      "id": "GAR-03",
+      "group": "Garantías",
+      "expected": "Caso de servicio y eventos",
+      "routes": [
+        "/warranties/coverages",
+        "/service/cases"
+      ],
+      "tables": [
+        "sale_warranty_coverages",
+        "service_cases"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/WarrantiesPanel.jsx",
+        "src/ServiceCasesPanel.jsx",
+        "backend/private/warranties.php",
+        "backend/private/replacement_warranties.php",
+        "backend/private/service_cases.php",
+        "backend/private/advance_warranties.php"
+      ]
+    },
+    {
+      "id": "GAR-04",
+      "group": "Garantías",
+      "expected": "Cambio de serie conserva historial",
+      "routes": [
+        "/warranties/coverages",
+        "/service/cases"
+      ],
+      "tables": [
+        "sale_warranty_coverages",
+        "service_cases"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/WarrantiesPanel.jsx",
+        "src/ServiceCasesPanel.jsx",
+        "backend/private/warranties.php",
+        "backend/private/replacement_warranties.php",
+        "backend/private/service_cases.php",
+        "backend/private/advance_warranties.php"
+      ]
+    },
+    {
+      "id": "DEV-01",
+      "group": "Devoluciones y NC",
+      "expected": "Devolución parcial con stock correcto",
+      "routes": [
+        "/sales/{id}/returns",
+        "/returns/{id}/confirm-refund"
+      ],
+      "tables": [
+        "customer_returns",
+        "sale_refund_lines",
+        "dte_credit_note_drafts"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ReturnsPanel.jsx",
+        "backend/private/customer_returns.php",
+        "backend/private/dte_return_credit.php"
+      ]
+    },
+    {
+      "id": "DEV-02",
+      "group": "Devoluciones y NC",
+      "expected": "Reembolso confirmado una sola vez",
+      "routes": [
+        "/sales/{id}/returns",
+        "/returns/{id}/confirm-refund"
+      ],
+      "tables": [
+        "customer_returns",
+        "sale_refund_lines",
+        "dte_credit_note_drafts"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ReturnsPanel.jsx",
+        "backend/private/customer_returns.php",
+        "backend/private/dte_return_credit.php"
+      ]
+    },
+    {
+      "id": "DEV-03",
+      "group": "Devoluciones y NC",
+      "expected": "Borrador NC vinculado al original",
+      "routes": [
+        "/sales/{id}/returns",
+        "/returns/{id}/confirm-refund"
+      ],
+      "tables": [
+        "customer_returns",
+        "sale_refund_lines",
+        "dte_credit_note_drafts"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ReturnsPanel.jsx",
+        "backend/private/customer_returns.php",
+        "backend/private/dte_return_credit.php"
+      ]
+    },
+    {
+      "id": "DEV-04",
+      "group": "Devoluciones y NC",
+      "expected": "Rechazar devolución superior a venta",
+      "routes": [
+        "/sales/{id}/returns",
+        "/returns/{id}/confirm-refund"
+      ],
+      "tables": [
+        "customer_returns",
+        "sale_refund_lines",
+        "dte_credit_note_drafts"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ReturnsPanel.jsx",
+        "backend/private/customer_returns.php",
+        "backend/private/dte_return_credit.php"
+      ]
+    },
+    {
+      "id": "GUI-01",
+      "group": "Guías",
+      "expected": "Preview y borrador sin emisión",
+      "routes": [
+        "/dte/dispatch-guides"
+      ],
+      "tables": [
+        "quote_dispatches",
+        "dte_dispatch_guide_drafts",
+        "dte_guide_attempts"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "backend/private/dte_guide_emission.php"
+      ]
+    },
+    {
+      "id": "GUI-02",
+      "group": "Guías",
+      "expected": "Descarte de borrador",
+      "routes": [
+        "/dte/dispatch-guides"
+      ],
+      "tables": [
+        "quote_dispatches",
+        "dte_dispatch_guide_drafts",
+        "dte_guide_attempts"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "backend/private/dte_guide_emission.php"
+      ]
+    },
+    {
+      "id": "GUI-03",
+      "group": "Guías",
+      "expected": "Bloqueo de emisión real",
+      "routes": [
+        "/dte/dispatch-guides"
+      ],
+      "tables": [
+        "quote_dispatches",
+        "dte_dispatch_guide_drafts",
+        "dte_guide_attempts"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "backend/private/dte_guide_emission.php"
+      ]
+    },
+    {
+      "id": "GUI-04",
+      "group": "Guías",
+      "expected": "Despacho anticipado bloqueado en main",
+      "routes": [
+        "/dte/dispatch-guides"
+      ],
+      "tables": [
+        "quote_dispatches",
+        "dte_dispatch_guide_drafts",
+        "dte_guide_attempts"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "backend/private/dte_guide_emission.php"
+      ]
+    },
+    {
+      "id": "DTE-01",
+      "group": "Facturación",
+      "expected": "Revisión tributaria y totales",
+      "routes": [
+        "/dte/documents",
+        "/dte/documents/{id}/provider-preview"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_tax_reviews",
+        "dte_original_documents"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleTest.jsx",
+        "backend/private/dte.php",
+        "backend/private/dte_sale_issue.php",
+        "backend/private/dte_commercial_emission.php",
+        "backend/private/dte_nc_emission.php",
+        "backend/private/dte_nd_emission.php"
+      ]
+    },
+    {
+      "id": "DTE-02",
+      "group": "Facturación",
+      "expected": "Preview sin transmisión",
+      "routes": [
+        "/dte/documents",
+        "/dte/documents/{id}/provider-preview"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_tax_reviews",
+        "dte_original_documents"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleTest.jsx",
+        "backend/private/dte.php",
+        "backend/private/dte_sale_issue.php",
+        "backend/private/dte_commercial_emission.php",
+        "backend/private/dte_nc_emission.php",
+        "backend/private/dte_nd_emission.php"
+      ]
+    },
+    {
+      "id": "DTE-03",
+      "group": "Facturación",
+      "expected": "Importar XML original sin duplicar venta",
+      "routes": [
+        "/dte/documents",
+        "/dte/documents/{id}/provider-preview"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_tax_reviews",
+        "dte_original_documents"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleTest.jsx",
+        "backend/private/dte.php",
+        "backend/private/dte_sale_issue.php",
+        "backend/private/dte_commercial_emission.php",
+        "backend/private/dte_nc_emission.php",
+        "backend/private/dte_nd_emission.php"
+      ]
+    },
+    {
+      "id": "DTE-04",
+      "group": "Facturación",
+      "expected": "Emisión comercial bloqueada",
+      "routes": [
+        "/dte/documents",
+        "/dte/documents/{id}/provider-preview"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_tax_reviews",
+        "dte_original_documents"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleTest.jsx",
+        "backend/private/dte.php",
+        "backend/private/dte_sale_issue.php",
+        "backend/private/dte_commercial_emission.php",
+        "backend/private/dte_nc_emission.php",
+        "backend/private/dte_nd_emission.php"
+      ]
+    },
+    {
+      "id": "DTE-05",
+      "group": "Facturación",
+      "expected": "Selector OpenFactura en PR39: valor desconocido rechazado",
+      "routes": [
+        "/dte/documents",
+        "/dte/documents/{id}/provider-preview"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_tax_reviews",
+        "dte_original_documents"
+      ],
+      "files": [],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleTest.jsx",
+        "backend/private/dte.php",
+        "backend/private/dte_sale_issue.php",
+        "backend/private/dte_commercial_emission.php",
+        "backend/private/dte_nc_emission.php",
+        "backend/private/dte_nd_emission.php"
+      ]
+    },
+    {
+      "id": "BAN-01",
+      "group": "Conciliación",
+      "expected": "Importación preview y commit sin duplicados",
+      "routes": [
+        "/reports/bank-reconciliation"
+      ],
+      "tables": [
+        "bank_statement_entries",
+        "bank_reconciliation_matches",
+        "bank_card_settlements"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "backend/private/bank_reconciliation.php"
+      ]
+    },
+    {
+      "id": "BAN-02",
+      "group": "Conciliación",
+      "expected": "Conciliar monto y sentido exactos",
+      "routes": [
+        "/reports/bank-reconciliation"
+      ],
+      "tables": [
+        "bank_statement_entries",
+        "bank_reconciliation_matches",
+        "bank_card_settlements"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "backend/private/bank_reconciliation.php"
+      ]
+    },
+    {
+      "id": "BAN-03",
+      "group": "Conciliación",
+      "expected": "Liquidación tarjeta bruto menos comisión",
+      "routes": [
+        "/reports/bank-reconciliation"
+      ],
+      "tables": [
+        "bank_statement_entries",
+        "bank_reconciliation_matches",
+        "bank_card_settlements"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "backend/private/bank_reconciliation.php"
+      ]
+    },
+    {
+      "id": "BAN-04",
+      "group": "Conciliación",
+      "expected": "Reversa libera vínculo sin borrar historial",
+      "routes": [
+        "/reports/bank-reconciliation"
+      ],
+      "tables": [
+        "bank_statement_entries",
+        "bank_reconciliation_matches",
+        "bank_card_settlements"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ClientsPanel.jsx",
+        "backend/private/bank_reconciliation.php"
+      ]
+    },
+    {
+      "id": "CAT-01",
+      "group": "Catálogo",
+      "expected": "Alta y edición auditada",
+      "routes": [
+        "/products",
+        "/reports/product-families"
+      ],
+      "tables": [
+        "products",
+        "product_categories",
+        "product_changes",
+        "product_suppliers"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/main.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "backend/private/catalog_maintenance.php",
+        "backend/private/import_products.php"
+      ]
+    },
+    {
+      "id": "CAT-02",
+      "group": "Catálogo",
+      "expected": "Importación idempotente",
+      "routes": [
+        "/products",
+        "/reports/product-families"
+      ],
+      "tables": [
+        "products",
+        "product_categories",
+        "product_changes",
+        "product_suppliers"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/main.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "backend/private/catalog_maintenance.php",
+        "backend/private/import_products.php"
+      ]
+    },
+    {
+      "id": "CAT-03",
+      "group": "Catálogo",
+      "expected": "Familia duplicada rechazada",
+      "routes": [
+        "/products",
+        "/reports/product-families"
+      ],
+      "tables": [
+        "products",
+        "product_categories",
+        "product_changes",
+        "product_suppliers"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/main.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "backend/private/catalog_maintenance.php",
+        "backend/private/import_products.php"
+      ]
+    },
+    {
+      "id": "CAT-04",
+      "group": "Catálogo",
+      "expected": "Asignación de familia de otra empresa rechazada",
+      "routes": [
+        "/products",
+        "/reports/product-families"
+      ],
+      "tables": [
+        "products",
+        "product_categories",
+        "product_changes",
+        "product_suppliers"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/main.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "backend/private/catalog_maintenance.php",
+        "backend/private/import_products.php"
+      ]
+    },
+    {
+      "id": "ACC-01",
+      "group": "Accesos",
+      "expected": "Login válido e inválido",
+      "routes": [
+        "/auth/login",
+        "/access/roles"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_roles",
+        "access_user_branches"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/RolesPanel.jsx",
+        "src/AccountPanel.jsx",
+        "backend/private/users_sales.php",
+        "backend/private/access_roles.php",
+        "backend/private/delegated_permissions.php"
+      ]
+    },
+    {
+      "id": "ACC-02",
+      "group": "Accesos",
+      "expected": "Usuario desactivado y sesión expirada",
+      "routes": [
+        "/auth/login",
+        "/access/roles"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_roles",
+        "access_user_branches"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/RolesPanel.jsx",
+        "src/AccountPanel.jsx",
+        "backend/private/users_sales.php",
+        "backend/private/access_roles.php",
+        "backend/private/delegated_permissions.php"
+      ]
+    },
+    {
+      "id": "ACC-03",
+      "group": "Accesos",
+      "expected": "Rol restringido rechaza operación",
+      "routes": [
+        "/auth/login",
+        "/access/roles"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_roles",
+        "access_user_branches"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/RolesPanel.jsx",
+        "src/AccountPanel.jsx",
+        "backend/private/users_sales.php",
+        "backend/private/access_roles.php",
+        "backend/private/delegated_permissions.php"
+      ]
+    },
+    {
+      "id": "ACC-04",
+      "group": "Accesos",
+      "expected": "Aislamiento entre empresas",
+      "routes": [
+        "/auth/login",
+        "/access/roles"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_roles",
+        "access_user_branches"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/RolesPanel.jsx",
+        "src/AccountPanel.jsx",
+        "backend/private/users_sales.php",
+        "backend/private/access_roles.php",
+        "backend/private/delegated_permissions.php"
+      ]
+    },
+    {
+      "id": "ACC-05",
+      "group": "Accesos",
+      "expected": "Login POS sin emparejamiento obligatorio RT001",
+      "routes": [
+        "/auth/login",
+        "/access/roles"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_roles",
+        "access_user_branches"
+      ],
+      "files": [],
+      "priority": "P0",
+      "module_files": [
+        "src/main.jsx",
+        "src/RolesPanel.jsx",
+        "src/AccountPanel.jsx",
+        "backend/private/users_sales.php",
+        "backend/private/access_roles.php",
+        "backend/private/delegated_permissions.php"
+      ]
+    },
+    {
+      "id": "DASH-01",
+      "group": "Dashboard",
+      "expected": "Totales coinciden con ventas completas",
+      "routes": [
+        "/reports/management-dashboard"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "serial_units",
+        "receipt_xml_sources"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ManagementDashboard.jsx",
+        "src/FinancialSummary.jsx",
+        "backend/private/management_dashboard.php"
+      ]
+    },
+    {
+      "id": "DASH-02",
+      "group": "Dashboard",
+      "expected": "Ranking familias y productos",
+      "routes": [
+        "/reports/management-dashboard"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "serial_units",
+        "receipt_xml_sources"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ManagementDashboard.jsx",
+        "src/FinancialSummary.jsx",
+        "backend/private/management_dashboard.php"
+      ]
+    },
+    {
+      "id": "DASH-03",
+      "group": "Dashboard",
+      "expected": "Utilidad con costo XML conocido",
+      "routes": [
+        "/reports/management-dashboard"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "serial_units",
+        "receipt_xml_sources"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ManagementDashboard.jsx",
+        "src/FinancialSummary.jsx",
+        "backend/private/management_dashboard.php"
+      ]
+    },
+    {
+      "id": "DASH-04",
+      "group": "Dashboard",
+      "expected": "Costo desconocido no inventa utilidad",
+      "routes": [
+        "/reports/management-dashboard"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "serial_units",
+        "receipt_xml_sources"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ManagementDashboard.jsx",
+        "src/FinancialSummary.jsx",
+        "backend/private/management_dashboard.php"
+      ]
+    },
+    {
+      "id": "DASH-05",
+      "group": "Dashboard",
+      "expected": "Períodos Chile y aislamiento",
+      "routes": [
+        "/reports/management-dashboard"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "serial_units",
+        "receipt_xml_sources"
+      ],
+      "files": [],
+      "priority": "P1",
+      "module_files": [
+        "src/ManagementDashboard.jsx",
+        "src/FinancialSummary.jsx",
+        "backend/private/management_dashboard.php"
+      ]
+    },
+    {
+      "id": "QA-UI-001",
+      "group": "UI-001",
+      "expected": "No se muestran esperado, faltante, sobrante ni indicador de cuadre antes de confirmar.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/CashSessionsPanel.jsx",
+        "backend/private/cash_register.php",
+        "backend/tests/cash_blind_close_test.php"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-002",
+      "group": "UI-001",
+      "expected": "Se acepta cada conteo válido sin exigir explicación según diferencia; no se revela el resultado antes de confirmar.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/CashSessionsPanel.jsx",
+        "backend/private/cash_register.php",
+        "backend/tests/cash_blind_close_test.php"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-003",
+      "group": "UI-001",
+      "expected": "Los endpoints de caja no exponen conciliación de turnos abiertos; cajero tampoco recibe diferencias tras cerrar; retiros no devuelven saldo esperado. Identificar cualquier fuga indirecta como fallo.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/CashSessionsPanel.jsx",
+        "backend/private/cash_register.php",
+        "backend/tests/cash_blind_close_test.php"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-004",
+      "group": "UI-001",
+      "expected": "Solo administrador de la empresa consulta esperado, diferencia, movimientos y PDF de turnos cerrados; etiquetas Caja cuadrada, Faltante o Sobrante correctas; acceso ajeno no autorizado rechazado.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/CashSessionsPanel.jsx",
+        "backend/private/cash_register.php",
+        "backend/tests/cash_blind_close_test.php"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-005",
+      "group": "UI-001",
+      "expected": "Se conservan contado, esperado, diferencia, observaciones, usuario y fecha; no se duplica cierre ni se altera el resultado; recuperación verificable sin repetir efectos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/CashSessionsPanel.jsx",
+        "backend/private/cash_register.php",
+        "backend/tests/cash_blind_close_test.php"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-006",
+      "group": "UI-001",
+      "expected": "Se conserva fórmula contable, permisos de operaciones y persistencia; no hay regresiones ni migración SQL requerida.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/CashSessionsPanel.jsx",
+        "backend/private/cash_register.php",
+        "backend/tests/cash_blind_close_test.php"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-007",
+      "group": "UI-002",
+      "expected": "Billetes y monedas separados, filas legibles, campos utilizables, sin solapamiento ni desbordamiento horizontal del formulario.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CashSessionsPanel.jsx",
+        "src/cash-drawers.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-008",
+      "group": "UI-002",
+      "expected": "Subtotales y total correctos; cambio de método no arrastra conteo anterior; cero explícito aceptado; entradas inválidas o fuera de límite no producen cierre ni cambios persistentes.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CashSessionsPanel.jsx",
+        "src/cash-drawers.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-009",
+      "group": "UI-002",
+      "expected": "Controles accesibles, cancelación sin cierre, confirmación clara, estados de carga y bloqueo de acciones duplicadas.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CashSessionsPanel.jsx",
+        "src/cash-drawers.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-010",
+      "group": "UI-002",
+      "expected": "Compilación y pruebas sin errores; evidencias por caso antes de fusionar; ningún caso se aprueba únicamente por CI.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CashSessionsPanel.jsx",
+        "src/cash-drawers.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-011",
+      "group": "UI-003",
+      "expected": "Referencias opcionales en la vista previa; con montos válidos y exactos se habilita Validar distribución (sin cobrar), la API acepta el plan y devuelve referencia nula al omitirla.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "src/mixedPayments.js",
+        "src/styles.css",
+        "backend/private/mixed_payments.php",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php",
+        "docs/mixed-payments.md"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-012",
+      "group": "UI-003",
+      "expected": "Se conservan normalización y rechazo de referencias bancarias inválidas/duplicadas cuando se informan; montos inválidos o distribución no exacta no se validan.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "src/mixedPayments.js",
+        "src/styles.css",
+        "backend/private/mixed_payments.php",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php",
+        "docs/mixed-payments.md"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-013",
+      "group": "UI-003",
+      "expected": "Resumen directamente debajo del total, visible y sin repetirlo: pendiente $20.000, $0 con montos coincidentes, o exceso $20.000; pagos y crédito directo se recalculan. No confunde coincidencia con venta registrada.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "src/mixedPayments.js",
+        "src/styles.css",
+        "backend/private/mixed_payments.php",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php",
+        "docs/mixed-payments.md"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-014",
+      "group": "UI-003",
+      "expected": "Vista previa de cuotas acepta referencias vacías y conserva validaciones de suma, fechas y permisos. No se registra deuda, pago ni autorización real.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "src/mixedPayments.js",
+        "src/styles.css",
+        "backend/private/mixed_payments.php",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php",
+        "docs/mixed-payments.md"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-015",
+      "group": "UI-003",
+      "expected": "La respuesta de vista previa mantiene preview_only=true y sale_enabled=false; sin cambios persistentes; no se habilita RT-011 ni se relajan reglas de referencias de cobros reales.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "src/mixedPayments.js",
+        "src/styles.css",
+        "backend/private/mixed_payments.php",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php",
+        "docs/mixed-payments.md"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-016",
+      "group": "UI-003",
+      "expected": "Resumen legible y adaptable sin alterar distribución general del POS; registros de evidencia en los tres tamaños y pruebas técnicas sin errores.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "src/mixedPayments.js",
+        "src/styles.css",
+        "backend/private/mixed_payments.php",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php",
+        "docs/mixed-payments.md"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-017",
+      "group": "UI-004",
+      "expected": "Sugerencias pertinentes y acotadas; el campo guarda el ID seleccionado, no el texto libre; limpieza y estado vacío correctos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-018",
+      "group": "UI-004",
+      "expected": "Navegación y foco utilizables; escritura no se confunde con proveedor válido; no se envía un ID obsoleto ni se crea un proveedor por error.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-019",
+      "group": "UI-004",
+      "expected": "Se conserva borrador y proveedor seleccionado; reglas de XML/manual y validación de proveedor activo permanecen sin modificaciones.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-020",
+      "group": "UI-005",
+      "expected": "Nueva recepción abre por defecto; solo una sección visible a la vez; botones legibles, estado activo claro y sin tener que desplazarse a otra función.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-021",
+      "group": "UI-005",
+      "expected": "Coincidencias correctas sobre registros cargados, fechas inclusivas, registros heredados accesibles, rango invertido señalizado, filtros limpios recuperan listado. Límite de 100 explícito.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-022",
+      "group": "UI-005",
+      "expected": "Costos originales de líneas, cantidades, fechas y totales no se alteran; filtros y resultados conservados al alternar; el cambio de criterio elimina resultados previos; límite de 100 informado.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-023",
+      "group": "UI-005",
+      "expected": "Borrador y revisión conservados; aviso de pendiente accesible; confirmación/reintento comerciales mantienen las reglas de stock e idempotencia sin repetir efectos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/receiptHistoryFilters.js",
+        "src/ReceiptSupplierPicker.jsx",
+        "src/styles.css",
+        "tests/receiptHistoryFilters.test.js"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-024",
+      "group": "UI-006",
+      "expected": "Se conserva la información histórica y los importes almacenados; el detalle es de solo lectura y aparece dentro del módulo sin modal.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-025",
+      "group": "UI-006",
+      "expected": "Datos legibles sin desplazamiento horizontal en el detalle; regreso conserva filtros y recupera foco; sin datos cruzados ni pérdida de lista ante error.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-026",
+      "group": "UI-006",
+      "expected": "Compilación y pruebas sin errores; evidencia por caso y tamaño; ninguna API, esquema ni regla de recepción se modifica.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/receipts.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-027",
+      "group": "UI-007",
+      "expected": "La pestaña activa se subraya; se respeta visibilidad por rol y la acción Ir a vender permanece separada.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-028",
+      "group": "UI-007",
+      "expected": "Se conserva el destino de cada sección, y el formulario de alta mantiene su navegación original.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-029",
+      "group": "UI-007",
+      "expected": "Se muestran los datos de la sección correspondiente; el indicador activo queda visible.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-030",
+      "group": "UI-007",
+      "expected": "Dos grupos consistentes; una sección actual marcada por grupo; Nuevo borrador y Facturar venta son acciones separadas y respetan bloqueos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-031",
+      "group": "UI-007",
+      "expected": "Conserva comportamiento y avisos previos, sin inicios de operaciones al cambiar pestaña.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-032",
+      "group": "UI-007",
+      "expected": "Se marca la vista actual y conserva las consultas y bloqueos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-033",
+      "group": "UI-007",
+      "expected": "Cada sección consulta sus registros existentes, sin cambiar unidad ni perder el indicador.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-034",
+      "group": "UI-007",
+      "expected": "Las consultas y exportaciones mantienen sus controles originales.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-035",
+      "group": "UI-007",
+      "expected": "La sección activa corresponde a su contenido, sin modificar registros.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-036",
+      "group": "UI-007",
+      "expected": "Se conserva la navegación y sus estados deshabilitados durante carga.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-037",
+      "group": "UI-007",
+      "expected": "El estilo es idéntico al resto; se conservan borradores, foco al volver y permisos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-038",
+      "group": "UI-007",
+      "expected": "Sin desbordar la página; pestaña visible y con foco distinguible; acciones y filtros no se confunden con navegación; botones deshabilitados conservan su estado.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/ClientsPanel.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/InventoryHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/TraceabilityPanel.jsx",
+        "src/SerialsPanel.jsx",
+        "src/OriginCatalogPanel.jsx",
+        "src/ClientHistoryPanel.jsx",
+        "src/WarehousesPanel.jsx",
+        "src/receipts.jsx",
+        "src/main.jsx",
+        "src/WarrantiesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/SectionNav.jsx",
+        "src/section-nav.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-039",
+      "group": "UI-008",
+      "expected": "Campos alineados, etiqueta breve, limpieza restaura valores.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-040",
+      "group": "UI-008",
+      "expected": "Consulta y resultados conservados; campos compactos.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-041",
+      "group": "UI-008",
+      "expected": "Resultados y paginación sin regresión.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-042",
+      "group": "UI-008",
+      "expected": "Botón de limpieza distinguible y valores restaurados.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-043",
+      "group": "UI-008",
+      "expected": "Consultas originales y acciones conservadas.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-044",
+      "group": "UI-008",
+      "expected": "Sin pérdida de controles ni desbordamiento.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-045",
+      "group": "UI-008",
+      "expected": "Campos compactos en PC, adaptación táctil, foco y sugerencias visibles.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/styles.css",
+        "src/receipts.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/ClientsPanel.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-046",
+      "group": "UI-009",
+      "expected": "Selecciones y parámetros existentes conservados; resultados correspondientes a los filtros aplicados.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/DteRegistry.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-047",
+      "group": "UI-009",
+      "expected": "Se restaura el listado inicial sin filtros; acciones accesibles y campos sin desbordamiento; se mantiene consulta inicial por venta.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/DteRegistry.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-048",
+      "group": "UI-010",
+      "expected": "Búsqueda automática y estado conservan consultas originales; limpieza restaura todos y página 1.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CreditChequesPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-049",
+      "group": "UI-010",
+      "expected": "Distribución legible; sin cambios de requisitos, operaciones, bloqueos ni confirmaciones comerciales.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CreditChequesPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-050",
+      "group": "UI-011",
+      "expected": "Casilla compacta, foco visible, filtro de saldo conserva parámetro pending y reinicia página 1; totales de empresa no alterados.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CreditBankTransfersPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-051",
+      "group": "UI-011",
+      "expected": "Simulación no contabiliza; confirmación bancaria conserva bloqueo antes de marcar y requisitos originales; sin habilitar operaciones ni alterar importes.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/CreditBankTransfersPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-052",
+      "group": "UI-012",
+      "expected": "Título de módulo arriba, subrayado de sección activa, solo sección elegida visible, filtro legible y sin desbordamiento de página.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/CreditApprovalsPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-053",
+      "group": "UI-012",
+      "expected": "Filtros, paginación y detalles conservados; actualización y estados originales; no se ejecutan decisiones al navegar.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/CreditApprovalsPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-054",
+      "group": "UI-012",
+      "expected": "Solo administrador tiene Crédito; menú y permisos de descuentos conservados; aviso abre Descuentos; ajustes push solo administrador.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/CreditApprovalsPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    },
+    {
+      "id": "QA-UI-055",
+      "group": "UI-012",
+      "expected": "Reglas, API, notificaciones, confirmaciones y resultados comerciales originales; no se generan cobros por aprobar crédito.",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "src/main.jsx",
+        "src/RemoteApprovalsPanel.jsx",
+        "src/CreditApprovalsPanel.jsx",
+        "src/styles.css"
+      ],
+      "priority": "UI"
+    }
+  ]
+}
+

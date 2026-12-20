@@ -217,3 +217,40 @@ Commits: `afe872c4b08ff77945eacb930158698f299bba64`, `bced3f26891c8fe35caeb8b81f
 | UI-008-05 (QA-UI-043) | Clientes, cotizaciones, devoluciones y DTE | Buscar y cambiar filtros; limpiar DTE. | Consultas originales y acciones conservadas. | Pendiente de validación | — |
 | UI-008-06 (QA-UI-044) | Bodegas, series, trazabilidad e historial | Buscar y exportar donde corresponda. | Sin pérdida de controles ni desbordamiento. | Pendiente de validación | — |
 | UI-008-07 (QA-UI-045) | Transversal | Probar 1440, 768 y 390 px, teclado y sugerencias de proveedor. | Campos compactos en PC, adaptación táctil, foco y sugerencias visibles. | Pendiente de validación | — |
+
+
+### UI-009 — Filtros del registro tributario comercial
+- **Módulo:** Documentos tributarios → Registro tributario comercial.
+- **Mejora:** selección de tipo y emisión en desplegables, filtros adaptables y acciones Buscar/Limpiar agrupadas. Se aplica el conjunto de criterios al pulsar Buscar. Se conserva el parámetro pending.
+- **Archivos:** `src/DteRegistry.jsx`, `src/styles.css`.
+- **Commits:** `18ac6223b912aabcca21e6e78e0d177026ad2497`, `eb2264466071382ae4610e98291b9a4632661cd7` — PR #45.
+- **Estado:** Pendiente de validación.
+
+| Caso | Pasos para reproducir | Resultado esperado | Estado |
+|---|---|---|---|
+| UI-009-01 (QA-UI-046) | Elegir cada tipo de documento; combinar emisión pendiente, folio, venta, RUT y fechas; pulsar Buscar y paginar. | Selecciones y parámetros existentes conservados; resultados correspondientes a los filtros aplicados. | Pendiente de validación |
+| UI-009-02 (QA-UI-047) | Limpiar filtros; probar a 1440, 768 y 390 px, teclado y apertura desde una venta. | Se restaura el listado inicial sin filtros; acciones accesibles y campos sin desbordamiento; se mantiene consulta inicial por venta. | Pendiente de validación |
+
+### UI-010 — Cheques de clientes
+- **Módulo:** Clientes → Cheques.
+- **Mejora:** formulario de recepción adaptable, búsqueda y selección de estado compactas; botón Limpiar filtros; jerarquía entre registro y seguimiento.
+- **Archivos:** `src/CreditChequesPanel.jsx`, `src/styles.css`.
+- **Commits:** `274954a129cf7245f1726247675e3f3b4e42235c`, `eb2264466071382ae4610e98291b9a4632661cd7` — PR #45.
+- **Estado:** Pendiente de validación.
+
+| Caso | Pasos para reproducir | Resultado esperado | Estado |
+|---|---|---|---|
+| UI-010-01 (QA-UI-048) | Buscar por cliente, cheque y venta; seleccionar cada estado; paginar y limpiar. | Búsqueda automática y estado conservan consultas originales; limpieza restaura todos y página 1. | Pendiente de validación |
+| UI-010-02 (QA-UI-049) | Revisar recepción, actualización de estado, historial y reversa en PC, tablet y móvil; verificar campos y confirmación de cobro en ambiente de prueba. | Distribución legible; sin cambios de requisitos, operaciones, bloqueos ni confirmaciones comerciales. | Pendiente de validación |
+
+### UI-011 — Transferencias bancarias
+- **Módulo:** Clientes → Transferencias.
+- **Mejora:** casillas de filtro de saldo y confirmación bancaria de 18 px junto a su etiqueta, área de interacción de 44 px como mínimo, resumen visible y separación de simulación y listado.
+- **Archivos:** `src/CreditBankTransfersPanel.jsx`, `src/styles.css`.
+- **Commits:** `93dc8c96608ebcd9547d601cc13254d18f5bb64e`, `eb2264466071382ae4610e98291b9a4632661cd7` — PR #45.
+- **Estado:** Pendiente de validación.
+
+| Caso | Pasos para reproducir | Resultado esperado | Estado |
+|---|---|---|---|
+| UI-011-01 (QA-UI-050) | Alternar Solo transferencias con saldo disponible mediante clic en casilla/etiqueta y teclado; comprobar paginación a 1440, 768 y 390 px. | Casilla compacta, foco visible, filtro de saldo conserva parámetro pending y reinicia página 1; totales de empresa no alterados. | Pendiente de validación |
+| UI-011-02 (QA-UI-051) | Simular distribución con modo revisión deshabilitado para registro; revisar también en QA autorizado el formulario de depósito confirmado y su casilla. | Simulación no contabiliza; confirmación bancaria conserva bloqueo antes de marcar y requisitos originales; sin habilitar operaciones ni alterar importes. | Pendiente de validación |

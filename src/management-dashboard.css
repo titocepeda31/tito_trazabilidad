@@ -59,3 +59,23 @@
 .mg-summary .mg-current-actions{margin-top:8px}
 @media(max-width:1100px){.mg-summary .mg-insights{grid-template-columns:1fr}.mg-summary .mg-insights>.mg-split{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-summary .mg-overview .mg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-summary .mg-current-compact .mg-metrics,.mg-summary .mg-operations-summary .mg-metrics.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.mg-summary .mg-insights>.mg-split,.mg-summary .mg-current-compact .mg-metrics,.mg-summary .mg-operations-summary .mg-metrics.compact{grid-template-columns:1fr}.mg-summary .mg-overview .mg-metric{padding:10px;min-height:100px}}
+
+/* Independent dashboard cards and balanced chart row. */
+.mg-summary .mg-insights{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.mg-summary .mg-insights>.panel{min-width:0;margin:0}
+.mg-summary .mg-insights .mg-heading{flex-wrap:wrap;gap:6px}
+.mg-summary .mg-overview .mg-metric{min-height:96px;padding:12px}
+.mg-summary .mg-current-compact .mg-metrics,.mg-summary .mg-operations-summary .mg-metrics.compact{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.mg-summary .mg-current-compact .mg-metric,.mg-summary .mg-operations-summary .mg-metric{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:12px;border:1px solid var(--border,#dce2ea);border-radius:10px;background:#fff;min-height:76px}
+.mg-summary .mg-current-compact .mg-metric>span,.mg-summary .mg-operations-summary .mg-metric>span{grid-column:1/-1}
+.mg-summary .mg-current-compact .mg-metric>strong,.mg-summary .mg-operations-summary .mg-metric>strong{font-size:21px}
+.mg-summary .mg-trend .mg-chart{gap:4px}
+.mg-summary .mg-trend .mg-bar-track{height:94px;width:80%}
+.mg-donut-layout{display:grid;grid-template-columns:minmax(80px,115px) minmax(0,1fr);align-items:center;gap:10px}
+.mg-donut-layout svg{width:100%;display:block}
+.mg-donut-legend{display:grid;gap:8px;min-width:0;font-size:12px}
+.mg-donut-legend>div{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:6px}
+.mg-donut-legend i{width:8px;height:8px;border-radius:50%}
+.mg-donut-legend span{overflow-wrap:anywhere}
+@media(max-width:1150px){.mg-summary .mg-insights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.mg-summary .mg-insights{grid-template-columns:1fr}}

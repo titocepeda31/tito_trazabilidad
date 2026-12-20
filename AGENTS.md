@@ -18,3 +18,7 @@ Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigenci
 ## Índice de impacto de datos (CRUD)
 
 Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-index` (una vez publicado) y comprobar `SOURCE_COMMIT.txt`. Para venta consultar `procesos/venta.md`; para una tabla, `tablas/<tabla>.md` (CRUD, relaciones y Schema Map histórico de columnas/restricciones); para archivos, `archivos/`. El índice es evidencia estática aproximada: confirmar código y QA antes de modificar. No conecta a producción. Si no está disponible o está desactualizado, verificar directamente el código.
+
+
+## QA Impact
+Antes de editar, verificar SOURCE_COMMIT.txt y consultar `database-index:qa/archivos/<ruta>.md`, `qa/tablas/<tabla>.md` y las fichas de ruta en `qa/procesos/`. Consultar `qa/README.md` para brechas y `qa/casos.md` para IDs/prioridad. Confirmar código y matriz QA vigente; los candidatos no son pruebas aprobadas ni exhaustivas. Si el índice está desactualizado o no hay candidatos, seleccionar pruebas manualmente. Actualizar `docs/qa-impact-cases.json` cuando cambien casos o referencias de la matriz. Ejecutar pruebas aplicables en QA aislado, no emitir DTE reales ni usar datos reales; reportar evidencia.

@@ -252,3 +252,16 @@ post "/users/$newuser/update" '{"is_active":false}' | jq -e '.ok'
 test "$(httpget "$seller" /me)" = 401
 test "$(sql -e "SELECT is_active FROM users WHERE id=$newuser AND business_id=1")" = 0
 echo 'ACC HTTP user lifecycle, roles, scope and session invalidation passed'
+
+# RT002: independent commission rates and version protection.
+c1='{"commission_bps":250,"expected_version_id":null,"reason":"QA initial rate"}'
+c2='{"commission_bps":400,"expected_version_id":null,"reason":"QA second rate"}'
+expect_status 403 "$cashier" /users/12/commission "$c1"
+expect_status 404 "$other" /users/12/commission "$c1"
+v1=$(post /users/12/commission "$c1" | jq -er '.version_id')
+post /users/11/commission "$c2" | jq -e '.changed==true'
+expect_status 409 "$token" /users/12/commission "$c1"
+post /users/12/commission "$(jq -nc --argjson v "$v1" '{commission_bps:300,expected_version_id:$v,reason:"QA rate update"}')" | jq -e '.changed==true'
+get_qa "$token" /users/12/commission-history | jq -e '(.history|length)==2 and (.history[0].new_bps|tonumber)==300 and (.history[1].new_bps|tonumber)==250'
+get_qa "$token" /users/commissions | jq -e '(.commissions|any((.user_id|tonumber)==11 and (.commission_bps|tonumber)==400)) and (.commissions|any((.user_id|tonumber)==12 and (.commission_bps|tonumber)==300))'
+echo 'RT002 HTTP commission configuration and history passed'

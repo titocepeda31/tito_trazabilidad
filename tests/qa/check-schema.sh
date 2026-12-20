@@ -417,11 +417,38 @@ test "$(sql -e "SELECT COUNT(*) FROM credit_installment_plans WHERE account_id=$
 test "$(sql -e "SELECT SUM(amount_clp) FROM credit_payments WHERE account_id=$pid")" = 600
 test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$asid")" = 1600
 test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$psale AND rate_bps=400 AND commission_clp=120")" = 1
-get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==2400'
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==2400 and (.account.installment_plan.rows|map(.status))==["pending","pending","pending"]'
 expect_status 201 "$token" "/credit/accounts/$pid/payments" '{"request_id":"a0000000-0000-4000-8000-000000000002","amount_clp":1000,"method":"efectivo"}'
 jq -e '.balance_clp==1400' "$qa_tmp/response.json"
-get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==1400'
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==1400 and (.account.installment_plan.rows|map(.status))==["paid","partial","pending"] and (.account.installment_plan.rows|map(.balance_clp))==[0,600,800] and .account.installment_plan.next_due_on==.account.installment_plan.rows[1].due_on'
 expect_status 201 "$token" "/credit/accounts/$pid/payments" '{"request_id":"a0000000-0000-4000-8000-000000000003","amount_clp":1400,"method":"efectivo"}'
 jq -e '.balance_clp==0' "$qa_tmp/response.json"
 test "$(sql -e "SELECT SUM(amount_clp) FROM credit_payments WHERE account_id=$pid")" = 3000
 echo 'RT010 initial payment, installment persistence, commission and full settlement passed'
+
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.installment_plan.rows|map(.status))==["paid","paid","paid"] and .account.installment_plan.next_due_on==null'
+echo 'RT010 individual installment states and next due date passed'
+# Seller authorization: request, reject, approve, consume exactly once.
+sql -e "UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1"
+opening3=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000001"' <<< "$opening")
+expect_status 201 "$cashier" /cash/sessions/open "$opening3"
+approvalSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000002" | .items[0].quantity=1 | .installment_plan.initial_payment_clp=200 | .installment_plan.installments=[(.installment_plan.installments[0]|.amount_clp=800)]' <<< "$plan")
+expect_status 403 "$cashier" /credit/sales "$approvalSale"
+expect_status 201 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
+ap=$(jq -er '.approval.id' "$qa_tmp/response.json")
+jq -e '.approval.status=="pending"' "$qa_tmp/response.json"
+expect_status 403 "$cashier" /credit/sales "$approvalSale"
+expect_status 403 "$cashier" "/credit/approvals/$ap/decision" '{"decision":"approved"}'
+expect_status 404 "$other" "/credit/approvals/$ap/decision" '{"decision":"approved"}'
+expect_status 200 "$token" "/credit/approvals/$ap/decision" '{"decision":"rejected","reason":"QA rejection"}'
+expect_status 403 "$cashier" /credit/sales "$approvalSale"
+test "$(sql -e "SELECT COUNT(*) FROM sales WHERE request_id='b0000000-0000-4000-8000-000000000002'")" = 0
+approvalSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000003"' <<< "$approvalSale")
+expect_status 201 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
+ap=$(jq -er '.approval.id' "$qa_tmp/response.json")
+expect_status 200 "$token" "/credit/approvals/$ap/decision" '{"decision":"approved"}'
+expect_status 201 "$cashier" /credit/sales "$approvalSale"
+approvedSale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /credit/sales "$approvalSale"
+test "$(sql -e "SELECT COUNT(*) FROM credit_sale_approvals WHERE id=$ap AND used_sale_id=$approvedSale AND decided_by=11")" = 1
+echo 'RT010 seller credit approval rejection, authorization and single consumption passed'

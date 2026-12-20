@@ -290,3 +290,24 @@ post /organization/warehouses/901/branch '{"branch_id":null}' | jq -e '.ok'
 post "/organization/branches/$a/update" '{"name":"QA North updated","is_active":false}' | jq -e '.ok'
 test "$(sql -e "SELECT is_active FROM branches WHERE id=$a")" = 0
 echo 'ACC branch creation, update, warehouse assignment, stock isolation and deactivation passed'
+
+# RT005: actual seller quote, list price, idempotency and rollback.
+post "/access/users/$newuser/branches" '{"scope":"all","branch_ids":[]}' | jq -e '.ok'
+post "/access/roles/$role/update" '{"name":"QA seller","permissions":["inventory.view","quotes.view","quotes.create"]}' | jq -e '.ok'
+seller=$(login seller-qa@example.invalid)
+valid=$(TZ=America/Santiago date -d '+7 days' +%F)
+quote=$(jq -nc --arg date "$valid" '{request_id:"60000000-0000-4000-8000-000000000001",client_id:101,valid_until:$date,items:[{product_id:901,quantity:2}]}')
+expect_status 201 "$seller" /quotes "$quote"
+qid=$(jq -er '.quote_id' "$qa_tmp/response.json")
+expect_status 200 "$seller" /quotes "$quote"
+jq -e --argjson q "$qid" '.already_recorded and .quote_id==$q and .total_clp==2000' "$qa_tmp/response.json"
+expect_status 403 "$seller" /quotes "$(jq -c '.request_id="60000000-0000-4000-8000-000000000002" | .items[0].unit_price_clp=900 | .items[0].discount_reason="QA discount"' <<< "$quote")"
+expect_status 422 "$seller" /quotes "$(jq -c '.request_id="60000000-0000-4000-8000-000000000003" | .client_id=201' <<< "$quote")"
+expect_status 422 "$seller" /quotes "$(jq -c '.request_id="60000000-0000-4000-8000-000000000004" | .items[0].product_id=902' <<< "$quote")"
+expect_status 403 "$seller" "/quotes/$qid/edit" '{}'
+test "$(httpget "$other" "/quotes/$qid")" = 404
+test "$(sql -e "SELECT COUNT(*) FROM quotes WHERE business_id=1 AND id=$qid AND created_by=$newuser AND total_clp=2000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM quotes WHERE business_id=1")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM quote_items WHERE quote_id=$qid AND product_id=901 AND subtotal_clp=2000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM products WHERE id=901 AND stock_qty=12")" = 1
+echo 'RT005 seller quote creation, list price, tenant isolation and rollback passed'

@@ -4,6 +4,8 @@ cd "$(dirname "$0")/../.."
 name="tito-schema-qa-$$"
 test ! -e backend/private/config.php
 cleanup() {
+  local rc=$?
+  if [[ "$rc" != 0 && -f /tmp/tito-qa-api.log ]]; then grep -E 'SQLSTATE|Exception|Fatal error|Uncaught|PDOException|Stack trace|Error:' /tmp/tito-qa-api.log | tail -40 || true; fi
   if [[ -n "${api_pid:-}" ]]; then kill "$api_pid" 2>/dev/null || true; fi
   if [[ -n "${api_pid_2:-}" ]]; then kill "$api_pid_2" 2>/dev/null || true; fi
   if [[ -n "${qa_tmp:-}" ]]; then

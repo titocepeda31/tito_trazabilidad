@@ -3,10 +3,14 @@ on:
   push:
     branches: [main, feature/database-impact-index]
     paths:
+      - 'src/**'
       - 'backend/private/**'
       - 'backend/public/**'
       - 'database/**'
       - 'scripts/database_impact.py'
+      - 'scripts/qa_impact.py'
+      - 'scripts/test_qa_impact.py'
+      - 'docs/qa-impact-cases.json'
       - 'scripts/schema_map.py'
       - 'scripts/test_schema_map.py'
       - 'scripts/test_database_impact.py'
@@ -14,10 +18,14 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/**'
       - 'backend/private/**'
       - 'backend/public/**'
       - 'database/**'
       - 'scripts/database_impact.py'
+      - 'scripts/qa_impact.py'
+      - 'scripts/test_qa_impact.py'
+      - 'docs/qa-impact-cases.json'
       - 'scripts/schema_map.py'
       - 'scripts/test_database_impact.py'
       - 'scripts/test_schema_map.py'
@@ -38,6 +46,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p test_database_impact.py -v
       - run: python3 -m unittest discover -s scripts -p test_schema_map.py -v
+      - run: python3 -m unittest discover -s scripts -p test_qa_impact.py -v
       - run: python3 scripts/database_impact.py
       - name: Verify POS pilot
         run: |
@@ -55,6 +64,14 @@ jobs:
           assert 'fk_product_category_scope' in products
           assert Path('database-impact-output/tablas/business_profiles.md').is_file()
           assert not Path('database-impact-output/tablas/maderas7_ttrazabilidad.md').exists()
+          import json
+          root = Path('database-impact-output/qa')
+          stats = json.loads((root/'summary.json').read_text())
+          assert stats['catalog_cases'] >= 119
+          assert 'POS-01' in (root/'tablas/sales.md').read_text()
+          assert 'RT014-01' in (root/'tablas/bank_transfer_receipts.md').read_text()
+          assert 'QA-UI-001' in (root/'archivos/src/CashSessionsPanel.jsx.md').read_text()
+          assert 'no pruebas ejecutadas' in (root/'README.md').read_text()
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -92,9 +109,10 @@ jobs:
             git switch --orphan database-index
           fi
           cp -a "$RUNNER_TEMP/database-impact-output/." .
-          git add -- README.md SOURCE_COMMIT.txt summary.json matriz-crud.md tablas procesos archivos
+          git add -- README.md SOURCE_COMMIT.txt summary.json matriz-crud.md tablas procesos archivos qa
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "docs: refresh database impact index"
           git push origin HEAD:refs/heads/database-index
+

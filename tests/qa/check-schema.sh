@@ -433,6 +433,11 @@ sql -e "UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1
 opening3=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000001"' <<< "$opening")
 expect_status 201 "$cashier" /cash/sessions/open "$opening3"
 approvalSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000002" | .items[0].quantity=1 | .installment_plan.initial_payment_clp=200 | .installment_plan.installments=[(.installment_plan.installments[0]|.amount_clp=800)]' <<< "$plan")
+expect_status 403 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
+jq -e '.error=="El administrador no ha habilitado este permiso para tu cuenta."' "$qa_tmp/response.json"
+# Grant only the synthetic cashier permission in the disposable QA database.
+sql -e "INSERT INTO pos_staff_permissions (business_id,user_id,can_sell_credit,updated_by) VALUES (1,12,1,11) ON DUPLICATE KEY UPDATE can_sell_credit=1,updated_by=11"
+cashier=$(login cashier-a@example.invalid)
 expect_status 403 "$cashier" /credit/sales "$approvalSale"
 expect_status 201 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
 ap=$(jq -er '.approval.id' "$qa_tmp/response.json")

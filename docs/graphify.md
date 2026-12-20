@@ -8,7 +8,7 @@ Leer primero `AGENTS.md` y `PROJECT_MAP.md` directamente en GitHub. No se requie
 
 ## Ejecución en GitHub Actions
 
-El workflow Graphify pilot genera un artefacto temporal (7 días) en la rama piloto y, tras fusionar, en main cuando cambie el código incluido en los filtros del workflow. También se podrá ejecutar manualmente desde Actions. No hace commits automáticos ni despliegues. El artefacto contiene solo el JSON y reporte de Graphify, no el repositorio.
+El workflow Graphify pilot genera un artefacto temporal (7 días) en la rama piloto y, tras fusionar, en main cuando cambie el código incluido en los filtros del workflow. También se podrá ejecutar manualmente desde Actions. No hace commits automáticos ni despliegues. El artefacto contiene el JSON, reporte y visualización HTML de Graphify, no el repositorio.
 
 Instalación aislada en runner con Python 3.12. Se copia únicamente código rastreado de src (JS/JSX/TS/TSX, sin configuraciones o archivos ocultos) y la entrada Slim con los módulos PHP que declara directamente, excluyendo configuración/bootstrap, credenciales y archivos de datos. La fase de análisis no recibe secretos, usa modo solo código y desactiva backends LLM. No utiliza la base de datos ni requiere claves Graphify/OpenAI. No ejecutar la aplicación.
 
@@ -25,3 +25,7 @@ No es una prueba funcional del POS. El mapa inicial permanece utilizable incluso
 ## Resultado inicial
 
 Run 50638220616: 249 archivos, 2603 nodos, 9316 relaciones y 96 comunidades. Graphify advirtió extracción parcial de src/main.jsx; consultar directamente sus componentes según PROJECT_MAP.md. No implica un error de compilación confirmado. El índice Markdown se mantiene manualmente y el grafo se regenera automáticamente tras la fusión. El ahorro de contexto aún no está medido.
+
+## Visualización interactiva
+
+Descargar el artefacto desde la ejecución de GitHub Actions, descomprimir y abrir graph.html en un navegador compatible. No publicar el grafo en Vercel ni en GitHub Pages: contiene estructura interna del proyecto. La generación HTML se valida en el workflow; la visualización en Android queda pendiente de prueba.

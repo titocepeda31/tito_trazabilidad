@@ -9,6 +9,7 @@ cleanup() {
   if [[ -n "${api_pid:-}" ]]; then kill "$api_pid" 2>/dev/null || true; fi
   if [[ -n "${api_pid_2:-}" ]]; then kill "$api_pid_2" 2>/dev/null || true; fi
   if [[ -n "${qa_tmp:-}" ]]; then
+    if [[ -f "$qa_tmp/mixed_payments.php" ]]; then cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php; fi
     if [[ -f "$qa_tmp/bank_transfers.php" ]]; then cp "$qa_tmp/bank_transfers.php" backend/private/bank_transfers.php; fi
     rm -rf "$qa_tmp"
   fi
@@ -352,6 +353,11 @@ test "${GITHUB_ACTIONS:-}" = true
 cp backend/private/mixed_payments.php "$qa_tmp/mixed_payments.php"
 sed -i 's/function mixedPaymentOperationalEnabled():bool{return false;}/function mixedPaymentOperationalEnabled():bool{return true;}/' backend/private/mixed_payments.php
 grep -Fq 'function mixedPaymentOperationalEnabled():bool{return true;}' backend/private/mixed_payments.php
+kill "$api_pid"
+wait "$api_pid" || true
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+for i in {1..30}; do if curl -s -o /dev/null "$base/health"; then break; fi; sleep 1; done
 opening2=$(jq -c '.request_id="80000000-0000-4000-8000-000000000002"' <<< "$opening")
 expect_status 201 "$cashier" /cash/sessions/open "$opening2"
 sid2=$(jq -er '.session_id' "$qa_tmp/response.json")
@@ -367,3 +373,30 @@ test "$(sql -e "SELECT stock_qty FROM products WHERE id=901")" = "$(sql -e "SELE
 expect_status 200 "$cashier" "/cash/sessions/$sid2/close" '{"counted_clp":10800}'
 test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid2 AND closing_difference_clp=0 AND closing_expected_clp=10800")" = 1
 echo 'RT011 mixed sale preview, guard, payment persistence, cash and commission passed'
+
+# Fiado: admin creates an actual credit sale, then partial and final payments.
+sql -e "UPDATE users SET sales_warehouse_id=901 WHERE id=11 AND business_id=1"
+adrawer=$(post /cash/drawers '{"warehouse_id":901,"code":"QA-ADMIN","name":"QA Admin","cashier_id":11,"default_opening_clp":10000,"reason":"QA credit fund"}' | jq -er '.drawer_id')
+aopen=$(jq -nc --argjson d "$adrawer" '{request_id:"90000000-0000-4000-8000-000000000001",drawer_id:$d,opening_clp:10000,confirmed_receipt:true}')
+expect_status 201 "$token" /cash/sessions/open "$aopen"
+asid=$(jq -er '.session_id' "$qa_tmp/response.json")
+due=$(TZ=America/Santiago date -d '+30 days' +%F)
+fiado=$(jq -nc --arg due "$due" '{request_id:"90000000-0000-4000-8000-000000000002",client_id:102,due_date:$due,warehouse_id:901,items:[{product_id:901,quantity:1,unit_price_clp:1000}]}')
+expect_status 201 "$token" /credit/sales "$fiado"
+aid=$(jq -er '.account_id' "$qa_tmp/response.json")
+fsale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /credit/sales "$fiado"
+test "$(sql -e "SELECT COUNT(*) FROM credit_accounts WHERE id=$aid AND sale_id=$fsale AND business_id=1 AND client_id=102 AND original_total_clp=1000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901 AND qty=0")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE cash_session_id=$asid")" = 0
+abono='{"request_id":"90000000-0000-4000-8000-000000000003","amount_clp":400,"method":"efectivo"}'
+expect_status 404 "$other" "/credit/accounts/$aid/payments" "$abono"
+expect_status 201 "$token" "/credit/accounts/$aid/payments" "$abono"
+jq -e '.balance_clp==600' "$qa_tmp/response.json"
+expect_status 200 "$token" "/credit/accounts/$aid/payments" "$abono"
+expect_status 409 "$token" "/credit/accounts/$aid/payments" '{"request_id":"90000000-0000-4000-8000-000000000004","amount_clp":601,"method":"efectivo"}'
+expect_status 201 "$token" "/credit/accounts/$aid/payments" '{"request_id":"90000000-0000-4000-8000-000000000005","amount_clp":600,"method":"efectivo"}'
+jq -e '.balance_clp==0' "$qa_tmp/response.json"
+test "$(sql -e "SELECT COUNT(*) FROM credit_payments WHERE account_id=$aid")" = 2
+test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$asid")" = 1000
+echo 'Credit fiado sale, stock, partial payment, settlement and tenant isolation passed'

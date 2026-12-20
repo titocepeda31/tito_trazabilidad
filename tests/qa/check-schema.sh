@@ -188,3 +188,30 @@ month=${day:0:7}
 get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson id "$id" '.enabled == true and (.sources | length) == 1 and .sources[0].kind == "bank_transfer_receipt" and .sources[0].amount_clp == 550000 and (.entries | any((.id|tonumber)==501 and .reserved_transfer_id==$id))'
 get_qa "$other" "/reports/bank-reconciliation?month=$month" | jq -e '(.sources | length)==0 and (.entries | length)==1 and (.entries[0].id|tonumber)==601'
 echo 'RT014 cross-module credit, financial dashboard and bank reconciliation checks passed'
+
+# Actual reconciliation writes, idempotency, tenant isolation and reversal.
+match=$(jq -nc --arg month "$month" --argjson id "$id" '{request_id:"50000000-0000-4000-8000-000000000001",month:$month,source_kind:"bank_transfer_receipt",source_id:$id,bank_entry_id:501,fee_clp:0,reason:"QA match"}')
+matchpath=/reports/bank-reconciliation/match
+reversepath=/reports/bank-reconciliation/reverse
+expect_status 409 "$token" "$matchpath" "$(jq -c '.bank_entry_id=502' <<< "$match")"
+expect_status 409 "$other" "$matchpath" "$match"
+expect_status 403 "$cashier" "$matchpath" "$match"
+expect_status 201 "$token" "$matchpath" "$match"
+mid=$(jq -er '.match_id' "$qa_tmp/response.json")
+post "$matchpath" "$match" | jq -e --argjson mid "$mid" '.ok and .match_id==$mid'
+expect_status 409 "$token" "$matchpath" "$(jq -c '.request_id="50000000-0000-4000-8000-000000000002"' <<< "$match")"
+test "$(sql -e "SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_id=1 AND id=$mid AND active_slot=1 AND source_amount_clp=550000 AND bank_entry_id=501")" = 1
+get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson mid "$mid" '.sources[0].match_id==$mid and (.entries | any((.id|tonumber)==501 and .match_id==$mid))'
+rev=$(jq -nc --argjson mid "$mid" '{request_id:"50000000-0000-4000-8000-000000000003",match_id:$mid,reason:"QA reverse match"}')
+expect_status 409 "$other" "$reversepath" "$rev"
+expect_status 403 "$cashier" "$reversepath" "$rev"
+post "$reversepath" "$rev" | jq -e --argjson mid "$mid" '.ok and .match_id==$mid'
+post "$reversepath" "$rev" | jq -e --argjson mid "$mid" '.ok and .match_id==$mid'
+test "$(sql -e "SELECT COUNT(*) FROM bank_reconciliation_matches WHERE id=$mid AND active_slot IS NULL AND reversed_at IS NOT NULL AND reversed_by=11")" = 1
+get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson id "$id" '.sources[0].match_id==null and (.entries | any((.id|tonumber)==501 and .match_id==null and .reserved_transfer_id==$id))'
+expect_status 201 "$token" "$matchpath" "$(jq -c '.request_id="50000000-0000-4000-8000-000000000004"' <<< "$match")"
+test "$(sql -e 'SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_id=1')" = 2
+test "$(sql -e 'SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_id=1 AND active_slot=1')" = 1
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 4
+get_qa "$token" "/reports/financial-summary" | jq -e '.summary | .receivables_clp==290000 and .net_collections_declared_clp==550000 and .bank_transfer_unapplied_clp==100000'
+echo 'RT014 reconciliation creation, reversal, rematch and accounting invariants passed'

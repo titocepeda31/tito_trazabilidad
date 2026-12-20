@@ -1,0 +1,12 @@
+# Instrucciones para asistentes — Tito Trazabilidad
+
+- Leer primero [PROJECT_MAP.md](PROJECT_MAP.md). Elegir el módulo, luego leer los archivos pertinentes en la rama objetivo. Evitar explorar todo el repositorio sin motivo.
+- El mapa es orientativo: verificar nombres, rutas, contratos API, permisos y pruebas en el código actual.
+- Para cambios exclusivamente UX, preservar comportamiento, contratos API, permisos y datos; no refactorizar main.jsx de forma incidental (issue #60).
+- Mantener el índice actualizado cuando se agregue o se mueva un módulo.
+- Si existe un grafo generado para el mismo commit, usar consultas acotadas. No cargar graph.json completo de forma rutinaria.
+- No incluir archivos .env, credenciales, volcados SQL, documentos de clientes, dependencias ni datos reales en los análisis. Nunca enviar el código a un servicio externo de análisis semántico sin autorización.
+- No ejecutar migraciones, desplegar producción ni fusionar cambios como consecuencia automática de generar el mapa.
+- Informar qué pruebas se ejecutaron y cuáles quedan pendientes.
+
+Piloto Graphify: [docs/graphify.md](docs/graphify.md).

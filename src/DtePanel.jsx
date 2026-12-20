@@ -85,7 +85,7 @@ function DevelopmentDocuments({request,initialSale}){
    <label>Tipo<select value={type} onChange={e=>setType(e.target.value)}><option value="">Todos</option><option value="33">Facturas</option><option value="39">Boletas</option><option value="61">Notas de crédito</option></select></label>
    <label>Venta #<input inputMode="numeric" pattern="[0-9]*" value={sale} onChange={e=>setSale(e.target.value)} placeholder="Todas"/></label>
    <label>Folio<input inputMode="numeric" pattern="[0-9]*" value={folio} onChange={e=>setFolio(e.target.value)} placeholder="Todos"/></label>
-   <button className="primary" disabled={busy||!!fileBusy}>Buscar</button><button type="button" className="ghost" disabled={busy||!!fileBusy} onClick={()=>{setType('');setSale('');setFolio('');void load(1,{type:'',sale:'',folio:''});}}>Limpiar</button>
+   <button className="primary" disabled={busy||!!fileBusy}>Buscar</button><button type="button" className="ghost filter-reset" disabled={busy||!!fileBusy} onClick={()=>{setType('');setSale('');setFolio('');void load(1,{type:'',sale:'',folio:''});}}>Limpiar filtros</button>
   </form>
   {busy&&<p role="status">Cargando documentos…</p>}{error&&<p role="alert" className="warning-box">{error}</p>}
   {result&&!result.ready&&<p className="warning-box">Falta instalar la migración 080.</p>}

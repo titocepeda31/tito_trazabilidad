@@ -134,7 +134,7 @@ export default function RemoteApprovalsPanel({request,notify,onRefresh,loading,c
         <div className="approval-date-filters">
           <label>Desde<input type="date" value={from} max={to||undefined} onChange={e=>{setFrom(e.target.value);setPage(1);setExpanded(null);}}/></label>
           <label>Hasta<input type="date" value={to} min={from||undefined} onChange={e=>{setTo(e.target.value);setPage(1);setExpanded(null);}}/></label>
-          <button type="button" className="ghost" onClick={reset} disabled={!from&&!to&&status==='all'}>Limpiar filtros</button>
+          <button type="button" className="ghost filter-reset" onClick={reset} disabled={!from&&!to&&status==='all'}>Limpiar filtros</button>
         </div>
       </details>
       <div className="approval-results-meta" role="status" aria-live="polite">

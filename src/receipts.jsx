@@ -214,10 +214,10 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       <div className="receipt-history-filters">
         <label>Desde<input type="date" value={historyFilters.from} onChange={e=>setHistoryFilter('from',e.target.value)}/></label>
         <label>Hasta<input type="date" value={historyFilters.to} onChange={e=>setHistoryFilter('to',e.target.value)}/></label>
-        <ReceiptSupplierPicker key={historyReset} suppliers={historySuppliers} value={historyFilters.supplier} label="Proveedor (opcional)" onChange={value=>setHistoryFilter('supplier',value)}/>
+        <ReceiptSupplierPicker key={historyReset} suppliers={historySuppliers} value={historyFilters.supplier} label="Proveedor" onChange={value=>setHistoryFilter('supplier',value)}/>
         <label>Bodega<select value={historyFilters.warehouse} onChange={e=>setHistoryFilter('warehouse',e.target.value)}><option value="">Todas las bodegas</option>{historyWarehouses.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-        <label>Documento o número de recepción<input type="search" value={historyFilters.document} placeholder="Buscar folio o # recepción" onChange={e=>setHistoryFilter('document',e.target.value)}/></label>
-        <button type="button" className="ghost" onClick={resetHistory}>Limpiar filtros</button>
+        <label>Documento / recepción<input type="search" value={historyFilters.document} placeholder="Buscar folio o # recepción" onChange={e=>setHistoryFilter('document',e.target.value)}/></label>
+        <button type="button" className="ghost filter-reset" onClick={resetHistory}>Limpiar filtros</button>
       </div>
       {!receiptDateRangeValid(historyFilters.from,historyFilters.to)&&<p className="receipt-filter-note warning-box" role="alert">La fecha desde no puede ser posterior a hasta.</p>}
       <p className="receipt-filter-note helper" role="status">{loading?'Cargando recepciones…':historyRows.length+' de '+receipts.length+' recepciones cargadas'}</p>
@@ -226,7 +226,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     </div>
     <div className="receipt-view" hidden={section!=='costs'||Boolean(selected)}>
     <section className="panel pad receipt-history-panel"><h3>Historial de costos por proveedor</h3><p className="muted">Compras confirmadas con proveedor identificado; los costos provienen de las líneas originales de recepción (CLP).</p>
-      <form className="formstack" onSubmit={loadCosts}><ReceiptSupplierPicker suppliers={suppliers} value={costSupplier} required disabled={costBusy} onChange={value=>{setCostSupplier(value);setCosts(null);setCostError('');}}/><label>Producto (opcional)<select value={costProduct} disabled={costBusy} onChange={e=>{setCostProduct(e.target.value);setCosts(null);}}><option value="">Todos los productos</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.sku||'Sin SKU'}</option>)}</select></label><button className="ghost" disabled={costBusy||!costSupplier}>{costBusy?'Consultando…':'Consultar costos'}</button></form>
+      <form className="compact-filters" onSubmit={loadCosts}><ReceiptSupplierPicker suppliers={suppliers} value={costSupplier} required disabled={costBusy} onChange={value=>{setCostSupplier(value);setCosts(null);setCostError('');}}/><label>Producto (opcional)<select value={costProduct} disabled={costBusy} onChange={e=>{setCostProduct(e.target.value);setCosts(null);}}><option value="">Todos los productos</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.sku||'Sin SKU'}</option>)}</select></label><button className="ghost" disabled={costBusy||!costSupplier}>{costBusy?'Consultando…':'Consultar costos'}</button></form>
       <div className="receipt-cost-date-filter"><label>Desde<input type="date" value={costFrom} onChange={e=>setCostFrom(e.target.value)}/></label><label>Hasta<input type="date" value={costTo} onChange={e=>setCostTo(e.target.value)}/></label></div>
       {!suppliers.length&&<p className="helper">No hay proveedores activos cargados. <button type="button" className="ghost mini" disabled={costBusy} onClick={loadSuppliers}>Actualizar proveedores</button></p>}
       <p className="helper">Fechas aplicadas sobre hasta 100 líneas de costo devueltas por la consulta.</p>

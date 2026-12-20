@@ -91,6 +91,18 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const closeRef=useRef(null);
   const scrollTarget=useRef(null);
   const initialCloseHandled=useRef(false);
+  const sectionVersion=useRef(0);
+  useEffect(()=>{
+    sectionVersion.current++;
+    setDetail(null);
+    setDetailSection(null);
+    setManageDrawerId(null);
+    setShowCreateDrawer(false);
+    setFundEdit(null);
+    setFundHistory(null);
+    scrollTarget.current=null;
+    if(section!=='history')setHistoryDrawer(null);
+  },[section]);
   useEffect(()=>{
     if(!detail||detailSection!==section||!scrollTarget.current)return;
     const target=scrollTarget.current==='close'?(closeRef.current||detailRef.current):detailRef.current;
@@ -133,8 +145,9 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       }
       if(errors.length)notify('No se pudieron cargar algunos datos: '+errors.join(' · '),'error');
       if(detail?.session?.id){
-        const d=await request('/cash/sessions/'+detail.session.id);
-        setDetail(d);
+        const id=detail.session.id;
+        const d=await request('/cash/sessions/'+id);
+        setDetail(prev=>prev?.session?.id===id?d:prev);
       }
     }catch(e){notify('No se pudo consultar la caja: '+e.message,'error');}
     finally{setLoading(false);}
@@ -147,9 +160,11 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   },[initialClose,loading,current]);
 
   async function viewDetail(id,mode='movements'){
+    const version=sectionVersion.current;
     setBusy(true);
     try{
       const next=await request('/cash/sessions/'+id);
+      if(version!==sectionVersion.current)return;
       resetCount();setClosingReason('');setWithdrawal('');setReceiver('');setWithdrawalReason('');
       scrollTarget.current=mode;setDetailSection(section);setDetailMode(mode);setDetail(next);
     }
@@ -276,7 +291,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const authorizedFund=selectedDrawer?.default_opening_clp;
   const canOpenFixed=current?.fixed_fund_ready===true&&authorizedFund!=null&&Number(selectedDrawer?.opening_fund_set_by)>0&&Boolean(selectedDrawer?.opening_fund_set_at)&&Number.isSafeInteger(Number(authorizedFund))&&Number(authorizedFund)>=0&&Number(authorizedFund)<=100000000000;
   const managed=adminDrawers.find(d=>String(d.id)===String(manageDrawerId));
-  const selected=detail?.session;
+  const selected=detailSection===section?detail?.session:null;
+  const showingDetail=Boolean(selected);
   const detailIsOpen=selected?.status==='open';
   const owner=selected&&Number(selected.cashier_id)===Number(userId);
   const canClose=detailIsOpen&&(isAdmin||owner);
@@ -285,12 +301,10 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const canViewReport=canViewReconciliation&&selected.current_expected_clp!=null;
 
   return <div className="cash-management">
-    <div className="section-intro"><div>
-      <h2>Cajas y gavetas</h2>
-      <p className="muted">La sesión pertenece al cajero y su caja. No depende del computador o celular utilizado.</p>
-    </div><button type="button" className="ghost mini" disabled={loading||busy} onClick={refresh}>{loading?'Cargando…':'Actualizar'}</button></div>
-
-    {showTurns&&<p className="helper">Para vender o cobrar necesitas un turno abierto de tu sucursal.</p>}
+    {!showingDetail&&<div className="drawer-list-head">
+      <p className="helper">{showDrawers?'Administra las cajas y sus responsables.':showHistory?'Consulta turnos cerrados y sus rendiciones.':'Para vender o cobrar necesitas un turno abierto de tu sucursal.'}</p>
+      <button type="button" className="ghost mini" disabled={loading||busy} onClick={refresh}>{loading?'Cargando…':'Actualizar'}</button>
+    </div>}
 
     {pendingAction&&<div className="warning-box">
       <strong>Operación pendiente de confirmar: {pendingAction.action}</strong>
@@ -305,7 +319,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       </div>
     </div>}
 
-    {showTurns&&(session?<section className="panel pad">
+    {showTurns&&!showingDetail&&(session?<section className="panel pad">
       <p className="eyebrow">TURNO ABIERTO · SUCURSAL {session.warehouse_name}</p>
       <h3>{session.drawer_name} · {session.drawer_code}</h3>
       <p className="helper">Turno activo. El resultado del arqueo se registra al confirmar el cierre.</p>
@@ -335,8 +349,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       {!loading&&current&&(current.drawers||[]).length===0&&<div className="warning-box">No tienes una gaveta asignada en este local. {isAdmin?<button type="button" className="ghost mini" onClick={()=>onSectionChange?.(current.linked_drawer_id!=null?'devices':'drawers')}>Crear o asignar gaveta</button>:'Pide al administrador que te asigne una.'}</div>}
     </section>)}
 
-    {selected&&detailSection===section&&(showTurns||showHistory||showDrawers)&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
-      <h3>Rendición del turno #{selected.id}</h3>
+    {showingDetail&&(showTurns||showHistory||showDrawers)&&<section ref={detailRef} tabIndex={-1} style={{scrollMarginTop:20}} className="panel pad">
+      <div className="drawer-list-head"><h3>Rendición del turno #{selected.id}</h3><button type="button" className="ghost" disabled={busy} onClick={()=>setDetail(null)}>Volver al listado</button></div>
       <p className="helper">{selected.cashier_email} · {selected.drawer_name} · {selected.warehouse_name}</p>
       {selected.opening_authorized_by?<p className="helper">Fondo inicial de {clp(selected.opening_clp)} autorizado por {selected.opening_authorized_email||('Usuario #'+selected.opening_authorized_by)} el {selected.opening_authorized_at} UTC y confirmado por el cajero al abrir.</p>:<p className="helper">Turno histórico sin autorización de fondo fijo registrada.</p>}
       {canClose&&<form ref={closeRef} tabIndex={-1} style={{scrollMarginTop:20,border:"1px solid #b7dfd1",borderRadius:10,padding:16,margin:"14px 0"}} className="formstack" onSubmit={e=>{
@@ -415,10 +429,10 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <button className="ghost" disabled={busy||Boolean(pendingAction)}>Registrar entrega de dinero</button>
       </form>}
       {canViewReport&&<button type="button" className="ghost" disabled={printing} onClick={printDetail}>Imprimir rendición · PDF 80 mm</button>}
-      <button type="button" className="ghost mini" onClick={()=>setDetail(null)}>Cerrar detalle</button>
+ 
     </section>}
 
-    {showDrawers&&<section className="panel pad">
+    {showDrawers&&!showingDetail&&<section className="panel pad">
       <div className="drawer-list-head"><div><h3>Cajas por bodega</h3><p className="helper">{adminDrawers.length} cajas · {pendingDrawers} con turno pendiente de rendición</p></div><button type="button" className="primary" aria-expanded={showCreateDrawer} disabled={busy||integratedDrawers||!fixedFundReady||!fundHistoryReady} onClick={()=>setShowCreateDrawer(v=>!v)}>{showCreateDrawer?'Cerrar formulario':'+ Nueva caja'}</button></div>
       {showCreateDrawer&&<DrawerDialog title="Nueva caja con gaveta" busy={busy} onDismiss={()=>setShowCreateDrawer(false)}>
       {integratedDrawers?<div className="warning-box"><p>La gaveta se asigna desde su caja. Para crear una nueva, vincular una existente o cambiar el responsable, entra a Cajas y gavetas.</p><button type="button" className="primary" onClick={()=>onSectionChange?.('devices')}>Gestionar cajas y gavetas</button></div>:<>
@@ -509,7 +523,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <p className="helper">Gestionar permite cambiar fondo, responsable y consultar rendiciones. Un turno abierto impide reasignar o desactivar la caja.</p>
     </section>}
 
-    {(showHistory||(showTurns&&isAdmin))&&<section className="panel pad">
+    {!showingDetail&&(showHistory||(showTurns&&isAdmin))&&<section className="panel pad">
       <h3>{showHistory?'Turnos cerrados recientes':'Turnos abiertos recientes de la empresa'}</h3>
       {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>setHistoryDrawer(null)}>Ver todas las cajas</button></div>}
       {!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">

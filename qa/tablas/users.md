@@ -1,0 +1,37 @@
+# users
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| ACC-02 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| ACC-03 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| ACC-04 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| ACC-05 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| CAJ-01 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| CAJ-03 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| CAJ-04 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| COM-01 | P0 | Compras XML | ruta candidata: GET /receipts |
+| COM-02 | P0 | Compras XML | ruta candidata: GET /receipts |
+| COM-03 | P0 | Compras XML | ruta candidata: GET /receipts |
+| COM-04 | P0 | Compras XML | ruta candidata: GET /receipts |
+| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| INV-01 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
+| INV-02 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
+| INV-03 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
+| INV-04 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
+| POS-01 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
+| POS-02 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
+| POS-03 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
+| POS-04 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
+| POS-05 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
+| DASH-01 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| DASH-02 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |

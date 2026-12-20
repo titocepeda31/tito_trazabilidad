@@ -1,0 +1,14 @@
+# backend/private/dte_return_credit.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| CRE-01 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-02 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-03 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-04 | P0 | Créditos | tabla candidata: credit_accounts |
+| DEV-01 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |
+| DEV-02 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |
+| DEV-03 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |
+| DEV-04 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |

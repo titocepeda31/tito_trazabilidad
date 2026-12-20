@@ -1,0 +1,20 @@
+# backend/private/advance_warranties.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| POS-01 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sale_items; tabla candidata: sales |
+| POS-02 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sale_items; tabla candidata: sales |
+| POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sale_items; tabla candidata: sales |
+| POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sale_items; tabla candidata: sales |
+| POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sale_items; tabla candidata: sales |
+| DASH-01 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-02 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-04 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-05 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| GAR-01 | P1 | Garantías | módulo PROJECT_MAP (orientativo); tabla candidata: sale_warranty_coverages |
+| GAR-02 | P1 | Garantías | módulo PROJECT_MAP (orientativo); tabla candidata: sale_warranty_coverages |
+| GAR-03 | P1 | Garantías | módulo PROJECT_MAP (orientativo); tabla candidata: sale_warranty_coverages |
+| GAR-04 | P1 | Garantías | módulo PROJECT_MAP (orientativo); tabla candidata: sale_warranty_coverages |

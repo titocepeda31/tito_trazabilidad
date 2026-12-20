@@ -1,0 +1,33 @@
+# backend/public/index.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | ruta candidata: POST /auth/login; tabla candidata: sessions; tabla candidata: users |
+| ACC-02 | P0 | Accesos | ruta candidata: POST /auth/login; tabla candidata: sessions; tabla candidata: users |
+| ACC-03 | P0 | Accesos | ruta candidata: POST /auth/login; tabla candidata: sessions; tabla candidata: users |
+| ACC-04 | P0 | Accesos | ruta candidata: POST /auth/login; tabla candidata: sessions; tabla candidata: users |
+| ACC-05 | P0 | Accesos | ruta candidata: POST /auth/login; tabla candidata: sessions; tabla candidata: users |
+| COM-01 | P0 | Compras XML | tabla candidata: products |
+| COM-02 | P0 | Compras XML | tabla candidata: products |
+| COM-03 | P0 | Compras XML | tabla candidata: products |
+| COM-04 | P0 | Compras XML | tabla candidata: products |
+| INV-01 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
+| INV-02 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
+| INV-03 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
+| INV-04 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
+| POS-01 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
+| POS-02 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
+| POS-03 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
+| POS-04 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
+| POS-05 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
+| CAT-01 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| CAT-02 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| CAT-03 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| CAT-04 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| DASH-01 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-02 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-04 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| DASH-05 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |

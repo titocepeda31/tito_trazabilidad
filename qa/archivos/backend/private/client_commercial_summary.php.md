@@ -1,0 +1,25 @@
+# backend/private/client_commercial_summary.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| COT-01 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-02 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| POS-01 | P0 | Ventas POS | tabla candidata: sales |
+| POS-02 | P0 | Ventas POS | tabla candidata: sales |
+| POS-03 | P0 | Ventas POS | tabla candidata: sales |
+| POS-04 | P0 | Ventas POS | tabla candidata: sales |
+| POS-05 | P0 | Ventas POS | tabla candidata: sales |
+| DTE-01 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DTE-02 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DTE-03 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DTE-04 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DTE-05 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DASH-01 | P1 | Dashboard | tabla candidata: sales |
+| DASH-02 | P1 | Dashboard | tabla candidata: sales |
+| DASH-03 | P1 | Dashboard | tabla candidata: sales |
+| DASH-04 | P1 | Dashboard | tabla candidata: sales |
+| DASH-05 | P1 | Dashboard | tabla candidata: sales |

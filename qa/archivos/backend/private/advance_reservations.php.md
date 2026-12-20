@@ -1,0 +1,41 @@
+# backend/private/advance_reservations.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| COM-01 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COM-02 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COM-03 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COM-04 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COT-01 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-02 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| INV-01 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| INV-02 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| INV-03 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| INV-04 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| POS-01 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| POS-02 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| POS-03 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| POS-04 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| POS-05 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| CAT-01 | P1 | Catálogo | tabla candidata: products |
+| CAT-02 | P1 | Catálogo | tabla candidata: products |
+| CAT-03 | P1 | Catálogo | tabla candidata: products |
+| CAT-04 | P1 | Catálogo | tabla candidata: products |
+| DASH-01 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-02 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |

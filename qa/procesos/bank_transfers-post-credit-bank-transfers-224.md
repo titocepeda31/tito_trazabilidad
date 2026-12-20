@@ -1,0 +1,28 @@
+# POST /credit/bank-transfers
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| CRE-01 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-02 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-03 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-04 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| POS-01 | P0 | Ventas POS | tabla candidata: sales |
+| POS-02 | P0 | Ventas POS | tabla candidata: sales |
+| POS-03 | P0 | Ventas POS | tabla candidata: sales |
+| POS-04 | P0 | Ventas POS | tabla candidata: sales |
+| POS-05 | P0 | Ventas POS | tabla candidata: sales |
+| RT014-01 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| RT014-02 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| RT014-03 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| RT014-04 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| BAN-01 | P1 | Conciliación | tabla candidata: bank_statement_entries |
+| BAN-02 | P1 | Conciliación | tabla candidata: bank_statement_entries |
+| BAN-03 | P1 | Conciliación | tabla candidata: bank_statement_entries |
+| BAN-04 | P1 | Conciliación | tabla candidata: bank_statement_entries |
+| DASH-01 | P1 | Dashboard | tabla candidata: sales |
+| DASH-02 | P1 | Dashboard | tabla candidata: sales |
+| DASH-03 | P1 | Dashboard | tabla candidata: sales |
+| DASH-04 | P1 | Dashboard | tabla candidata: sales |
+| DASH-05 | P1 | Dashboard | tabla candidata: sales |

@@ -1,0 +1,55 @@
+# POST /dte/documents
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| COM-01 | P0 | Compras XML | tabla candidata: products |
+| COM-02 | P0 | Compras XML | tabla candidata: products |
+| COM-03 | P0 | Compras XML | tabla candidata: products |
+| COM-04 | P0 | Compras XML | tabla candidata: products |
+| COT-01 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-02 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| CRE-01 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-02 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-03 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-04 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| INV-04 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| POS-01 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-02 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-03 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-04 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-05 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| RT014-01 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| RT014-02 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| RT014-03 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| RT014-04 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| DTE-01 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
+| DTE-02 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
+| DTE-03 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
+| DTE-04 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
+| DTE-05 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
+| CAT-01 | P1 | Catálogo | tabla candidata: products |
+| CAT-02 | P1 | Catálogo | tabla candidata: products |
+| CAT-03 | P1 | Catálogo | tabla candidata: products |
+| CAT-04 | P1 | Catálogo | tabla candidata: products |
+| DASH-01 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-02 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-04 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-05 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| QA-UI-011 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-012 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-013 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-014 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-015 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-016 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |

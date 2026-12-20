@@ -1,0 +1,15 @@
+# GET /receipts
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | tabla candidata: users |
+| ACC-02 | P0 | Accesos | tabla candidata: users |
+| ACC-03 | P0 | Accesos | tabla candidata: users |
+| ACC-04 | P0 | Accesos | tabla candidata: users |
+| ACC-05 | P0 | Accesos | tabla candidata: users |
+| COM-01 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
+| COM-02 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
+| COM-03 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
+| COM-04 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |

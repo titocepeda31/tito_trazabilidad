@@ -1,0 +1,482 @@
+# Catálogo QA (referencia, sin estados de ejecución)
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+Fuente: docs/mapa-procesos/docs/procesos/matriz-qa.md
+Blob: bbf219ff6eb9cb765545906b557b2aecbdf9175d
+
+## ACC-01 — Accesos
+
+P0: Login válido e inválido
+
+## ACC-02 — Accesos
+
+P0: Usuario desactivado y sesión expirada
+
+## ACC-03 — Accesos
+
+P0: Rol restringido rechaza operación
+
+## ACC-04 — Accesos
+
+P0: Aislamiento entre empresas
+
+## ACC-05 — Accesos
+
+P0: Login POS sin emparejamiento obligatorio RT001
+
+## BAN-01 — Conciliación
+
+P1: Importación preview y commit sin duplicados
+
+## BAN-02 — Conciliación
+
+P1: Conciliar monto y sentido exactos
+
+## BAN-03 — Conciliación
+
+P1: Liquidación tarjeta bruto menos comisión
+
+## BAN-04 — Conciliación
+
+P1: Reversa libera vínculo sin borrar historial
+
+## CAJ-01 — Cajas
+
+P0: Abrir con fondo autorizado
+
+## CAJ-02 — Cajas
+
+P0: Venta efectivo aumenta caja y tarjeta no
+
+## CAJ-03 — Cajas
+
+P0: Retiro sin fondos rechazado
+
+## CAJ-04 — Cajas
+
+P0: Cierre con diferencia y motivo
+
+## CAT-01 — Catálogo
+
+P1: Alta y edición auditada
+
+## CAT-02 — Catálogo
+
+P1: Importación idempotente
+
+## CAT-03 — Catálogo
+
+P1: Familia duplicada rechazada
+
+## CAT-04 — Catálogo
+
+P1: Asignación de familia de otra empresa rechazada
+
+## COM-01 — Compras XML
+
+P0: Preview sin persistencia
+
+## COM-02 — Compras XML
+
+P0: Recepción XML incrementa stock una vez
+
+## COM-03 — Compras XML
+
+P0: Rechazar folio duplicado o RUT incompatible
+
+## COM-04 — Compras XML
+
+P0: Recepción manual y series
+
+## COT-01 — Cotizaciones
+
+P0: Crear y editar cotización con neto/IVA/total
+
+## COT-02 — Cotizaciones
+
+P0: Reservar y cancelar series
+
+## COT-03 — Cotizaciones
+
+P0: Convertir una sola vez a venta
+
+## COT-04 — Cotizaciones
+
+P0: Vencimiento y liberación de reserva
+
+## CRE-01 — Créditos
+
+P0: Crear crédito con pie y cuotas
+
+## CRE-02 — Créditos
+
+P0: Abono parcial y total
+
+## CRE-03 — Créditos
+
+P0: Calendario y mora correctos
+
+## CRE-04 — Créditos
+
+P0: Rechazar sobrepago y reversar ajuste según reglas
+
+## DASH-01 — Dashboard
+
+P1: Totales coinciden con ventas completas
+
+## DASH-02 — Dashboard
+
+P1: Ranking familias y productos
+
+## DASH-03 — Dashboard
+
+P1: Utilidad con costo XML conocido
+
+## DASH-04 — Dashboard
+
+P1: Costo desconocido no inventa utilidad
+
+## DASH-05 — Dashboard
+
+P1: Períodos Chile y aislamiento
+
+## DEV-01 — Devoluciones y NC
+
+P1: Devolución parcial con stock correcto
+
+## DEV-02 — Devoluciones y NC
+
+P1: Reembolso confirmado una sola vez
+
+## DEV-03 — Devoluciones y NC
+
+P1: Borrador NC vinculado al original
+
+## DEV-04 — Devoluciones y NC
+
+P1: Rechazar devolución superior a venta
+
+## DTE-01 — Facturación
+
+sandbox: Revisión tributaria y totales
+
+## DTE-02 — Facturación
+
+sandbox: Preview sin transmisión
+
+## DTE-03 — Facturación
+
+sandbox: Importar XML original sin duplicar venta
+
+## DTE-04 — Facturación
+
+sandbox: Emisión comercial bloqueada
+
+## DTE-05 — Facturación
+
+sandbox: Selector OpenFactura en PR39: valor desconocido rechazado
+
+## GAR-01 — Garantías
+
+P1: Cobertura generada al vender
+
+## GAR-02 — Garantías
+
+P1: Suspensión y reanudación sin doble conteo
+
+## GAR-03 — Garantías
+
+P1: Caso de servicio y eventos
+
+## GAR-04 — Garantías
+
+P1: Cambio de serie conserva historial
+
+## GUI-01 — Guías
+
+sandbox: Preview y borrador sin emisión
+
+## GUI-02 — Guías
+
+sandbox: Descarte de borrador
+
+## GUI-03 — Guías
+
+sandbox: Bloqueo de emisión real
+
+## GUI-04 — Guías
+
+sandbox: Despacho anticipado bloqueado en main
+
+## INV-01 — Inventario
+
+P0: Traslado conserva stock global
+
+## INV-02 — Inventario
+
+P0: Ajuste negativo no invade reserva
+
+## INV-03 — Inventario
+
+P0: Serie única y trazabilidad
+
+## INV-04 — Inventario
+
+P0: Rollback ante fallo intermedio
+
+## POS-01 — Ventas POS
+
+P0: Venta contado con stock y caja correctos
+
+## POS-02 — Ventas POS
+
+P0: Venta serializada con cliente
+
+## POS-03 — Ventas POS
+
+P0: Rechazar stock insuficiente y serie repetida
+
+## POS-04 — Ventas POS
+
+P0: Reintento UUID no duplica venta
+
+## POS-05 — Ventas POS
+
+P0: Pago mixto según habilitación
+
+## QA-UI-001 — UI-001
+
+UI: No se muestran esperado, faltante, sobrante ni indicador de cuadre antes de confirmar.
+
+## QA-UI-002 — UI-001
+
+UI: Se acepta cada conteo válido sin exigir explicación según diferencia; no se revela el resultado antes de confirmar.
+
+## QA-UI-003 — UI-001
+
+UI: Los endpoints de caja no exponen conciliación de turnos abiertos; cajero tampoco recibe diferencias tras cerrar; retiros no devuelven saldo esperado. Identificar cualquier fuga indirecta como fallo.
+
+## QA-UI-004 — UI-001
+
+UI: Solo administrador de la empresa consulta esperado, diferencia, movimientos y PDF de turnos cerrados; etiquetas Caja cuadrada, Faltante o Sobrante correctas; acceso ajeno no autorizado rechazado.
+
+## QA-UI-005 — UI-001
+
+UI: Se conservan contado, esperado, diferencia, observaciones, usuario y fecha; no se duplica cierre ni se altera el resultado; recuperación verificable sin repetir efectos.
+
+## QA-UI-006 — UI-001
+
+UI: Se conserva fórmula contable, permisos de operaciones y persistencia; no hay regresiones ni migración SQL requerida.
+
+## QA-UI-007 — UI-002
+
+UI: Billetes y monedas separados, filas legibles, campos utilizables, sin solapamiento ni desbordamiento horizontal del formulario.
+
+## QA-UI-008 — UI-002
+
+UI: Subtotales y total correctos; cambio de método no arrastra conteo anterior; cero explícito aceptado; entradas inválidas o fuera de límite no producen cierre ni cambios persistentes.
+
+## QA-UI-009 — UI-002
+
+UI: Controles accesibles, cancelación sin cierre, confirmación clara, estados de carga y bloqueo de acciones duplicadas.
+
+## QA-UI-010 — UI-002
+
+UI: Compilación y pruebas sin errores; evidencias por caso antes de fusionar; ningún caso se aprueba únicamente por CI.
+
+## QA-UI-011 — UI-003
+
+UI: Referencias opcionales en la vista previa; con montos válidos y exactos se habilita Validar distribución (sin cobrar), la API acepta el plan y devuelve referencia nula al omitirla.
+
+## QA-UI-012 — UI-003
+
+UI: Se conservan normalización y rechazo de referencias bancarias inválidas/duplicadas cuando se informan; montos inválidos o distribución no exacta no se validan.
+
+## QA-UI-013 — UI-003
+
+UI: Resumen directamente debajo del total, visible y sin repetirlo: pendiente $20.000, $0 con montos coincidentes, o exceso $20.000; pagos y crédito directo se recalculan. No confunde coincidencia con venta registrada.
+
+## QA-UI-014 — UI-003
+
+UI: Vista previa de cuotas acepta referencias vacías y conserva validaciones de suma, fechas y permisos. No se registra deuda, pago ni autorización real.
+
+## QA-UI-015 — UI-003
+
+UI: La respuesta de vista previa mantiene preview_only=true y sale_enabled=false; sin cambios persistentes; no se habilita RT-011 ni se relajan reglas de referencias de cobros reales.
+
+## QA-UI-016 — UI-003
+
+UI: Resumen legible y adaptable sin alterar distribución general del POS; registros de evidencia en los tres tamaños y pruebas técnicas sin errores.
+
+## QA-UI-017 — UI-004
+
+UI: Sugerencias pertinentes y acotadas; el campo guarda el ID seleccionado, no el texto libre; limpieza y estado vacío correctos.
+
+## QA-UI-018 — UI-004
+
+UI: Navegación y foco utilizables; escritura no se confunde con proveedor válido; no se envía un ID obsoleto ni se crea un proveedor por error.
+
+## QA-UI-019 — UI-004
+
+UI: Se conserva borrador y proveedor seleccionado; reglas de XML/manual y validación de proveedor activo permanecen sin modificaciones.
+
+## QA-UI-020 — UI-005
+
+UI: Nueva recepción abre por defecto; solo una sección visible a la vez; botones legibles, estado activo claro y sin tener que desplazarse a otra función.
+
+## QA-UI-021 — UI-005
+
+UI: Coincidencias correctas sobre registros cargados, fechas inclusivas, registros heredados accesibles, rango invertido señalizado, filtros limpios recuperan listado. Límite de 100 explícito.
+
+## QA-UI-022 — UI-005
+
+UI: Costos originales de líneas, cantidades, fechas y totales no se alteran; filtros y resultados conservados al alternar; el cambio de criterio elimina resultados previos; límite de 100 informado.
+
+## QA-UI-023 — UI-005
+
+UI: Borrador y revisión conservados; aviso de pendiente accesible; confirmación/reintento comerciales mantienen las reglas de stock e idempotencia sin repetir efectos.
+
+## QA-UI-024 — UI-006
+
+UI: Se conserva la información histórica y los importes almacenados; el detalle es de solo lectura y aparece dentro del módulo sin modal.
+
+## QA-UI-025 — UI-006
+
+UI: Datos legibles sin desplazamiento horizontal en el detalle; regreso conserva filtros y recupera foco; sin datos cruzados ni pérdida de lista ante error.
+
+## QA-UI-026 — UI-006
+
+UI: Compilación y pruebas sin errores; evidencia por caso y tamaño; ninguna API, esquema ni regla de recepción se modifica.
+
+## QA-UI-027 — UI-007
+
+UI: La pestaña activa se subraya; se respeta visibilidad por rol y la acción Ir a vender permanece separada.
+
+## QA-UI-028 — UI-007
+
+UI: Se conserva el destino de cada sección, y el formulario de alta mantiene su navegación original.
+
+## QA-UI-029 — UI-007
+
+UI: Se muestran los datos de la sección correspondiente; el indicador activo queda visible.
+
+## QA-UI-030 — UI-007
+
+UI: Dos grupos consistentes; una sección actual marcada por grupo; Nuevo borrador y Facturar venta son acciones separadas y respetan bloqueos.
+
+## QA-UI-031 — UI-007
+
+UI: Conserva comportamiento y avisos previos, sin inicios de operaciones al cambiar pestaña.
+
+## QA-UI-032 — UI-007
+
+UI: Se marca la vista actual y conserva las consultas y bloqueos.
+
+## QA-UI-033 — UI-007
+
+UI: Cada sección consulta sus registros existentes, sin cambiar unidad ni perder el indicador.
+
+## QA-UI-034 — UI-007
+
+UI: Las consultas y exportaciones mantienen sus controles originales.
+
+## QA-UI-035 — UI-007
+
+UI: La sección activa corresponde a su contenido, sin modificar registros.
+
+## QA-UI-036 — UI-007
+
+UI: Se conserva la navegación y sus estados deshabilitados durante carga.
+
+## QA-UI-037 — UI-007
+
+UI: El estilo es idéntico al resto; se conservan borradores, foco al volver y permisos.
+
+## QA-UI-038 — UI-007
+
+UI: Sin desbordar la página; pestaña visible y con foco distinguible; acciones y filtros no se confunden con navegación; botones deshabilitados conservan su estado.
+
+## QA-UI-039 — UI-008
+
+UI: Campos alineados, etiqueta breve, limpieza restaura valores.
+
+## QA-UI-040 — UI-008
+
+UI: Consulta y resultados conservados; campos compactos.
+
+## QA-UI-041 — UI-008
+
+UI: Resultados y paginación sin regresión.
+
+## QA-UI-042 — UI-008
+
+UI: Botón de limpieza distinguible y valores restaurados.
+
+## QA-UI-043 — UI-008
+
+UI: Consultas originales y acciones conservadas.
+
+## QA-UI-044 — UI-008
+
+UI: Sin pérdida de controles ni desbordamiento.
+
+## QA-UI-045 — UI-008
+
+UI: Campos compactos en PC, adaptación táctil, foco y sugerencias visibles.
+
+## QA-UI-046 — UI-009
+
+UI: Selecciones y parámetros existentes conservados; resultados correspondientes a los filtros aplicados.
+
+## QA-UI-047 — UI-009
+
+UI: Se restaura el listado inicial sin filtros; acciones accesibles y campos sin desbordamiento; se mantiene consulta inicial por venta.
+
+## QA-UI-048 — UI-010
+
+UI: Búsqueda automática y estado conservan consultas originales; limpieza restaura todos y página 1.
+
+## QA-UI-049 — UI-010
+
+UI: Distribución legible; sin cambios de requisitos, operaciones, bloqueos ni confirmaciones comerciales.
+
+## QA-UI-050 — UI-011
+
+UI: Casilla compacta, foco visible, filtro de saldo conserva parámetro pending y reinicia página 1; totales de empresa no alterados.
+
+## QA-UI-051 — UI-011
+
+UI: Simulación no contabiliza; confirmación bancaria conserva bloqueo antes de marcar y requisitos originales; sin habilitar operaciones ni alterar importes.
+
+## QA-UI-052 — UI-012
+
+UI: Título de módulo arriba, subrayado de sección activa, solo sección elegida visible, filtro legible y sin desbordamiento de página.
+
+## QA-UI-053 — UI-012
+
+UI: Filtros, paginación y detalles conservados; actualización y estados originales; no se ejecutan decisiones al navegar.
+
+## QA-UI-054 — UI-012
+
+UI: Solo administrador tiene Crédito; menú y permisos de descuentos conservados; aviso abre Descuentos; ajustes push solo administrador.
+
+## QA-UI-055 — UI-012
+
+UI: Reglas, API, notificaciones, confirmaciones y resultados comerciales originales; no se generan cobros por aprobar crédito.
+
+## RT014-01 — Transferencias múltiples
+
+P0: Distribuir un recibo entre tres deudas; remanente correcto
+
+## RT014-02 — Transferencias múltiples
+
+P0: Rechazar exceso de saldo y duplicado
+
+## RT014-03 — Transferencias múltiples
+
+P0: Revertir aplicación y restaurar deuda
+
+## RT014-04 — Transferencias múltiples
+
+P0: Dos solicitudes concurrentes no duplican aplicación

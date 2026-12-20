@@ -1,0 +1,23 @@
+# database/025_quote_advances.sql
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| CAJ-01 | P0 | Cajas | tabla candidata: cash_movements |
+| CAJ-02 | P0 | Cajas | tabla candidata: cash_movements |
+| CAJ-03 | P0 | Cajas | tabla candidata: cash_movements |
+| CAJ-04 | P0 | Cajas | tabla candidata: cash_movements |
+| CRE-01 | P0 | Créditos | tabla candidata: credit_payments |
+| CRE-02 | P0 | Créditos | tabla candidata: credit_payments |
+| CRE-03 | P0 | Créditos | tabla candidata: credit_payments |
+| CRE-04 | P0 | Créditos | tabla candidata: credit_payments |
+| POS-01 | P0 | Ventas POS | tabla candidata: cash_movements |
+| POS-02 | P0 | Ventas POS | tabla candidata: cash_movements |
+| POS-03 | P0 | Ventas POS | tabla candidata: cash_movements |
+| POS-04 | P0 | Ventas POS | tabla candidata: cash_movements |
+| POS-05 | P0 | Ventas POS | tabla candidata: cash_movements |
+| RT014-01 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| RT014-02 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| RT014-03 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| RT014-04 | P0 | Transferencias múltiples | tabla candidata: credit_payments |

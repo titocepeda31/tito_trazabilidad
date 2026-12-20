@@ -1,0 +1,776 @@
+# QA Impact
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+[Catálogo](casos.md)
+
+## tablas
+
+- [access_role_events](tablas/access_role_events.md) — 0 candidatos; sin cobertura detectada
+- [access_role_permissions](tablas/access_role_permissions.md) — 5 candidatos
+- [access_roles](tablas/access_roles.md) — 5 candidatos
+- [access_user_branch_scopes](tablas/access_user_branch_scopes.md) — 5 candidatos
+- [access_user_branches](tablas/access_user_branches.md) — 5 candidatos
+- [access_user_roles](tablas/access_user_roles.md) — 5 candidatos
+- [advance_dispatch_items](tablas/advance_dispatch_items.md) — 0 candidatos; sin cobertura detectada
+- [advance_dispatch_units](tablas/advance_dispatch_units.md) — 0 candidatos; sin cobertura detectada
+- [advance_dispatches](tablas/advance_dispatches.md) — 10 candidatos
+- [advance_reversal_execution_items](tablas/advance_reversal_execution_items.md) — 17 candidatos
+- [advance_reversal_execution_units](tablas/advance_reversal_execution_units.md) — 0 candidatos; sin cobertura detectada
+- [advance_reversal_executions](tablas/advance_reversal_executions.md) — 22 candidatos
+- [advance_reversal_plans](tablas/advance_reversal_plans.md) — 17 candidatos
+- [advance_warranty_terms](tablas/advance_warranty_terms.md) — 5 candidatos
+- [bank_card_settlement_lines](tablas/bank_card_settlement_lines.md) — 4 candidatos
+- [bank_card_settlements](tablas/bank_card_settlements.md) — 4 candidatos
+- [bank_reconciliation_matches](tablas/bank_reconciliation_matches.md) — 4 candidatos
+- [bank_statement_entries](tablas/bank_statement_entries.md) — 8 candidatos
+- [bank_transfer_allocations](tablas/bank_transfer_allocations.md) — 18 candidatos
+- [bank_transfer_batches](tablas/bank_transfer_batches.md) — 0 candidatos; sin cobertura detectada
+- [bank_transfer_receipts](tablas/bank_transfer_receipts.md) — 22 candidatos
+- [bank_transfer_sale_references](tablas/bank_transfer_sale_references.md) — 13 candidatos
+- [branch_warehouses](tablas/branch_warehouses.md) — 0 candidatos; sin cobertura detectada
+- [branches](tablas/branches.md) — 14 candidatos
+- [brands](tablas/brands.md) — 0 candidatos; sin cobertura detectada
+- [business_access_events](tablas/business_access_events.md) — 0 candidatos; sin cobertura detectada
+- [business_access_state](tablas/business_access_state.md) — 5 candidatos
+- [business_currency_settings](tablas/business_currency_settings.md) — 17 candidatos
+- [business_profiles](tablas/business_profiles.md) — 9 candidatos
+- [business_uf_rates](tablas/business_uf_rates.md) — 27 candidatos
+- [businesses](tablas/businesses.md) — 51 candidatos
+- [cash_drawer_fund_history](tablas/cash_drawer_fund_history.md) — 0 candidatos; sin cobertura detectada
+- [cash_drawers](tablas/cash_drawers.md) — 13 candidatos
+- [cash_movements](tablas/cash_movements.md) — 13 candidatos
+- [cash_policy](tablas/cash_policy.md) — 0 candidatos; sin cobertura detectada
+- [cash_sessions](tablas/cash_sessions.md) — 18 candidatos
+- [client_import_batches](tablas/client_import_batches.md) — 0 candidatos; sin cobertura detectada
+- [credit_accounts](tablas/credit_accounts.md) — 22 candidatos
+- [credit_adjustment_items](tablas/credit_adjustment_items.md) — 0 candidatos; sin cobertura detectada
+- [credit_adjustments](tablas/credit_adjustments.md) — 14 candidatos
+- [credit_cheque_collections](tablas/credit_cheque_collections.md) — 17 candidatos
+- [credit_cheque_events](tablas/credit_cheque_events.md) — 0 candidatos; sin cobertura detectada
+- [credit_cheques](tablas/credit_cheques.md) — 0 candidatos; sin cobertura detectada
+- [credit_initial_payment_lines](tablas/credit_initial_payment_lines.md) — 14 candidatos
+- [credit_installment_plans](tablas/credit_installment_plans.md) — 9 candidatos
+- [credit_payments](tablas/credit_payments.md) — 27 candidatos
+- [credit_refund_payment_links](tablas/credit_refund_payment_links.md) — 0 candidatos; sin cobertura detectada
+- [credit_refunds](tablas/credit_refunds.md) — 14 candidatos
+- [credit_sale_approvals](tablas/credit_sale_approvals.md) — 4 candidatos
+- [credit_uf_accounts](tablas/credit_uf_accounts.md) — 14 candidatos
+- [credit_uf_payment_snapshots](tablas/credit_uf_payment_snapshots.md) — 9 candidatos
+- [customer_return_assessments](tablas/customer_return_assessments.md) — 0 candidatos; sin cobertura detectada
+- [customer_return_items](tablas/customer_return_items.md) — 0 candidatos; sin cobertura detectada
+- [customer_returns](tablas/customer_returns.md) — 22 candidatos
+- [discount_authorization_failures](tablas/discount_authorization_failures.md) — 0 candidatos; sin cobertura detectada
+- [dte_attempt_reviews](tablas/dte_attempt_reviews.md) — 0 candidatos; sin cobertura detectada
+- [dte_card_sale_evidence](tablas/dte_card_sale_evidence.md) — 5 candidatos
+- [dte_commercial_attempts](tablas/dte_commercial_attempts.md) — 5 candidatos
+- [dte_commercial_mail](tablas/dte_commercial_mail.md) — 0 candidatos; sin cobertura detectada
+- [dte_commercial_queries](tablas/dte_commercial_queries.md) — 0 candidatos; sin cobertura detectada
+- [dte_commercial_reconciliations](tablas/dte_commercial_reconciliations.md) — 0 candidatos; sin cobertura detectada
+- [dte_config_versions](tablas/dte_config_versions.md) — 5 candidatos
+- [dte_credit_note_discards](tablas/dte_credit_note_discards.md) — 0 candidatos; sin cobertura detectada
+- [dte_credit_note_drafts](tablas/dte_credit_note_drafts.md) — 4 candidatos
+- [dte_debit_note_discards](tablas/dte_debit_note_discards.md) — 0 candidatos; sin cobertura detectada
+- [dte_debit_note_drafts](tablas/dte_debit_note_drafts.md) — 0 candidatos; sin cobertura detectada
+- [dte_dispatch_guide_drafts](tablas/dte_dispatch_guide_drafts.md) — 4 candidatos
+- [dte_documents](tablas/dte_documents.md) — 5 candidatos
+- [dte_external_credit_notes](tablas/dte_external_credit_notes.md) — 0 candidatos; sin cobertura detectada
+- [dte_guide_attempts](tablas/dte_guide_attempts.md) — 4 candidatos
+- [dte_guide_queries](tablas/dte_guide_queries.md) — 0 candidatos; sin cobertura detectada
+- [dte_guide_reconciliations](tablas/dte_guide_reconciliations.md) — 0 candidatos; sin cobertura detectada
+- [dte_lab_attempts](tablas/dte_lab_attempts.md) — 0 candidatos; sin cobertura detectada
+- [dte_lab_queries](tablas/dte_lab_queries.md) — 0 candidatos; sin cobertura detectada
+- [dte_nc_attempts](tablas/dte_nc_attempts.md) — 0 candidatos; sin cobertura detectada
+- [dte_nc_queries](tablas/dte_nc_queries.md) — 0 candidatos; sin cobertura detectada
+- [dte_nc_reconciliations](tablas/dte_nc_reconciliations.md) — 0 candidatos; sin cobertura detectada
+- [dte_nd_attempts](tablas/dte_nd_attempts.md) — 0 candidatos; sin cobertura detectada
+- [dte_nd_queries](tablas/dte_nd_queries.md) — 0 candidatos; sin cobertura detectada
+- [dte_nd_reconciliations](tablas/dte_nd_reconciliations.md) — 0 candidatos; sin cobertura detectada
+- [dte_original_documents](tablas/dte_original_documents.md) — 5 candidatos
+- [dte_original_verifications](tablas/dte_original_verifications.md) — 5 candidatos
+- [dte_payment_policies](tablas/dte_payment_policies.md) — 5 candidatos
+- [dte_retry_decisions](tablas/dte_retry_decisions.md) — 0 candidatos; sin cobertura detectada
+- [dte_retry_requests](tablas/dte_retry_requests.md) — 0 candidatos; sin cobertura detectada
+- [dte_review_associations](tablas/dte_review_associations.md) — 0 candidatos; sin cobertura detectada
+- [dte_review_folio_checks](tablas/dte_review_folio_checks.md) — 0 candidatos; sin cobertura detectada
+- [dte_sale_test_attempts](tablas/dte_sale_test_attempts.md) — 0 candidatos; sin cobertura detectada
+- [dte_sandbox_attempts](tablas/dte_sandbox_attempts.md) — 0 candidatos; sin cobertura detectada
+- [dte_sandbox_files](tablas/dte_sandbox_files.md) — 0 candidatos; sin cobertura detectada
+- [dte_sandbox_mail](tablas/dte_sandbox_mail.md) — 0 candidatos; sin cobertura detectada
+- [dte_sandbox_queries](tablas/dte_sandbox_queries.md) — 0 candidatos; sin cobertura detectada
+- [dte_tax_reviews](tablas/dte_tax_reviews.md) — 5 candidatos
+- [goods_receipt_items](tablas/goods_receipt_items.md) — 4 candidatos
+- [goods_receipts](tablas/goods_receipts.md) — 4 candidatos
+- [habitual_clients](tablas/habitual_clients.md) — 31 candidatos
+- [manufacturers](tablas/manufacturers.md) — 13 candidatos
+- [monthly_collection_closures](tablas/monthly_collection_closures.md) — 0 candidatos; sin cobertura detectada
+- [monthly_collection_reopenings](tablas/monthly_collection_reopenings.md) — 0 candidatos; sin cobertura detectada
+- [onesignal_push_subscriptions](tablas/onesignal_push_subscriptions.md) — 4 candidatos
+- [origin_catalog_events](tablas/origin_catalog_events.md) — 0 candidatos; sin cobertura detectada
+- [platform_business_creations](tablas/platform_business_creations.md) — 0 candidatos; sin cobertura detectada
+- [platform_sessions](tablas/platform_sessions.md) — 0 candidatos; sin cobertura detectada
+- [pos_client_requests](tablas/pos_client_requests.md) — 0 candidatos; sin cobertura detectada
+- [pos_staff_events](tablas/pos_staff_events.md) — 4 candidatos
+- [pos_staff_permission_changes](tablas/pos_staff_permission_changes.md) — 0 candidatos; sin cobertura detectada
+- [pos_staff_permissions](tablas/pos_staff_permissions.md) — 9 candidatos
+- [pos_terminal_pairings](tablas/pos_terminal_pairings.md) — 0 candidatos; sin cobertura detectada
+- [pos_terminal_policy](tablas/pos_terminal_policy.md) — 0 candidatos; sin cobertura detectada
+- [pos_terminals](tablas/pos_terminals.md) — 9 candidatos
+- [product_categories](tablas/product_categories.md) — 9 candidatos
+- [product_changes](tablas/product_changes.md) — 4 candidatos
+- [product_commercial_prices](tablas/product_commercial_prices.md) — 17 candidatos
+- [product_creation_audit](tablas/product_creation_audit.md) — 0 candidatos; sin cobertura detectada
+- [product_import_chunks](tablas/product_import_chunks.md) — 0 candidatos; sin cobertura detectada
+- [product_origins](tablas/product_origins.md) — 13 candidatos
+- [product_price_drafts](tablas/product_price_drafts.md) — 0 candidatos; sin cobertura detectada
+- [product_suppliers](tablas/product_suppliers.md) — 8 candidatos
+- [product_tax_versions](tablas/product_tax_versions.md) — 4 candidatos
+- [products](tablas/products.md) — 39 candidatos
+- [qa_incident_events](tablas/qa_incident_events.md) — 0 candidatos; sin cobertura detectada
+- [qa_incidents](tablas/qa_incidents.md) — 0 candidatos; sin cobertura detectada
+- [quote_advance_movements](tablas/quote_advance_movements.md) — 22 candidatos
+- [quote_advance_uf_snapshots](tablas/quote_advance_uf_snapshots.md) — 0 candidatos; sin cobertura detectada
+- [quote_commercial_versions](tablas/quote_commercial_versions.md) — 4 candidatos
+- [quote_dispatches](tablas/quote_dispatches.md) — 4 candidatos
+- [quote_events](tablas/quote_events.md) — 4 candidatos
+- [quote_followups](tablas/quote_followups.md) — 5 candidatos
+- [quote_items](tablas/quote_items.md) — 8 candidatos
+- [quotes](tablas/quotes.md) — 22 candidatos
+- [receipt_supplier_codes](tablas/receipt_supplier_codes.md) — 4 candidatos
+- [receipt_supplier_snapshots](tablas/receipt_supplier_snapshots.md) — 4 candidatos
+- [receipt_warehouse_snapshots](tablas/receipt_warehouse_snapshots.md) — 4 candidatos
+- [receipt_xml_sources](tablas/receipt_xml_sources.md) — 9 candidatos
+- [remote_discount_requests](tablas/remote_discount_requests.md) — 5 candidatos
+- [replacement_coverage_events](tablas/replacement_coverage_events.md) — 5 candidatos
+- [sale_commercial_snapshots](tablas/sale_commercial_snapshots.md) — 14 candidatos
+- [sale_commission_snapshots](tablas/sale_commission_snapshots.md) — 9 candidatos
+- [sale_discount_approvals](tablas/sale_discount_approvals.md) — 5 candidatos
+- [sale_items](tablas/sale_items.md) — 23 candidatos
+- [sale_payment_lines](tablas/sale_payment_lines.md) — 22 candidatos
+- [sale_point_snapshots](tablas/sale_point_snapshots.md) — 9 candidatos
+- [sale_refund_lines](tablas/sale_refund_lines.md) — 8 candidatos
+- [sale_warranty_coverages](tablas/sale_warranty_coverages.md) — 18 candidatos
+- [sales](tablas/sales.md) — 35 candidatos
+- [sales_point_events](tablas/sales_point_events.md) — 0 candidatos; sin cobertura detectada
+- [sales_point_terminals](tablas/sales_point_terminals.md) — 9 candidatos
+- [sales_points](tablas/sales_points.md) — 9 candidatos
+- [seller_commission_history](tablas/seller_commission_history.md) — 9 candidatos
+- [serial_opening_batches](tablas/serial_opening_batches.md) — 0 candidatos; sin cobertura detectada
+- [serial_product_controls](tablas/serial_product_controls.md) — 21 candidatos
+- [serial_reservation_items](tablas/serial_reservation_items.md) — 22 candidatos
+- [serial_reservations](tablas/serial_reservations.md) — 31 candidatos
+- [serial_sale_reversals](tablas/serial_sale_reversals.md) — 10 candidatos
+- [serial_sale_snapshots](tablas/serial_sale_snapshots.md) — 13 candidatos
+- [serial_sale_units](tablas/serial_sale_units.md) — 23 candidatos
+- [serial_unit_events](tablas/serial_unit_events.md) — 17 candidatos
+- [serial_units](tablas/serial_units.md) — 31 candidatos
+- [service_case_events](tablas/service_case_events.md) — 4 candidatos
+- [service_cases](tablas/service_cases.md) — 9 candidatos
+- [service_repair_warranties](tablas/service_repair_warranties.md) — 4 candidatos
+- [sessions](tablas/sessions.md) — 5 candidatos
+- [stock_movements](tablas/stock_movements.md) — 21 candidatos
+- [supplier_contacts](tablas/supplier_contacts.md) — 0 candidatos; sin cobertura detectada
+- [suppliers](tablas/suppliers.md) — 4 candidatos
+- [trim](tablas/trim.md) — 4 candidatos
+- [unit_warranties](tablas/unit_warranties.md) — 13 candidatos
+- [users](tablas/users.md) — 31 candidatos
+- [warehouse_adjustments](tablas/warehouse_adjustments.md) — 0 candidatos; sin cobertura detectada
+- [warehouse_stocks](tablas/warehouse_stocks.md) — 22 candidatos
+- [warehouse_transfer_items](tablas/warehouse_transfer_items.md) — 4 candidatos
+- [warehouse_transfers](tablas/warehouse_transfers.md) — 4 candidatos
+- [warehouses](tablas/warehouses.md) — 26 candidatos
+- [warranty_coverage_events](tablas/warranty_coverage_events.md) — 0 candidatos; sin cobertura detectada
+- [warranty_free_exchanges](tablas/warranty_free_exchanges.md) — 9 candidatos
+- [warranty_hold_events](tablas/warranty_hold_events.md) — 0 candidatos; sin cobertura detectada
+- [warranty_policies](tablas/warranty_policies.md) — 9 candidatos
+- [warranty_replacements](tablas/warranty_replacements.md) — 0 candidatos; sin cobertura detectada
+- [warranty_suspensions](tablas/warranty_suspensions.md) — 0 candidatos; sin cobertura detectada
+
+## archivos
+
+- [backend/private/access_roles.php](archivos/backend/private/access_roles.php.md) — 22 candidatos
+- [backend/private/advance_dispatches.php](archivos/backend/private/advance_dispatches.php.md) — 35 candidatos
+- [backend/private/advance_fulfillment.php](archivos/backend/private/advance_fulfillment.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/advance_reservations.php](archivos/backend/private/advance_reservations.php.md) — 35 candidatos
+- [backend/private/advance_reversal_finance.php](archivos/backend/private/advance_reversal_finance.php.md) — 10 candidatos
+- [backend/private/advance_reversals.php](archivos/backend/private/advance_reversals.php.md) — 39 candidatos
+- [backend/private/advance_warranties.php](archivos/backend/private/advance_warranties.php.md) — 14 candidatos
+- [backend/private/bank_card_settlements.php](archivos/backend/private/bank_card_settlements.php.md) — 4 candidatos
+- [backend/private/bank_reconciliation.php](archivos/backend/private/bank_reconciliation.php.md) — 26 candidatos
+- [backend/private/bank_statement_import.php](archivos/backend/private/bank_statement_import.php.md) — 4 candidatos
+- [backend/private/bank_transfer_allocations.php](archivos/backend/private/bank_transfer_allocations.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/bank_transfers.php](archivos/backend/private/bank_transfers.php.md) — 22 candidatos
+- [backend/private/bootstrap.php](archivos/backend/private/bootstrap.php.md) — 21 candidatos
+- [backend/private/cash_register.php](archivos/backend/private/cash_register.php.md) — 28 candidatos
+- [backend/private/catalog_maintenance.php](archivos/backend/private/catalog_maintenance.php.md) — 30 candidatos
+- [backend/private/client_commercial_summary.php](archivos/backend/private/client_commercial_summary.php.md) — 19 candidatos
+- [backend/private/client_debt_history.php](archivos/backend/private/client_debt_history.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/client_import.php](archivos/backend/private/client_import.php.md) — 5 candidatos
+- [backend/private/commercial_prices.php](archivos/backend/private/commercial_prices.php.md) — 25 candidatos
+- [backend/private/commission_monthly_report.php](archivos/backend/private/commission_monthly_report.php.md) — 15 candidatos
+- [backend/private/credit_alerts.php](archivos/backend/private/credit_alerts.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/credit_approvals.php](archivos/backend/private/credit_approvals.php.md) — 9 candidatos
+- [backend/private/credit_cheque_collections.php](archivos/backend/private/credit_cheque_collections.php.md) — 8 candidatos
+- [backend/private/credit_cheques.php](archivos/backend/private/credit_cheques.php.md) — 17 candidatos
+- [backend/private/credit_installments.php](archivos/backend/private/credit_installments.php.md) — 13 candidatos
+- [backend/private/credit_mixed_initial.php](archivos/backend/private/credit_mixed_initial.php.md) — 18 candidatos
+- [backend/private/credit_operations.php](archivos/backend/private/credit_operations.php.md) — 39 candidatos
+- [backend/private/credit_refund_allocations.php](archivos/backend/private/credit_refund_allocations.php.md) — 8 candidatos
+- [backend/private/credit_uf.php](archivos/backend/private/credit_uf.php.md) — 18 candidatos
+- [backend/private/currency_units.php](archivos/backend/private/currency_units.php.md) — 22 candidatos
+- [backend/private/customer_returns.php](archivos/backend/private/customer_returns.php.md) — 35 candidatos
+- [backend/private/dashboard_operations.php](archivos/backend/private/dashboard_operations.php.md) — 40 candidatos
+- [backend/private/dashboard_profit.php](archivos/backend/private/dashboard_profit.php.md) — 22 candidatos
+- [backend/private/delegated_permissions.php](archivos/backend/private/delegated_permissions.php.md) — 19 candidatos
+- [backend/private/direct_commercial_sales.php](archivos/backend/private/direct_commercial_sales.php.md) — 9 candidatos
+- [backend/private/discount_approvals.php](archivos/backend/private/discount_approvals.php.md) — 27 candidatos
+- [backend/private/dte.php](archivos/backend/private/dte.php.md) — 39 candidatos
+- [backend/private/dte_attempt_history.php](archivos/backend/private/dte_attempt_history.php.md) — 5 candidatos
+- [backend/private/dte_attempt_reviews.php](archivos/backend/private/dte_attempt_reviews.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_card_policy.php](archivos/backend/private/dte_card_policy.php.md) — 19 candidatos
+- [backend/private/dte_commercial_emission.php](archivos/backend/private/dte_commercial_emission.php.md) — 15 candidatos
+- [backend/private/dte_commercial_files.php](archivos/backend/private/dte_commercial_files.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_commercial_mail.php](archivos/backend/private/dte_commercial_mail.php.md) — 19 candidatos
+- [backend/private/dte_commercial_reconciliation.php](archivos/backend/private/dte_commercial_reconciliation.php.md) — 5 candidatos
+- [backend/private/dte_commercial_recovery.php](archivos/backend/private/dte_commercial_recovery.php.md) — 5 candidatos
+- [backend/private/dte_credit_notes.php](archivos/backend/private/dte_credit_notes.php.md) — 13 candidatos
+- [backend/private/dte_debit_notes.php](archivos/backend/private/dte_debit_notes.php.md) — 18 candidatos
+- [backend/private/dte_dispatch_guides.php](archivos/backend/private/dte_dispatch_guides.php.md) — 38 candidatos
+- [backend/private/dte_external_credit_notes.php](archivos/backend/private/dte_external_credit_notes.php.md) — 4 candidatos
+- [backend/private/dte_guide_emission.php](archivos/backend/private/dte_guide_emission.php.md) — 9 candidatos
+- [backend/private/dte_guide_reconciliation.php](archivos/backend/private/dte_guide_reconciliation.php.md) — 9 candidatos
+- [backend/private/dte_guide_recovery.php](archivos/backend/private/dte_guide_recovery.php.md) — 4 candidatos
+- [backend/private/dte_lab.php](archivos/backend/private/dte_lab.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_lookup.php](archivos/backend/private/dte_lookup.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_nc_discards.php](archivos/backend/private/dte_nc_discards.php.md) — 4 candidatos
+- [backend/private/dte_nc_emission.php](archivos/backend/private/dte_nc_emission.php.md) — 9 candidatos
+- [backend/private/dte_nc_reconciliation.php](archivos/backend/private/dte_nc_reconciliation.php.md) — 4 candidatos
+- [backend/private/dte_nc_recovery.php](archivos/backend/private/dte_nc_recovery.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_nd_emission.php](archivos/backend/private/dte_nd_emission.php.md) — 23 candidatos
+- [backend/private/dte_nd_reconciliation.php](archivos/backend/private/dte_nd_reconciliation.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_nd_recovery.php](archivos/backend/private/dte_nd_recovery.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_original_verifications.php](archivos/backend/private/dte_original_verifications.php.md) — 5 candidatos
+- [backend/private/dte_originals.php](archivos/backend/private/dte_originals.php.md) — 5 candidatos
+- [backend/private/dte_provider_preview.php](archivos/backend/private/dte_provider_preview.php.md) — 5 candidatos
+- [backend/private/dte_registry.php](archivos/backend/private/dte_registry.php.md) — 19 candidatos
+- [backend/private/dte_retry_requests.php](archivos/backend/private/dte_retry_requests.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_return_credit.php](archivos/backend/private/dte_return_credit.php.md) — 8 candidatos
+- [backend/private/dte_review_associations.php](archivos/backend/private/dte_review_associations.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_review_folio_checks.php](archivos/backend/private/dte_review_folio_checks.php.md) — 5 candidatos
+- [backend/private/dte_sale_issue.php](archivos/backend/private/dte_sale_issue.php.md) — 19 candidatos
+- [backend/private/dte_sale_test.php](archivos/backend/private/dte_sale_test.php.md) — 30 candidatos
+- [backend/private/dte_sandbox.php](archivos/backend/private/dte_sandbox.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_sandbox_files.php](archivos/backend/private/dte_sandbox_files.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_sandbox_mail.php](archivos/backend/private/dte_sandbox_mail.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_sandbox_recovery.php](archivos/backend/private/dte_sandbox_recovery.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/dte_tax.php](archivos/backend/private/dte_tax.php.md) — 22 candidatos
+- [backend/private/habitual_credit.php](archivos/backend/private/habitual_credit.php.md) — 51 candidatos
+- [backend/private/http.php](archivos/backend/private/http.php.md) — 5 candidatos
+- [backend/private/import_products.php](archivos/backend/private/import_products.php.md) — 17 candidatos
+- [backend/private/inventory_reports.php](archivos/backend/private/inventory_reports.php.md) — 27 candidatos
+- [backend/private/management_dashboard.php](archivos/backend/private/management_dashboard.php.md) — 34 candidatos
+- [backend/private/mixed_payments.php](archivos/backend/private/mixed_payments.php.md) — 25 candidatos
+- [backend/private/mixed_refunds.php](archivos/backend/private/mixed_refunds.php.md) — 4 candidatos
+- [backend/private/monthly_closures.php](archivos/backend/private/monthly_closures.php.md) — 5 candidatos
+- [backend/private/monthly_collections.php](archivos/backend/private/monthly_collections.php.md) — 22 candidatos
+- [backend/private/onesignal_push.php](archivos/backend/private/onesignal_push.php.md) — 5 candidatos
+- [backend/private/organization.php](archivos/backend/private/organization.php.md) — 5 candidatos
+- [backend/private/origin_catalog.php](archivos/backend/private/origin_catalog.php.md) — 42 candidatos
+- [backend/private/pilot_completion.php](archivos/backend/private/pilot_completion.php.md) — 22 candidatos
+- [backend/private/pilot_setup.php](archivos/backend/private/pilot_setup.php.md) — 27 candidatos
+- [backend/private/platform.php](archivos/backend/private/platform.php.md) — 5 candidatos
+- [backend/private/pos_clients.php](archivos/backend/private/pos_clients.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/product_creations.php](archivos/backend/private/product_creations.php.md) — 22 candidatos
+- [backend/private/product_families.php](archivos/backend/private/product_families.php.md) — 22 candidatos
+- [backend/private/product_labels.php](archivos/backend/private/product_labels.php.md) — 22 candidatos
+- [backend/private/product_price_drafts.php](archivos/backend/private/product_price_drafts.php.md) — 17 candidatos
+- [backend/private/qa_incidents.php](archivos/backend/private/qa_incidents.php.md) — 5 candidatos
+- [backend/private/quote_advance_uf.php](archivos/backend/private/quote_advance_uf.php.md) — 4 candidatos
+- [backend/private/quote_commercial.php](archivos/backend/private/quote_commercial.php.md) — 25 candidatos
+- [backend/private/quote_presentation.php](archivos/backend/private/quote_presentation.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/quote_sale_commercial.php](archivos/backend/private/quote_sale_commercial.php.md) — 4 candidatos
+- [backend/private/quotes.php](archivos/backend/private/quotes.php.md) — 43 candidatos
+- [backend/private/receipt_xml.php](archivos/backend/private/receipt_xml.php.md) — 22 candidatos
+- [backend/private/receipts.php](archivos/backend/private/receipts.php.md) — 27 candidatos
+- [backend/private/remote_discount_requests.php](archivos/backend/private/remote_discount_requests.php.md) — 27 candidatos
+- [backend/private/replacement_warranties.php](archivos/backend/private/replacement_warranties.php.md) — 31 candidatos
+- [backend/private/reservations.php](archivos/backend/private/reservations.php.md) — 25 candidatos
+- [backend/private/sales_points.php](archivos/backend/private/sales_points.php.md) — 13 candidatos
+- [backend/private/serial_opening.php](archivos/backend/private/serial_opening.php.md) — 22 candidatos
+- [backend/private/serials.php](archivos/backend/private/serials.php.md) — 31 candidatos
+- [backend/private/service_cases.php](archivos/backend/private/service_cases.php.md) — 35 candidatos
+- [backend/private/supplier_contacts.php](archivos/backend/private/supplier_contacts.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/traceability.php](archivos/backend/private/traceability.php.md) — 35 candidatos
+- [backend/private/uf_official.php](archivos/backend/private/uf_official.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/users_sales.php](archivos/backend/private/users_sales.php.md) — 35 candidatos
+- [backend/private/warehouses.php](archivos/backend/private/warehouses.php.md) — 39 candidatos
+- [backend/private/warranties.php](archivos/backend/private/warranties.php.md) — 35 candidatos
+- [backend/public/index.php](archivos/backend/public/index.php.md) — 27 candidatos
+- [backend/tests/cash_blind_close_test.php](archivos/backend/tests/cash_blind_close_test.php.md) — 6 candidatos
+- [backend/tests/mixed_payments_test.php](archivos/backend/tests/mixed_payments_test.php.md) — 6 candidatos
+- [database/001_organization.sql](archivos/database/001_organization.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/002_platform.sql](archivos/database/002_platform.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/003_business_access.sql](archivos/database/003_business_access.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/004_access_roles.sql](archivos/database/004_access_roles.sql.md) — 5 candidatos
+- [database/005_user_branches.sql](archivos/database/005_user_branches.sql.md) — 5 candidatos
+- [database/006_sales_points.sql](archivos/database/006_sales_points.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/007_origin_catalog.sql](archivos/database/007_origin_catalog.sql.md) — 4 candidatos
+- [database/008_receipt_suppliers.sql](archivos/database/008_receipt_suppliers.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/009_serial_units.sql](archivos/database/009_serial_units.sql.md) — 14 candidatos
+- [database/010_receipt_warehouses.sql](archivos/database/010_receipt_warehouses.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/011_serial_sales.sql](archivos/database/011_serial_sales.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/012_serial_reservations.sql](archivos/database/012_serial_reservations.sql.md) — 4 candidatos
+- [database/013_serial_returns.sql](archivos/database/013_serial_returns.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/014_return_assessments.sql](archivos/database/014_return_assessments.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/015_commercial_clients.sql](archivos/database/015_commercial_clients.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/016_sale_clients.sql](archivos/database/016_sale_clients.sql.md) — 10 candidatos
+- [database/017_quote_clients.sql](archivos/database/017_quote_clients.sql.md) — 4 candidatos
+- [database/018_quote_workflow.sql](archivos/database/018_quote_workflow.sql.md) — 4 candidatos
+- [database/019_quote_reservations.sql](archivos/database/019_quote_reservations.sql.md) — 4 candidatos
+- [database/020_general_quote_reservations.sql](archivos/database/020_general_quote_reservations.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/021_quote_partial_dispatch.sql](archivos/database/021_quote_partial_dispatch.sql.md) — 8 candidatos
+- [database/022_reservation_expiry.sql](archivos/database/022_reservation_expiry.sql.md) — 4 candidatos
+- [database/023_quote_followups.sql](archivos/database/023_quote_followups.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/024_credit_serial_reversals.sql](archivos/database/024_credit_serial_reversals.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/025_quote_advances.sql](archivos/database/025_quote_advances.sql.md) — 17 candidatos
+- [database/026_service_cases.sql](archivos/database/026_service_cases.sql.md) — 4 candidatos
+- [database/027_warranty_coverages.sql](archivos/database/027_warranty_coverages.sql.md) — 4 candidatos
+- [database/028_warranty_review_suspensions.sql](archivos/database/028_warranty_review_suspensions.sql.md) — 4 candidatos
+- [database/029_service_repair_warranties.sql](archivos/database/029_service_repair_warranties.sql.md) — 4 candidatos
+- [database/030_warranty_replacements.sql](archivos/database/030_warranty_replacements.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/031_warranty_free_exchanges.sql](archivos/database/031_warranty_free_exchanges.sql.md) — 4 candidatos
+- [database/032_warranty_hold_events.sql](archivos/database/032_warranty_hold_events.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/033_replacement_coverage_events.sql](archivos/database/033_replacement_coverage_events.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/034_serial_opening_batches.sql](archivos/database/034_serial_opening_batches.sql.md) — 14 candidatos
+- [database/035_client_import_batches.sql](archivos/database/035_client_import_batches.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/036_dte_drafts.sql](archivos/database/036_dte_drafts.sql.md) — 5 candidatos
+- [database/037_dte_tax_reviews.sql](archivos/database/037_dte_tax_reviews.sql.md) — 5 candidatos
+- [database/038_currency_units.sql](archivos/database/038_currency_units.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/039_product_price_drafts.sql](archivos/database/039_product_price_drafts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/040_product_commercial_prices.sql](archivos/database/040_product_commercial_prices.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/041_quote_commercial_versions.sql](archivos/database/041_quote_commercial_versions.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/042_sale_commercial_snapshots.sql](archivos/database/042_sale_commercial_snapshots.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/043_direct_commercial_sales.sql](archivos/database/043_direct_commercial_sales.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/044_quote_advance_uf_snapshots.sql](archivos/database/044_quote_advance_uf_snapshots.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/045_credit_uf_ledger.sql](archivos/database/045_credit_uf_ledger.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/046_monthly_collection_closures.sql](archivos/database/046_monthly_collection_closures.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/047_bank_reconciliation.sql](archivos/database/047_bank_reconciliation.sql.md) — 4 candidatos
+- [database/048_bank_card_settlements.sql](archivos/database/048_bank_card_settlements.sql.md) — 4 candidatos
+- [database/049_dte_card_payment_policy.sql](archivos/database/049_dte_card_payment_policy.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/050_dte_sandbox_attempts.sql](archivos/database/050_dte_sandbox_attempts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/051_dte_sandbox_queries.sql](archivos/database/051_dte_sandbox_queries.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/052_dte_original_documents.sql](archivos/database/052_dte_original_documents.sql.md) — 5 candidatos
+- [database/053_dte_credit_note_drafts.sql](archivos/database/053_dte_credit_note_drafts.sql.md) — 4 candidatos
+- [database/054_dte_original_verifications.sql](archivos/database/054_dte_original_verifications.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/055_dte_external_credit_notes.sql](archivos/database/055_dte_external_credit_notes.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/056_dte_credit_note_discards.sql](archivos/database/056_dte_credit_note_discards.sql.md) — 4 candidatos
+- [database/057_dte_debit_note_drafts.sql](archivos/database/057_dte_debit_note_drafts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/058_dte_dispatch_guide_drafts.sql](archivos/database/058_dte_dispatch_guide_drafts.sql.md) — 4 candidatos
+- [database/059_dte_sandbox_files.sql](archivos/database/059_dte_sandbox_files.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/060_dte_sandbox_mail.sql](archivos/database/060_dte_sandbox_mail.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/061_dte_commercial_attempts.sql](archivos/database/061_dte_commercial_attempts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/062_dte_commercial_reconciliations.sql](archivos/database/062_dte_commercial_reconciliations.sql.md) — 5 candidatos
+- [database/063_dte_commercial_queries.sql](archivos/database/063_dte_commercial_queries.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/064_dte_nc_attempts.sql](archivos/database/064_dte_nc_attempts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/065_dte_nc_reconciliations.sql](archivos/database/065_dte_nc_reconciliations.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/066_dte_nc_queries.sql](archivos/database/066_dte_nc_queries.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/067_dte_nd_attempts.sql](archivos/database/067_dte_nd_attempts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/068_dte_nd_recovery.sql](archivos/database/068_dte_nd_recovery.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/069_dte_guide_attempts.sql](archivos/database/069_dte_guide_attempts.sql.md) — 4 candidatos
+- [database/070_dte_guide_recovery.sql](archivos/database/070_dte_guide_recovery.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/071_dte_commercial_mail.sql](archivos/database/071_dte_commercial_mail.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/072_dte_lab.sql](archivos/database/072_dte_lab.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/073_dte_attempt_reviews.sql](archivos/database/073_dte_attempt_reviews.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/074_dte_review_folio_checks.sql](archivos/database/074_dte_review_folio_checks.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/075_dte_review_associations.sql](archivos/database/075_dte_review_associations.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/076_dte_retry_requests.sql](archivos/database/076_dte_retry_requests.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/077_dte_attempt_history.sql](archivos/database/077_dte_attempt_history.sql.md) — 4 candidatos
+- [database/078_qa_incidents.sql](archivos/database/078_qa_incidents.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/079_receipt_xml.sql](archivos/database/079_receipt_xml.sql.md) — 9 candidatos
+- [database/080_dte_sale_test.sql](archivos/database/080_dte_sale_test.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/081_terminal_registry.sql](archivos/database/081_terminal_registry.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/082_terminal_permanent.sql](archivos/database/082_terminal_permanent.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/083_terminal_drawers.sql](archivos/database/083_terminal_drawers.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/084_cash_fixed_opening_fund.sql](archivos/database/084_cash_fixed_opening_fund.sql.md) — 4 candidatos
+- [database/085_cash_drawer_fund_history.sql](archivos/database/085_cash_drawer_fund_history.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/086_seller_commission_history.sql](archivos/database/086_seller_commission_history.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/087_sale_commission_snapshots.sql](archivos/database/087_sale_commission_snapshots.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/089_pos_client_requests.sql](archivos/database/089_pos_client_requests.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/090_supplier_contacts.sql](archivos/database/090_supplier_contacts.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/091_credit_installment_plans.sql](archivos/database/091_credit_installment_plans.sql.md) — 4 candidatos
+- [database/092_credit_sale_approvals.sql](archivos/database/092_credit_sale_approvals.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/093_sale_payment_lines.sql](archivos/database/093_sale_payment_lines.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/094_mixed_payment_bank_sources.sql](archivos/database/094_mixed_payment_bank_sources.sql.md) — 4 candidatos
+- [database/095_mixed_sale_refund_lines.sql](archivos/database/095_mixed_sale_refund_lines.sql.md) — 8 candidatos
+- [database/096_credit_initial_payment_lines.sql](archivos/database/096_credit_initial_payment_lines.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/097_credit_refund_payment_links.sql](archivos/database/097_credit_refund_payment_links.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/098_credit_cheques.sql](archivos/database/098_credit_cheques.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/099_credit_cheque_collections.sql](archivos/database/099_credit_cheque_collections.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/100_bank_transfer_receipts.sql](archivos/database/100_bank_transfer_receipts.sql.md) — 8 candidatos
+- [database/101_advance_dispatches.sql](archivos/database/101_advance_dispatches.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/102_advance_dispatch_warranties.sql](archivos/database/102_advance_dispatch_warranties.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/103_advance_reversal_plans.sql](archivos/database/103_advance_reversal_plans.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/104_advance_reversal_executions.sql](archivos/database/104_advance_reversal_executions.sql.md) — 15 candidatos
+- [database/105_product_categories.sql](archivos/database/105_product_categories.sql.md) — 17 candidatos
+- [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
+- [src/AccountPanel.jsx](archivos/src/AccountPanel.jsx.md) — 5 candidatos
+- [src/AdvanceReversals.jsx](archivos/src/AdvanceReversals.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/BankCardSettlements.jsx](archivos/src/BankCardSettlements.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/BankMatchSuggestions.jsx](archivos/src/BankMatchSuggestions.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/BankReconciliation.jsx](archivos/src/BankReconciliation.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/BankReconciliationReport.jsx](archivos/src/BankReconciliationReport.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/BankStatementImport.jsx](archivos/src/BankStatementImport.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CashSessionsPanel.jsx](archivos/src/CashSessionsPanel.jsx.md) — 21 candidatos
+- [src/CashierRemoteQueue.jsx](archivos/src/CashierRemoteQueue.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ClientCommercialSummary.jsx](archivos/src/ClientCommercialSummary.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ClientHistoryPanel.jsx](archivos/src/ClientHistoryPanel.jsx.md) — 12 candidatos
+- [src/ClientImportPanel.jsx](archivos/src/ClientImportPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ClientReceivablePanel.jsx](archivos/src/ClientReceivablePanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ClientsPanel.jsx](archivos/src/ClientsPanel.jsx.md) — 31 candidatos
+- [src/CommercialClientsPanel.jsx](archivos/src/CommercialClientsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CommercialPriceFields.jsx](archivos/src/CommercialPriceFields.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CommissionMonthlyReport.jsx](archivos/src/CommissionMonthlyReport.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CreditAlertsIndicator.jsx](archivos/src/CreditAlertsIndicator.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CreditAlertsPanel.jsx](archivos/src/CreditAlertsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CreditApprovalWait.jsx](archivos/src/CreditApprovalWait.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CreditApprovalsPanel.jsx](archivos/src/CreditApprovalsPanel.jsx.md) — 4 candidatos
+- [src/CreditBankTransfersPanel.jsx](archivos/src/CreditBankTransfersPanel.jsx.md) — 6 candidatos
+- [src/CreditChequesPanel.jsx](archivos/src/CreditChequesPanel.jsx.md) — 2 candidatos
+- [src/CreditInstallmentForm.jsx](archivos/src/CreditInstallmentForm.jsx.md) — 9 candidatos
+- [src/CreditOperationsPanel.jsx](archivos/src/CreditOperationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CreditUFSimulator.jsx](archivos/src/CreditUFSimulator.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CurrencyPanel.jsx](archivos/src/CurrencyPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteAttemptReviews.jsx](archivos/src/DteAttemptReviews.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteCardPolicyPanel.jsx](archivos/src/DteCardPolicyPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteCommercialFiles.jsx](archivos/src/DteCommercialFiles.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteCommercialMail.jsx](archivos/src/DteCommercialMail.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteCommercialRecovery.jsx](archivos/src/DteCommercialRecovery.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteCreditNotes.jsx](archivos/src/DteCreditNotes.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteDebitNotes.jsx](archivos/src/DteDebitNotes.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteDispatchGuides.jsx](archivos/src/DteDispatchGuides.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteExternalNcRegister.jsx](archivos/src/DteExternalNcRegister.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteGuideEmission.jsx](archivos/src/DteGuideEmission.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteLab.jsx](archivos/src/DteLab.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteLookup.jsx](archivos/src/DteLookup.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteNcDiscard.jsx](archivos/src/DteNcDiscard.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteNcEmission.jsx](archivos/src/DteNcEmission.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteNdEmission.jsx](archivos/src/DteNdEmission.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteOriginalPanel.jsx](archivos/src/DteOriginalPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteOriginalVerification.jsx](archivos/src/DteOriginalVerification.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DtePanel.jsx](archivos/src/DtePanel.jsx.md) — 28 candidatos
+- [src/DtePdfViewer.jsx](archivos/src/DtePdfViewer.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteProviderPreview.jsx](archivos/src/DteProviderPreview.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteRegistry.jsx](archivos/src/DteRegistry.jsx.md) — 2 candidatos
+- [src/DteRetryRequests.jsx](archivos/src/DteRetryRequests.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteReturnCredit.jsx](archivos/src/DteReturnCredit.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteReviewAssociation.jsx](archivos/src/DteReviewAssociation.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteSaleIssue.jsx](archivos/src/DteSaleIssue.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteSaleTest.jsx](archivos/src/DteSaleTest.jsx.md) — 5 candidatos
+- [src/DteSalesReview.jsx](archivos/src/DteSalesReview.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteSandboxFiles.jsx](archivos/src/DteSandboxFiles.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteSandboxMail.jsx](archivos/src/DteSandboxMail.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteSandboxPanel.jsx](archivos/src/DteSandboxPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteSandboxRecovery.jsx](archivos/src/DteSandboxRecovery.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteTaxPanel.jsx](archivos/src/DteTaxPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/FamilyReport.jsx](archivos/src/FamilyReport.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/FinancialSummary.jsx](archivos/src/FinancialSummary.jsx.md) — 5 candidatos
+- [src/FreeExchangePanel.jsx](archivos/src/FreeExchangePanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/HeldUnitsPanel.jsx](archivos/src/HeldUnitsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/IncidentsPanel.jsx](archivos/src/IncidentsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/InventoryHistory.jsx](archivos/src/InventoryHistory.jsx.md) — 16 candidatos
+- [src/LabelsPanel.jsx](archivos/src/LabelsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ManagementDashboard.jsx](archivos/src/ManagementDashboard.jsx.md) — 5 candidatos
+- [src/ManagementOperations.jsx](archivos/src/ManagementOperations.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/MixedPaymentPreview.jsx](archivos/src/MixedPaymentPreview.jsx.md) — 11 candidatos
+- [src/MonthlyClosureControls.jsx](archivos/src/MonthlyClosureControls.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/MonthlyCollections.jsx](archivos/src/MonthlyCollections.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/OrganizationPanel.jsx](archivos/src/OrganizationPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/OriginCatalogPanel.jsx](archivos/src/OriginCatalogPanel.jsx.md) — 16 candidatos
+- [src/PilotSetupPanel.jsx](archivos/src/PilotSetupPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/PlatformPanel.jsx](archivos/src/PlatformPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/PosClientCreate.jsx](archivos/src/PosClientCreate.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/PosCustomerRut.jsx](archivos/src/PosCustomerRut.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ProductLife.jsx](archivos/src/ProductLife.jsx.md) — 16 candidatos
+- [src/ProductPriceDraftPanel.jsx](archivos/src/ProductPriceDraftPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/PushNotificationsPanel.jsx](archivos/src/PushNotificationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuoteAdvancesPanel.jsx](archivos/src/QuoteAdvancesPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuoteClientPicker.jsx](archivos/src/QuoteClientPicker.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuoteFollowupsPanel.jsx](archivos/src/QuoteFollowupsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuotePrint.jsx](archivos/src/QuotePrint.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuoteVatSummary.jsx](archivos/src/QuoteVatSummary.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuotesPanel.jsx](archivos/src/QuotesPanel.jsx.md) — 11 candidatos
+- [src/ReceiptSupplierPicker.jsx](archivos/src/ReceiptSupplierPicker.jsx.md) — 7 candidatos
+- [src/ReceiptXmlImport.jsx](archivos/src/ReceiptXmlImport.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/RemoteApprovalsPanel.jsx](archivos/src/RemoteApprovalsPanel.jsx.md) — 11 candidatos
+- [src/ReplacementCoveragePanel.jsx](archivos/src/ReplacementCoveragePanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ReplacementPanel.jsx](archivos/src/ReplacementPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ReservationsPanel.jsx](archivos/src/ReservationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/RestrictedWorkspace.jsx](archivos/src/RestrictedWorkspace.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ReturnsPanel.jsx](archivos/src/ReturnsPanel.jsx.md) — 16 candidatos
+- [src/RoleQuoteForm.jsx](archivos/src/RoleQuoteForm.jsx.md) — 4 candidatos
+- [src/RolesPanel.jsx](archivos/src/RolesPanel.jsx.md) — 5 candidatos
+- [src/SaleDraftReview.jsx](archivos/src/SaleDraftReview.jsx.md) — 5 candidatos
+- [src/SalesPointsPanel.jsx](archivos/src/SalesPointsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/SectionNav.jsx](archivos/src/SectionNav.jsx.md) — 12 candidatos
+- [src/SellerCommissionsPanel.jsx](archivos/src/SellerCommissionsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/SerialOpeningPanel.jsx](archivos/src/SerialOpeningPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/SerialsPanel.jsx](archivos/src/SerialsPanel.jsx.md) — 16 candidatos
+- [src/ServiceCasesPanel.jsx](archivos/src/ServiceCasesPanel.jsx.md) — 4 candidatos
+- [src/SupplierContacts.jsx](archivos/src/SupplierContacts.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/TerminalPanel.jsx](archivos/src/TerminalPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/TraceabilityPanel.jsx](archivos/src/TraceabilityPanel.jsx.md) — 12 candidatos
+- [src/WarehousesPanel.jsx](archivos/src/WarehousesPanel.jsx.md) — 16 candidatos
+- [src/WarrantiesPanel.jsx](archivos/src/WarrantiesPanel.jsx.md) — 16 candidatos
+- [src/api.js](archivos/src/api.js.md) — 0 candidatos; sin cobertura detectada
+- [src/approvalDeepLink.js](archivos/src/approvalDeepLink.js.md) — 0 candidatos; sin cobertura detectada
+- [src/bankMatchSuggestions.js](archivos/src/bankMatchSuggestions.js.md) — 0 candidatos; sin cobertura detectada
+- [src/bankReconciliationExport.js](archivos/src/bankReconciliationExport.js.md) — 0 candidatos; sin cobertura detectada
+- [src/bankStatementImport.js](archivos/src/bankStatementImport.js.md) — 0 candidatos; sin cobertura detectada
+- [src/barcodeScan.js](archivos/src/barcodeScan.js.md) — 0 candidatos; sin cobertura detectada
+- [src/cash-drawers.css](archivos/src/cash-drawers.css.md) — 4 candidatos
+- [src/cashDrawerFilters.js](archivos/src/cashDrawerFilters.js.md) — 0 candidatos; sin cobertura detectada
+- [src/cashSessionReport.js](archivos/src/cashSessionReport.js.md) — 0 candidatos; sin cobertura detectada
+- [src/client-commercial-summary.css](archivos/src/client-commercial-summary.css.md) — 0 candidatos; sin cobertura detectada
+- [src/code128.js](archivos/src/code128.js.md) — 0 candidatos; sin cobertura detectada
+- [src/collections.js](archivos/src/collections.js.md) — 0 candidatos; sin cobertura detectada
+- [src/commercialClients.css](archivos/src/commercialClients.css.md) — 0 candidatos; sin cobertura detectada
+- [src/commission-monthly-report.css](archivos/src/commission-monthly-report.css.md) — 0 candidatos; sin cobertura detectada
+- [src/creditInstallments.js](archivos/src/creditInstallments.js.md) — 0 candidatos; sin cobertura detectada
+- [src/dteSandboxFile.js](archivos/src/dteSandboxFile.js.md) — 0 candidatos; sin cobertura detectada
+- [src/excelExport.js](archivos/src/excelExport.js.md) — 0 candidatos; sin cobertura detectada
+- [src/historyFilters.js](archivos/src/historyFilters.js.md) — 0 candidatos; sin cobertura detectada
+- [src/import-utils.js](archivos/src/import-utils.js.md) — 0 candidatos; sin cobertura detectada
+- [src/labels.css](archivos/src/labels.css.md) — 0 candidatos; sin cobertura detectada
+- [src/main.jsx](archivos/src/main.jsx.md) — 44 candidatos
+- [src/management-dashboard.css](archivos/src/management-dashboard.css.md) — 0 candidatos; sin cobertura detectada
+- [src/mixedPayments.js](archivos/src/mixedPayments.js.md) — 6 candidatos
+- [src/monthlyCollectionsExport.js](archivos/src/monthlyCollectionsExport.js.md) — 0 candidatos; sin cobertura detectada
+- [src/onesignalPush.js](archivos/src/onesignalPush.js.md) — 0 candidatos; sin cobertura detectada
+- [src/onesignalVerify.js](archivos/src/onesignalVerify.js.md) — 0 candidatos; sin cobertura detectada
+- [src/originCatalog.css](archivos/src/originCatalog.css.md) — 0 candidatos; sin cobertura detectada
+- [src/pilot-setup.css](archivos/src/pilot-setup.css.md) — 0 candidatos; sin cobertura detectada
+- [src/platformForm.css](archivos/src/platformForm.css.md) — 0 candidatos; sin cobertura detectada
+- [src/platformValidation.js](archivos/src/platformValidation.js.md) — 0 candidatos; sin cobertura detectada
+- [src/pos-client-create.css](archivos/src/pos-client-create.css.md) — 0 candidatos; sin cobertura detectada
+- [src/product-life.css](archivos/src/product-life.css.md) — 0 candidatos; sin cobertura detectada
+- [src/quote-print.css](archivos/src/quote-print.css.md) — 0 candidatos; sin cobertura detectada
+- [src/quoteCurrency.js](archivos/src/quoteCurrency.js.md) — 0 candidatos; sin cobertura detectada
+- [src/quoteDates.js](archivos/src/quoteDates.js.md) — 4 candidatos
+- [src/quotePresentation.js](archivos/src/quotePresentation.js.md) — 0 candidatos; sin cobertura detectada
+- [src/quoteShare.js](archivos/src/quoteShare.js.md) — 0 candidatos; sin cobertura detectada
+- [src/quoteVat.js](archivos/src/quoteVat.js.md) — 0 candidatos; sin cobertura detectada
+- [src/receiptHistoryFilters.js](archivos/src/receiptHistoryFilters.js.md) — 7 candidatos
+- [src/receipts.jsx](archivos/src/receipts.jsx.md) — 33 candidatos
+- [src/remoteApprovalPagination.js](archivos/src/remoteApprovalPagination.js.md) — 0 candidatos; sin cobertura detectada
+- [src/remoteAutoSale.js](archivos/src/remoteAutoSale.js.md) — 0 candidatos; sin cobertura detectada
+- [src/remoteSaleQueue.js](archivos/src/remoteSaleQueue.js.md) — 0 candidatos; sin cobertura detectada
+- [src/roles.css](archivos/src/roles.css.md) — 0 candidatos; sin cobertura detectada
+- [src/saleDraft.js](archivos/src/saleDraft.js.md) — 5 candidatos
+- [src/saleVoucher.js](archivos/src/saleVoucher.js.md) — 0 candidatos; sin cobertura detectada
+- [src/section-nav.css](archivos/src/section-nav.css.md) — 12 candidatos
+- [src/seller-commissions.css](archivos/src/seller-commissions.css.md) — 0 candidatos; sin cobertura detectada
+- [src/styles.css](archivos/src/styles.css.md) — 33 candidatos
+- [src/terminalSalesGate.js](archivos/src/terminalSalesGate.js.md) — 5 candidatos
+- [src/traceability.css](archivos/src/traceability.css.md) — 0 candidatos; sin cobertura detectada
+- [src/useApprovalPushNavigation.js](archivos/src/useApprovalPushNavigation.js.md) — 0 candidatos; sin cobertura detectada
+- [src/useCashierApprovalQueue.js](archivos/src/useCashierApprovalQueue.js.md) — 0 candidatos; sin cobertura detectada
+- [src/warehouse-views.css](archivos/src/warehouse-views.css.md) — 0 candidatos; sin cobertura detectada
+- [src/warehousePagination.js](archivos/src/warehousePagination.js.md) — 0 candidatos; sin cobertura detectada
+- [tests/mixedPayments.test.js](archivos/tests/mixedPayments.test.js.md) — 6 candidatos
+- [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
+
+## procesos
+
+- [GET /access/branch-inventory](procesos/access_roles-get-access-branch-inventory-125.md) — 22 candidatos
+- [GET /access/roles](procesos/access_roles-get-access-roles-91.md) — 5 candidatos
+- [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-231.md) — 0 candidatos; sin cobertura detectada
+- [GET /sales/advance-settings](procesos/advance_reservations-get-sales-advance-settings-133.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-263.md) — 0 candidatos; sin cobertura detectada
+- [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — 26 candidatos
+- [POST /reports/bank-reconciliation/card-settlement-reverse](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-reverse-55.md) — 4 candidatos
+- [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md) — 26 candidatos
+- [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-116.md) — 4 candidatos
+- [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md) — 26 candidatos
+- [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-145.md) — 4 candidatos
+- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-182.md) — 8 candidatos
+- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-167.md) — 0 candidatos; sin cobertura detectada
+- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-224.md) — 22 candidatos
+- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-199.md) — 18 candidatos
+- [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — 35 candidatos
+- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — 10 candidatos
+- [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — 15 candidatos
+- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-281.md) — 15 candidatos
+- [POST /cash/policy](procesos/cash_register-post-cash-policy-506.md) — 15 candidatos
+- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-398.md) — 15 candidatos
+- [GET /clients/import/batches](procesos/client_import-get-clients-import-batches-48.md) — 5 candidatos
+- [POST /clients/import](procesos/client_import-post-clients-import-53.md) — 0 candidatos; sin cobertura detectada
+- [POST /clients/import/preview](procesos/client_import-post-clients-import-preview-41.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/operation-preview](procesos/commercial_prices-post-currency-operation-preview-91.md) — 17 candidatos
+- [GET /commissions/monthly](procesos/commission_monthly_report-get-commissions-monthly-51.md) — 15 candidatos
+- [GET /credit/approvals](procesos/credit_approvals-get-credit-approvals-33.md) — 5 candidatos
+- [GET /credit/approvals/mine/{rid}](procesos/credit_approvals-get-credit-approvals-mine-rid-39.md) — 5 candidatos
+- [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — 5 candidatos
+- [GET /credit/cheques](procesos/credit_cheques-get-credit-cheques-44.md) — 0 candidatos; sin cobertura detectada
+- [POST /credit/cheques](procesos/credit_cheques-post-credit-cheques-63.md) — 18 candidatos
+- [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-248.md) — 4 candidatos
+- [GET /reports/financial-summary](procesos/credit_operations-get-reports-financial-summary-254.md) — 27 candidatos
+- [GET /credit/uf/status](procesos/credit_uf-get-credit-uf-status-137.md) — 0 candidatos; sin cobertura detectada
+- [GET /currency/settings](procesos/currency_units-get-currency-settings-33.md) — 0 candidatos; sin cobertura detectada
+- [GET /currency/uf](procesos/currency_units-get-currency-uf-43.md) — 0 candidatos; sin cobertura detectada
+- [GET /currency/uf/coverage](procesos/currency_units-get-currency-uf-coverage-47.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/preview](procesos/currency_units-post-currency-preview-84.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/settings](procesos/currency_units-post-currency-settings-36.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/uf](procesos/currency_units-post-currency-uf-69.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/uf/sync](procesos/currency_units-post-currency-uf-sync-56.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/uf/sync-range](procesos/currency_units-post-currency-uf-sync-range-51.md) — 0 candidatos; sin cobertura detectada
+- [GET /returns](procesos/customer_returns-get-returns-11.md) — 9 candidatos
+- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-19.md) — 5 candidatos
+- [GET /returns/search](procesos/customer_returns-get-returns-search-81.md) — 26 candidatos
+- [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-40.md) — 0 candidatos; sin cobertura detectada
+- [GET /staff/events](procesos/delegated_permissions-get-staff-events-76.md) — 5 candidatos
+- [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-45.md) — 5 candidatos
+- [POST /sales/delegated-discount-approve](procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md) — 31 candidatos
+- [GET /sales/commercial-settings](procesos/direct_commercial_sales-get-sales-commercial-settings-97.md) — 0 candidatos; sin cobertura detectada
+- [POST /sales/commercial-preview](procesos/direct_commercial_sales-post-sales-commercial-preview-101.md) — 17 candidatos
+- [POST /sales/discount-approve](procesos/discount_approvals-post-sales-discount-approve-87.md) — 31 candidatos
+- [GET /dte/config](procesos/dte-get-dte-config-109.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/documents](procesos/dte-get-dte-documents-133.md) — 15 candidatos
+- [POST /dte/config](procesos/dte-post-dte-config-112.md) — 0 candidatos; sin cobertura detectada
+- [POST /dte/documents](procesos/dte-post-dte-documents-143.md) — 49 candidatos
+- [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-129.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/reviews](procesos/dte_attempt_reviews-get-dte-reviews-52.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — 0 candidatos; sin cobertura detectada
+- [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/dispatch-guides](procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md) — 14 candidatos
+- [GET /dte/lab](procesos/dte_lab-get-dte-lab-114.md) — 0 candidatos; sin cobertura detectada
+- [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-124.md) — 0 candidatos; sin cobertura detectada
+- [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-118.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/provider/lookup](procesos/dte_lookup-get-dte-provider-lookup-57.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/sandbox/lookup](procesos/dte_lookup-get-dte-sandbox-lookup-63.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — 5 candidatos
+- [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — 19 candidatos
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-114.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — 0 candidatos; sin cobertura detectada
+- [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — 17 candidatos
+- [POST /dte/tax/products](procesos/dte_tax-post-dte-tax-products-114.md) — 17 candidatos
+- [GET /clients](procesos/habitual_credit-get-clients-211.md) — 13 candidatos
+- [GET /clients/commercial](procesos/habitual_credit-get-clients-commercial-108.md) — 0 candidatos; sin cobertura detectada
+- [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-248.md) — 13 candidatos
+- [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-271.md) — 5 candidatos
+- [POST /clients](procesos/habitual_credit-post-clients-221.md) — 0 candidatos; sin cobertura detectada
+- [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-193.md) — 0 candidatos; sin cobertura detectada
+- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-274.md) — 63 candidatos
+- [GET /health](procesos/index-get-health-168.md) — 0 candidatos; sin cobertura detectada
+- [GET /me](procesos/index-get-me-216.md) — 0 candidatos; sin cobertura detectada
+- [GET /products](procesos/index-get-products-225.md) — 17 candidatos
+- [GET /sales](procesos/index-get-sales-278.md) — 15 candidatos
+- [POST /auth/login](procesos/index-post-auth-login-173.md) — 5 candidatos
+- [POST /auth/logout](procesos/index-post-auth-logout-219.md) — 5 candidatos
+- [POST /products](procesos/index-post-products-239.md) — 21 candidatos
+- [POST /products/import](procesos/index-post-products-import-232.md) — 21 candidatos
+- [POST /sales](procesos/index-post-sales-288.md) — 59 candidatos
+- [POST /stock/adjust](procesos/index-post-stock-adjust-480.md) — 21 candidatos
+- [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-29.md) — 22 candidatos
+- [GET /inventory/export](procesos/inventory_reports-get-inventory-export-97.md) — 17 candidatos
+- [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-10.md) — 22 candidatos
+- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — 13 candidatos
+- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — 51 candidatos
+- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — 48 candidatos
+- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-101.md) — 11 candidatos
+- [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — 27 candidatos
+- [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — 5 candidatos
+- [GET /reports/monthly-collections](procesos/monthly_collections-get-reports-monthly-collections-134.md) — 5 candidatos
+- [POST /account/push-subscriptions/register](procesos/onesignal_push-post-account-push-subscriptions-register-78.md) — 0 candidatos; sin cobertura detectada
+- [POST /account/push-subscriptions/test](procesos/onesignal_push-post-account-push-subscriptions-test-111.md) — 0 candidatos; sin cobertura detectada
+- [POST /account/push-subscriptions/unregister](procesos/onesignal_push-post-account-push-subscriptions-unregister-103.md) — 0 candidatos; sin cobertura detectada
+- [GET /organization](procesos/organization-get-organization-41.md) — 5 candidatos
+- [POST /organization/branches](procesos/organization-post-organization-branches-63.md) — 0 candidatos; sin cobertura detectada
+- [POST /organization/profile](procesos/organization-post-organization-profile-51.md) — 0 candidatos; sin cobertura detectada
+- [GET /origin-catalog](procesos/origin_catalog-get-origin-catalog-46.md) — 4 candidatos
+- [GET /origin-catalog/products](procesos/origin_catalog-get-origin-catalog-products-100.md) — 17 candidatos
+- [GET /warehouse-adjustments](procesos/pilot_completion-get-warehouse-adjustments-42.md) — 22 candidatos
+- [POST /account/password](procesos/pilot_completion-post-account-password-10.md) — 5 candidatos
+- [POST /stock/adjust-by-location](procesos/pilot_completion-post-stock-adjust-by-location-49.md) — 21 candidatos
+- [GET /pilot/setup](procesos/pilot_setup-get-pilot-setup-8.md) — 27 candidatos
+- [GET /platform/businesses](procesos/platform-get-platform-businesses-60.md) — 5 candidatos
+- [POST /platform/businesses](procesos/platform-post-platform-businesses-68.md) — 5 candidatos
+- [POST /platform/login](procesos/platform-post-platform-login-41.md) — 0 candidatos; sin cobertura detectada
+- [POST /platform/logout](procesos/platform-post-platform-logout-55.md) — 0 candidatos; sin cobertura detectada
+- [GET /sales/clients/by-rut](procesos/pos_clients-get-sales-clients-by-rut-18.md) — 0 candidatos; sin cobertura detectada
+- [POST /sales/clients](procesos/pos_clients-post-sales-clients-24.md) — 15 candidatos
+- [GET /inventory/creations](procesos/product_creations-get-inventory-creations-23.md) — 22 candidatos
+- [GET /reports/product-families](procesos/product_families-get-reports-product-families-26.md) — 17 candidatos
+- [POST /reports/product-families](procesos/product_families-post-reports-product-families-40.md) — 17 candidatos
+- [GET /labels/search](procesos/product_labels-get-labels-search-18.md) — 22 candidatos
+- [GET /currency/product-drafts](procesos/product_price_drafts-get-currency-product-drafts-79.md) — 0 candidatos; sin cobertura detectada
+- [POST /currency/product-drafts](procesos/product_price_drafts-post-currency-product-drafts-88.md) — 17 candidatos
+- [POST /currency/product-drafts/preview](procesos/product_price_drafts-post-currency-product-drafts-preview-83.md) — 17 candidatos
+- [GET /incidents](procesos/qa_incidents-get-incidents-30.md) — 5 candidatos
+- [POST /incidents](procesos/qa_incidents-post-incidents-48.md) — 0 candidatos; sin cobertura detectada
+- [POST /quotes/commercial-preview](procesos/quote_commercial-post-quotes-commercial-preview-90.md) — 17 candidatos
+- [GET /quotes](procesos/quotes-get-quotes-203.md) — 4 candidatos
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-194.md) — 0 candidatos; sin cobertura detectada
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-135.md) — 9 candidatos
+- [POST /quotes](procesos/quotes-post-quotes-249.md) — 21 candidatos
+- [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — 22 candidatos
+- [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — 9 candidatos
+- [GET /receipts](procesos/receipts-get-receipts-52.md) — 9 candidatos
+- [GET /receipts/supplier-costs](procesos/receipts-get-receipts-supplier-costs-39.md) — 17 candidatos
+- [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-34.md) — 0 candidatos; sin cobertura detectada
+- [POST /receipts](procesos/receipts-post-receipts-73.md) — 26 candidatos
+- [GET /sales/discount-requests](procesos/remote_discount_requests-get-sales-discount-requests-193.md) — 5 candidatos
+- [POST /sales/discount-requests](procesos/remote_discount_requests-post-sales-discount-requests-158.md) — 26 candidatos
+- [GET /warranties/replacements](procesos/replacement_warranties-get-warranties-replacements-20.md) — 22 candidatos
+- [GET /sales/reservations](procesos/reservations-get-sales-reservations-67.md) — 30 candidatos
+- [POST /sales/reservations](procesos/reservations-post-sales-reservations-88.md) — 35 candidatos
+- [GET /sales-points](procesos/sales_points-get-sales-points-38.md) — 4 candidatos
+- [GET /serials/opening/batches](procesos/serial_opening-get-serials-opening-batches-29.md) — 17 candidatos
+- [POST /serials/opening](procesos/serial_opening-post-serials-opening-34.md) — 26 candidatos
+- [POST /serials/opening/preview](procesos/serial_opening-post-serials-opening-preview-25.md) — 22 candidatos
+- [GET /sales/serial-available](procesos/serials-get-sales-serial-available-110.md) — 31 candidatos
+- [GET /sales/serial-clients](procesos/serials-get-sales-serial-clients-103.md) — 0 candidatos; sin cobertura detectada
+- [GET /serials/available](procesos/serials-get-serials-available-120.md) — 22 candidatos
+- [GET /serials/products](procesos/serials-get-serials-products-130.md) — 17 candidatos
+- [GET /serials/units](procesos/serials-get-serials-units-152.md) — 22 candidatos
+- [GET /service/cases](procesos/service_cases-get-service-cases-275.md) — 26 candidatos
+- [GET /service/equipment](procesos/service_cases-get-service-equipment-255.md) — 26 candidatos
+- [GET /service/free-exchange-stock](procesos/service_cases-get-service-free-exchange-stock-171.md) — 22 candidatos
+- [GET /service/free-exchanges](procesos/service_cases-get-service-free-exchanges-165.md) — 22 candidatos
+- [GET /service/held-units](procesos/service_cases-get-service-held-units-115.md) — 22 candidatos
+- [GET /service/repair-warranties](procesos/service_cases-get-service-repair-warranties-248.md) — 26 candidatos
+- [GET /service/replacement-units](procesos/service_cases-get-service-replacement-units-220.md) — 26 candidatos
+- [GET /service/replacements](procesos/service_cases-get-service-replacements-213.md) — 22 candidatos
+- [POST /service/cases](procesos/service_cases-post-service-cases-286.md) — 26 candidatos
+- [POST /service/free-exchanges](procesos/service_cases-post-service-free-exchanges-177.md) — 43 candidatos
+- [POST /service/replacements](procesos/service_cases-post-service-replacements-226.md) — 22 candidatos
+- [POST /service/warranties](procesos/service_cases-post-service-warranties-261.md) — 22 candidatos
+- [GET /traceability/units](procesos/traceability-get-traceability-units-48.md) — 22 candidatos
+- [GET /users](procesos/users_sales-get-users-117.md) — 5 candidatos
+- [GET /users/commissions](procesos/users_sales-get-users-commissions-44.md) — 5 candidatos
+- [POST /users](procesos/users_sales-post-users-124.md) — 5 candidatos
+- [GET /account/sales-location](procesos/warehouses-get-account-sales-location-395.md) — 9 candidatos
+- [GET /account/terminal-status](procesos/warehouses-get-account-terminal-status-247.md) — 9 candidatos
+- [GET /terminals](procesos/warehouses-get-terminals-257.md) — 0 candidatos; sin cobertura detectada
+- [GET /warehouse-transfers](procesos/warehouses-get-warehouse-transfers-570.md) — 9 candidatos
+- [GET /warehouses](procesos/warehouses-get-warehouses-441.md) — 0 candidatos; sin cobertura detectada
+- [GET /warehouses/locations](procesos/warehouses-get-warehouses-locations-435.md) — 0 candidatos; sin cobertura detectada
+- [GET /warehouses/stock](procesos/warehouses-get-warehouses-stock-534.md) — 21 candidatos
+- [POST /account/terminal-activate](procesos/warehouses-post-account-terminal-activate-274.md) — 0 candidatos; sin cobertura detectada
+- [POST /account/terminal-revoke-self](procesos/warehouses-post-account-terminal-revoke-self-277.md) — 0 candidatos; sin cobertura detectada
+- [POST /terminals/enforcement](procesos/warehouses-post-terminals-enforcement-387.md) — 0 candidatos; sin cobertura detectada
+- [POST /terminals/pair](procesos/warehouses-post-terminals-pair-271.md) — 0 candidatos; sin cobertura detectada
+- [POST /warehouse-transfers](procesos/warehouses-post-warehouse-transfers-588.md) — 26 candidatos
+- [POST /warehouses](procesos/warehouses-post-warehouses-448.md) — 17 candidatos
+- [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-141.md) — 18 candidatos
+- [GET /warranties/policies](procesos/warranties-get-warranties-policies-122.md) — 17 candidatos
+- [POST /warranties/policies](procesos/warranties-post-warranties-policies-126.md) — 17 candidatos
+
+## Casos sin asociación
+
+Ninguno.
+
+## Referencias a archivos no encontrados
+

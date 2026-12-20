@@ -373,3 +373,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [warranty_policies](tablas/warranty_policies.md)
 - [warranty_replacements](tablas/warranty_replacements.md)
 - [warranty_suspensions](tablas/warranty_suspensions.md)
+
+## QA Impact
+
+[Consultar candidatos y brechas](qa/README.md). No implica pruebas ejecutadas.

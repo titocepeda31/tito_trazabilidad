@@ -1,0 +1,17 @@
+# POST /sales/mixed-payment-preview
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | tabla candidata: users |
+| ACC-02 | P0 | Accesos | tabla candidata: users |
+| ACC-03 | P0 | Accesos | tabla candidata: users |
+| ACC-04 | P0 | Accesos | tabla candidata: users |
+| ACC-05 | P0 | Accesos | tabla candidata: users |
+| QA-UI-011 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-012 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-013 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-014 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-015 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
+| QA-UI-016 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |

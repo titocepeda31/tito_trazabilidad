@@ -1,0 +1,25 @@
+# backend/private/delegated_permissions.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | módulo PROJECT_MAP (orientativo); tabla candidata: users |
+| ACC-02 | P0 | Accesos | módulo PROJECT_MAP (orientativo); tabla candidata: users |
+| ACC-03 | P0 | Accesos | módulo PROJECT_MAP (orientativo); tabla candidata: users |
+| ACC-04 | P0 | Accesos | módulo PROJECT_MAP (orientativo); tabla candidata: users |
+| ACC-05 | P0 | Accesos | módulo PROJECT_MAP (orientativo); tabla candidata: users |
+| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| POS-01 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
+| POS-02 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
+| POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
+| POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
+| POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
+| DASH-01 | P1 | Dashboard | tabla candidata: sales |
+| DASH-02 | P1 | Dashboard | tabla candidata: sales |
+| DASH-03 | P1 | Dashboard | tabla candidata: sales |
+| DASH-04 | P1 | Dashboard | tabla candidata: sales |
+| DASH-05 | P1 | Dashboard | tabla candidata: sales |

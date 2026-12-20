@@ -8,5 +8,16 @@
   "foreign_key_candidates": 422,
   "trigger_candidates": 0,
   "schema_map_tables": 150,
-  "schema_map_declarations": 2511
+  "schema_map_declarations": 2511,
+  "qa_impact": {
+    "catalog_cases": 119,
+    "tablas": 179,
+    "tablas_without_candidates": 68,
+    "archivos": 391,
+    "archivos_without_candidates": 212,
+    "procesos": 185,
+    "procesos_without_candidates": 58,
+    "unlinked_cases": 0,
+    "catalog_missing_files": 0
+  }
 }

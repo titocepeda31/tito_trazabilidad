@@ -1,0 +1,34 @@
+# backend/private/cash_register.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | tabla candidata: users |
+| ACC-02 | P0 | Accesos | tabla candidata: users |
+| ACC-03 | P0 | Accesos | tabla candidata: users |
+| ACC-04 | P0 | Accesos | tabla candidata: users |
+| ACC-05 | P0 | Accesos | tabla candidata: users |
+| CAJ-01 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
+| CAJ-02 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
+| CAJ-03 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
+| CAJ-04 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
+| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| POS-01 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
+| POS-02 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
+| POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
+| POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
+| POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
+| DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| QA-UI-001 | UI | UI-001 | archivo matriz QA |
+| QA-UI-002 | UI | UI-001 | archivo matriz QA |
+| QA-UI-003 | UI | UI-001 | archivo matriz QA |
+| QA-UI-004 | UI | UI-001 | archivo matriz QA |
+| QA-UI-005 | UI | UI-001 | archivo matriz QA |
+| QA-UI-006 | UI | UI-001 | archivo matriz QA |

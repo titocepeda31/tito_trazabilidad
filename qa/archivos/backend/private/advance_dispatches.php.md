@@ -1,0 +1,41 @@
+# backend/private/advance_dispatches.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| COM-01 | P0 | Compras XML | tabla candidata: products; tabla candidata: receipt_xml_sources |
+| COM-02 | P0 | Compras XML | tabla candidata: products; tabla candidata: receipt_xml_sources |
+| COM-03 | P0 | Compras XML | tabla candidata: products; tabla candidata: receipt_xml_sources |
+| COM-04 | P0 | Compras XML | tabla candidata: products; tabla candidata: receipt_xml_sources |
+| COT-01 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-02 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| INV-04 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
+| POS-01 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-02 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| CAT-01 | P1 | Catálogo | tabla candidata: products |
+| CAT-02 | P1 | Catálogo | tabla candidata: products |
+| CAT-03 | P1 | Catálogo | tabla candidata: products |
+| CAT-04 | P1 | Catálogo | tabla candidata: products |
+| DASH-01 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-02 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-03 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-04 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| DASH-05 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| GAR-01 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
+| GAR-02 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
+| GAR-03 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
+| GAR-04 | P1 | Garantías | tabla candidata: sale_warranty_coverages |

@@ -59,7 +59,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/graphify-home" "$RUNNER_TEMP/graphify-result"
           cd "$RUNNER_TEMP/graphify-source"
-          env -i PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" HOME="$RUNNER_TEMP/graphify-home" GRAPHIFY_BACKEND=none GRAPHIFY_QUERY_LOG_DISABLE=1 graphify extract . --code-only --backend none --out "$RUNNER_TEMP/graphify-result"
+          env -i PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" HOME="$RUNNER_TEMP/graphify-home" GRAPHIFY_QUERY_LOG_DISABLE=1 graphify extract . --code-only --out "$RUNNER_TEMP/graphify-result"
+          env -i PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" HOME="$RUNNER_TEMP/graphify-home" GRAPHIFY_QUERY_LOG_DISABLE=1 graphify cluster-only "$RUNNER_TEMP/graphify-result" --no-label --no-viz
       - name: Validate outputs
         run: |
           cd "$RUNNER_TEMP/graphify-result/graphify-out"
@@ -70,6 +71,9 @@ jobs:
           graph = json.loads(Path("graph.json").read_text())
           if not isinstance(graph.get("nodes"), list) or not graph["nodes"]:
               raise SystemExit("No graph nodes found")
+          paths = [str(n.get("source_file", "")) for n in graph["nodes"]]
+          if not any(p.startswith("src/") for p in paths) or not any(p.startswith("backend/") for p in paths):
+              raise SystemExit("Graph must include frontend and backend")
           print("Graph nodes:", len(graph["nodes"]))
           PY
       - name: Upload graph and report

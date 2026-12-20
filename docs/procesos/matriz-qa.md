@@ -254,3 +254,18 @@ Commits: `afe872c4b08ff77945eacb930158698f299bba64`, `bced3f26891c8fe35caeb8b81f
 |---|---|---|---|
 | UI-011-01 (QA-UI-050) | Alternar Solo transferencias con saldo disponible mediante clic en casilla/etiqueta y teclado; comprobar paginación a 1440, 768 y 390 px. | Casilla compacta, foco visible, filtro de saldo conserva parámetro pending y reinicia página 1; totales de empresa no alterados. | Pendiente de validación |
 | UI-011-02 (QA-UI-051) | Simular distribución con modo revisión deshabilitado para registro; revisar también en QA autorizado el formulario de depósito confirmado y su casilla. | Simulación no contabiliza; confirmación bancaria conserva bloqueo antes de marcar y requisitos originales; sin habilitar operaciones ni alterar importes. | Pendiente de validación |
+
+
+### UI-012 — Navegación y encabezado de Autorizaciones
+- **Módulo:** Supervisión → Autorizaciones.
+- **Mejora:** encabezado único encima de los paneles, pestañas compartidas Descuentos y Crédito; una sola vista visible a la vez, con estado de cada panel conservado al alternar. Descuentos es la sección inicial y los avisos de descuento abren dicha sección. Crédito usa el encabezado de panel, espaciado y estados visuales del resto del sistema. Se conservan permisos y consultas.
+- **Archivos:** `src/main.jsx`, `src/RemoteApprovalsPanel.jsx`, `src/CreditApprovalsPanel.jsx`, `src/styles.css`.
+- **Commits:** `f2c7ef2b88d681a953976dc7c4d306c56bd77cf7`, `d4c28b78533d9a830f487f730f8547cc436af12a`, `fda18c82f8999a6b601581a2a77a510d47bcdea0`, `698667de4e5f1fbf7391f3224b68ae0f3ec73e97` — PR #45.
+- **Estado:** Pendiente de validación.
+
+| Caso | Pasos para reproducir | Resultado esperado | Estado |
+|---|---|---|---|
+| UI-012-01 (QA-UI-052) | Iniciar como administrador, abrir Autorizaciones, alternar Descuentos y Crédito con ratón y teclado en 1440, 768 y 390 px. | Título de módulo arriba, subrayado de sección activa, solo sección elegida visible, filtro legible y sin desbordamiento de página. | Pendiente de validación |
+| UI-012-02 (QA-UI-053) | Filtrar descuentos por estado y fechas, expandir detalle; cambiar a Crédito y volver; revisar una solicitud de crédito y regresar. | Filtros, paginación y detalles conservados; actualización y estados originales; no se ejecutan decisiones al navegar. | Pendiente de validación |
+| UI-012-03 (QA-UI-054) | Entrar con vendedor autorizado para descuentos y sin permisos de crédito; repetir con vendedor sin permisos y administrador; probar aviso de descuento y enlace push desde Crédito. | Solo administrador tiene Crédito; menú y permisos de descuentos conservados; aviso abre Descuentos; ajustes push solo administrador. | Pendiente de validación |
+| UI-012-04 (QA-UI-055) | Con datos sintéticos, aprobar y rechazar ambos tipos, verificar motivo, expiración, bloqueo durante acción y actualización de solicitudes. | Reglas, API, notificaciones, confirmaciones y resultados comerciales originales; no se generan cobros por aprobar crédito. | Pendiente de validación |

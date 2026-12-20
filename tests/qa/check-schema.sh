@@ -338,3 +338,32 @@ expect_status 200 "$token" "/cash/sessions/$sid/withdraw" "$withdraw"
 expect_status 200 "$cashier" "/cash/sessions/$sid/close" '{"counted_clp":11000}'
 test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid AND status='closed' AND closing_expected_clp=11000 AND closing_counted_clp=11000 AND closing_difference_clp=0")" = 1
 echo 'RT002 POS cash sale, commission snapshot, stock and cash closing passed'
+
+# RT011: preview, operational guard and isolated real mixed sale.
+preview='{"total_clp":2000,"payments":[{"method":"efectivo","amount_clp":800},{"method":"debito","amount_clp":1200}]}'
+expect_status 200 "$cashier" /sales/mixed-payment-preview "$preview"
+jq -e '.preview_only and (.sale_enabled|not) and .plan.cash_clp==800 and .plan.noncash_clp==1200' "$qa_tmp/response.json"
+expect_status 422 "$cashier" /sales/mixed-payment-preview "$(jq -c '.payments[0].amount_clp=801' <<< "$preview")"
+mixed=$(jq -nc '{request_id:"80000000-0000-4000-8000-000000000001",payment_method:"mixto",warehouse_id:901,customer_mode:"registered",client_id:101,items:[{product_id:901,quantity:2}],expected_total_clp:2000,payments:[{method:"efectivo",amount_clp:800},{method:"debito",amount_clp:1200,reference:"QA-DEBIT-001"}]}')
+expect_status 409 "$cashier" /sales "$mixed"
+test "$(sql -e 'SELECT COUNT(*) FROM sale_payment_lines')" = 0
+# Enable only in disposable checkout, with restoration in cleanup.
+test "${GITHUB_ACTIONS:-}" = true
+cp backend/private/mixed_payments.php "$qa_tmp/mixed_payments.php"
+sed -i 's/function mixedPaymentOperationalEnabled():bool{return false;}/function mixedPaymentOperationalEnabled():bool{return true;}/' backend/private/mixed_payments.php
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return true;}' backend/private/mixed_payments.php
+opening2=$(jq -c '.request_id="80000000-0000-4000-8000-000000000002"' <<< "$opening")
+expect_status 201 "$cashier" /cash/sessions/open "$opening2"
+sid2=$(jq -er '.session_id' "$qa_tmp/response.json")
+expect_status 422 "$cashier" /sales "$(jq -c 'del(.payments[1].reference)' <<< "$mixed")"
+expect_status 201 "$cashier" /sales "$mixed"
+mixid=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /sales "$mixed"
+test "$(sql -e "SELECT COUNT(*) FROM sale_payment_lines WHERE sale_id=$mixid AND business_id=1")" = 2
+test "$(sql -e "SELECT SUM(amount_clp) FROM sale_payment_lines WHERE sale_id=$mixid")" = 2000
+test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$sid2")" = 800
+test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$mixid AND commission_clp=60")" = 1
+test "$(sql -e "SELECT stock_qty FROM products WHERE id=901")" = "$(sql -e "SELECT CAST(8 AS DECIMAL(15,3))")"
+expect_status 200 "$cashier" "/cash/sessions/$sid2/close" '{"counted_clp":10800}'
+test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid2 AND closing_difference_clp=0 AND closing_expected_clp=10800")" = 1
+echo 'RT011 mixed sale preview, guard, payment persistence, cash and commission passed'

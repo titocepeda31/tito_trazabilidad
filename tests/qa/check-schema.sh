@@ -313,3 +313,28 @@ test "$(sql -e "SELECT COUNT(*) FROM quotes WHERE business_id=1")" = 1
 test "$(sql -e "SELECT COUNT(*) FROM quote_items WHERE quote_id=$qid AND product_id=901 AND subtotal_clp=2000")" = 1
 test "$(sql -e "SELECT COUNT(*) FROM products WHERE id=901 AND stock_qty=12")" = 1
 echo 'RT005 seller quote creation, list price, tenant isolation and rollback passed'
+
+# RT002 / POS / CAJ: actual cash sale and historical commission snapshot.
+sql -e "UPDATE warehouses SET code='local',is_sales_location=1 WHERE id=901 AND business_id=1; UPDATE users SET sales_warehouse_id=901 WHERE id=12 AND business_id=1"
+cashier=$(login cashier-a@example.invalid)
+drawer=$(post /cash/drawers '{"warehouse_id":901,"code":"QA-CASH","name":"QA Cash","cashier_id":12,"default_opening_clp":10000,"reason":"QA initial fund"}' | jq -er '.drawer_id')
+opening=$(jq -nc --argjson d "$drawer" '{request_id:"70000000-0000-4000-8000-000000000001",drawer_id:$d,opening_clp:10000,confirmed_receipt:true}')
+expect_status 201 "$cashier" /cash/sessions/open "$opening"
+sid=$(jq -er '.session_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /cash/sessions/open "$opening"
+sale='{"request_id":"70000000-0000-4000-8000-000000000002","payment_method":"efectivo","warehouse_id":901,"customer_mode":"registered","client_id":101,"items":[{"product_id":901,"quantity":2}]}'
+expect_status 201 "$cashier" /sales "$sale"
+saleid=$(jq -er '.sale_id' "$qa_tmp/response.json")
+jq -e '.total_clp==2000' "$qa_tmp/response.json"
+expect_status 200 "$cashier" /sales "$sale"
+test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$saleid AND business_id=1 AND seller_id=12 AND rate_bps=300 AND base_total_clp=2000 AND commission_clp=60")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE cash_session_id=$sid AND amount_delta_clp=2000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM products WHERE id=901 AND stock_qty=10")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901 AND qty=3")" = 1
+withdraw='{"request_id":"70000000-0000-4000-8000-000000000003","amount_clp":1000,"receiver":"QA receiver","reason":"QA withdrawal"}'
+expect_status 403 "$cashier" "/cash/sessions/$sid/withdraw" "$withdraw"
+expect_status 201 "$token" "/cash/sessions/$sid/withdraw" "$withdraw"
+expect_status 200 "$token" "/cash/sessions/$sid/withdraw" "$withdraw"
+expect_status 200 "$cashier" "/cash/sessions/$sid/close" '{"counted_clp":11000}'
+test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid AND status='closed' AND closing_expected_clp=11000 AND closing_counted_clp=11000 AND closing_difference_clp=0")" = 1
+echo 'RT002 POS cash sale, commission snapshot, stock and cash closing passed'

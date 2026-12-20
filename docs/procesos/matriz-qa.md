@@ -202,3 +202,18 @@ Se añaden dos mejoras con diez subcasos de validación, sin sustituir los 64 ca
 | UI-007-12 (QA-UI-038) | Transversal PC/tablet/móvil | Abrir las 14 vistas a 1440, 768 y 390 px; probar teclado Tab/Enter/Espacio, scroll horizontal y estados de carga; consultar acciones y filtros. | Sin desbordar la página; pestaña visible y con foco distinguible; acciones y filtros no se confunden con navegación; botones deshabilitados conservan su estado. | Pendiente de validación | — |
 
 **No marcar aprobaciones:** comprobaciones técnicas y validación visual/funcional independientes. Los casos anteriores permanecen intactos.
+
+
+## UI-008 — Filtros compactos y adaptables
+
+Commits: `afe872c4b08ff77945eacb930158698f299bba64`, `bced3f26891c8fe35caeb8b81f6e8cc6b032c4bb`. PR #44. Archivos: `src/styles.css`, `src/receipts.jsx`, `src/CashSessionsPanel.jsx`, `src/RemoteApprovalsPanel.jsx`, `src/DtePanel.jsx`, `src/ClientsPanel.jsx`, `src/QuotesPanel.jsx`.
+
+| Caso | Módulo | Pasos | Resultado esperado | Estado | Evidencia |
+|---|---|---|---|---|---|
+| UI-008-01 (QA-UI-039) | Mercadería | Filtrar por fechas, proveedor, bodega y documento; limpiar. | Campos alineados, etiqueta breve, limpieza restaura valores. | Pendiente de validación | — |
+| UI-008-02 (QA-UI-040) | Mercadería / costos | Consultar proveedor y producto; cambiar fechas. | Consulta y resultados conservados; campos compactos. | Pendiente de validación | — |
+| UI-008-03 (QA-UI-041) | Inventario y ventas | Cambiar búsqueda, ubicación, existencias, orden, período y estado. | Resultados y paginación sin regresión. | Pendiente de validación | — |
+| UI-008-04 (QA-UI-042) | Cajas y autorizaciones | Aplicar filtros y limpiar, incluyendo estado deshabilitado. | Botón de limpieza distinguible y valores restaurados. | Pendiente de validación | — |
+| UI-008-05 (QA-UI-043) | Clientes, cotizaciones, devoluciones y DTE | Buscar y cambiar filtros; limpiar DTE. | Consultas originales y acciones conservadas. | Pendiente de validación | — |
+| UI-008-06 (QA-UI-044) | Bodegas, series, trazabilidad e historial | Buscar y exportar donde corresponda. | Sin pérdida de controles ni desbordamiento. | Pendiente de validación | — |
+| UI-008-07 (QA-UI-045) | Transversal | Probar 1440, 768 y 390 px, teclado y sugerencias de proveedor. | Campos compactos en PC, adaptación táctil, foco y sugerencias visibles. | Pendiente de validación | — |

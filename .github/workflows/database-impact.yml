@@ -30,8 +30,12 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path('database-impact-output/procesos/venta.md').read_text()
-          for table, crud in [('sales', 'C'), ('sale_items', 'C'), ('products', 'R')]:
+          for table, crud in [('sales', 'C'), ('sale_items', 'C'), ('products', 'R'), ('cash_movements', 'C'), ('warehouse_stocks', 'U')]:
               assert f'| {table} | {crud} |' in p, (table, crud)
+          table = Path('database-impact-output/tablas/sale_payment_lines.md').read_text()
+          assert 'sale_payment_lines → sales' in table
+          assert Path('database-impact-output/tablas/business_profiles.md').is_file()
+          assert not Path('database-impact-output/tablas/maderas7_ttrazabilidad.md').exists()
           PY
       - uses: actions/upload-artifact@v4
         with:

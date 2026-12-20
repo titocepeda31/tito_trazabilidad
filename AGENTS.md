@@ -1,0 +1,24 @@
+# Instrucciones para asistentes — Tito Trazabilidad
+
+- Leer primero [PROJECT_MAP.md](PROJECT_MAP.md). Elegir el módulo, luego leer los archivos pertinentes en la rama objetivo. Evitar explorar todo el repositorio sin motivo.
+- El mapa es orientativo: verificar nombres, rutas, contratos API, permisos y pruebas en el código actual.
+- Para cambios exclusivamente UX, preservar comportamiento, contratos API, permisos y datos; no refactorizar main.jsx de forma incidental (issue #60).
+- Mantener el índice actualizado cuando se agregue o se mueva un módulo.
+- Si existe un grafo generado para el mismo commit, usar consultas acotadas. No cargar graph.json completo de forma rutinaria.
+- No incluir archivos .env, credenciales, volcados SQL, documentos de clientes, dependencias ni datos reales en los análisis. Nunca enviar el código a un servicio externo de análisis semántico sin autorización.
+- No ejecutar migraciones, desplegar producción ni fusionar cambios como consecuencia automática de generar el mapa.
+- Informar qué pruebas se ejecutaron y cuáles quedan pendientes.
+
+Piloto Graphify: [docs/graphify.md](docs/graphify.md).
+
+## Índice automático de relaciones
+
+Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigencia respecto al código analizado. Para un archivo como `src/ManagementDashboard.jsx`, consultar `src/ManagementDashboard.jsx.md` en esa rama. Son relaciones estáticas no dirigidas de Graphify, no contratos API ni dependencias de ejecución confirmadas. Si falta el índice o está desactualizado, verificar directamente el código. La rama es generada y reemplazable; no editarla manualmente.
+
+## Índice de impacto de datos (CRUD)
+
+Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-index` (una vez publicado) y comprobar `SOURCE_COMMIT.txt`. Para venta consultar `procesos/venta.md`; para una tabla, `tablas/<tabla>.md` (CRUD, relaciones y Schema Map histórico de columnas/restricciones); para archivos, `archivos/`. El índice es evidencia estática aproximada: confirmar código y QA antes de modificar. No conecta a producción. Si no está disponible o está desactualizado, verificar directamente el código.
+
+
+## QA Impact
+Antes de editar, verificar SOURCE_COMMIT.txt y consultar `database-index:qa/archivos/<ruta>.md`, `qa/tablas/<tabla>.md` y las fichas de ruta en `qa/procesos/`. Consultar `qa/README.md` para brechas y `qa/casos.md` para IDs/prioridad. Confirmar código y matriz QA vigente; los candidatos no son pruebas aprobadas ni exhaustivas. Si el índice está desactualizado o no hay candidatos, seleccionar pruebas manualmente. Actualizar `docs/qa-impact-cases.json` cuando cambien casos o referencias de la matriz. Ejecutar pruebas aplicables en QA aislado, no emitir DTE reales ni usar datos reales; reportar evidencia.

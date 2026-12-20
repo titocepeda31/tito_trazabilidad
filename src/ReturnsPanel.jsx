@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 import {inChilePeriod,pageSlice} from './historyFilters.js';
@@ -262,11 +263,11 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     {backendMissing&&<section className="warning-box" role="status">
       El módulo todavía requiere instalar la API de devoluciones en cPanel. No registres ajustes de stock para simular una devolución.
     </section>}
-    <div className="role-nav" aria-label="Vistas de postventa">
-      <button type="button" className={view==='new'?'primary':'ghost'} onClick={()=>setView('new')}>Nueva devolución</button>
-      <button type="button" className={view==='history'?'primary':'ghost'} onClick={()=>setView('history')}>Historial</button>
-      <button type="button" className={view==='assessments'?'primary':'ghost'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</button>
-    </div>
+    <SectionNav label="Secciones de devoluciones">
+      <SectionNavItem active={view==='new'} onClick={()=>setView('new')}>Nueva devolución</SectionNavItem>
+      <SectionNavItem active={view==='history'} onClick={()=>setView('history')}>Historial</SectionNavItem>
+      <SectionNavItem active={view==='assessments'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</SectionNavItem>
+    </SectionNav>
     {view==='creditNote'&&ncTarget&&<DteReturnCredit key={ncTarget.kind+'-'+ncTarget.id} request={request} target={ncTarget} onClose={()=>{setNcTarget(null);setView('history');}} onOpenDte={onOpenDte}/>}
     {view!=='new'&&pending&&<p className="warning-box">Existe un registro pendiente de confirmar. Revisa el historial y vuelve a Nueva devolución para reintentar el mismo registro.</p>}
     {view==='new'&&<section className="panel pad returns-form-panel">

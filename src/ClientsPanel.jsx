@@ -1,3 +1,4 @@
+import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useMemo,useState} from 'react';
 import {newId,pesos} from './api.js';
 import CreditOperationsPanel from './CreditOperationsPanel.jsx';
@@ -20,13 +21,13 @@ const dateChile=s=>{
 export default function ClientsPanel(props){
   const [tab,setTab]=useState(props.initialCollection||props.initialAlerts?'credit':'commercial'),[editing,setEditing]=useState(false);
   useEffect(()=>{if(props.initialAlerts&&!props.createForSale){setEditing(false);setTab('credit');}},[props.initialAlerts,props.createForSale]);
-  return <>{!editing&&!props.createForSale&&<div className="role-nav" aria-label="Gestión de clientes">
-    <button type="button" className={tab==='commercial'?'primary':'ghost'} onClick={()=>setTab('commercial')}>Clientes</button>
-    <button type="button" className={tab==='import'?'primary':'ghost'} onClick={()=>setTab('import')}>Importar clientes</button>
-    <button type="button" className={tab==='credit'?'primary':'ghost'} onClick={()=>setTab('credit')}>Documentos por cobrar</button>
-    <button type="button" className={tab==='cheques'?'primary':'ghost'} onClick={()=>setTab('cheques')}>Cheques</button>
-    <button type="button" className={tab==='transfers'?'primary':'ghost'} onClick={()=>setTab('transfers')}>Transferencias</button>
-  </div>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:tab==='cheques'?<CreditChequesPanel {...props}/>:tab==='transfers'?<CreditBankTransfersPanel {...props}/>:<LegacyCreditPanel {...props}/>}</>;
+  return <>{!editing&&!props.createForSale&&<SectionNav label="Gestión de clientes">
+    <SectionNavItem active={tab==='commercial'} onClick={()=>setTab('commercial')}>Clientes</SectionNavItem>
+    <SectionNavItem active={tab==='import'} onClick={()=>setTab('import')}>Importar clientes</SectionNavItem>
+    <SectionNavItem active={tab==='credit'} onClick={()=>setTab('credit')}>Documentos por cobrar</SectionNavItem>
+    <SectionNavItem active={tab==='cheques'} onClick={()=>setTab('cheques')}>Cheques</SectionNavItem>
+    <SectionNavItem active={tab==='transfers'} onClick={()=>setTab('transfers')}>Transferencias</SectionNavItem>
+  </SectionNav>}{props.createForSale||tab==='commercial'?<CommercialClientsPanel {...props} onEditingChange={setEditing}/>:tab==='import'?<ClientImportPanel {...props} onBack={()=>setTab('commercial')}/>:tab==='cheques'?<CreditChequesPanel {...props}/>:tab==='transfers'?<CreditBankTransfersPanel {...props}/>:<LegacyCreditPanel {...props}/>}</>;
 }
 function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
   const [clients,setClients]=useState([]);
@@ -149,7 +150,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
       <div className="panel-heading pad"><div><h3>Cuentas por cobrar</h3><p>Ventas fiadas y pagos recibidos, con historial por cliente.</p></div>
         <button type="button" className="ghost mini" disabled={loading} onClick={refresh}>Actualizar cobranza</button>
       </div>
-      <div className="toolbar"><label>Buscar cliente o venta<input type="search" value={filters.query} onChange={e=>changeFilter('query',e.target.value)}/></label><label>Estado<select value={filters.state} onChange={e=>changeFilter('state',e.target.value)}><option value="open">Por cobrar</option><option value="all">Todas</option>{Object.entries(collectionStates).map(([k,v])=><option key={k} value={k}>{v}</option>)}<option value="refund">Reembolso pendiente</option></select></label><label>Desde (creación)<input type="date" value={filters.from} onChange={e=>changeFilter('from',e.target.value)}/></label><label>Hasta (creación)<input type="date" value={filters.to} onChange={e=>changeFilter('to',e.target.value)}/></label><label>Moneda<select value={filters.currency} onChange={e=>changeFilter('currency',e.target.value)}><option value="all">Todas</option><option value="CLP_FIXED">CLP</option><option value="UF_INDEXED">UF reajustable</option></select></label><button type="button" className="ghost mini" onClick={()=>setFilters({query:'',state:'open',from:'',to:'',currency:'all'})}>Limpiar filtros</button></div><p className="helper pad">{shown.length} de {accounts.length} cuentas · los indicadores superiores no cambian con los filtros.</p>
+      <div className="toolbar compact-filters"><label>Buscar cliente o venta<input type="search" value={filters.query} onChange={e=>changeFilter('query',e.target.value)}/></label><label>Estado<select value={filters.state} onChange={e=>changeFilter('state',e.target.value)}><option value="open">Por cobrar</option><option value="all">Todas</option>{Object.entries(collectionStates).map(([k,v])=><option key={k} value={k}>{v}</option>)}<option value="refund">Reembolso pendiente</option></select></label><label>Desde (creación)<input type="date" value={filters.from} onChange={e=>changeFilter('from',e.target.value)}/></label><label>Hasta (creación)<input type="date" value={filters.to} onChange={e=>changeFilter('to',e.target.value)}/></label><label>Moneda<select value={filters.currency} onChange={e=>changeFilter('currency',e.target.value)}><option value="all">Todas</option><option value="CLP_FIXED">CLP</option><option value="UF_INDEXED">UF reajustable</option></select></label><button type="button" className="ghost mini" onClick={()=>setFilters({query:'',state:'open',from:'',to:'',currency:'all'})}>Limpiar filtros</button></div><p className="helper pad">{shown.length} de {accounts.length} cuentas · los indicadores superiores no cambian con los filtros.</p>
       <div className="table-wrap">
         <table><thead><tr><th>Venta</th><th>Cliente</th><th>Estado</th><th>Compromiso</th><th>Original</th><th>Ajustes</th><th>Pagado</th><th>Saldo</th><th>A favor</th><th>Acción</th></tr></thead>
           <tbody>{shown.map(a=><tr key={a.id}>

@@ -5,7 +5,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
 // RT-011: validación, persistencia transaccional y lectura de componentes.
-function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array{
+function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0,bool $previewOnly=false):array{
     $total=titoCreditUnsigned($totalRaw,'total',1);
     $financed=titoCreditUnsigned($financedRaw,'saldo financiado');
     if($financed>=$total)fail('El saldo financiado debe ser menor al total; usa crédito directo para financiar todo.',422);
@@ -19,8 +19,8 @@ function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0):array
         $reference=$line['reference']??null;
         if($reference!==null&&(!is_string($reference)||mb_strlen(trim($reference))>120))fail('Referencia de pago inválida.',422);
         $reference=$reference===null||trim($reference)===''?null:trim($reference);
-        if($method!=='efectivo'&&$reference===null)fail('Indica la referencia de cada pago no efectivo.',422);
-        if($method==='transferencia'){
+        if(!$previewOnly&&$method!=='efectivo'&&$reference===null)fail('Indica la referencia de cada pago no efectivo.',422);
+        if($method==='transferencia'&&$reference!==null){
             $key=strtoupper($reference);
             if(!preg_match('/^[A-Z0-9._:-]{1,120}$/D',$key))fail('Referencia bancaria inválida.',422);
             if(isset($transferRefs[$key]))fail('No repitas una transferencia en dos componentes: reúne su monto en una línea.',422);
@@ -84,21 +84,31 @@ function mixedPaymentCashMethodTotals(PDO $db,int $biz,int $sessionId):array{
     }
     $s=$db->prepare($sql);$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return $rows;
 }
+// Solo la vista previa usa referencias opcionales. El plan ya validado permite
+// reutilizar las comprobaciones de cuotas sin relajar el parser de crédito real.
+function mixedPaymentPreviewCalendar(array $plan,mixed $rows,string $today):array{
+    $multiple=count($plan['lines'])>1;
+    $method=$multiple?'mixto':$plan['lines'][0]['method'];
+    if(in_array($method,['debito','tarjeta_credito'],true))$method='tarjeta';
+    $calendar=['initial_payment_clp'=>$plan['received_clp'],'initial_payment_method'=>$method,
+        'initial_payment_reference'=>$multiple?null:$plan['lines'][0]['reference'],
+        'installments'=>creditPlanParseSchedule($rows)];
+    if($multiple)$calendar['initial_payments']=$plan['lines'];
+    creditPlanCheck($calendar,$plan['total_clp'],$today);
+    return $calendar;
+}
 function registerMixedPaymentPreviewRoutes(RouteCollectorProxy $group):void{
     $group->post('/sales/mixed-payment-preview',static function(Request $request,Response $response):Response{
         $actor=$request->getAttribute('currentUser');
         if(!is_array($actor)||!in_array($actor['role']??null,['admin','cashier'],true))fail('Sin permisos.',403);
         $b=requestBody($request);
         if(array_diff(array_keys($b),['total_clp','payments','financed_clp','installments']))fail('Campos de distribución no permitidos.',422);
-        $plan=mixedPaymentPlan($b['payments']??null,$b['total_clp']??null,$b['financed_clp']??0);
+        $plan=mixedPaymentPlan($b['payments']??null,$b['total_clp']??null,$b['financed_clp']??0,true);
         $calendar=null;
         if(array_key_exists('installments',$b)){
             if($plan['financed_clp']<=0)fail('Solo el saldo financiado lleva cuotas.',422);
             titoStaffRequire($request,'can_sell_credit');
-            $raw=['initial_payment_clp'=>$plan['received_clp'],'initial_payment_method'=>count($plan['lines'])>1?'mixto':$plan['lines'][0]['method'],'initial_payment_reference'=>count($plan['lines'])>1?null:$plan['lines'][0]['reference'],'installments'=>$b['installments']];
-            if(count($plan['lines'])>1)$raw['initial_payments']=$plan['lines'];
-            elseif(in_array($raw['initial_payment_method'],['debito','tarjeta_credito'],true))$raw['initial_payment_method']='tarjeta';
-            $calendar=creditPlanParse($raw);creditPlanCheck($calendar,$plan['total_clp'],quoteToday());
+            $calendar=mixedPaymentPreviewCalendar($plan,$b['installments'],quoteToday());
         }
         return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'plan'=>$plan,'calendar'=>$calendar]);
     });

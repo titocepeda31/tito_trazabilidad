@@ -25,3 +25,23 @@ echo "OK pagos mixtos\n";
 mixedReject(fn()=>mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'abc-001'],['method'=>'transferencia','amount_clp'=>70,'reference'=>'ABC-001']],100));
 mixedReject(fn()=>mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'ABC 001'],['method'=>'efectivo','amount_clp'=>70]],100));
 mixedCheck(mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'abc-001'],['method'=>'transferencia','amount_clp'=>70,'reference'=>'abc-002']],100)['lines'][0]['reference']==='ABC-001','Normalización sin bloquear importes iguales por sí solos');
+
+$sample=[['method'=>'efectivo','amount_clp'=>180000],['method'=>'debito','amount_clp'=>200000]];
+$preview=mixedPaymentPlan($sample,380000,0,true);
+mixedCheck($preview['cash_clp']===180000&&$preview['noncash_clp']===200000&&$preview['lines'][1]['reference']===null,'Vista previa sin referencia');
+mixedReject(fn()=>mixedPaymentPlan($sample,380000));
+foreach(['transferencia','tarjeta_credito','otro'] as $method){
+    $alternative=[$sample[0],['method'=>$method,'amount_clp'=>200000,'reference'=>'  ']];
+    mixedCheck(mixedPaymentPlan($alternative,380000,0,true)['lines'][1]['reference']===null,'Referencia opcional en vista previa');
+}
+mixedReject(fn()=>mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'abc-001'],['method'=>'transferencia','amount_clp'=>70,'reference'=>'ABC-001']],100,0,true));
+mixedReject(fn()=>mixedPaymentPlan([['method'=>'transferencia','amount_clp'=>30,'reference'=>'ABC 001'],['method'=>'efectivo','amount_clp'=>70]],100,0,true));
+mixedReject(fn()=>mixedPaymentPlan($sample,380001,0,true));
+mixedReject(fn()=>mixedPaymentPlan($sample,379999,0,true));
+$preview=mixedPaymentPlan($sample,400000,20000,true);
+$schedule=[['due_on'=>'2027-01-15','amount_clp'=>20000]];
+$calendar=mixedPaymentPreviewCalendar($preview,$schedule,'2026-12-19');
+mixedCheck($calendar['initial_payments'][1]['reference']===null&&$calendar['installments']===$schedule,'Calendario de vista previa sin referencia');
+mixedReject(fn()=>mixedPaymentPreviewCalendar($preview,[['due_on'=>'2027-01-15','amount_clp'=>19999]],'2026-12-19'));
+mixedReject(fn()=>mixedPaymentPreviewCalendar($preview,[['due_on'=>'2026-12-18','amount_clp'=>20000]],'2026-12-19'));
+mixedCheck(mixedPaymentOperationalEnabled()===false,'No habilitar ventas reales desde la vista previa');

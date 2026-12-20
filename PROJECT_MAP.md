@@ -1,0 +1,53 @@
+# Mapa de navegación — Tito Trazabilidad
+
+Índice inicial verificado mediante imports y navegación de `src/main.jsx` y registros de `backend/public/index.php`. No es un grafo generado ni sustituye la revisión de código. Verificar la rama objetivo antes de editar.
+
+Frontend: React 18/Vite; entrada `src/main.jsx`, llamadas HTTP `src/api.js` (verificar extensión si cambia), estilo global `src/styles.css`, navegación de sección `src/SectionNav.jsx`.
+Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `backend/private/`. Los nombres de backend siguientes son archivos de esa carpeta, no endpoints.
+
+| Módulo | Frontend (en src/) | Backend (en backend/private/) |
+|---|---|---|
+| Inicio / resumen | ManagementDashboard.jsx, FinancialSummary.jsx | management_dashboard.php |
+| Inventario | main.jsx: Inventory; InventoryHistory.jsx, ProductLife.jsx | inventory_reports.php, catalog_maintenance.php, traceability.php |
+| Importación | main.jsx: ImportPanel; import-utils | import_products.php, product_price_drafts.php |
+| Recepción y bodegas | receipts.jsx, WarehousesPanel.jsx | receipts.php, receipt_xml.php, warehouses.php |
+| Etiquetas e inventario inicial | LabelsPanel.jsx, SerialOpeningPanel.jsx | product_labels.php, serial_opening.php |
+| Venta POS | main.jsx: SellPanel; SaleDraftReview.jsx, MixedPaymentPreview.jsx, CreditInstallmentForm.jsx, saleDraft.js, terminalSalesGate.js | direct_commercial_sales.php, mixed_payments.php, credit_operations.php, advance_reservations.php |
+| Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
+| Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
+| Cotizaciones | QuotesPanel.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
+| Clientes / cobranza | ClientsPanel.jsx, PosClientCreate.jsx, PosCustomerRut.jsx | pos_clients.php, client_commercial_summary.php, credit_operations.php, credit_cheques.php, bank_transfers.php, bank_reconciliation.php |
+| DTE | DtePanel.jsx, DteSaleTest.jsx | dte.php, dte_sale_issue.php, dte_commercial_emission.php, dte_nc_emission.php, dte_nd_emission.php, dte_guide_emission.php |
+| CLP y UF | CurrencyPanel.jsx, CommercialPriceFields.jsx | currency_units.php, uf_official.php, commercial_prices.php, credit_uf.php |
+| Devoluciones | ReturnsPanel.jsx | customer_returns.php, dte_return_credit.php |
+| Garantías / servicio técnico | WarrantiesPanel.jsx, ServiceCasesPanel.jsx | warranties.php, replacement_warranties.php, service_cases.php, advance_warranties.php |
+| Empresas y sucursales / POS | OrganizationPanel.jsx, SalesPointsPanel.jsx | organization.php, sales_points.php |
+| Fabricantes y proveedores | OriginCatalogPanel.jsx, originCatalog.css | origin_catalog.php |
+| Series / trazabilidad | SerialsPanel.jsx, TraceabilityPanel.jsx | serials.php, traceability.php |
+| Usuarios, roles y cuenta | main.jsx: UsersPanel; RolesPanel.jsx, AccountPanel.jsx | users_sales.php, access_roles.php, delegated_permissions.php |
+| Autorizaciones | RemoteApprovalsPanel.jsx, CreditApprovalsPanel.jsx; navegación en main.jsx | discount_approvals.php, remote_discount_requests.php, credit_operations.php |
+| Comisiones | SellerCommissionsPanel.jsx, CommissionMonthlyReport.jsx | users_sales.php, commission_monthly_report.php |
+| Puesta en marcha e incidencias | PilotSetupPanel.jsx, IncidentsPanel.jsx | pilot_setup.php, qa_incidents.php |
+
+## Deuda técnica sin ejecutar
+
+Issue #60: separar los componentes Inventory, ImportPanel, SellPanel, SalesPanel y UsersPanel de main.jsx. No realizar esa refactorización como parte de una corrección UX sin autorización. Las rutas del mapa son puntos iniciales, no una lista completa de dependencias.
+
+## Cómo consultar
+
+1. Elegir módulo y abrir solo los archivos correspondientes.
+2. Buscar el componente o endpoint exacto; confirmar importaciones, permisos y flujo de datos antes del cambio.
+3. Consultar el grafo Graphify únicamente si se necesita explorar relaciones amplias; preferir resultados acotados.
+4. Actualizar este índice si se añaden/mueven módulos. No leer credenciales, dumps ni datos reales para construir un mapa.
+
+## Índice automático de relaciones
+
+Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigencia respecto al código analizado. Para un archivo como `src/ManagementDashboard.jsx`, consultar `src/ManagementDashboard.jsx.md` en esa rama. Son relaciones estáticas no dirigidas de Graphify, no contratos API ni dependencias de ejecución confirmadas. Si falta el índice o está desactualizado, verificar directamente el código. La rama es generada y reemplazable; no editarla manualmente.
+
+## Índice de impacto de datos (CRUD)
+
+Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-index` (una vez publicado) y comprobar `SOURCE_COMMIT.txt`. Para venta consultar `procesos/venta.md`; para una tabla, `tablas/<tabla>.md` (CRUD, relaciones y Schema Map histórico de columnas/restricciones); para archivos, `archivos/`. El índice es evidencia estática aproximada: confirmar código y QA antes de modificar. No conecta a producción. Si no está disponible o está desactualizado, verificar directamente el código.
+
+
+## QA Impact
+El índice generado `database-index:qa/README.md` enlaza casos candidatos por ruta, tabla y archivo, incluso frontend. Consultar [docs/database-impact.md](docs/database-impact.md#qa-impact) y la matriz vigente antes de elegir regresión; una brecha requiere revisión manual.

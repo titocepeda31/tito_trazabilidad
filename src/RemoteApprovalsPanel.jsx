@@ -115,7 +115,6 @@ export default function RemoteApprovalsPanel({request,notify,onRefresh,loading,c
   const pages=Math.max(1,Number(result.pages)||1);
   const current=Math.min(page,pages);
   return <div className="remote-approvals-page">
-    <div className="section-intro approval-page-heading"><div><p className="eyebrow">SUPERVISIÓN</p><h2>Autorizaciones</h2><p className="muted">Solicitudes de descuento y su historial.</p></div></div>
     <section className="panel pad approval-filter-panel" aria-label="Buscar y filtrar autorizaciones">
       <div className="approval-quick-filters">
         <label>Mostrar solicitudes<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);setExpanded(null);}}>
@@ -134,7 +133,7 @@ export default function RemoteApprovalsPanel({request,notify,onRefresh,loading,c
         <div className="approval-date-filters">
           <label>Desde<input type="date" value={from} max={to||undefined} onChange={e=>{setFrom(e.target.value);setPage(1);setExpanded(null);}}/></label>
           <label>Hasta<input type="date" value={to} min={from||undefined} onChange={e=>{setTo(e.target.value);setPage(1);setExpanded(null);}}/></label>
-          <button type="button" className="ghost" onClick={reset} disabled={!from&&!to&&status==='all'}>Limpiar filtros</button>
+          <button type="button" className="ghost filter-reset" onClick={reset} disabled={!from&&!to&&status==='all'}>Limpiar filtros</button>
         </div>
       </details>
       <div className="approval-results-meta" role="status" aria-live="polite">

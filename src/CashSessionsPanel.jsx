@@ -482,7 +482,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Estado<select value={drawerFilters.status} onChange={e=>setDrawerFilters(f=>({...f,status:e.target.value}))}><option value="">Todos los estados</option><option value="open">Turno abierto</option><option value="available">Disponible</option><option value="inactive">Desactivada</option><option value="unassigned">Sin responsable activo</option></select></label>
         <label>Responsable<select value={drawerFilters.cashier} onChange={e=>setDrawerFilters(f=>({...f,cashier:e.target.value}))}><option value="">Todos</option>{drawerOptions.cashiers.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
       </div>
-      <div className="drawer-list-head"><p className="helper" role="status">{filteredCount} de {adminDrawers.length} cajas</p><button type="button" className="ghost mini" onClick={()=>setDrawerFilters({warehouse:'',status:'',cashier:'',query:''})}>Limpiar filtros</button></div>
+      <div className="drawer-list-head"><p className="helper" role="status">{filteredCount} de {adminDrawers.length} cajas</p><button type="button" className="ghost filter-reset" onClick={()=>setDrawerFilters({warehouse:'',status:'',cashier:'',query:''})}>Limpiar filtros</button></div>
       {!filteredCount&&<p className="helper">{loading?'Cargando cajas…':'No hay cajas que coincidan con los filtros.'}</p>}
       {drawerGroups.map(group=><section key={group.id} className="drawer-warehouse">
         <div className="drawer-list-head"><h4>{group.name}</h4><span className="helper">{group.drawers.length} cajas · {group.drawers.filter(d=>Number(d.active_sessions)>0).length} con turno abierto</span></div>

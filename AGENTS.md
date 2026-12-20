@@ -14,3 +14,7 @@ Piloto Graphify: [docs/graphify.md](docs/graphify.md).
 ## Índice automático de relaciones
 
 Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigencia respecto al código analizado. Para un archivo como `src/ManagementDashboard.jsx`, consultar `src/ManagementDashboard.jsx.md` en esa rama. Son relaciones estáticas no dirigidas de Graphify, no contratos API ni dependencias de ejecución confirmadas. Si falta el índice o está desactualizado, verificar directamente el código. La rama es generada y reemplazable; no editarla manualmente.
+
+## Índice de impacto de datos (CRUD)
+
+Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-index` (una vez publicado) y comprobar `SOURCE_COMMIT.txt`. Para venta consultar `procesos/venta.md`; para una tabla, `tablas/<tabla>.md`; para archivos, `archivos/`. El índice es evidencia estática aproximada: confirmar código y QA antes de modificar. No conecta a producción. Si no está disponible o está desactualizado, verificar directamente el código.

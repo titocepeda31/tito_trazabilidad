@@ -1,0 +1,81 @@
+name: Database impact index
+on:
+  push:
+    branches: [main, feature/database-impact-index]
+    paths:
+      - 'backend/private/**'
+      - 'backend/public/**'
+      - 'database/**'
+      - 'scripts/database_impact.py'
+      - 'scripts/test_database_impact.py'
+      - '.github/workflows/database-impact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: database-impact-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p test_database_impact.py -v
+      - run: python3 scripts/database_impact.py
+      - name: Verify POS pilot
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('database-impact-output/procesos/venta.md').read_text()
+          for table, crud in [('sales', 'C'), ('sale_items', 'C'), ('products', 'R'), ('cash_movements', 'C'), ('warehouse_stocks', 'U')]:
+              assert f'| {table} | {crud} |' in p, (table, crud)
+          table = Path('database-impact-output/tablas/sale_payment_lines.md').read_text()
+          assert 'sale_payment_lines → sales' in table
+          assert Path('database-impact-output/tablas/business_profiles.md').is_file()
+          assert not Path('database-impact-output/tablas/maderas7_ttrazabilidad.md').exists()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-impact-index
+          path: database-impact-output/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: database-impact-index
+          path: ${{ runner.temp }}/database-impact-output
+      - name: Publish generated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only update a dedicated generated branch; never force-push.
+          if git ls-remote --exit-code --heads origin refs/heads/database-index >/dev/null; then
+            git fetch origin refs/heads/database-index
+            git switch -C database-index FETCH_HEAD
+            test -f SOURCE_COMMIT.txt
+            test -f summary.json
+            git rm -rf -- .
+          else
+            status=$?
+            test "$status" -eq 2
+            git switch --orphan database-index
+          fi
+          cp -a "$RUNNER_TEMP/database-impact-output/." .
+          git add -- README.md SOURCE_COMMIT.txt summary.json matriz-crud.md tablas procesos archivos
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: refresh database impact index"
+          git push origin HEAD:refs/heads/database-index

@@ -39,3 +39,7 @@ Issue #60: separar los componentes Inventory, ImportPanel, SellPanel, SalesPanel
 2. Buscar el componente o endpoint exacto; confirmar importaciones, permisos y flujo de datos antes del cambio.
 3. Consultar el grafo Graphify únicamente si se necesita explorar relaciones amplias; preferir resultados acotados.
 4. Actualizar este índice si se añaden/mueven módulos. No leer credenciales, dumps ni datos reales para construir un mapa.
+
+## Índice automático de relaciones
+
+Consultar `SOURCE_COMMIT.txt` en la rama `graphify-index` y comprobar su vigencia respecto al código analizado. Para un archivo como `src/ManagementDashboard.jsx`, consultar `src/ManagementDashboard.jsx.md` en esa rama. Son relaciones estáticas no dirigidas de Graphify, no contratos API ni dependencias de ejecución confirmadas. Si falta el índice o está desactualizado, verificar directamente el código. La rama es generada y reemplazable; no editarla manualmente.

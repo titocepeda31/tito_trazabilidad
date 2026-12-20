@@ -17,7 +17,7 @@ python3 -m unittest discover -s scripts -p test_database_impact.py
 python3 scripts/database_impact.py
 ```
 
-Salida: `database-impact-output/`. El generador exige un directorio de salida nuevo. No usa librerías externas ni se conecta a MySQL. Solo inspecciona PHP de backend y migraciones SQL numeradas; no analiza volcados, datos reales, credenciales ni archivos de configuración. No despliega ni ejecuta migraciones.
+Salida: `database-impact-output/`. El generador exige un directorio de salida nuevo. No usa librerías externas ni se conecta a MySQL. Solo inspecciona PHP de backend y migraciones SQL numeradas (incluyendo sufijos como 043b); no analiza volcados, datos reales, credenciales ni archivos de configuración. No despliega ni ejecuta migraciones.
 
 ## Automatización
 
@@ -25,4 +25,4 @@ GitHub Actions genera el artefacto al cambiar backend, migraciones o generador. 
 
 ## Alcance y QA
 
-Análisis heurístico de literales SQL, rutas Slim y funciones PHP llamadas por nombre. C/U indica upsert. Las relaciones de migraciones son históricas, no necesariamente vigentes. No detecta todo el SQL dinámico, fragmentado, llamadas dinámicas, triggers ejecutados, cascadas, ni todos los módulos frontend. Confirmar impacto real con pruebas de venta normal, pagos mixtos, stock/series, caja, comisiones, reservas, garantías y rollback en entorno QA aislado. No afirmar que todas las operaciones de una ruta ocurren en cada venta. Las pruebas unitarias del generador no sustituyen las pruebas funcionales de venta.
+Análisis heurístico de literales SQL, rutas Slim y funciones PHP llamadas por nombre. C/U indica upsert. Las relaciones de migraciones son históricas, no necesariamente vigentes. Se normalizan nombres calificados (base.tabla) y se incluyen tablas referenciadas por claves foráneas; los candidatos detectados únicamente en literales SQL PHP se identifican por separado con su procedencia y pueden incluir alias o CTE. El resumen distingue ambos grupos; no representa un inventario de producción. No detecta todo el SQL dinámico, fragmentado, llamadas dinámicas, triggers ejecutados, cascadas, ni todos los módulos frontend. Confirmar impacto real con pruebas de venta normal, pagos mixtos, stock/series, caja, comisiones, reservas, garantías y rollback en entorno QA aislado. No afirmar que todas las operaciones de una ruta ocurren en cada venta. Las pruebas unitarias del generador no sustituyen las pruebas funcionales de venta.

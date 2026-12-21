@@ -46,3 +46,8 @@ putenv('TITO_BANK_ACCOUNT_ALIASES_999999={"Banco principal":"CTA-01","Cuenta loc
 if(bankTransferAccountKey(999999,' banco principal ')!=='CTA-01'||bankTransferAccountKey(999999,'Cuenta local')!=='CTA-01'||bankTransferAccountKey(999999,'Otra cuenta')!=='CTA-02'||bankTransferAccountKey(999999,'Sin identificar')!==null)throw new RuntimeException('Alias de cuenta bancaria incorrecto.');
 putenv('TITO_BANK_ACCOUNT_ALIASES_999999');
 echo "OK RT-014: referencia vinculada a autorización y alias de cuenta\n";
+
+// Exigir número de operación sin activar operaciones múltiples.
+foreach([null,'','  ','a b',str_repeat('A',121)] as $bad)transferHttpReject(fn()=>bankTransferRequiredReference($bad));
+if(bankTransferRequiredReference('  ab-001  ')!=='AB-001'||bankTransferRequiredReference('0')!=='0'||titoCreditString(['reference'=>'0'],'reference',120)!=='0')throw new RuntimeException('Referencia válida alterada.');
+if(bankTransferOperationalEnabled())throw new RuntimeException('Activación prematura.');

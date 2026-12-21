@@ -1,0 +1,510 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+name="tito-schema-qa-$$"
+test ! -e backend/private/config.php
+cleanup() {
+  local rc=$?
+  if [[ "$rc" != 0 && -f /tmp/tito-qa-api.log ]]; then grep -E 'SQLSTATE|Exception|Fatal error|Uncaught|PDOException|Stack trace|Error:' /tmp/tito-qa-api.log | tail -40 || true; fi
+  if [[ -n "${api_pid:-}" ]]; then kill "$api_pid" 2>/dev/null || true; fi
+  if [[ -n "${api_pid_2:-}" ]]; then kill "$api_pid_2" 2>/dev/null || true; fi
+  if [[ -n "${qa_tmp:-}" ]]; then
+    if [[ -f "$qa_tmp/mixed_payments.php" ]]; then cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php; fi
+    if [[ -f "$qa_tmp/bank_transfers.php" ]]; then cp "$qa_tmp/bank_transfers.php" backend/private/bank_transfers.php; fi
+    rm -rf "$qa_tmp"
+  fi
+  rm -f backend/private/config.php
+  docker rm -f "$name" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+docker run -d -p 127.0.0.1::3306 --name "$name" -e MARIADB_ROOT_PASSWORD=qa_fixture_only -e MARIADB_DATABASE=tito_qa mariadb:10.11
+for i in $(seq 1 90); do
+  if docker exec "$name" mariadb -uroot -pqa_fixture_only -e 'SELECT 1' >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+sql() { docker exec -i "$name" mariadb -uroot -pqa_fixture_only -N -B tito_qa "$@"; }
+sql < tests/qa/fixtures/schema-baseline.sql
+test "$(sql -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='tito_qa' AND TABLE_TYPE='BASE TABLE'")" = 177
+test "$(sql -e "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='tito_qa'")" = 10
+sql -e "SELECT COUNT(*) AS foreign_keys FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa'"
+test "$(sql -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME IN ('bank_transfer_receipts','bank_transfer_batches','bank_transfer_allocations','bank_transfer_sale_references')")" = 4
+echo 'Full schema restored successfully'
+sql < tests/qa/fixtures/rt014-seed.sql
+test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
+test "$(sql -e "SELECT COUNT(*) FROM users")" = 3
+test "$(sql -e "SELECT COUNT(*) FROM credit_accounts")" = 5
+test "$(sql -e "SELECT SUM(original_total_clp) FROM credit_accounts WHERE business_id=1 AND client_id=101")" = 650000
+test "$(sql -e "SELECT amount_clp FROM bank_statement_entries WHERE id=501 AND business_id=1")" = 550000
+test "$(sql -e "SELECT COUNT(*) FROM credit_payments")" = 0
+echo 'RT014 synthetic fixture verified'
+
+port=$(docker port "$name" 3306/tcp | head -1 | cut -d: -f2)
+sql -e "CREATE USER 'qa_api'@'%' IDENTIFIED BY 'qa_fixture_only'; GRANT ALL ON tito_qa.* TO 'qa_api'@'%';"
+export QA_DB_PORT="$port"
+php -r 'file_put_contents("backend/private/config.php", "<?php return ".var_export(["db_host"=>"127.0.0.1","db_port"=>(int)getenv("QA_DB_PORT"),"db_name"=>"tito_qa","db_user"=>"qa_api","db_password"=>"qa_fixture_only","allowed_origins"=>[]],true).";");'
+hash=$(php -r 'echo password_hash("QA-only-password-2026", PASSWORD_DEFAULT);')
+sql -e "UPDATE users SET password_hash='$hash'"
+composer install --working-dir=backend --no-interaction --prefer-dist
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php > /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+base=http://127.0.0.1:8765/tito-trazabilidad-api
+for i in $(seq 1 30); do
+  if curl -fsS "$base/health" >/dev/null; then break; fi
+  sleep 1
+done
+curl -fsS "$base/health" | jq -e '.ok == true'
+token=$(curl -fsS -H 'Content-Type: application/json' -d '{"email":"admin-a@example.invalid","password":"QA-only-password-2026"}' "$base/auth/login" | jq -er '.token')
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers" | jq -e '.ready == true and .enabled == false and .total == 0'
+curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300000},{"account_id":302,"amount_clp":200000},{"account_id":303,"amount_clp":50000}]}' "$base/credit/bank-transfers/preview" | jq -e '.preview_only == true and .applied_clp == 550000 and .remaining_clp == 0 and (.allocations | map(.balance_after_clp) | add) == 100000'
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
+test "$(curl -s -o /dev/null -w '%{http_code}' "$base/credit/bank-transfers")" = 401
+test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' "$base/credit/bank-transfers")" = 409
+echo 'RT014 HTTP read-only checks passed'
+
+login() {
+  curl -fsS -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"QA-only-password-2026\"}" "$base/auth/login" | jq -er '.token'
+}
+cashier=$(login cashier-a@example.invalid)
+other=$(login admin-b@example.invalid)
+test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $cashier" "$base/credit/bank-transfers")" = 403
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.total == 0 and .summary.received_clp == 0'
+preview_status() {
+  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$2" "$base/credit/bank-transfers/preview"
+}
+test "$(preview_status "$token" '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300001}]}')" = 409
+test "$(preview_status "$token" '{"client_id":101,"amount_clp":550000,"items":[{"account_id":304,"amount_clp":50000}]}')" = 409
+status=$(preview_status "$other" '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300000}]}')
+case "$status" in 404|409) ;; *) echo "Unexpected cross-company response: $status"; exit 1;; esac
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 0
+echo 'RT014 HTTP authorization and negative checks passed'
+
+# Enable writes only in the disposable CI checkout, never in tracked application code.
+test "${GITHUB_ACTIONS:-}" = true
+kill "$api_pid"
+wait "$api_pid" || true
+qa_tmp=$(mktemp -d)
+cp backend/private/bank_transfers.php "$qa_tmp/bank_transfers.php"
+sed -i 's/function bankTransferOperationalEnabled():bool{return false;}/function bankTransferOperationalEnabled():bool{return true;}/' backend/private/bank_transfers.php
+grep -Fq 'function bankTransferOperationalEnabled():bool{return true;}' backend/private/bank_transfers.php
+export TITO_BANK_ACCOUNT_ALIASES_1='{"QA-BANCO-A":"QA-A"}'
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+for i in $(seq 1 30); do
+  if curl -fsS "$base/health" >/dev/null; then break; fi
+  sleep 1
+done
+post() {
+  curl --fail-with-body -sS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2" "$base$1"
+}
+day=$(TZ=America/Santiago date +%F)
+sql -e "UPDATE bank_statement_entries SET booked_on='$day' WHERE id IN (501,502,601)"
+receipt=$(jq -nc --arg day "$day" '{request_id:"40000000-0000-4000-8000-000000000001",client_id:101,bank_entry_id:501,bank_account_key:"QA-A",bank_reference:"QA-DEP-001",amount_clp:550000,received_on:$day,bank_confirmed:true}')
+id=$(post /credit/bank-transfers "$receipt" | jq -er '.transfer_id')
+post /credit/bank-transfers "$receipt" | jq -e '.already_recorded == true'
+allocation='{"request_id":"40000000-0000-4000-8000-000000000002","items":[{"account_id":301,"amount_clp":300000},{"account_id":302,"amount_clp":200000},{"account_id":303,"amount_clp":50000}]}'
+post "/credit/bank-transfers/$id/allocations" "$allocation" | jq -e '.applied_clp == 550000 and .remaining_clp == 0'
+post "/credit/bank-transfers/$id/allocations" "$allocation" | jq -e '.already_recorded == true'
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
+test "$(sql -e 'SELECT SUM(amount_clp) FROM credit_payments')" = 550000
+detail=$(curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id")
+line=$(jq -er '.allocations[] | select((.account_id|tonumber)==301) | .id' <<< "$detail")
+reverse='{"request_id":"40000000-0000-4000-8000-000000000003","reason":"QA reversal"}'
+post "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse" | jq -e '.reversed_clp == 300000 and .balance_clp == 300000 and .remaining_clp == 300000'
+post "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse" | jq -e '.already_reversed == true'
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_allocations WHERE reversed_at IS NOT NULL')" = 1
+echo 'RT014 HTTP write and reversal checks passed'
+
+# Negative writes must not leak another tenant's data or change monetary totals.
+status() {
+  curl --max-time 30 -sS -o "$qa_tmp/response.json" -w '%{http_code}' -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$3" "$base$2"
+}
+expect_status() {
+  local expected="$1" actual
+  shift
+  actual=$(status "$@")
+  if [[ "$actual" != "$expected" ]]; then
+    echo "Expected HTTP $expected, got $actual"
+    cat "$qa_tmp/response.json"
+    return 1
+  fi
+}
+path="/credit/bank-transfers/$id/allocations"
+bad='{"request_id":"40000000-0000-4000-8000-000000000004","items":[{"account_id":301,"amount_clp":10000}]}'
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $other" "$base/credit/bank-transfers/$id")" = 404
+expect_status 404 "$other" "$path" "$bad"
+expect_status 403 "$cashier" "$path" "$bad"
+expect_status 404 "$other" "$path/$line/reverse" '{"request_id":"40000000-0000-4000-8000-000000000005","reason":"QA denied"}'
+expect_status 409 "$token" "$path" '{"request_id":"40000000-0000-4000-8000-000000000002","items":[{"account_id":301,"amount_clp":10000}]}'
+expect_status 409 "$token" "$path/$line/reverse" '{"request_id":"40000000-0000-4000-8000-000000000003","reason":"Changed reason"}'
+expect_status 409 "$token" /credit/bank-transfers "$(jq -c '.request_id="40000000-0000-4000-8000-000000000006"' <<< "$receipt")"
+expect_status 409 "$token" /credit/bank-transfers "$(jq -c '.amount_clp=1' <<< "$receipt")"
+expect_status 409 "$other" /credit/bank-transfers "$(jq -c '.client_id=201 | .request_id="40000000-0000-4000-8000-000000000007"' <<< "$receipt")"
+expect_status 409 "$token" "$path" '{"request_id":"40000000-0000-4000-8000-000000000008","items":[{"account_id":301,"amount_clp":10000},{"account_id":304,"amount_clp":10000}]}'
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 1
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_batches')" = 1
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_allocations WHERE reversed_at IS NOT NULL')" = 1
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers" | jq -e '.summary.received_clp == 550000 and .summary.applied_clp == 250000 and .summary.remaining_clp == 300000'
+echo 'RT014 HTTP denied writes and atomic rollback passed'
+
+# Two independent PHP processes share the same SQL database. Each attempts
+# to spend 200000 of the same remaining 300000, with different request IDs.
+php -S 127.0.0.1:8766 -t backend/public backend/public/index.php > "$qa_tmp/api2.log" 2>&1 &
+api_pid_2=$!
+base2=http://127.0.0.1:8766/tito-trazabilidad-api
+for i in $(seq 1 30); do
+  if curl -fsS "$base2/health" >/dev/null; then break; fi
+  sleep 1
+done
+curl -fsS "$base2/health" | jq -e '.ok == true'
+race() {
+  curl --max-time 30 -sS -o "$qa_tmp/race-$2.json" -w '%{http_code}\n' -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$3" "$1$path" > "$qa_tmp/race-$2.status"
+}
+race "$base" 1 '{"request_id":"40000000-0000-4000-8000-000000000009","items":[{"account_id":301,"amount_clp":200000}]}' &
+race1=$!
+race "$base2" 2 '{"request_id":"40000000-0000-4000-8000-000000000010","items":[{"account_id":301,"amount_clp":200000}]}' &
+race2=$!
+wait "$race1"
+wait "$race2"
+if [[ "$(sort "$qa_tmp"/race-*.status | paste -sd, -)" != 201,409 ]]; then
+  cat "$qa_tmp"/race-*.status "$qa_tmp"/race-*.json
+  exit 1
+fi
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_batches')" = 2
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 4
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments WHERE business_id<>1 OR cash_session_id IS NOT NULL OR method<>"transferencia"')" = 0
+test "$(sql -e 'SELECT SUM(p.amount_clp) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id WHERE l.reversed_at IS NULL')" = 450000
+test "$(sql -e 'SELECT SUM(p.amount_clp) FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id WHERE l.reversed_at IS NULL AND l.account_id=301')" = 200000
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id" | jq -e '.transfer.applied_clp == 450000 and .transfer.remaining_clp == 100000 and (.allocations | length) == 4'
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.total == 0 and .summary.received_clp == 0'
+echo 'RT014 HTTP concurrent allocation and tenant accounting checks passed'
+
+# Cross-module regression on the same isolated fixture after allocation/reversal.
+get_qa() { curl -fsS -H "Authorization: Bearer $1" "$base$2"; }
+for period in all_time month; do
+  get_qa "$token" "/reports/financial-summary?period=$period" | jq -e '.summary | .receivables_clp == 290000 and .bank_transfer_received_clp == 550000 and .bank_transfer_unapplied_clp == 100000 and .credit_payments_clp == 0 and .net_collections_declared_clp == 550000'
+  get_qa "$other" "/reports/financial-summary?period=$period" | jq -e '.summary | .receivables_clp == 250000 and .bank_transfer_received_clp == 0 and .net_collections_declared_clp == 0'
+  get_qa "$token" "/reports/management-dashboard?period=$period" | jq -e '.financial | .receivables_clp == 290000 and .bank_transfer_received_clp == 550000 and .net_collections_declared_clp == 550000'
+done
+month=${day:0:7}
+get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson id "$id" '.enabled == true and (.sources | length) == 1 and .sources[0].kind == "bank_transfer_receipt" and .sources[0].amount_clp == 550000 and (.entries | any((.id|tonumber)==501 and .reserved_transfer_id==$id))'
+get_qa "$other" "/reports/bank-reconciliation?month=$month" | jq -e '(.sources | length)==0 and (.entries | length)==1 and (.entries[0].id|tonumber)==601'
+echo 'RT014 cross-module credit, financial dashboard and bank reconciliation checks passed'
+
+# Actual reconciliation writes, idempotency, tenant isolation and reversal.
+match=$(jq -nc --arg month "$month" --argjson id "$id" '{request_id:"50000000-0000-4000-8000-000000000001",month:$month,source_kind:"bank_transfer_receipt",source_id:$id,bank_entry_id:501,fee_clp:0,reason:"QA match"}')
+matchpath=/reports/bank-reconciliation/match
+reversepath=/reports/bank-reconciliation/reverse
+expect_status 409 "$token" "$matchpath" "$(jq -c '.bank_entry_id=502' <<< "$match")"
+expect_status 409 "$other" "$matchpath" "$match"
+expect_status 403 "$cashier" "$matchpath" "$match"
+expect_status 201 "$token" "$matchpath" "$match"
+mid=$(jq -er '.match_id' "$qa_tmp/response.json")
+post "$matchpath" "$match" | jq -e --argjson mid "$mid" '.ok and .match_id==$mid'
+expect_status 409 "$token" "$matchpath" "$(jq -c '.request_id="50000000-0000-4000-8000-000000000002"' <<< "$match")"
+test "$(sql -e "SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_id=1 AND id=$mid AND active_slot=1 AND source_amount_clp=550000 AND bank_entry_id=501")" = 1
+get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson mid "$mid" '.sources[0].match_id==$mid and (.entries | any((.id|tonumber)==501 and .match_id==$mid))'
+rev=$(jq -nc --argjson mid "$mid" '{request_id:"50000000-0000-4000-8000-000000000003",match_id:$mid,reason:"QA reverse match"}')
+expect_status 409 "$other" "$reversepath" "$rev"
+expect_status 403 "$cashier" "$reversepath" "$rev"
+post "$reversepath" "$rev" | jq -e --argjson mid "$mid" '.ok and .match_id==$mid'
+post "$reversepath" "$rev" | jq -e --argjson mid "$mid" '.ok and .match_id==$mid'
+test "$(sql -e "SELECT COUNT(*) FROM bank_reconciliation_matches WHERE id=$mid AND active_slot IS NULL AND reversed_at IS NOT NULL AND reversed_by=11")" = 1
+get_qa "$token" "/reports/bank-reconciliation?month=$month" | jq -e --argjson id "$id" '.sources[0].match_id==null and (.entries | any((.id|tonumber)==501 and .match_id==null and .reserved_transfer_id==$id))'
+expect_status 201 "$token" "$matchpath" "$(jq -c '.request_id="50000000-0000-4000-8000-000000000004"' <<< "$match")"
+test "$(sql -e 'SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_id=1')" = 2
+test "$(sql -e 'SELECT COUNT(*) FROM bank_reconciliation_matches WHERE business_id=1 AND active_slot=1')" = 1
+test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 4
+get_qa "$token" "/reports/financial-summary" | jq -e '.summary | .receivables_clp==290000 and .net_collections_declared_clp==550000 and .bank_transfer_unapplied_clp==100000'
+echo 'RT014 reconciliation creation, reversal, rematch and accounting invariants passed'
+
+# ACC / RT001 / RT005: real HTTP user lifecycle and custom role restrictions.
+expect_status 403 "$cashier" /users '{"email":"denied@example.invalid","role":"admin","password":"QA-only-password-2026"}'
+expect_status 404 "$token" /users/21/update '{"is_active":false}'
+expect_status 409 "$token" /users/11/update '{"is_active":false}'
+newuser=$(post /users '{"email":"seller-qa@example.invalid","role":"cashier","password":"QA-only-password-2026"}' | jq -er '.user_id')
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /me | jq -e 'type=="object"'
+get_qa "$token" /users | jq -e --argjson uid "$newuser" '(.users | any((.id|tonumber)==$uid)) and (.users | all((.id|tonumber)!=21 and (has("password_hash")|not)))'
+expect_status 422 "$token" /access/roles '{"name":"Invalid QA","permissions":["quotes.create"]}'
+role=$(post /access/roles '{"name":"QA seller","permissions":["inventory.view","quotes.view","quotes.create","sales.own_view"]}' | jq -er '.id')
+post "/access/users/$newuser/role" "$(jq -nc --argjson role "$role" '{role_id:$role}')" | jq -e '.ok'
+httpget() { curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $1" "$base$2"; }
+test "$(httpget "$seller" /me)" = 401
+seller=$(login seller-qa@example.invalid)
+test "$(httpget "$seller" /quotes)" = 200
+test "$(httpget "$seller" /products)" = 200
+test "$(httpget "$seller" /users)" = 403
+test "$(httpget "$seller" /reports/financial-summary)" = 403
+test "$(httpget "$seller" /sales/1001)" = 404
+test "$(httpget "$seller" /sales/2001)" = 404
+expect_status 404 "$other" "/access/users/$newuser/role" "$(jq -nc --argjson role "$role" '{role_id:$role}')"
+post "/access/users/$newuser/branches" '{"scope":"selected","branch_ids":[]}' | jq -e '.ok'
+test "$(httpget "$seller" /me)" = 401
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /access/branch-inventory | jq -e '.products==[]'
+test "$(httpget "$seller" /products)" = 403
+test "$(httpget "$seller" /quotes)" = 403
+expect_status 409 "$token" "/access/users/$newuser/role" '{"role_id":null}'
+post "/access/users/$newuser/branches" '{"scope":"all","branch_ids":[]}' | jq -e '.ok'
+post "/access/roles/$role/update" '{"name":"QA seller","permissions":["inventory.view"]}' | jq -e '.ok'
+seller=$(login seller-qa@example.invalid)
+test "$(httpget "$seller" /quotes)" = 403
+post "/users/$newuser/update" '{"is_active":false}' | jq -e '.ok'
+test "$(httpget "$seller" /me)" = 401
+test "$(sql -e "SELECT is_active FROM users WHERE id=$newuser AND business_id=1")" = 0
+echo 'ACC HTTP user lifecycle, roles, scope and session invalidation passed'
+
+# RT002: independent commission rates and version protection.
+c1='{"commission_bps":250,"expected_version_id":null,"reason":"QA initial rate"}'
+c2='{"commission_bps":400,"expected_version_id":null,"reason":"QA second rate"}'
+expect_status 403 "$cashier" /users/12/commission "$c1"
+expect_status 404 "$other" /users/12/commission "$c1"
+v1=$(post /users/12/commission "$c1" | jq -er '.version_id')
+post /users/11/commission "$c2" | jq -e '.changed==true'
+expect_status 409 "$token" /users/12/commission "$c1"
+post /users/12/commission "$(jq -nc --argjson v "$v1" '{commission_bps:300,expected_version_id:$v,reason:"QA rate update"}')" | jq -e '.changed==true'
+get_qa "$token" /users/12/commission-history | jq -e '(.history|length)==2 and (.history[0].new_bps|tonumber)==300 and (.history[1].new_bps|tonumber)==250'
+get_qa "$token" /users/commissions | jq -e '(.commissions|any((.user_id|tonumber)==11 and (.commission_bps|tonumber)==400)) and (.commissions|any((.user_id|tonumber)==12 and (.commission_bps|tonumber)==300))'
+echo 'RT002 HTTP commission configuration and history passed'
+
+# Branch lifecycle and positive inventory isolation with synthetic stock.
+a=$(post /organization/branches '{"code":"QA-A","name":"QA North"}' | jq -er '.id')
+b=$(post /organization/branches '{"code":"QA-B","name":"QA South"}' | jq -er '.id')
+expect_status 403 "$cashier" /organization/branches '{"code":"DENIED","name":"Denied"}'
+expect_status 404 "$other" "/organization/branches/$a/update" '{"name":"Denied","is_active":true}'
+post "/organization/branches/$a/update" '{"name":"QA North updated","city":"Talca","is_active":true}' | jq -e '.ok'
+get_qa "$token" /organization | jq -e --argjson a "$a" '.branches|any((.id|tonumber)==$a and .name=="QA North updated" and .city=="Talca")'
+sql -e "INSERT INTO warehouses(id,business_id,code,name) VALUES(901,1,'QA-W1','QA Warehouse 1'),(902,1,'QA-W2','QA Warehouse 2'),(903,2,'QA-W3','QA Warehouse 3'); INSERT INTO products(id,business_id,name,price_clp,stock_qty) VALUES(901,1,'QA Product A',1000,12),(902,2,'QA Product B',1000,9); INSERT INTO warehouse_stocks(business_id,warehouse_id,product_id,qty) VALUES(1,901,901,5),(1,902,901,7),(2,903,902,9) ON DUPLICATE KEY UPDATE qty=VALUES(qty)"
+post /organization/warehouses/901/branch "$(jq -nc --argjson a "$a" '{branch_id:$a}')" | jq -e '.ok'
+post /organization/warehouses/902/branch "$(jq -nc --argjson b "$b" '{branch_id:$b}')" | jq -e '.ok'
+expect_status 404 "$token" /organization/warehouses/903/branch "$(jq -nc --argjson a "$a" '{branch_id:$a}')"
+expect_status 409 "$token" "/organization/branches/$a/update" '{"name":"QA North updated","is_active":false}'
+post "/users/$newuser/update" '{"is_active":true}' | jq -e '.ok'
+post "/access/users/$newuser/branches" "$(jq -nc --argjson a "$a" '{scope:"selected",branch_ids:[$a]}')" | jq -e '.ok'
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /access/branch-inventory | jq -e '(.products|length)==1 and (.products[0].warehouse_id|tonumber)==901 and (.products[0].stock_qty|tonumber)==5'
+post "/access/users/$newuser/branches" "$(jq -nc --argjson b "$b" '{scope:"selected",branch_ids:[$b]}')" | jq -e '.ok'
+test "$(httpget "$seller" /me)" = 401
+seller=$(login seller-qa@example.invalid)
+get_qa "$seller" /access/branch-inventory | jq -e '(.products|length)==1 and (.products[0].warehouse_id|tonumber)==902 and (.products[0].stock_qty|tonumber)==7'
+post /organization/warehouses/901/branch '{"branch_id":null}' | jq -e '.ok'
+post "/organization/branches/$a/update" '{"name":"QA North updated","is_active":false}' | jq -e '.ok'
+test "$(sql -e "SELECT is_active FROM branches WHERE id=$a")" = 0
+echo 'ACC branch creation, update, warehouse assignment, stock isolation and deactivation passed'
+
+# RT005: actual seller quote, list price, idempotency and rollback.
+post "/access/users/$newuser/branches" '{"scope":"all","branch_ids":[]}' | jq -e '.ok'
+post "/access/roles/$role/update" '{"name":"QA seller","permissions":["inventory.view","quotes.view","quotes.create"]}' | jq -e '.ok'
+seller=$(login seller-qa@example.invalid)
+valid=$(TZ=America/Santiago date -d '+7 days' +%F)
+quote=$(jq -nc --arg date "$valid" '{request_id:"60000000-0000-4000-8000-000000000001",client_id:101,valid_until:$date,items:[{product_id:901,quantity:2}]}')
+expect_status 201 "$seller" /quotes "$quote"
+qid=$(jq -er '.quote_id' "$qa_tmp/response.json")
+expect_status 200 "$seller" /quotes "$quote"
+jq -e --argjson q "$qid" '.already_recorded and .quote_id==$q and .total_clp==2000' "$qa_tmp/response.json"
+expect_status 403 "$seller" /quotes "$(jq -c '.request_id="60000000-0000-4000-8000-000000000002" | .items[0].unit_price_clp=900 | .items[0].discount_reason="QA discount"' <<< "$quote")"
+expect_status 422 "$seller" /quotes "$(jq -c '.request_id="60000000-0000-4000-8000-000000000003" | .client_id=201' <<< "$quote")"
+expect_status 422 "$seller" /quotes "$(jq -c '.request_id="60000000-0000-4000-8000-000000000004" | .items[0].product_id=902' <<< "$quote")"
+expect_status 403 "$seller" "/quotes/$qid/edit" '{}'
+test "$(httpget "$other" "/quotes/$qid")" = 404
+test "$(sql -e "SELECT COUNT(*) FROM quotes WHERE business_id=1 AND id=$qid AND created_by=$newuser AND total_clp=2000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM quotes WHERE business_id=1")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM quote_items WHERE quote_id=$qid AND product_id=901 AND subtotal_clp=2000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM products WHERE id=901 AND stock_qty=12")" = 1
+echo 'RT005 seller quote creation, list price, tenant isolation and rollback passed'
+
+# RT002 / POS / CAJ: actual cash sale and historical commission snapshot.
+sql -e "UPDATE warehouses SET code='local',is_sales_location=1 WHERE id=901 AND business_id=1; UPDATE users SET sales_warehouse_id=901 WHERE id=12 AND business_id=1"
+cashier=$(login cashier-a@example.invalid)
+drawer=$(post /cash/drawers '{"warehouse_id":901,"code":"QA-CASH","name":"QA Cash","cashier_id":12,"default_opening_clp":10000,"reason":"QA initial fund"}' | jq -er '.drawer_id')
+opening=$(jq -nc --argjson d "$drawer" '{request_id:"70000000-0000-4000-8000-000000000001",drawer_id:$d,opening_clp:10000,confirmed_receipt:true}')
+expect_status 201 "$cashier" /cash/sessions/open "$opening"
+sid=$(jq -er '.session_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /cash/sessions/open "$opening"
+sale='{"request_id":"70000000-0000-4000-8000-000000000002","payment_method":"efectivo","warehouse_id":901,"customer_mode":"registered","client_id":101,"items":[{"product_id":901,"quantity":2}]}'
+expect_status 201 "$cashier" /sales "$sale"
+saleid=$(jq -er '.sale_id' "$qa_tmp/response.json")
+jq -e '.total_clp==2000' "$qa_tmp/response.json"
+expect_status 200 "$cashier" /sales "$sale"
+test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$saleid AND business_id=1 AND seller_id=12 AND rate_bps=300 AND base_total_clp=2000 AND commission_clp=60")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE cash_session_id=$sid AND amount_delta_clp=2000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM products WHERE id=901 AND stock_qty=10")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901 AND qty=3")" = 1
+withdraw='{"request_id":"70000000-0000-4000-8000-000000000003","amount_clp":1000,"receiver":"QA receiver","reason":"QA withdrawal"}'
+expect_status 403 "$cashier" "/cash/sessions/$sid/withdraw" "$withdraw"
+expect_status 201 "$token" "/cash/sessions/$sid/withdraw" "$withdraw"
+expect_status 200 "$token" "/cash/sessions/$sid/withdraw" "$withdraw"
+expect_status 200 "$cashier" "/cash/sessions/$sid/close" '{"counted_clp":11000}'
+test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid AND status='closed' AND closing_expected_clp=11000 AND closing_counted_clp=11000 AND closing_difference_clp=0")" = 1
+echo 'RT002 POS cash sale, commission snapshot, stock and cash closing passed'
+
+# RT011: preview, operational guard and isolated real mixed sale.
+preview='{"total_clp":2000,"payments":[{"method":"efectivo","amount_clp":800},{"method":"debito","amount_clp":1200}]}'
+expect_status 200 "$cashier" /sales/mixed-payment-preview "$preview"
+jq -e '.preview_only and (.sale_enabled|not) and .plan.cash_clp==800 and .plan.noncash_clp==1200' "$qa_tmp/response.json"
+expect_status 422 "$cashier" /sales/mixed-payment-preview "$(jq -c '.payments[0].amount_clp=801' <<< "$preview")"
+mixed=$(jq -nc '{request_id:"80000000-0000-4000-8000-000000000001",payment_method:"mixto",warehouse_id:901,customer_mode:"registered",client_id:101,items:[{product_id:901,quantity:2}],expected_total_clp:2000,payments:[{method:"efectivo",amount_clp:800},{method:"debito",amount_clp:1200,reference:"QA-DEBIT-001"}]}')
+expect_status 409 "$cashier" /sales "$mixed"
+test "$(sql -e 'SELECT COUNT(*) FROM sale_payment_lines')" = 0
+# Enable only in disposable checkout, with restoration in cleanup.
+test "${GITHUB_ACTIONS:-}" = true
+cp backend/private/mixed_payments.php "$qa_tmp/mixed_payments.php"
+sed -i 's/function mixedPaymentOperationalEnabled():bool{return false;}/function mixedPaymentOperationalEnabled():bool{return true;}/' backend/private/mixed_payments.php
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return true;}' backend/private/mixed_payments.php
+kill "$api_pid"
+wait "$api_pid" || true
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+for i in {1..30}; do if curl -s -o /dev/null "$base/health"; then break; fi; sleep 1; done
+opening2=$(jq -c '.request_id="80000000-0000-4000-8000-000000000002"' <<< "$opening")
+expect_status 201 "$cashier" /cash/sessions/open "$opening2"
+sid2=$(jq -er '.session_id' "$qa_tmp/response.json")
+expect_status 422 "$cashier" /sales "$(jq -c 'del(.payments[1].reference)' <<< "$mixed")"
+expect_status 201 "$cashier" /sales "$mixed"
+mixid=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /sales "$mixed"
+test "$(sql -e "SELECT COUNT(*) FROM sale_payment_lines WHERE sale_id=$mixid AND business_id=1")" = 2
+test "$(sql -e "SELECT SUM(amount_clp) FROM sale_payment_lines WHERE sale_id=$mixid")" = 2000
+test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$sid2")" = 800
+test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$mixid AND commission_clp=60")" = 1
+test "$(sql -e "SELECT stock_qty FROM products WHERE id=901")" = "$(sql -e "SELECT CAST(8 AS DECIMAL(15,3))")"
+expect_status 200 "$cashier" "/cash/sessions/$sid2/close" '{"counted_clp":10800}'
+test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid2 AND closing_difference_clp=0 AND closing_expected_clp=10800")" = 1
+echo 'RT011 mixed sale preview, guard, payment persistence, cash and commission passed'
+
+# Fiado: admin creates an actual credit sale, then partial and final payments.
+sql -e "UPDATE users SET sales_warehouse_id=901 WHERE id=11 AND business_id=1"
+adrawer=$(post /cash/drawers '{"warehouse_id":901,"code":"QA-ADMIN","name":"QA Admin","cashier_id":11,"default_opening_clp":10000,"reason":"QA credit fund"}' | jq -er '.drawer_id')
+aopen=$(jq -nc --argjson d "$adrawer" '{request_id:"90000000-0000-4000-8000-000000000001",drawer_id:$d,opening_clp:10000,confirmed_receipt:true}')
+expect_status 201 "$token" /cash/sessions/open "$aopen"
+asid=$(jq -er '.session_id' "$qa_tmp/response.json")
+due=$(TZ=America/Santiago date -d '+30 days' +%F)
+fiado=$(jq -nc --arg due "$due" '{request_id:"90000000-0000-4000-8000-000000000002",client_id:102,due_date:$due,warehouse_id:901,items:[{product_id:901,quantity:1,unit_price_clp:1000}]}')
+expect_status 201 "$token" /credit/sales "$fiado"
+aid=$(jq -er '.account_id' "$qa_tmp/response.json")
+fsale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /credit/sales "$fiado"
+test "$(sql -e "SELECT COUNT(*) FROM credit_accounts WHERE id=$aid AND sale_id=$fsale AND business_id=1 AND client_id=102 AND original_total_clp=1000")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901 AND qty=0")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE cash_session_id=$asid")" = 0
+abono='{"request_id":"90000000-0000-4000-8000-000000000003","amount_clp":400,"method":"efectivo"}'
+expect_status 404 "$other" "/credit/accounts/$aid/payments" "$abono"
+expect_status 201 "$token" "/credit/accounts/$aid/payments" "$abono"
+jq -e '.balance_clp==600' "$qa_tmp/response.json"
+expect_status 200 "$token" "/credit/accounts/$aid/payments" "$abono"
+expect_status 409 "$token" "/credit/accounts/$aid/payments" '{"request_id":"90000000-0000-4000-8000-000000000004","amount_clp":601,"method":"efectivo"}'
+expect_status 201 "$token" "/credit/accounts/$aid/payments" '{"request_id":"90000000-0000-4000-8000-000000000005","amount_clp":600,"method":"efectivo"}'
+jq -e '.balance_clp==0' "$qa_tmp/response.json"
+test "$(sql -e "SELECT COUNT(*) FROM credit_payments WHERE account_id=$aid")" = 2
+test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$asid")" = 1000
+echo 'Credit fiado sale, stock, partial payment, settlement and tenant isolation passed'
+
+# RT010: initial payment and installment calendar on a real credit sale.
+# Replenish synthetic stock via the product trigger for this independent case.
+sql -e "UPDATE products SET stock_qty=stock_qty+3 WHERE id=901 AND business_id=1"
+d1=$(TZ=America/Santiago date -d '+30 days' +%F)
+d2=$(TZ=America/Santiago date -d '+60 days' +%F)
+d3=$(TZ=America/Santiago date -d '+90 days' +%F)
+plan=$(jq -nc --arg d1 "$d1" --arg d2 "$d2" --arg d3 "$d3" '{request_id:"a0000000-0000-4000-8000-000000000001",client_id:102,due_date:$d1,warehouse_id:901,items:[{product_id:901,quantity:3,unit_price_clp:1000}],installment_plan:{initial_payment_clp:600,initial_payment_method:"efectivo",installments:[{due_on:$d1,amount_clp:800},{due_on:$d2,amount_clp:800},{due_on:$d3,amount_clp:800}]}}')
+expect_status 422 "$token" /credit/sales "$(jq -c '.installment_plan.installments[0].amount_clp=801' <<< "$plan")"
+expect_status 201 "$token" /credit/sales "$plan"
+pid=$(jq -er '.account_id' "$qa_tmp/response.json")
+psale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /credit/sales "$plan"
+test "$(sql -e "SELECT COUNT(*) FROM credit_installment_plans WHERE account_id=$pid AND initial_payment_clp=600 AND JSON_LENGTH(installments_json)=3")" = 1
+test "$(sql -e "SELECT SUM(amount_clp) FROM credit_payments WHERE account_id=$pid")" = 600
+test "$(sql -e "SELECT SUM(amount_delta_clp) FROM cash_movements WHERE cash_session_id=$asid")" = 1600
+test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$psale AND rate_bps=400 AND commission_clp=120")" = 1
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==2400 and (.account.installment_plan.rows|map(.status))==["pending","pending","pending"]'
+expect_status 201 "$token" "/credit/accounts/$pid/payments" '{"request_id":"a0000000-0000-4000-8000-000000000002","amount_clp":1000,"method":"efectivo"}'
+jq -e '.balance_clp==1400' "$qa_tmp/response.json"
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.balance_clp|tonumber)==1400 and (.account.installment_plan.rows|map(.status))==["paid","partial","pending"] and (.account.installment_plan.rows|map(.balance_clp))==[0,600,800] and .account.installment_plan.next_due_on==.account.installment_plan.rows[1].due_on'
+expect_status 201 "$token" "/credit/accounts/$pid/payments" '{"request_id":"a0000000-0000-4000-8000-000000000003","amount_clp":1400,"method":"efectivo"}'
+jq -e '.balance_clp==0' "$qa_tmp/response.json"
+test "$(sql -e "SELECT SUM(amount_clp) FROM credit_payments WHERE account_id=$pid")" = 3000
+echo 'RT010 initial payment, installment persistence, commission and full settlement passed'
+
+get_qa "$token" "/credit/accounts/$pid" | jq -e '(.account.installment_plan.rows|map(.status))==["paid","paid","paid"] and .account.installment_plan.next_due_on==null'
+echo 'RT010 individual installment states and next due date passed'
+# Seller authorization: request, reject, approve, consume exactly once.
+sql -e "UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1"
+opening3=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000001"' <<< "$opening")
+expect_status 201 "$cashier" /cash/sessions/open "$opening3"
+approvalSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000002" | .items[0].quantity=1 | .installment_plan.initial_payment_clp=200 | .installment_plan.installments=[(.installment_plan.installments[0]|.amount_clp=800)]' <<< "$plan")
+expect_status 403 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
+jq -e '.error=="El administrador no ha habilitado este permiso para tu cuenta."' "$qa_tmp/response.json"
+# Grant only the synthetic cashier permission in the disposable QA database.
+sql -e "INSERT INTO pos_staff_permissions (business_id,user_id,can_sell_credit,updated_by) VALUES (1,12,1,11) ON DUPLICATE KEY UPDATE can_sell_credit=1,updated_by=11"
+cashier=$(login cashier-a@example.invalid)
+expect_status 403 "$cashier" /credit/sales "$approvalSale"
+expect_status 201 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
+ap=$(jq -er '.approval.id' "$qa_tmp/response.json")
+jq -e '.approval.status=="pending"' "$qa_tmp/response.json"
+expect_status 403 "$cashier" /credit/sales "$approvalSale"
+expect_status 403 "$cashier" "/credit/approvals/$ap/decision" '{"decision":"approved"}'
+expect_status 404 "$other" "/credit/approvals/$ap/decision" '{"decision":"approved"}'
+expect_status 200 "$token" "/credit/approvals/$ap/decision" '{"decision":"rejected","reason":"QA rejection"}'
+expect_status 403 "$cashier" /credit/sales "$approvalSale"
+test "$(sql -e "SELECT COUNT(*) FROM sales WHERE request_id='b0000000-0000-4000-8000-000000000002'")" = 0
+approvalSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000003"' <<< "$approvalSale")
+expect_status 201 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
+ap=$(jq -er '.approval.id' "$qa_tmp/response.json")
+expect_status 200 "$token" "/credit/approvals/$ap/decision" '{"decision":"approved"}'
+expect_status 201 "$cashier" /credit/sales "$approvalSale"
+approvedSale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /credit/sales "$approvalSale"
+test "$(sql -e "SELECT COUNT(*) FROM credit_sale_approvals WHERE id=$ap AND used_sale_id=$approvedSale AND decided_by=11")" = 1
+echo 'RT010 seller credit approval rejection, authorization and single consumption passed'
+
+# RT010/013: overdue alerts and dashboard balances after real payments.
+alertAid=$(jq -er '.account_id' "$qa_tmp/response.json")
+# Move the synthetic installment due date into the past to simulate elapsed time.
+yesterday=$(TZ=America/Santiago date -d yesterday +%F)
+sql -e "UPDATE credit_installment_plans SET installments_json=JSON_SET(installments_json,'\$[0].due_on','$yesterday') WHERE account_id=$alertAid AND business_id=1"
+get_qa "$token" '/credit/alerts?status=overdue&per_page=100' | jq -e --argjson id "$alertAid" 'any(.rows[]; .account_id==$id and .number==1 and .amount_clp==800 and .status=="overdue")'
+get_qa "$other" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
+test "$(httpget "$cashier" /credit/alerts)" = 403
+before=$(get_qa "$token" '/reports/management-dashboard?period=all_time')
+expect_status 201 "$token" "/credit/accounts/$alertAid/payments" '{"request_id":"c0000000-0000-4000-8000-000000000001","amount_clp":300,"method":"efectivo"}'
+get_qa "$token" '/credit/alerts?status=overdue&per_page=100' | jq -e --argjson id "$alertAid" 'any(.rows[]; .account_id==$id and .amount_clp==500)'
+get_qa "$token" '/reports/management-dashboard?period=all_time' | jq -e --argjson b "$before" '.financial.receivables_clp==($b.financial.receivables_clp-300) and .receivables.overdue_clp==($b.receivables.overdue_clp-300)'
+expect_status 201 "$token" "/credit/accounts/$alertAid/payments" '{"request_id":"c0000000-0000-4000-8000-000000000002","amount_clp":500,"method":"efectivo"}'
+get_qa "$token" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
+get_qa "$token" '/reports/management-dashboard?period=all_time' | jq -e --argjson b "$before" '.financial.receivables_clp==($b.financial.receivables_clp-800) and .receivables.overdue_clp==($b.receivables.overdue_clp-800) and .receivables.accounts_collected==($b.receivables.accounts_collected+1)'
+echo 'RT010/013 overdue alerts, partial payment, dashboard and settlement passed'
+
+# DTE internal drafts only; no provider credentials or transmission.
+sql -e "INSERT INTO business_profiles (business_id,legal_name,tax_id,address,city,email) VALUES (1,'QA Empresa A','11111111-1','QA Calle 1','Talca','qa@example.invalid') ON DUPLICATE KEY UPDATE legal_name=VALUES(legal_name),tax_id=VALUES(tax_id),address=VALUES(address),city=VALUES(city),email=VALUES(email)"
+cfg='{"request_id":"d0000000-0000-4000-8000-000000000001","expected_config_id":null,"business_activity":"Comercio QA","activity_code":"475201","commune":"Talca","price_basis":"gross","evidence_reference":"QA synthetic only"}'
+expect_status 201 "$token" /dte/config "$cfg"
+cid=$(jq -er '.config_id' "$qa_tmp/response.json")
+get_qa "$token" /dte/config | jq -e '.production_enabled==false and .sandbox_key_configured==false'
+draft=$(jq -nc --argjson s "$saleid" --argjson c "$cid" '{request_id:"d0000000-0000-4000-8000-000000000002",sale_id:$s,config_id:$c,document_type:39}')
+expect_status 403 "$cashier" /dte/documents "$draft"
+expect_status 409 "$token" /dte/documents "$draft"
+jq -e '.error=="Falta configuración de emisión vigente a fecha de venta."' "$qa_tmp/response.json"
+policy=$(jq -nc --arg day "$(TZ=America/Santiago date +%F)" '{request_id:"d0000000-0000-4000-8000-000000000005",expected_id:null,effective_on:$day,invoices_enabled:true,receipts_enabled:true,card_provider:"transbank",sii_receipt_model:"always_receipt",card_receipt_issuer:"tito",evidence_reference:"QA synthetic policy only"}')
+expect_status 201 "$token" /dte/payment-policy "$policy"
+expect_status 201 "$token" /dte/documents "$draft"
+did=$(jq -er '.document_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /dte/documents "$draft"
+expect_status 409 "$token" /dte/documents "$(jq -c '.request_id="d0000000-0000-4000-8000-000000000003"' <<< "$draft")"
+get_qa "$token" "/dte/documents/$did" | jq -e '.document.status=="draft" and .document.snapshot.document_type==39 and .document.snapshot.commercial_total_clp==2000 and .document.snapshot.official_folio==null'
+test "$(httpget "$other" "/dte/documents/$did")" = 404
+expect_status 200 "$token" "/dte/documents/$did/discard" '{"reason":"QA change document type"}'
+expect_status 200 "$token" "/dte/documents/$did/discard" '{"reason":"QA change document type"}'
+# Historical tax identity fixture, not a change to a real sale.
+invoice=$(jq -c '.request_id="d0000000-0000-4000-8000-000000000004" | .document_type=33' <<< "$draft")
+expect_status 422 "$token" /dte/documents "$invoice"
+sql -e "UPDATE habitual_clients SET rut='22222222-2',business_activity='Comercio QA',address='QA Calle 2',commune='Talca' WHERE id=101 AND business_id=1; UPDATE sales SET client_rut_snapshot='22222222-2' WHERE id=$saleid AND business_id=1"
+expect_status 201 "$token" /dte/documents "$invoice"
+fid=$(jq -er '.document_id' "$qa_tmp/response.json")
+get_qa "$token" "/dte/documents/$fid" | jq -e '.document.status=="draft" and .document.snapshot.document_type==33 and .document.snapshot.commercial_total_clp==2000 and .document.snapshot.official_folio==null and .document.snapshot.recipient.client_id==101'
+test "$(sql -e "SELECT COUNT(*) FROM dte_documents WHERE sale_id=$saleid AND status='draft'")" = 1
+echo 'DTE internal receipt and invoice drafts, identity guard, discard and isolation passed'
+
+# QA01 reference regression on the restored operational guards.
+source tests/qa/qa01-references.sh

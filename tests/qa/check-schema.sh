@@ -484,6 +484,10 @@ cid=$(jq -er '.config_id' "$qa_tmp/response.json")
 get_qa "$token" /dte/config | jq -e '.production_enabled==false and .sandbox_key_configured==false'
 draft=$(jq -nc --argjson s "$saleid" --argjson c "$cid" '{request_id:"d0000000-0000-4000-8000-000000000002",sale_id:$s,config_id:$c,document_type:39}')
 expect_status 403 "$cashier" /dte/documents "$draft"
+expect_status 409 "$token" /dte/documents "$draft"
+jq -e '.error=="Falta configuración de emisión vigente a fecha de venta."' "$qa_tmp/response.json"
+policy=$(jq -nc --arg day "$(TZ=America/Santiago date +%F)" '{request_id:"d0000000-0000-4000-8000-000000000005",expected_id:null,effective_on:$day,invoices_enabled:true,receipts_enabled:true,card_provider:"transbank",sii_receipt_model:"always_receipt",card_receipt_issuer:"tito",evidence_reference:"QA synthetic policy only"}')
+expect_status 201 "$token" /dte/payment-policy "$policy"
 expect_status 201 "$token" /dte/documents "$draft"
 did=$(jq -er '.document_id' "$qa_tmp/response.json")
 expect_status 200 "$token" /dte/documents "$draft"

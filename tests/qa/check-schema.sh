@@ -510,3 +510,7 @@ echo 'DTE internal receipt and invoice drafts, identity guard, discard and isola
 source tests/qa/qa01-references.sh
 
 source tests/qa/dte-mixed-review.sh
+
+# Retain historical draft evidence, but close the synthetic draft before returning stock.
+expect_status 200 "$token" "/dte/documents/$mix_inv/discard" '{"reason":"QA combined regression before return"}'
+source tests/qa/multiple-operations.sh

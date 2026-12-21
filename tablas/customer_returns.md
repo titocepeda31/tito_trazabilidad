@@ -48,7 +48,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /returns](../procesos/customer_returns-get-returns-11.md)
@@ -56,7 +56,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
 - [POST /service/replacements](../procesos/service_cases-post-service-replacements-226.md)

@@ -21,7 +21,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/advance_warranties.php | 81 |
 | sales | R | backend/private/bank_reconciliation.php | 33 |
 | sales | R | backend/private/bank_reconciliation.php | 43 |
-| sales | R | backend/private/bank_transfers.php | 99 |
+| sales | R | backend/private/bank_transfers.php | 105 |
 | sales | R | backend/private/catalog_maintenance.php | 69 |
 | sales | R | backend/private/client_commercial_summary.php | 38 |
 | sales | R | backend/private/client_commercial_summary.php | 43 |
@@ -125,7 +125,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /dte/dispatch-guides](../procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md)
 - [GET /dte/documents](../procesos/dte-get-dte-documents-133.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
@@ -135,13 +135,13 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-199.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-288.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)

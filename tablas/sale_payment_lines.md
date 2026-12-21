@@ -9,9 +9,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_payment_lines | C | backend/private/mixed_payments.php | 59 |
 | sale_payment_lines | R | backend/private/bank_reconciliation.php | 43 |
 | sale_payment_lines | R | backend/private/bank_reconciliation.php | 47 |
-| sale_payment_lines | R | backend/private/bank_transfers.php | 83 |
-| sale_payment_lines | R | backend/private/bank_transfers.php | 98 |
-| sale_payment_lines | R | backend/private/bank_transfers.php | 99 |
+| sale_payment_lines | R | backend/private/bank_transfers.php | 89 |
+| sale_payment_lines | R | backend/private/bank_transfers.php | 104 |
+| sale_payment_lines | R | backend/private/bank_transfers.php | 105 |
 | sale_payment_lines | R | backend/private/mixed_payments.php | 67 |
 | sale_payment_lines | R | backend/private/mixed_payments.php | 79 |
 | sale_payment_lines | R | backend/private/mixed_payments.php | 81 |
@@ -23,12 +23,12 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-288.md)
 

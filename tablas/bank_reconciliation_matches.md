@@ -6,20 +6,23 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_reconciliation_matches | C | backend/private/bank_reconciliation.php | 142 |
-| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 93 |
-| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 135 |
-| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 151 |
-| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 287 |
+| bank_reconciliation_matches | C | backend/private/bank_reconciliation.php | 148 |
+| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 99 |
+| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 141 |
+| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 157 |
+| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 148 |
+| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 292 |
 | bank_reconciliation_matches | R | backend/private/credit_cheques.php | 101 |
-| bank_reconciliation_matches | U | backend/private/bank_reconciliation.php | 152 |
+| bank_reconciliation_matches | U | backend/private/bank_reconciliation.php | 158 |
 
 ## Rutas candidatas
 
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
-- [POST /reports/bank-reconciliation/reverse](../procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-145.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
+- [POST /reports/bank-reconciliation/reverse](../procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-151.md)
+- [POST /sales](../procesos/index-post-sales-288.md)
 
 ## Relaciones históricas de migraciones
 

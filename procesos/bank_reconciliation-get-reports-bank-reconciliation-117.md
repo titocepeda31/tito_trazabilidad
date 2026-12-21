@@ -1,6 +1,6 @@
-# POST /reports/bank-reconciliation/match
+# GET /reports/bank-reconciliation
 
-backend/private/bank_reconciliation.php:129
+backend/private/bank_reconciliation.php:117
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_reconciliation_matches | C | backend/private/bank_reconciliation.php | 142 |
-| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 135 |
 
 ## Funciones llamadas (aproximación transitiva)
 
@@ -19,13 +17,13 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | bank_card_settlement_lines | R | backend/private/bank_card_settlements.php | 15 |
 | bank_card_settlements | R | backend/private/bank_card_settlements.php | 13 |
 | bank_card_settlements | R | backend/private/bank_card_settlements.php | 15 |
-| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 93 |
+| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 99 |
 | bank_statement_entries | R | backend/private/bank_card_settlements.php | 13 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 91 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 93 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 104 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 97 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 99 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 110 |
 | bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 58 |
-| bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 104 |
+| bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 110 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 33 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 43 |

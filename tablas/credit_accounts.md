@@ -11,8 +11,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/bank_reconciliation.php | 33 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 43 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 51 |
-| credit_accounts | R | backend/private/bank_transfers.php | 99 |
-| credit_accounts | R | backend/private/bank_transfers.php | 176 |
+| credit_accounts | R | backend/private/bank_transfers.php | 105 |
+| credit_accounts | R | backend/private/bank_transfers.php | 181 |
 | credit_accounts | R | backend/private/catalog_maintenance.php | 75 |
 | credit_accounts | R | backend/private/credit_operations.php | 60 |
 | credit_accounts | R | backend/private/credit_operations.php | 70 |
@@ -63,18 +63,18 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-199.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 
 ## Relaciones históricas de migraciones

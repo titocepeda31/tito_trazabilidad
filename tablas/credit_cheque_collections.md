@@ -8,17 +8,17 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | credit_cheque_collections | C | backend/private/credit_cheque_collections.php | 22 |
 | credit_cheque_collections | R | backend/private/bank_reconciliation.php | 51 |
-| credit_cheque_collections | R | backend/private/bank_transfers.php | 86 |
+| credit_cheque_collections | R | backend/private/bank_transfers.php | 92 |
 | credit_cheque_collections | R | backend/private/credit_cheques.php | 89 |
 | credit_cheque_collections | R | backend/private/monthly_collections.php | 103 |
 
 ## Rutas candidatas
 
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-288.md)
 

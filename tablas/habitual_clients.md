@@ -10,8 +10,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | C | backend/private/habitual_credit.php | 196 |
 | habitual_clients | C | backend/private/habitual_credit.php | 229 |
 | habitual_clients | C | backend/private/pos_clients.php | 37 |
-| habitual_clients | R | backend/private/bank_transfers.php | 175 |
-| habitual_clients | R | backend/private/bank_transfers.php | 232 |
+| habitual_clients | R | backend/private/bank_transfers.php | 180 |
+| habitual_clients | R | backend/private/bank_transfers.php | 237 |
 | habitual_clients | R | backend/private/client_commercial_summary.php | 60 |
 | habitual_clients | R | backend/private/client_import.php | 16 |
 | habitual_clients | R | backend/private/client_import.php | 17 |
@@ -79,7 +79,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /clients/commercial](../procesos/habitual_credit-post-clients-commercial-193.md)
 - [POST /clients/import](../procesos/client_import-post-clients-import-53.md)
 - [POST /clients/import/preview](../procesos/client_import-post-clients-import-preview-41.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)

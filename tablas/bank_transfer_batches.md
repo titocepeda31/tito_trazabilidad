@@ -6,8 +6,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_transfer_batches | C | backend/private/bank_transfers.php | 317 |
-| bank_transfer_batches | R | backend/private/bank_transfers.php | 303 |
+| bank_transfer_batches | C | backend/private/bank_transfers.php | 322 |
+| bank_transfer_batches | R | backend/private/bank_transfers.php | 308 |
 
 ## Rutas candidatas
 

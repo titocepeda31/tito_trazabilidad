@@ -6,27 +6,30 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_statement_entries | C | backend/private/bank_reconciliation.php | 126 |
+| bank_statement_entries | C | backend/private/bank_reconciliation.php | 132 |
 | bank_statement_entries | C | backend/private/bank_statement_import.php | 27 |
 | bank_statement_entries | R | backend/private/bank_card_settlements.php | 13 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 91 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 93 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 104 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 124 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 125 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 97 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 99 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 110 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 130 |
+| bank_statement_entries | R | backend/private/bank_reconciliation.php | 131 |
 | bank_statement_entries | R | backend/private/bank_statement_import.php | 25 |
 | bank_statement_entries | R | backend/private/bank_statement_import.php | 26 |
 | bank_statement_entries | R | backend/private/bank_statement_import.php | 61 |
-| bank_statement_entries | R | backend/private/bank_transfers.php | 234 |
-| bank_statement_entries | R | backend/private/bank_transfers.php | 247 |
+| bank_statement_entries | R | backend/private/bank_transfers.php | 148 |
+| bank_statement_entries | R | backend/private/bank_transfers.php | 239 |
+| bank_statement_entries | R | backend/private/bank_transfers.php | 252 |
 
 ## Rutas candidatas
 
-- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-224.md)
+- [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
-- [POST /reports/bank-reconciliation/entries](../procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-116.md)
-- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md)
+- [POST /reports/bank-reconciliation/entries](../procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-122.md)
+- [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
+- [POST /sales](../procesos/index-post-sales-288.md)
 
 ## Relaciones históricas de migraciones
 

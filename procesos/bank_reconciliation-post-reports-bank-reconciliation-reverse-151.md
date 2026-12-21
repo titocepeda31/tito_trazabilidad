@@ -1,6 +1,6 @@
-# POST /reports/bank-reconciliation/entries
+# POST /reports/bank-reconciliation/reverse
 
-backend/private/bank_reconciliation.php:116
+backend/private/bank_reconciliation.php:151
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,9 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_statement_entries | C | backend/private/bank_reconciliation.php | 126 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 124 |
-| bank_statement_entries | R | backend/private/bank_reconciliation.php | 125 |
+| bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 157 |
+| bank_reconciliation_matches | U | backend/private/bank_reconciliation.php | 158 |
 
 ## Funciones llamadas (aproximación transitiva)
 

@@ -4,6 +4,15 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| POS-01 | P0 | Ventas POS | ruta candidata: POST /sales |
+| POS-02 | P0 | Ventas POS | ruta candidata: POST /sales |
+| POS-03 | P0 | Ventas POS | ruta candidata: POST /sales |
+| POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
+| POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
 | BAN-01 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation; tabla matriz QA |
 | BAN-02 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation; tabla matriz QA |
 | BAN-03 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation; tabla matriz QA |

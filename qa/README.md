@@ -22,8 +22,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [advance_warranty_terms](tablas/advance_warranty_terms.md) — 5 candidatos
 - [bank_card_settlement_lines](tablas/bank_card_settlement_lines.md) — 4 candidatos
 - [bank_card_settlements](tablas/bank_card_settlements.md) — 4 candidatos
-- [bank_reconciliation_matches](tablas/bank_reconciliation_matches.md) — 4 candidatos
-- [bank_statement_entries](tablas/bank_statement_entries.md) — 8 candidatos
+- [bank_reconciliation_matches](tablas/bank_reconciliation_matches.md) — 13 candidatos
+- [bank_statement_entries](tablas/bank_statement_entries.md) — 17 candidatos
 - [bank_transfer_allocations](tablas/bank_transfer_allocations.md) — 18 candidatos
 - [bank_transfer_batches](tablas/bank_transfer_batches.md) — 0 candidatos; sin cobertura detectada
 - [bank_transfer_receipts](tablas/bank_transfer_receipts.md) — 22 candidatos
@@ -589,14 +589,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-263.md) — 0 candidatos; sin cobertura detectada
 - [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — 26 candidatos
 - [POST /reports/bank-reconciliation/card-settlement-reverse](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-reverse-55.md) — 4 candidatos
-- [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-111.md) — 26 candidatos
-- [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-116.md) — 4 candidatos
-- [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-129.md) — 26 candidatos
-- [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-145.md) — 4 candidatos
-- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-182.md) — 8 candidatos
-- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-167.md) — 0 candidatos; sin cobertura detectada
-- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-224.md) — 22 candidatos
-- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-199.md) — 18 candidatos
+- [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md) — 26 candidatos
+- [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-122.md) — 4 candidatos
+- [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md) — 26 candidatos
+- [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-151.md) — 4 candidatos
+- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-187.md) — 8 candidatos
+- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-172.md) — 0 candidatos; sin cobertura detectada
+- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-229.md) — 22 candidatos
+- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-204.md) — 18 candidatos
 - [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — 35 candidatos
 - [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — 10 candidatos
 - [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — 15 candidatos
@@ -662,7 +662,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-271.md) — 5 candidatos
 - [POST /clients](procesos/habitual_credit-post-clients-221.md) — 0 candidatos; sin cobertura detectada
 - [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-193.md) — 0 candidatos; sin cobertura detectada
-- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-274.md) — 63 candidatos
+- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-274.md) — 67 candidatos
 - [GET /health](procesos/index-get-health-168.md) — 0 candidatos; sin cobertura detectada
 - [GET /me](procesos/index-get-me-216.md) — 0 candidatos; sin cobertura detectada
 - [GET /products](procesos/index-get-products-225.md) — 17 candidatos
@@ -671,7 +671,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /auth/logout](procesos/index-post-auth-logout-219.md) — 5 candidatos
 - [POST /products](procesos/index-post-products-239.md) — 21 candidatos
 - [POST /products/import](procesos/index-post-products-import-232.md) — 21 candidatos
-- [POST /sales](procesos/index-post-sales-288.md) — 59 candidatos
+- [POST /sales](procesos/index-post-sales-288.md) — 63 candidatos
 - [POST /stock/adjust](procesos/index-post-stock-adjust-480.md) — 21 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-29.md) — 22 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-97.md) — 17 candidatos

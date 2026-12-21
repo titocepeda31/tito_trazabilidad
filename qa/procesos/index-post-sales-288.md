@@ -38,6 +38,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| BAN-01 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |
+| BAN-02 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |
+| BAN-03 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |
+| BAN-04 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

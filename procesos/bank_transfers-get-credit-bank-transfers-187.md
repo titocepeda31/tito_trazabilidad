@@ -1,6 +1,6 @@
 # GET /credit/bank-transfers
 
-backend/private/bank_transfers.php:182
+backend/private/bank_transfers.php:187
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -13,6 +13,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 161 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 161 |
-| credit_payments | R | backend/private/bank_transfers.php | 161 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 166 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 166 |
+| credit_payments | R | backend/private/bank_transfers.php | 166 |

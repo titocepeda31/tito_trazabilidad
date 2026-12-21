@@ -1,10 +1,22 @@
-import React,{useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {pesos,qtyFormat} from './api.js';
 import QuoteVatSummary from './QuoteVatSummary.jsx';
 import {salePaymentLabel} from './saleDraft.js';
 import {quoteVatBreakdown,quoteVatNote} from './quoteVat.js';
-export default function SaleDraftReview({businessName,customer,warehouse,payment,documentLabel,rows,total,reference=false,ufLabel,creditLabel,discount,source,onBack,onConfirm,confirmLabel='Confirmar venta',disabled=false}){
+export default function SaleDraftReview({businessName,customer,warehouse,payment,documentLabel,rows,total,reference=false,ufLabel,creditLabel,discount,source,onBack,onConfirm,confirmLabel='Confirmar venta',disabled=false,modal=false}){
   const [printing,setPrinting]=useState(false),[error,setError]=useState('');
+  const dialogRef=useRef(null);
+  useEffect(()=>{
+    if(!modal)return;
+    const dialog=dialogRef.current;
+    if(!dialog)return;
+    const opener=document.activeElement;
+    dialog.showModal();
+    return()=>{
+      if(dialog.open)dialog.close();
+      if(opener instanceof HTMLElement&&opener.isConnected&&document.activeElement===document.body)opener.focus();
+    };
+  },[modal]);
   async function download(){
     if(printing)return;setPrinting(true);setError('');
     try{
@@ -26,8 +38,8 @@ export default function SaleDraftReview({businessName,customer,warehouse,payment
       doc.save('borrador-venta-sin-validez-tributaria.pdf');
     }catch(e){setError('No se pudo preparar el PDF: '+e.message);}finally{setPrinting(false);}
   }
-  return <section className="panel pad formstack" aria-label="Borrador de venta">
-    <h3>Borrador de venta · sin validez tributaria</h3>
+  const content=<section className={modal?"sale-draft-content formstack":"panel pad formstack"} aria-label="Borrador de venta">
+    {modal?<div className="sale-draft-heading"><h3>Borrador de venta · sin validez tributaria</h3><button type="button" className="ghost close" aria-label="Cerrar borrador" disabled={disabled} onClick={onBack}>×</button></div>:<h3>Borrador de venta · sin validez tributaria</h3>}
     <p className="helper">Revisión para el cliente. Sin folio, sin cobro ni descuento de stock hasta confirmar.</p>
     {source&&<p>{source}</p>}<p><strong>Cliente:</strong> {customer?.name||'Consumidor final'} {customer?.rut||''}</p>
     <p><strong>Bodega:</strong> {warehouse||'Bodega seleccionada'} · <strong>Pago:</strong> {salePaymentLabel(payment)}</p>
@@ -36,6 +48,8 @@ export default function SaleDraftReview({businessName,customer,warehouse,payment
     {discount>0&&<p>Descuento incluido: {pesos(discount)}</p>}
     <QuoteVatSummary total={total} lines={rows} reference={reference}/>{ufLabel&&<p>{ufLabel}</p>}
     {error&&<p role="alert">{error}</p>}
-    <div className="inline-actions"><button type="button" className="ghost" disabled={disabled||printing} onClick={download}>{printing?'Preparando…':'Descargar borrador PDF'}</button><button type="button" className="ghost" disabled={disabled} onClick={onBack}>Volver a editar</button><button type="button" className="primary" disabled={disabled} onClick={onConfirm}>{confirmLabel}</button></div>
+    <div className={modal?"inline-actions sale-draft-actions":"inline-actions"}><button type="button" className="ghost" disabled={disabled||printing} onClick={download}>{printing?'Preparando…':'Descargar borrador PDF'}</button><button type="button" className="ghost" disabled={disabled} onClick={onBack}>Volver a editar</button><button type="button" className="primary" disabled={disabled} onClick={onConfirm}>{confirmLabel}</button></div>
   </section>;
+  if(!modal)return content;
+  return <dialog ref={dialogRef} className="sale-draft-modal" aria-label="Confirmar venta" onCancel={e=>{e.preventDefault();if(!disabled)onBack();}}>{content}</dialog>;
 }

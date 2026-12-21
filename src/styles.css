@@ -732,3 +732,12 @@ button.filter-reset:focus-visible{outline:2px solid #087d60;outline-offset:2px;}
 @media(max-width:640px){.sales-page,.sales-history{gap:15px}.sales-stats.stats-grid{grid-template-columns:1fr;gap:0}.sales-stats .stat-card{padding:12px 14px}.sales-stats .stat-card+.stat-card{border-left:0;border-top:1px solid #e1e8ea}.sales-list .sales-filters{grid-template-columns:minmax(0,1fr);gap:12px}.sales-list .sales-filters>label:first-child{grid-column:auto}.sales-list .list-pagination{flex-direction:column;align-items:flex-start}.sale-detail-dialog.modal{padding:17px}.sales-detail-body{gap:16px}.sales-detail-body>.sale-meta{grid-template-columns:1fr}.sales-detail-body>.sale-voucher-actions>button{width:100%}.sales-summary .finance-heading{padding:18px 16px 14px}.sales-summary .finance-periods{padding:0 16px 15px}.sales-summary .finance-overview-grid,.sales-summary .finance-breakdown-grid{padding:0 16px 14px;grid-template-columns:1fr}.sales-summary .finance-main-card,.sales-summary .finance-secondary-card{padding:16px}.sales-summary .finance-footnote{padding:12px 16px 18px}}
 
 @media(min-width:641px) and (max-width:1080px){.sales-summary .finance-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-summary .finance-main-card{grid-column:1/-1}.sales-summary .finance-breakdown-grid{grid-template-columns:1fr}}
+
+/* DTE: mismo patrón compacto de controles de cobranza, sin alterar otros módulos. */
+.dte-policy-check{display:flex!important;align-items:center;gap:10px;min-height:44px;max-width:100%;line-height:1.4;cursor:pointer}
+.dte-policy-check>input[type=checkbox]{width:18px;height:18px;min-height:18px;padding:0;margin:0;flex:0 0 18px;accent-color:#078d6c}
+.dte-policy-check>input[type=checkbox]:focus-visible{outline:2px solid #078d6c;outline-offset:3px}
+.dte-policy-panel h4{margin:0;color:#263b45}
+.dte-policy-panel .dte-policy-divider{border-top:1px solid #e7ecee;padding-top:18px}
+.dte-policy-panel .formstack{gap:12px}
+.dte-policy-panel .origin-search{margin:0}

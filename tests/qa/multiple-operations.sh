@@ -208,3 +208,57 @@ get_qa "$token" "$void_path" | jq -e '(.account.balance_clp|tonumber)==0 and (.a
 test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE cash_session_id=$asid")" = "$void_cash"
 test "$(sql -e "SELECT COUNT(*) FROM credit_refund_payment_links WHERE account_id=$void_id")" = 2
 echo 'RT011 mixed credit full void and refund: account, sale, installments, stock, cash, permissions and replay passed'
+
+# QA01 UF quote advances: synthetic rates, exact historical reversals, guarded conversion.
+expect_status 200 "$token" /currency/settings '{"default_unit":"CLP","allow_both":true}'
+uf_rate1=$(post /currency/uf "$(jq -nc --arg day "$day" '{date:$day,clp_per_uf:"40000.00",source_reference:"QA synthetic rate only"}')" | jq -er '.rate.id')
+uf_quote=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$quote")
+uf_prev=$(post /quotes/commercial-preview "$(jq -c '{items,operation_unit:"UF"}' <<< "$uf_quote")")
+jq -e '.commercial.total_clp==2000 and (.commercial.total_uf|tonumber)==0.05' <<< "$uf_prev"
+uf_quote=$(jq -c --argjson p "$uf_prev" '.commercial={operation_unit:"UF",reference_date:$p.commercial.reference_date,expected:$p.expected}' <<< "$uf_quote")
+uf_id=$(post /quotes "$uf_quote" | jq -er '.quote_id')
+qa_accept "$uf_id"
+uf_path="/quotes/$uf_id/advances"
+uf_income=$(jq -nc --arg rid "$(qa_uuid)" --argjson rate "$uf_rate1" '{request_id:$rid,kind:"receipt",amount_clp:400,method:"transferencia",reference:"QA-UF-001",reason:"QA synthetic UF advance",uf_rate_id:$rate}')
+uf_before=$(sql -e "SELECT COUNT(*) FROM quote_advance_movements WHERE quote_id=$uf_id AND business_id=1")
+expect_status 409 "$token" "$uf_path" "$(jq -c 'del(.uf_rate_id)' <<< "$uf_income")"
+expect_status 422 "$token" "$uf_path" "$(jq -c 'del(.reference)' <<< "$uf_income")"
+expect_status 409 "$token" "$uf_path" "$(jq -c '.reference="QA-ADV-01"' <<< "$uf_income")"
+expect_status 422 "$token" "$uf_path" "$(jq -c '.amount_clp=2001' <<< "$uf_income")"
+expect_status 403 "$cashier" "$uf_path" "$uf_income"
+expect_status 404 "$other" "$uf_path" "$uf_income"
+test "$(sql -e "SELECT COUNT(*) FROM quote_advance_movements WHERE quote_id=$uf_id AND business_id=1")" = "$uf_before"
+expect_status 201 "$token" "$uf_path" "$uf_income"
+uf_m1=$(jq -er '.movement_id' "$qa_tmp/response.json")
+expect_status 200 "$token" "$uf_path" "$uf_income"
+get_qa "$token" "/quotes/$uf_id" | jq -e '.advances.uf | (.paid_uf|tonumber)==0.01 and (.remaining_uf|tonumber)==0.04 and .available_clp==400 and .remaining_clp==1600'
+test "$(sql -e "SELECT COUNT(*) FROM quote_advance_uf_snapshots WHERE movement_id=$uf_m1 AND uf_rate_id=$uf_rate1 AND amount_uf=0.01")" = 1
+uf_rate2=$(post /currency/uf "$(jq -nc --arg day "$day" '{date:$day,clp_per_uf:"50000.00",source_reference:"QA synthetic corrected daily rate"}')" | jq -er '.rate.id')
+get_qa "$token" "/quotes/$uf_id" | jq -e '.advances.uf | (.paid_uf|tonumber)==0.01 and .available_clp==400 and .remaining_clp==2000'
+uf_income2=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .amount_clp=500 | .reference="QA-UF-002"' <<< "$uf_income")
+expect_status 409 "$token" "$uf_path" "$uf_income2"
+uf_income2=$(jq -c --argjson rate "$uf_rate2" '.uf_rate_id=$rate' <<< "$uf_income2")
+expect_status 201 "$token" "$uf_path" "$uf_income2"
+uf_m2=$(jq -er '.movement_id' "$qa_tmp/response.json")
+get_qa "$token" "/quotes/$uf_id" | jq -e '.advances.uf | (.paid_uf|tonumber)==0.02 and (.remaining_uf|tonumber)==0.03 and .available_clp==900 and .remaining_clp==1500'
+uf_review=$(get_qa "$token" "/quotes/$uf_id/settlement-preview")
+jq -e '.settlement.uf_advance_review | .preview_only and .paid_clp==900 and .remaining_clp==1500 and .effective_total_clp==2400 and .today_reference_clp==2500 and .difference_clp==-100' <<< "$uf_review"
+uf_sales_before=$(sql -e "SELECT COUNT(*) FROM sales WHERE business_id=1")
+uf_stock_before=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+expect_status 409 "$token" "/quotes/$uf_id/convert" "$(jq -nc --arg e "$(jq -er '.expected' <<< "$uf_review")" '{payment_method:"efectivo",warehouse_id:901,commercial_expected:$e}')"
+jq -e '.error|contains("liquidación UF")' "$qa_tmp/response.json"
+test "$(sql -e "SELECT COUNT(*) FROM sales WHERE business_id=1")" = "$uf_sales_before"
+test "$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")" = "$uf_stock_before"
+uf_refund=$(jq -nc --arg rid "$(qa_uuid)" --argjson mid "$uf_m1" '{request_id:$rid,kind:"refund",amount_clp:400,method:"transferencia",reference:"QA-UF-REFUND-01",reason:"QA original UF receipt reversal",reverses_movement_id:$mid}')
+expect_status 422 "$token" "$uf_path" "$(jq -c '.amount_clp=399' <<< "$uf_refund")"
+expect_status 422 "$token" "$uf_path" "$(jq -c --argjson r "$uf_rate2" '.uf_rate_id=$r' <<< "$uf_refund")"
+expect_status 201 "$token" "$uf_path" "$uf_refund"
+uf_r1=$(jq -er '.movement_id' "$qa_tmp/response.json")
+expect_status 200 "$token" "$uf_path" "$uf_refund"
+expect_status 409 "$token" "$uf_path" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$uf_refund")"
+test "$(sql -e "SELECT COUNT(*) FROM quote_advance_uf_snapshots WHERE movement_id=$uf_r1 AND reverses_movement_id=$uf_m1 AND uf_rate_id=$uf_rate1 AND amount_uf=0.01")" = 1
+get_qa "$token" "/quotes/$uf_id" | jq -e '.advances.uf | (.paid_uf|tonumber)==0.01 and (.remaining_uf|tonumber)==0.04 and .available_clp==500 and .remaining_clp==2000'
+expect_status 201 "$token" "$uf_path" "$(jq -c --arg rid "$(qa_uuid)" --argjson mid "$uf_m2" '.request_id=$rid | .amount_clp=500 | .reference="QA-UF-REFUND-02" | .reverses_movement_id=$mid' <<< "$uf_refund")"
+get_qa "$token" "/quotes/$uf_id" | jq -e '.advances.uf | (.paid_uf|tonumber)==0 and (.remaining_uf|tonumber)==0.05 and .available_clp==0 and .remaining_clp==2500'
+test "$(sql -e "SELECT COUNT(*) FROM quote_advance_uf_snapshots WHERE quote_id=$uf_id AND business_id=1")" = 4
+echo 'QA01 UF advances: historical and corrected rate, mandatory unique transfer reference, replay, historical refunds, settlement preview and conversion guard passed'

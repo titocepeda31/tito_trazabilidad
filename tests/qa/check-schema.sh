@@ -457,3 +457,20 @@ approvedSale=$(jq -er '.sale_id' "$qa_tmp/response.json")
 expect_status 200 "$cashier" /credit/sales "$approvalSale"
 test "$(sql -e "SELECT COUNT(*) FROM credit_sale_approvals WHERE id=$ap AND used_sale_id=$approvedSale AND decided_by=11")" = 1
 echo 'RT010 seller credit approval rejection, authorization and single consumption passed'
+
+# RT010/013: overdue alerts and dashboard balances after real payments.
+alertAid=$(jq -er '.account_id' "$qa_tmp/response.json")
+# Move the synthetic installment due date into the past to simulate elapsed time.
+yesterday=$(TZ=America/Santiago date -d yesterday +%F)
+sql -e "UPDATE credit_installment_plans SET installments_json=JSON_SET(installments_json,'$[0].due_on','$yesterday') WHERE account_id=$alertAid AND business_id=1"
+get_qa "$token" '/credit/alerts?status=overdue&per_page=100' | jq -e --argjson id "$alertAid" 'any(.rows[]; .account_id==$id and .number==1 and .amount_clp==800 and .status=="overdue")'
+get_qa "$other" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
+test "$(httpget "$cashier" /credit/alerts)" = 403
+before=$(get_qa "$token" '/reports/management-dashboard?period=all_time')
+expect_status 201 "$token" "/credit/accounts/$alertAid/payments" '{"request_id":"c0000000-0000-4000-8000-000000000001","amount_clp":300,"method":"efectivo"}'
+get_qa "$token" '/credit/alerts?status=overdue&per_page=100' | jq -e --argjson id "$alertAid" 'any(.rows[]; .account_id==$id and .amount_clp==500)'
+get_qa "$token" '/reports/management-dashboard?period=all_time' | jq -e --argjson b "$before" '.financial.receivables_clp==($b.financial.receivables_clp-300) and .receivables.overdue_clp==($b.receivables.overdue_clp-300)'
+expect_status 201 "$token" "/credit/accounts/$alertAid/payments" '{"request_id":"c0000000-0000-4000-8000-000000000002","amount_clp":500,"method":"efectivo"}'
+get_qa "$token" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
+get_qa "$token" '/reports/management-dashboard?period=all_time' | jq -e --argjson b "$before" '.financial.receivables_clp==($b.financial.receivables_clp-800) and .receivables.overdue_clp==($b.receivables.overdue_clp-800) and .receivables.accounts_collected==($b.receivables.accounts_collected+1)'
+echo 'RT010/013 overdue alerts, partial payment, dashboard and settlement passed'

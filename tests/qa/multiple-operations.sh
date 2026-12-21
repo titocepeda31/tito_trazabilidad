@@ -104,3 +104,107 @@ test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$partial_cash-800 FROM 
 test "$(sql -e "SELECT SUM(l.amount_clp) FROM sale_refund_lines l JOIN customer_returns r ON r.id=l.return_id WHERE r.sale_id=$mixid AND r.business_id=1")" = 2000
 expect_status 409 "$token" "/sales/$mixid/returns" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$partial")"
 echo 'RT011 two partial mixed refunds: capped original instruments, exact cash and stock, replay and over-return rejection passed'
+
+# Credit mixed pie: adjust outstanding debt first, then refund each original payment.
+credit_line=$(sql -e "SELECT id FROM sale_items WHERE sale_id=$pie_sale AND product_id=901")
+credit_stock=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+credit_local_stock=$(sql -e "SELECT qty FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901")
+credit_cash=$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE cash_session_id=$asid")
+credit_report=$(get_qa "$token" /reports/financial-summary)
+credit_return=$(jq -nc --arg rid "$(qa_uuid)" --argjson line "$credit_line" '{request_id:$rid,return_kind:"commercial",reason:"QA mixed credit return",inspection_confirmed:true,items:[{sale_item_id:$line,quantity:1}]}')
+credit_path="/credit/accounts/$pie_id"
+credit_distribution=$(get_qa "$token" "$credit_path/adjustments")
+jq -e '.refund_distribution.mixed and .refund_distribution.ready and (.refund_distribution.payments|map(.available_clp)|add)==600' <<< "$credit_distribution"
+cash_pay=$(jq -er '.refund_distribution.payments[]|select(.instrument=="efectivo")|.payment_id' <<< "$credit_distribution")
+bank_pay=$(jq -er '.refund_distribution.payments[]|select(.instrument=="transferencia")|.payment_id' <<< "$credit_distribution")
+crefund=$(jq -nc --arg rid "$(qa_uuid)" --argjson id "$cash_pay" '{request_id:$rid,payment_id:$id,amount_clp:200,method:"efectivo"}')
+expect_status 409 "$token" "$credit_path/refunds" "$crefund"
+expect_status 403 "$cashier" "$credit_path/returns" "$credit_return"
+expect_status 404 "$other" "$credit_path/returns" "$credit_return"
+expect_status 409 "$token" "$credit_path/returns" "$(jq -c '.items[0].quantity=4' <<< "$credit_return")"
+test "$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")" = "$credit_stock"
+expect_status 201 "$token" "$credit_path/returns" "$credit_return"
+jq -e '.amount_clp==1000 and .balance_clp==1400 and .refund_due_clp==0' "$qa_tmp/response.json"
+expect_status 200 "$token" "$credit_path/returns" "$credit_return"
+get_qa "$token" "$credit_path" | jq -e '(.account.balance_clp|tonumber)==1400 and (.account.installment_plan.rows|map(.balance_clp)|add)==1400'
+test "$(sql -e "SELECT stock_qty=$credit_stock+1 FROM products WHERE id=901 AND business_id=1")" = 1
+expect_status 409 "$token" "$credit_path/void" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,reason:"QA after partial return",inspection_confirmed:true}')"
+expect_status 201 "$token" "$credit_path/returns" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .items[0].quantity=2' <<< "$credit_return")"
+jq -e '.amount_clp==2000 and .balance_clp==0 and .refund_due_clp==600' "$qa_tmp/response.json"
+expect_status 409 "$token" "$credit_path/returns" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$credit_return")"
+test "$(sql -e "SELECT stock_qty=$credit_stock+3 FROM products WHERE id=901 AND business_id=1")" = 1
+test "$(sql -e "SELECT qty=$credit_local_stock+3 FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM credit_adjustments WHERE account_id=$pie_id AND business_id=1")" = 2
+test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE cash_session_id=$asid")" = "$credit_cash"
+# Refund money only after confirmed returns, never above original component.
+expect_status 403 "$cashier" "$credit_path/refunds" "$crefund"
+expect_status 404 "$other" "$credit_path/refunds" "$crefund"
+expect_status 422 "$token" "$credit_path/refunds" "$(jq -c 'del(.payment_id)' <<< "$crefund")"
+expect_status 409 "$token" "$credit_path/refunds" "$(jq -c '.amount_clp=201' <<< "$crefund")"
+expect_status 409 "$token" "$credit_path/refunds" "$(jq -c '.method="transferencia" | .reference="QA-WRONG-METHOD"' <<< "$crefund")"
+brefund=$(jq -nc --arg rid "$(qa_uuid)" --argjson id "$bank_pay" '{request_id:$rid,payment_id:$id,amount_clp:400,method:"transferencia"}')
+expect_status 422 "$token" "$credit_path/refunds" "$brefund"
+test "$(sql -e "SELECT COUNT(*) FROM credit_refunds WHERE account_id=$pie_id")" = 0
+expect_status 201 "$token" "$credit_path/refunds" "$crefund"
+jq -e '.refund_due_clp==400 and .refunded_clp==200' "$qa_tmp/response.json"
+expect_status 200 "$token" "$credit_path/refunds" "$crefund"
+expect_status 409 "$token" "$credit_path/refunds" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .amount_clp=1' <<< "$crefund")"
+brefund=$(jq -c '.reference="QA-MIXED-PIE-REFUND"' <<< "$brefund")
+expect_status 201 "$token" "$credit_path/refunds" "$brefund"
+jq -e '.refund_due_clp==0 and .balance_clp==0 and .refunded_clp==600' "$qa_tmp/response.json"
+expect_status 200 "$token" "$credit_path/refunds" "$brefund"
+expect_status 409 "$token" "$credit_path/refunds" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .amount_clp=1' <<< "$brefund")"
+test "$(sql -e "SELECT COUNT(*) FROM credit_refund_payment_links WHERE account_id=$pie_id AND business_id=1")" = 2
+test "$(sql -e "SELECT SUM(amount_clp) FROM credit_refunds WHERE account_id=$pie_id AND business_id=1")" = 600
+test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$credit_cash-200 FROM cash_movements WHERE cash_session_id=$asid")" = 1
+get_qa "$token" "$credit_path/adjustments" | jq -e '(.refund_distribution.payments|map(.available_clp)|add)==0'
+get_qa "$token" /reports/financial-summary | jq -e --argjson prior "$credit_report" '.summary.receivables_clp==($prior.summary.receivables_clp-2400) and .summary.refunds_confirmed_clp==($prior.summary.refunds_confirmed_clp+600) and .summary.net_collections_declared_clp==($prior.summary.net_collections_declared_clp-600) and .summary.net_sales_clp==($prior.summary.net_sales_clp-3000)'
+echo 'RT011 mixed credit partial returns: debt reduction, original instrument caps, refund, stock, cash, tenant and financial totals passed'
+
+# Independent mixed-credit void: new synthetic account, guard enabled only in CI.
+test "${GITHUB_ACTIONS:-}" = true
+sql -e "UPDATE products SET stock_qty=stock_qty+3 WHERE id=901 AND business_id=1"
+kill "$api_pid" "$api_pid_2"
+wait "$api_pid" || true
+wait "$api_pid_2" || true
+sed -i 's/function mixedPaymentOperationalEnabled():bool{return false;}/function mixedPaymentOperationalEnabled():bool{return true;}/' backend/private/mixed_payments.php
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return true;}' backend/private/mixed_payments.php
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+php -S 127.0.0.1:8766 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid_2=$!
+for i in {1..30}; do if curl -fsS "$base/health" >/dev/null && curl -fsS "$base2/health" >/dev/null; then break; fi; sleep 1; done
+void_stock=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+void_cash=$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE cash_session_id=$asid")
+void_pie=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .installment_plan.initial_payments[1].reference="QA-VOID-MIX-PIE"' <<< "$pie")
+expect_status 201 "$token" /credit/sales "$void_pie"
+void_id=$(jq -er '.account_id' "$qa_tmp/response.json")
+void_sale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return false;}' backend/private/mixed_payments.php
+void_path="/credit/accounts/$void_id"
+void_body=$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,reason:"QA mixed credit full reversal",inspection_confirmed:true}')
+expect_status 403 "$cashier" "$void_path/void" "$void_body"
+expect_status 404 "$other" "$void_path/void" "$void_body"
+expect_status 422 "$token" "$void_path/void" "$(jq -c '.inspection_confirmed=false' <<< "$void_body")"
+expect_status 201 "$token" "$void_path/void" "$void_body"
+jq -e '.voided and .balance_clp==0 and .refund_due_clp==600' "$qa_tmp/response.json"
+expect_status 200 "$token" "$void_path/void" "$void_body"
+expect_status 409 "$token" "$void_path/void" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$void_body")"
+test "$(sql -e "SELECT COUNT(*) FROM credit_accounts WHERE id=$void_id AND status='voided'")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM sales WHERE id=$void_sale AND status='voided'")" = 1
+test "$(sql -e "SELECT stock_qty=$void_stock FROM products WHERE id=901 AND business_id=1")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM credit_adjustments WHERE account_id=$void_id AND kind='void'")" = 1
+test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$void_cash+200 FROM cash_movements WHERE cash_session_id=$asid")" = 1
+get_qa "$token" "$void_path" | jq -e '(.account.balance_clp|tonumber)==0 and (.account.refund_due_clp|tonumber)==600 and (.account.installment_plan.rows|map(.status)|all(.=="voided"))'
+void_distribution=$(get_qa "$token" "$void_path/adjustments")
+for instrument in efectivo transferencia; do
+  vp=$(jq -c --arg method "$instrument" '.refund_distribution.payments[]|select(.instrument==$method)' <<< "$void_distribution")
+  void_refund=$(jq -nc --arg rid "$(qa_uuid)" --argjson p "$vp" '{request_id:$rid,payment_id:$p.payment_id,amount_clp:$p.available_clp,method:$p.instrument,reference:(if $p.instrument=="efectivo" then null else "QA-VOID-REFUND" end)}')
+  expect_status 201 "$token" "$void_path/refunds" "$void_refund"
+  expect_status 200 "$token" "$void_path/refunds" "$void_refund"
+done
+get_qa "$token" "$void_path" | jq -e '(.account.balance_clp|tonumber)==0 and (.account.refund_due_clp|tonumber)==0 and (.account.refunded_clp|tonumber)==600'
+test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE cash_session_id=$asid")" = "$void_cash"
+test "$(sql -e "SELECT COUNT(*) FROM credit_refund_payment_links WHERE account_id=$void_id")" = 2
+echo 'RT011 mixed credit full void and refund: account, sale, installments, stock, cash, permissions and replay passed'

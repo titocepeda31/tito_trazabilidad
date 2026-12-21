@@ -95,9 +95,10 @@ for i in $(seq 1 30); do
   sleep 1
 done
 post() {
-  curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2" "$base$1"
+  curl --fail-with-body -sS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2" "$base$1"
 }
-day=$(sql -e 'SELECT booked_on FROM bank_statement_entries WHERE id=501')
+day=$(TZ=America/Santiago date +%F)
+sql -e "UPDATE bank_statement_entries SET booked_on='$day' WHERE id IN (501,502,601)"
 receipt=$(jq -nc --arg day "$day" '{request_id:"40000000-0000-4000-8000-000000000001",client_id:101,bank_entry_id:501,bank_account_key:"QA-A",bank_reference:"QA-DEP-001",amount_clp:550000,received_on:$day,bank_confirmed:true}')
 id=$(post /credit/bank-transfers "$receipt" | jq -er '.transfer_id')
 post /credit/bank-transfers "$receipt" | jq -e '.already_recorded == true'
@@ -462,7 +463,7 @@ echo 'RT010 seller credit approval rejection, authorization and single consumpti
 alertAid=$(jq -er '.account_id' "$qa_tmp/response.json")
 # Move the synthetic installment due date into the past to simulate elapsed time.
 yesterday=$(TZ=America/Santiago date -d yesterday +%F)
-sql -e "UPDATE credit_installment_plans SET installments_json=JSON_SET(installments_json,'$[0].due_on','$yesterday') WHERE account_id=$alertAid AND business_id=1"
+sql -e "UPDATE credit_installment_plans SET installments_json=JSON_SET(installments_json,'\$[0].due_on','$yesterday') WHERE account_id=$alertAid AND business_id=1"
 get_qa "$token" '/credit/alerts?status=overdue&per_page=100' | jq -e --argjson id "$alertAid" 'any(.rows[]; .account_id==$id and .number==1 and .amount_clp==800 and .status=="overdue")'
 get_qa "$other" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
 test "$(httpget "$cashier" /credit/alerts)" = 403

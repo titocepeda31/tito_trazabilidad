@@ -31,6 +31,12 @@ function quoteMailActiveClient(PDO $db,int $biz,array $q,bool $lock=false):bool{
     $s=$db->prepare("SELECT id FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1".($lock?" FOR UPDATE":""));
     $s->execute([$biz,(int)$q['client_id']]);$ok=(bool)$s->fetchColumn();$s->closeCursor();return $ok;
 }
+function quoteMailRecipient(PDO $db,int $biz,array $q):?string{
+    $historical=quoteMailAddress($q['customer_email']??null);if($historical)return $historical;
+    if(!$q['client_id'])return null;
+    $s=$db->prepare('SELECT billing_email FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1');
+    $s->execute([$biz,(int)$q['client_id']]);$email=$s->fetchColumn();$s->closeCursor();return quoteMailAddress($email);
+}
 function quoteMailSnapshot(PDO $db,int $biz,array $q):array{
     $commercial=quoteCommercialCurrent($db,$biz,(int)$q['id']);
     if($commercial&&$commercial['operation_unit']!=='CLP')fail('El envío directo está disponible solo para cotizaciones en pesos.',409);
@@ -38,13 +44,13 @@ function quoteMailSnapshot(PDO $db,int $biz,array $q):array{
     $s->execute([(int)$q['id']]);$rows=$s->fetchAll();$s->closeCursor();
     if(!$rows||count($rows)>50||array_sum(array_map(static fn($r)=>(int)$r['subtotal_clp'],$rows))!==(int)$q['total_clp'])fail('Los importes de la cotización no concilian.',409);
     $p=quotePresentation($db,$biz);
-    return ['quote_id'=>(int)$q['id'],'company'=>(string)$p['company']['name'],'customer'=>(string)$q['customer_name'],'valid_until'=>$q['valid_until'],'total_clp'=>(int)$q['total_clp'],'items'=>$rows,'notes'=>$q['notes']??null,'conditions'=>$p['conditions']??null];
+    return ['quote_id'=>(int)$q['id'],'net_estimated_clp'=>(int)round((int)$q['total_clp']*100/119),'vat_estimated_clp'=>(int)$q['total_clp']-(int)round((int)$q['total_clp']*100/119),'company'=>(string)$p['company']['name'],'customer'=>(string)$q['customer_name'],'valid_until'=>$q['valid_until'],'total_clp'=>(int)$q['total_clp'],'items'=>$rows,'notes'=>$q['notes']??null,'conditions'=>$p['conditions']??null];
 }
 function quoteMailMoney(int $n):string{return '$'.number_format($n,0,',','.');}
 function quoteMailText(array $snapshot,string $url):string{
     $body="Cotización #".$snapshot['quote_id']."\r\n".$snapshot['company']."\r\nCliente: ".$snapshot['customer']."\r\nVigente hasta: ".$snapshot['valid_until']."\r\n\r\n";
     foreach($snapshot['items'] as $i)$body.=$i['name'].' | '.$i['quantity'].' '.$i['unit'].' x '.quoteMailMoney((int)$i['unit_price_clp']).' = '.quoteMailMoney((int)$i['subtotal_clp'])."\r\n";
-    $body.="\r\nTotal acordado CLP: ".quoteMailMoney($snapshot['total_clp'])."\r\n";
+    $body.="\r\nNeto estimado: ".quoteMailMoney($snapshot['net_estimated_clp'])."\r\nIVA estimado: ".quoteMailMoney($snapshot['vat_estimated_clp'])."\r\nTotal acordado CLP: ".quoteMailMoney($snapshot['total_clp'])."\r\nDesglose referencial IVA 19% incluido; verificar afectacion por producto.\r\n";
     if($snapshot['notes'])$body.="Observaciones: ".$snapshot['notes']."\r\n";
     if($snapshot['conditions'])$body.="Condiciones: ".$snapshot['conditions']."\r\n";
     return $body."\r\nRevisa la cotización y acepta o rechaza mediante este enlace personal:\r\n".$url."\r\n\r\nEste enlace corresponde a esta revisión. No constituye factura ni boleta. No compartas el enlace.\r\n";
@@ -66,7 +72,7 @@ function registerQuoteMailRoutes(RouteCollectorProxy $group):void{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$qid=(int)$args['id'];$db=db();
         $s=$db->prepare('SELECT * FROM quotes WHERE business_id=? AND id=?');$s->execute([$biz,$qid]);$q=$s->fetch();$s->closeCursor();if(!$q)fail('Cotización no encontrada.',404);
         if(!quoteMailReady($db))return respond($response,['ready'=>false,'configured'=>false,'can_send'=>false,'recipient'=>null,'history'=>[]]);
-        $cfg=quoteMailConfig($biz);$recipient=quoteMailAddress($q['customer_email']??null);$commercial=quoteCommercialCurrent($db,$biz,$qid);
+        $cfg=quoteMailConfig($biz);$recipient=quoteMailRecipient($db,$biz,$q);$commercial=quoteCommercialCurrent($db,$biz,$qid);
         $s=$db->prepare('SELECT id,quote_revision,recipient,status,decision,created_at,finished_at,decided_at FROM quote_mail_deliveries WHERE business_id=? AND quote_id=? ORDER BY id DESC LIMIT 30');$s->execute([$biz,$qid]);$history=$s->fetchAll();$s->closeCursor();
         $target=(int)$q['revision']+($q['status']==='draft'?1:0);
         $existing=quoteMailRow($db,'business_id=? AND quote_id=? AND quote_revision=?',[$biz,$qid,$target]);
@@ -83,7 +89,7 @@ function registerQuoteMailRoutes(RouteCollectorProxy $group):void{
             if($prior){if((int)$prior['actor_id']!==$uid||(int)$prior['quote_id']!==$qid||!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada con otros datos.',409);$db->commit();return respond($response,['ok'=>true,'status'=>$prior['status'],'mail_id'=>(int)$prior['id'],'reused'=>true]);}
             $cfg=quoteMailConfig($biz);if(!$cfg)fail('Configura el correo de esta empresa en el servidor.',503);
             if((int)$q['revision']!==$revision||!in_array($q['status'],['draft','sent'],true)||$q['valid_until']<quoteToday()||!quoteMailActiveClient($db,$biz,$q,true))fail('Cotización modificada, vencida o no elegible.',409);
-            $recipient=quoteMailAddress($q['customer_email']??null);if(!$recipient||$recipient!==$b['recipient'])fail('El correo histórico del cliente cambió o no es válido.',409);
+            $recipient=quoteMailRecipient($db,$biz,$q);if(!$recipient||$recipient!==$b['recipient'])fail('El correo registrado del cliente cambió o no es válido.',409);
             $target=$revision+($q['status']==='draft'?1:0);
             if(quoteMailRow($db,'business_id=? AND quote_id=? AND quote_revision=?',[$biz,$qid,$target],true))fail('Ya existe un intento para esta revisión. Consulta el historial; no repitas el envío.',409);
             $snap=quoteMailSnapshot($db,$biz,$q);

@@ -2387,7 +2387,35 @@
         "src/styles.css"
       ],
       "priority": "UI"
+    },
+    {
+      "id": "COT-05",
+      "group": "Cotizaciones",
+      "expected": "Enviar cotización vigente por correo con transporte simulado; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido",
+      "routes": [
+        "/quotes",
+        "/quotes/{id:[0-9]+}/mail",
+        "/public/quote/preview",
+        "/public/quote/respond"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "quote_events",
+        "quote_mail_deliveries",
+        "habitual_clients"
+      ],
+      "files": [
+        "tests/qa/quote-mail.sh",
+        "database/106_quote_mail_response.sql"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/QuoteMailPanel.jsx",
+        "src/PublicQuoteResponse.jsx",
+        "backend/private/quote_mail.php"
+      ]
     }
   ]
 }
-

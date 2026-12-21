@@ -14,7 +14,7 @@ export default function PublicQuoteResponse({token}){
  {error&&<p role="alert" className="warning-box">{error}</p>}
  {data?.decision?<><h2>{data.decision==='accepted'?'Cotización aceptada':'Cotización rechazada'}</h2><p>Tu respuesta quedó registrada. Puedes cerrar esta página.</p></>:q?<><h2>{q.company}</h2><p>Cliente: {q.customer} · Vigente hasta {q.valid_until}</p>
  <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>{q.items.map((i,n)=><tr key={n}><td>{i.name}</td><td>{qtyFormat(i.quantity)} {i.unit}</td><td>{pesos(i.unit_price_clp)}</td><td>{pesos(i.subtotal_clp)}</td></tr>)}</tbody></table></div>
- <h2>Total: {pesos(q.total_clp)}</h2>{q.notes&&<p style={{whiteSpace:'pre-wrap'}}>Observaciones: {q.notes}</p>}{q.conditions&&<p style={{whiteSpace:'pre-wrap'}}>Condiciones: {q.conditions}</p>}
+ <p>Neto estimado: {pesos(q.net_estimated_clp)} · IVA estimado: {pesos(q.vat_estimated_clp)}</p><h2>Total: {pesos(q.total_clp)}</h2><p className="helper">Desglose referencial IVA 19% incluido; verificar afectación por producto.</p>{q.notes&&<p style={{whiteSpace:'pre-wrap'}}>Observaciones: {q.notes}</p>}{q.conditions&&<p style={{whiteSpace:'pre-wrap'}}>Condiciones: {q.conditions}</p>}
  <p className="helper">Esta respuesta confirma tu decisión comercial. No constituye una factura ni una boleta.</p>
  <button type="button" className="primary" disabled={busy} onClick={()=>respond('accepted')}>Aceptar cotización</button>
  <label>Motivo de rechazo<textarea value={reason} onChange={e=>setReason(e.target.value)} rows={3} maxLength={500} disabled={busy}/></label>

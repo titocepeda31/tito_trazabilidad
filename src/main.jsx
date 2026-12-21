@@ -1,3 +1,4 @@
+import PublicQuoteResponse from './PublicQuoteResponse.jsx';
 import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -1483,4 +1484,5 @@ function UsersPanel({request,notify,ownId}) {
 }
 function Modal({title,onClose,children,className=''}) { useEffect(()=>{function esc(e){if(e.key==='Escape')onClose();}document.addEventListener('keydown',esc);return()=>document.removeEventListener('keydown',esc);},[onClose]);return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className={className?`modal ${className}`:"modal"} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h3>{title}</h3><button className="ghost close" onClick={onClose} aria-label="Cerrar">×</button></div>{children}</div></div>}
 
-createRoot(document.getElementById('root')).render(new URLSearchParams(window.location.search).get('platform')==='1'?<PlatformPanel/>:<App/>);
+const quoteResponseToken=new URLSearchParams(window.location.hash.slice(1)).get('cotizacion');
+createRoot(document.getElementById('root')).render(quoteResponseToken!==null?<PublicQuoteResponse token={quoteResponseToken}/>:new URLSearchParams(window.location.search).get('platform')==='1'?<PlatformPanel/>:<App/>);

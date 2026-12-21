@@ -1,0 +1,17 @@
+/* Cotización: navegación común y secciones independientes, sin cambios de API. */
+.quote-workspace{min-width:0;display:grid;gap:12px;margin-top:0}
+.quote-workspace .quote-detail-actions{margin:0;align-items:flex-start;gap:12px}
+.quote-detail-actions h2{margin:6px 0}
+.quote-detail-kpis{display:grid;gap:7px;text-align:right}
+.quote-detail-kpis strong{font-size:21px;white-space:nowrap}
+.quote-state{color:#087d60;background:#eaf8f1;border-radius:8px;padding:5px 10px;font-weight:650;text-align:center}
+.quote-workspace .section-nav{margin-bottom:0}
+.quote-section-stack{display:grid;gap:14px;min-width:0}
+.quote-section-stack>.panel{min-width:0}
+.quote-section-stack h3,.quote-form-heading{margin:0}
+.quote-sharing{align-items:start}
+.quote-print-view{min-width:0;overflow-x:auto}
+.quote-form-heading{border-bottom:1px solid #e2eaee;padding-bottom:8px}
+.quote-advance-amount{display:block;margin-top:5px;font-weight:650;color:#087d60}
+@media(max-width:680px){.quote-detail-kpis{text-align:left}.quote-detail-actions .quote-detail-kpis{width:100%;grid-template-columns:1fr auto;align-items:center}.quote-section-stack .inline-actions>button{width:100%;flex:1 1 100%}.quote-section-stack .panel{padding:14px}}
+@media print{.quote-print-view[hidden]{display:block!important}.quote-print-view{overflow:visible}}

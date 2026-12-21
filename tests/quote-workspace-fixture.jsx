@@ -1,0 +1,21 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import QuotesPanel from '../src/QuotesPanel.jsx';
+import '../src/styles.css';
+let quote={id:41,client_id:1,customer_name:'Cliente QA',customer_rut:'11111111-1',customer_email:'qa@example.invalid',total_clp:380000,status:'draft',revision:1,created_at:'2026-12-20 12:00:00',valid_until:'2099-12-31'};
+let events=[{id:1,event_type:'created',created_at:'2026-12-20 12:00:00',actor_email:'qa@example.invalid'}];
+const advances={received_clp:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]};
+const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:1,unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
+let writes=0;
+async function request(path,options){
+ if(path==='/quotes')return {quotes:[quote]};
+ if(path==='/currency/settings')return {quote_commercial_enabled:false,settings:{default_unit:'CLP'}};
+ if(path==='/account/sales-location')return {warehouse_id:1,locations:[{id:1,name:'Bodega QA'}]};
+ if(path==='/quotes/41')return {quote,items,events,advances,dispatches:[]};
+ if(path==='/quotes/41/status'){
+   writes++;quote={...quote,status:options.body.status,revision:quote.revision+1};events=[...events,{id:events.length+1,event_type:quote.status,created_at:'2026-12-21 12:00:00'}];return {ok:true};
+ }
+ throw Error('Solicitud inesperada: '+path);
+}
+window.quoteWrites=()=>writes;
+createRoot(document.getElementById('root')).render(<QuotesPanel products={[]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>);

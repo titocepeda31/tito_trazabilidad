@@ -27,7 +27,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/customer_returns.php | 215 |
 | products | R | backend/private/dashboard_operations.php | 37 |
 | products | R | backend/private/discount_approvals.php | 115 |
-| products | R | backend/private/dte.php | 84 |
+| products | R | backend/private/dte.php | 130 |
 | products | R | backend/private/dte_dispatch_guides.php | 47 |
 | products | R | backend/private/dte_sale_test.php | 97 |
 | products | R | backend/private/dte_tax.php | 110 |
@@ -168,7 +168,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /currency/operation-preview](../procesos/commercial_prices-post-currency-operation-preview-91.md)
 - [POST /currency/product-drafts](../procesos/product_price_drafts-post-currency-product-drafts-88.md)
 - [POST /currency/product-drafts/preview](../procesos/product_price_drafts-post-currency-product-drafts-preview-83.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)
 - [POST /products](../procesos/index-post-products-239.md)
 - [POST /products/import](../procesos/index-post-products-import-232.md)

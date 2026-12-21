@@ -14,7 +14,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_tax_reviews | R | backend/private/dte_guide_reconciliation.php | 64 |
 | dte_tax_reviews | R | backend/private/dte_originals.php | 103 |
 | dte_tax_reviews | R | backend/private/dte_originals.php | 143 |
-| dte_tax_reviews | R | backend/private/dte_provider_preview.php | 125 |
+| dte_tax_reviews | R | backend/private/dte_provider_preview.php | 128 |
 | dte_tax_reviews | R | backend/private/dte_tax.php | 102 |
 | dte_tax_reviews | R | backend/private/dte_tax.php | 136 |
 | dte_tax_reviews | R | backend/private/dte_tax.php | 148 |

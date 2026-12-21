@@ -30,8 +30,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/customer_returns.php | 101 |
 | credit_accounts | R | backend/private/customer_returns.php | 178 |
 | credit_accounts | R | backend/private/dashboard_profit.php | 46 |
-| credit_accounts | R | backend/private/dte.php | 54 |
-| credit_accounts | R | backend/private/dte.php | 71 |
+| credit_accounts | R | backend/private/dte.php | 99 |
+| credit_accounts | R | backend/private/dte.php | 117 |
 | credit_accounts | R | backend/private/dte_card_policy.php | 71 |
 | credit_accounts | R | backend/private/dte_card_policy.php | 85 |
 | credit_accounts | R | backend/private/dte_credit_notes.php | 20 |
@@ -41,7 +41,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/dte_nd_emission.php | 47 |
 | credit_accounts | R | backend/private/dte_registry.php | 101 |
 | credit_accounts | R | backend/private/dte_return_credit.php | 15 |
-| credit_accounts | R | backend/private/dte_sale_issue.php | 11 |
+| credit_accounts | R | backend/private/dte_sale_issue.php | 14 |
+| credit_accounts | R | backend/private/dte_sale_issue.php | 27 |
 | credit_accounts | R | backend/private/dte_sale_test.php | 90 |
 | credit_accounts | R | backend/private/habitual_credit.php | 75 |
 | credit_accounts | R | backend/private/habitual_credit.php | 154 |
@@ -72,7 +73,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)

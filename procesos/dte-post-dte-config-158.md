@@ -1,6 +1,6 @@
 # POST /dte/config
 
-backend/private/dte.php:112
+backend/private/dte.php:158
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_config_versions | C | backend/private/dte.php | 126 |
-| dte_config_versions | R | backend/private/dte.php | 120 |
+| dte_config_versions | C | backend/private/dte.php | 172 |
+| dte_config_versions | R | backend/private/dte.php | 166 |
 
 ## Funciones llamadas (aproximación transitiva)
 

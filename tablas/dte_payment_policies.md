@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /dte/payment-policy](../procesos/dte_card_policy-get-dte-payment-policy-51.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /dte/payment-policy](../procesos/dte_card_policy-post-dte-payment-policy-55.md)
 
 ## Relaciones históricas de migraciones

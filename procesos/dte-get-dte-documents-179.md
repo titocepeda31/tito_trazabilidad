@@ -1,6 +1,6 @@
 # GET /dte/documents
 
-backend/private/dte.php:133
+backend/private/dte.php:179
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_documents | R | backend/private/dte.php | 136 |
-| sales | R | backend/private/dte.php | 136 |
+| dte_documents | R | backend/private/dte.php | 182 |
+| sales | R | backend/private/dte.php | 182 |
 
 ## Funciones llamadas (aproximación transitiva)
 

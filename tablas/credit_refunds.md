@@ -14,7 +14,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_refunds | R | backend/private/credit_operations.php | 390 |
 | credit_refunds | R | backend/private/credit_refund_allocations.php | 20 |
 | credit_refunds | R | backend/private/credit_refund_allocations.php | 23 |
-| credit_refunds | R | backend/private/dte.php | 68 |
+| credit_refunds | R | backend/private/dte.php | 114 |
 | credit_refunds | R | backend/private/habitual_credit.php | 80 |
 | credit_refunds | R | backend/private/habitual_credit.php | 154 |
 | credit_refunds | R | backend/private/monthly_collections.php | 123 |
@@ -30,7 +30,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 
 ## Relaciones históricas de migraciones

@@ -17,7 +17,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/client_import.php | 17 |
 | habitual_clients | R | backend/private/credit_operations.php | 250 |
 | habitual_clients | R | backend/private/dashboard_operations.php | 37 |
-| habitual_clients | R | backend/private/dte.php | 54 |
+| habitual_clients | R | backend/private/dte.php | 99 |
 | habitual_clients | R | backend/private/dte_commercial_mail.php | 43 |
 | habitual_clients | R | backend/private/dte_dispatch_guides.php | 40 |
 | habitual_clients | R | backend/private/habitual_credit.php | 58 |
@@ -81,7 +81,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /clients/import/preview](../procesos/client_import-post-clients-import-preview-41.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-288.md)

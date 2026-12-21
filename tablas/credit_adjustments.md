@@ -18,7 +18,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_adjustments | R | backend/private/credit_operations.php | 339 |
 | credit_adjustments | R | backend/private/credit_operations.php | 349 |
 | credit_adjustments | R | backend/private/dashboard_profit.php | 46 |
-| credit_adjustments | R | backend/private/dte.php | 71 |
+| credit_adjustments | R | backend/private/dte.php | 92 |
+| credit_adjustments | R | backend/private/dte.php | 117 |
 | credit_adjustments | R | backend/private/dte_credit_notes.php | 20 |
 | credit_adjustments | R | backend/private/dte_credit_notes.php | 31 |
 | credit_adjustments | R | backend/private/dte_debit_notes.php | 71 |
@@ -41,7 +42,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones
 

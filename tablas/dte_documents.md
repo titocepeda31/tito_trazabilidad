@@ -6,12 +6,12 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_documents | C | backend/private/dte.php | 155 |
-| dte_documents | R | backend/private/dte.php | 136 |
-| dte_documents | R | backend/private/dte.php | 140 |
-| dte_documents | R | backend/private/dte.php | 149 |
-| dte_documents | R | backend/private/dte.php | 152 |
-| dte_documents | R | backend/private/dte.php | 162 |
+| dte_documents | C | backend/private/dte.php | 201 |
+| dte_documents | R | backend/private/dte.php | 182 |
+| dte_documents | R | backend/private/dte.php | 186 |
+| dte_documents | R | backend/private/dte.php | 195 |
+| dte_documents | R | backend/private/dte.php | 198 |
+| dte_documents | R | backend/private/dte.php | 208 |
 | dte_documents | R | backend/private/dte_attempt_history.php | 57 |
 | dte_documents | R | backend/private/dte_card_policy.php | 92 |
 | dte_documents | R | backend/private/dte_commercial_emission.php | 76 |
@@ -21,18 +21,19 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_documents | R | backend/private/dte_guide_reconciliation.php | 64 |
 | dte_documents | R | backend/private/dte_originals.php | 105 |
 | dte_documents | R | backend/private/dte_originals.php | 139 |
-| dte_documents | R | backend/private/dte_provider_preview.php | 129 |
+| dte_documents | R | backend/private/dte_provider_preview.php | 132 |
 | dte_documents | R | backend/private/dte_registry.php | 102 |
-| dte_documents | R | backend/private/dte_sale_issue.php | 17 |
+| dte_documents | R | backend/private/dte_sale_issue.php | 20 |
+| dte_documents | R | backend/private/dte_sale_issue.php | 34 |
 | dte_documents | R | backend/private/dte_tax.php | 86 |
 | dte_documents | R | backend/private/dte_tax.php | 135 |
-| dte_documents | U | backend/private/dte.php | 165 |
+| dte_documents | U | backend/private/dte.php | 211 |
 
 ## Rutas candidatas
 
-- [GET /dte/documents](../procesos/dte-get-dte-documents-133.md)
+- [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones
 

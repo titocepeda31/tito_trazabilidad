@@ -6,14 +6,14 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_config_versions | C | backend/private/dte.php | 126 |
+| dte_config_versions | C | backend/private/dte.php | 172 |
 | dte_config_versions | R | backend/private/dte.php | 12 |
-| dte_config_versions | R | backend/private/dte.php | 120 |
+| dte_config_versions | R | backend/private/dte.php | 166 |
 
 ## Rutas candidatas
 
-- [POST /dte/config](../procesos/dte-post-dte-config-112.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/config](../procesos/dte-post-dte-config-158.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /products/import](../procesos/index-post-products-import-232.md)
 
 ## Relaciones históricas de migraciones

@@ -58,11 +58,11 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /sales/commercial-settings](procesos/direct_commercial_sales-get-sales-commercial-settings-97.md) — backend/private/direct_commercial_sales.php:97
 - [POST /sales/commercial-preview](procesos/direct_commercial_sales-post-sales-commercial-preview-101.md) — backend/private/direct_commercial_sales.php:101
 - [POST /sales/discount-approve](procesos/discount_approvals-post-sales-discount-approve-87.md) — backend/private/discount_approvals.php:87
-- [GET /dte/config](procesos/dte-get-dte-config-109.md) — backend/private/dte.php:109
-- [POST /dte/config](procesos/dte-post-dte-config-112.md) — backend/private/dte.php:112
-- [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-129.md) — backend/private/dte.php:129
-- [GET /dte/documents](procesos/dte-get-dte-documents-133.md) — backend/private/dte.php:133
-- [POST /dte/documents](procesos/dte-post-dte-documents-143.md) — backend/private/dte.php:143
+- [GET /dte/config](procesos/dte-get-dte-config-155.md) — backend/private/dte.php:155
+- [POST /dte/config](procesos/dte-post-dte-config-158.md) — backend/private/dte.php:158
+- [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-175.md) — backend/private/dte.php:175
+- [GET /dte/documents](procesos/dte-get-dte-documents-179.md) — backend/private/dte.php:179
+- [POST /dte/documents](procesos/dte-post-dte-documents-189.md) — backend/private/dte.php:189
 - [GET /dte/reviews](procesos/dte_attempt_reviews-get-dte-reviews-52.md) — backend/private/dte_attempt_reviews.php:52
 - [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — backend/private/dte_card_policy.php:51
 - [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — backend/private/dte_card_policy.php:55

@@ -9,6 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_installment_plans | C | backend/private/credit_installments.php | 58 |
 | credit_installment_plans | R | backend/private/credit_installments.php | 88 |
 | credit_installment_plans | R | backend/private/credit_refund_allocations.php | 13 |
+| credit_installment_plans | R | backend/private/dte.php | 80 |
 
 ## Rutas candidatas
 
@@ -18,6 +19,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones
 

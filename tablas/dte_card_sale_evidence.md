@@ -16,7 +16,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones
 

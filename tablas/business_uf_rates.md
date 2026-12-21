@@ -33,7 +33,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /currency/uf](../procesos/currency_units-post-currency-uf-69.md)
 - [POST /currency/uf/sync](../procesos/currency_units-post-currency-uf-sync-56.md)
 - [POST /currency/uf/sync-range](../procesos/currency_units-post-currency-uf-sync-range-51.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /products](../procesos/index-post-products-239.md)
 - [POST /products/import](../procesos/index-post-products-import-232.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)

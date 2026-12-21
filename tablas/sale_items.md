@@ -27,7 +27,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/customer_returns.php | 115 |
 | sale_items | R | backend/private/customer_returns.php | 180 |
 | sale_items | R | backend/private/dashboard_profit.php | 50 |
-| sale_items | R | backend/private/dte.php | 84 |
+| sale_items | R | backend/private/dte.php | 130 |
 | sale_items | R | backend/private/dte_dispatch_guides.php | 47 |
 | sale_items | R | backend/private/dte_sale_test.php | 97 |
 | sale_items | R | backend/private/habitual_credit.php | 169 |
@@ -51,7 +51,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /sales](../procesos/index-post-sales-288.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)

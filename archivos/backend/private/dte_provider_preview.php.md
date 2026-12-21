@@ -4,5 +4,5 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_documents | R | backend/private/dte_provider_preview.php | 129 |
-| dte_tax_reviews | R | backend/private/dte_provider_preview.php | 125 |
+| dte_documents | R | backend/private/dte_provider_preview.php | 132 |
+| dte_tax_reviews | R | backend/private/dte_provider_preview.php | 128 |

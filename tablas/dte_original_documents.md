@@ -31,7 +31,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /dte/originals](../procesos/dte_originals-get-dte-originals-110.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones
 

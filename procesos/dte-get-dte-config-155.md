@@ -1,6 +1,6 @@
 # GET /dte/config
 
-backend/private/dte.php:109
+backend/private/dte.php:155
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

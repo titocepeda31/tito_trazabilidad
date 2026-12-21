@@ -53,9 +53,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/delegated_permissions.php | 93 |
 | sales | R | backend/private/discount_approvals.php | 136 |
 | sales | R | backend/private/discount_approvals.php | 148 |
-| sales | R | backend/private/dte.php | 54 |
-| sales | R | backend/private/dte.php | 136 |
-| sales | R | backend/private/dte.php | 140 |
+| sales | R | backend/private/dte.php | 99 |
+| sales | R | backend/private/dte.php | 182 |
+| sales | R | backend/private/dte.php | 186 |
 | sales | R | backend/private/dte_card_policy.php | 71 |
 | sales | R | backend/private/dte_card_policy.php | 85 |
 | sales | R | backend/private/dte_commercial_emission.php | 67 |
@@ -65,7 +65,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/dte_dispatch_guides.php | 65 |
 | sales | R | backend/private/dte_nd_emission.php | 46 |
 | sales | R | backend/private/dte_registry.php | 105 |
-| sales | R | backend/private/dte_sale_issue.php | 11 |
+| sales | R | backend/private/dte_sale_issue.php | 14 |
+| sales | R | backend/private/dte_sale_issue.php | 27 |
 | sales | R | backend/private/dte_sale_test.php | 88 |
 | sales | R | backend/private/dte_sale_test.php | 134 |
 | sales | R | backend/private/habitual_credit.php | 166 |
@@ -123,7 +124,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
 - [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
 - [GET /dte/dispatch-guides](../procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md)
-- [GET /dte/documents](../procesos/dte-get-dte-documents-133.md)
+- [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
@@ -139,7 +140,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /dte/documents](../procesos/dte-post-dte-documents-143.md)
+- [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)

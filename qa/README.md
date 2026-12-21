@@ -49,8 +49,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [credit_cheque_collections](tablas/credit_cheque_collections.md) — 17 candidatos
 - [credit_cheque_events](tablas/credit_cheque_events.md) — 0 candidatos; sin cobertura detectada
 - [credit_cheques](tablas/credit_cheques.md) — 0 candidatos; sin cobertura detectada
-- [credit_initial_payment_lines](tablas/credit_initial_payment_lines.md) — 14 candidatos
-- [credit_installment_plans](tablas/credit_installment_plans.md) — 9 candidatos
+- [credit_initial_payment_lines](tablas/credit_initial_payment_lines.md) — 9 candidatos
+- [credit_installment_plans](tablas/credit_installment_plans.md) — 14 candidatos
 - [credit_payments](tablas/credit_payments.md) — 27 candidatos
 - [credit_refund_payment_links](tablas/credit_refund_payment_links.md) — 0 candidatos; sin cobertura detectada
 - [credit_refunds](tablas/credit_refunds.md) — 14 candidatos
@@ -213,7 +213,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/credit_cheque_collections.php](archivos/backend/private/credit_cheque_collections.php.md) — 8 candidatos
 - [backend/private/credit_cheques.php](archivos/backend/private/credit_cheques.php.md) — 17 candidatos
 - [backend/private/credit_installments.php](archivos/backend/private/credit_installments.php.md) — 13 candidatos
-- [backend/private/credit_mixed_initial.php](archivos/backend/private/credit_mixed_initial.php.md) — 18 candidatos
+- [backend/private/credit_mixed_initial.php](archivos/backend/private/credit_mixed_initial.php.md) — 13 candidatos
 - [backend/private/credit_operations.php](archivos/backend/private/credit_operations.php.md) — 39 candidatos
 - [backend/private/credit_refund_allocations.php](archivos/backend/private/credit_refund_allocations.php.md) — 8 candidatos
 - [backend/private/credit_uf.php](archivos/backend/private/credit_uf.php.md) — 18 candidatos
@@ -634,11 +634,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /sales/commercial-settings](procesos/direct_commercial_sales-get-sales-commercial-settings-97.md) — 0 candidatos; sin cobertura detectada
 - [POST /sales/commercial-preview](procesos/direct_commercial_sales-post-sales-commercial-preview-101.md) — 17 candidatos
 - [POST /sales/discount-approve](procesos/discount_approvals-post-sales-discount-approve-87.md) — 31 candidatos
-- [GET /dte/config](procesos/dte-get-dte-config-109.md) — 0 candidatos; sin cobertura detectada
-- [GET /dte/documents](procesos/dte-get-dte-documents-133.md) — 15 candidatos
-- [POST /dte/config](procesos/dte-post-dte-config-112.md) — 0 candidatos; sin cobertura detectada
-- [POST /dte/documents](procesos/dte-post-dte-documents-143.md) — 49 candidatos
-- [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-129.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/config](procesos/dte-get-dte-config-155.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/documents](procesos/dte-get-dte-documents-179.md) — 15 candidatos
+- [POST /dte/config](procesos/dte-post-dte-config-158.md) — 0 candidatos; sin cobertura detectada
+- [POST /dte/documents](procesos/dte-post-dte-documents-189.md) — 49 candidatos
+- [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-175.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/reviews](procesos/dte_attempt_reviews-get-dte-reviews-52.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — 0 candidatos; sin cobertura detectada
 - [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — 0 candidatos; sin cobertura detectada

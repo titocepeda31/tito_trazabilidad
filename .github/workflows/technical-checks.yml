@@ -22,7 +22,7 @@ jobs:
           coverage: none
       - run: bash scripts/check-backend.sh
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

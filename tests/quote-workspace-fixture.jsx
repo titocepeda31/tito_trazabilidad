@@ -9,6 +9,10 @@ const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'uni
 let writes=0;
 async function request(path,options){
  if(path==='/quotes')return {quotes:[quote]};
+ if(path.startsWith('/quotes/clients?q=')){const q=decodeURIComponent(path.split('=')[1]).toLowerCase();return {clients:[{id:1,name:'Cliente QA',rut:'11111111-1'},{id:2,name:'Otro cliente',rut:'22222222-2'}].filter(c=>(c.name+' '+c.rut).toLowerCase().includes(q))};}
+ if(path==='/quotes/41/mail')return {ready:true,configured:false,recipient:'qa@example.invalid',history:[],can_send:false};
+ if(path==='/sales/bank-transfer-settings')return {reference_ready:true,reference_required:true};
+ if(path==='/credit/installment-settings')return {available:false};
  if(path==='/currency/settings')return {quote_commercial_enabled:false,settings:{default_unit:'CLP'}};
  if(path==='/account/sales-location')return {warehouse_id:1,locations:[{id:1,name:'Bodega QA'}]};
  if(path==='/quotes/41')return {quote,items,events,advances,dispatches:[]};
@@ -18,4 +22,4 @@ async function request(path,options){
  throw Error('Solicitud inesperada: '+path);
 }
 window.quoteWrites=()=>writes;
-createRoot(document.getElementById('root')).render(<QuotesPanel products={[]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>);
+createRoot(document.getElementById('root')).render(<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>);

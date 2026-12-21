@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/QuotesPanel.jsx'
       - 'src/QuoteAdvancesPanel.jsx'
+      - 'src/QuoteClientPicker.jsx'
+      - 'src/QuoteConversionPanel.jsx'
       - 'src/quote-module.css'
       - 'tests/quote-workspace*'
       - 'tests/quoteWorkspace.browser.mjs'

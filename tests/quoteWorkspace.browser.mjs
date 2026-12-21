@@ -12,11 +12,26 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
    try{
     page.on('dialog',d=>d.accept());
     await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+    await page.getByRole('button',{name:'+ Nueva cotización'}).click();
+    const combo=page.getByRole('combobox',{name:'Cliente registrado (obligatorio)'});
+    await combo.fill('11111111-1');
+    await page.getByRole('option',{name:/Cliente QA/}).waitFor();
+    await combo.press('ArrowDown');
+    await combo.press('Enter');
+    assert.match(await combo.inputValue(),/Cliente QA/);
+    assert.equal(await page.getByRole('button',{name:'Buscar cliente',exact:true}).count(),0);
+    await page.getByLabel('Agregar producto').fill('EQ-QA');
+    await page.getByRole('button',{name:/Equipo QA/}).click();
+    await page.getByRole('button',{name:'Guardar borrador'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Guardar borrador'}).isEnabled(),true);
+    assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.getByRole('button',{name:/Volver a cotizaciones/}).click();
     await page.getByRole('button',{name:'Ver',exact:true}).click();
     const nav=page.getByRole('navigation',{name:'Secciones de cotización'});
     await nav.waitFor();
     assert.equal(await page.locator('.quote-print').isVisible(),true);
-    await nav.getByRole('button',{name:'Anticipos y venta'}).click();
+    await nav.getByRole('button',{name:'Venta y reservas'}).click();
     assert.equal(await page.getByRole('button',{name:'Preparar venta'}).count(),0);
     assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
     await nav.getByRole('button',{name:'Envío y aceptación'}).click();
@@ -35,9 +50,11 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
     await page.waitForFunction(()=>window.quoteWrites()===2);
     await nav.getByRole('button',{name:'Historial',exact:true}).click();
     await page.getByText('Aceptación registrada',{exact:true}).waitFor();
-    await nav.getByRole('button',{name:'Anticipos y venta'}).click();
+    await nav.getByRole('button',{name:'Venta y reservas'}).click();
     await page.getByRole('button',{name:'Preparar venta'}).waitFor();
-    await page.getByRole('button',{name:/Anticipos ·/}).click();
+    await nav.getByRole('button',{name:'Anticipos',exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:'Preparar venta'}).count(),0);
+    await page.getByRole('button',{name:'Gestionar anticipos'}).click();
     const amount=page.getByLabel('Monto en pesos (CLP)');
     await amount.fill('380000');
     assert.match(await page.locator('.quote-advance-amount').textContent(),/380\.000/);
@@ -50,8 +67,9 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
     await page.getByRole('button',{name:'Historial',exact:true}).click();
     await page.getByText('Sin movimientos.',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Registrar movimiento'}).click();
-    assert.equal(await amount.inputValue(),'380000');
+    assert.equal(await amount.inputValue(),'380.000');
     assert.equal(await page.evaluate(()=>window.quoteWrites()),2);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
    }finally{await page.close();}
   }
  }finally{await browser?.close();await server.close();}

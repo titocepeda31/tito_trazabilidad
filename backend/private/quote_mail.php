@@ -13,6 +13,10 @@ function quoteMailAddress(mixed $v):?string{
     return is_string($v)&&strlen($v)<=254&&preg_match('/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/D',$v)&&filter_var($v,FILTER_VALIDATE_EMAIL)?$v:null;
 }
 function quoteMailConfig(int $biz):?array{
+    $db=db();if(companyMailReady($db)){
+        $r=companyMailRow($db,$biz);
+        if($r)return (bool)$r['enabled']&&$r['test_status']==='accepted'?companyMailRuntime($r,$biz):null;
+    }
     if(getenv('TITO_QUOTE_MAIL_ENABLED_'.$biz)!=='1'||!function_exists('mail'))return null;
     $from=quoteMailAddress(getenv('TITO_QUOTE_MAIL_FROM_'.$biz));
     $url=getenv('TITO_QUOTE_PUBLIC_URL_'.$biz);
@@ -58,6 +62,7 @@ function quoteMailText(array $snapshot,string $url):string{
 function quoteMailSend(array $cfg,string $recipient,array $snapshot,string $token,string $rid):bool{
     $subject='Cotizacion #'.$snapshot['quote_id'].' - revise y responda';
     $url=$cfg['url'].'#cotizacion='.$token;
+    if(($cfg['transport']??null)==='smtp')return companyMailSmtpSend($cfg,$recipient,$subject,quoteMailText($snapshot,$url),'quote-'.$rid);
     return mail($recipient,$subject,quoteMailText($snapshot,$url),['From'=>$cfg['from'],'MIME-Version'=>'1.0','Content-Type'=>'text/plain; charset=UTF-8','Content-Transfer-Encoding'=>'8bit','Message-ID'=>'<quote-'.$rid.'@'.substr(strrchr($cfg['from'],'@'),1).'>']);
 }
 function quoteMailPublicToken(array $b,array $allowed):string{
@@ -87,7 +92,7 @@ function registerQuoteMailRoutes(RouteCollectorProxy $group):void{
             originLockCompany($db,$biz);$q=quoteLock($db,$biz,$qid);
             $prior=quoteMailRow($db,'business_id=? AND request_id=?',[$biz,$rid],true);
             if($prior){if((int)$prior['actor_id']!==$uid||(int)$prior['quote_id']!==$qid||!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada con otros datos.',409);$db->commit();return respond($response,['ok'=>true,'status'=>$prior['status'],'mail_id'=>(int)$prior['id'],'reused'=>true]);}
-            $cfg=quoteMailConfig($biz);if(!$cfg)fail('Configura el correo de esta empresa en el servidor.',503);
+            $cfg=quoteMailConfig($biz);if(!$cfg)fail('Configura y activa el correo de esta empresa en Administración.',503);
             if((int)$q['revision']!==$revision||!in_array($q['status'],['draft','sent'],true)||$q['valid_until']<quoteToday()||!quoteMailActiveClient($db,$biz,$q,true))fail('Cotización modificada, vencida o no elegible.',409);
             $recipient=quoteMailRecipient($db,$biz,$q);if(!$recipient||$recipient!==$b['recipient'])fail('El correo registrado del cliente cambió o no es válido.',409);
             $target=$revision+($q['status']==='draft'?1:0);
@@ -106,7 +111,7 @@ function registerQuoteMailRoutes(RouteCollectorProxy $group):void{
             $status=!$sent?'failed':(((int)$q['revision']===$revision&&$q['status']===$from&&$q['valid_until']>=quoteToday()&&quoteMailActiveClient($db,$biz,$q,true))?'queued':'stale');
             if($status==='queued'){
                 if($from==='draft'){$s=$db->prepare("UPDATE quotes SET status='sent',revision=revision+1 WHERE business_id=? AND id=?");$s->execute([$biz,$qid]);}
-                quoteEvent($db,$biz,$qid,$uid,$from==='draft'?'sent':'email_queued',$from,'sent','Correo aceptado por el transporte local; entrega no confirmada.',['source'=>'system_email','mail_id'=>$id,'recipient'=>$recipient],null,null);
+                quoteEvent($db,$biz,$qid,$uid,$from==='draft'?'sent':'email_queued',$from,'sent','Correo aceptado por el transporte configurado; entrega no confirmada.',['source'=>'system_email','mail_id'=>$id,'recipient'=>$recipient],null,null);
             }
             $s=$db->prepare('UPDATE quote_mail_deliveries SET status=?,finished_at=UTC_TIMESTAMP() WHERE business_id=? AND id=?');$s->execute([$status,$biz,$id]);$db->commit();
             return respond($response,['ok'=>true,'status'=>$status,'mail_id'=>$id],201);

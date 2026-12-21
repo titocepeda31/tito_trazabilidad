@@ -2434,6 +2434,31 @@
         "src/PublicQuoteResponse.jsx",
         "backend/private/quote_mail.php"
       ]
+    },
+    {
+      "id": "MAIL-01",
+      "group": "Configuración de correo",
+      "expected": "Configuración SMTP cifrada por empresa, prueba al administrador, activación posterior, envío de cotización y revisión de enlace; sin credenciales en respuestas",
+      "routes": [
+        "/settings/mail",
+        "/settings/mail/test",
+        "/settings/mail/enable",
+        "/quotes/{id:[0-9]+}/mail"
+      ],
+      "tables": [
+        "company_mail_settings",
+        "quote_mail_deliveries"
+      ],
+      "files": [
+        "database/107_company_mail_settings.sql",
+        "tests/qa/company-mail.sh"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/CompanyMailPanel.jsx",
+        "backend/private/company_mail.php",
+        "backend/private/quote_mail.php"
+      ]
     }
   ]
 }

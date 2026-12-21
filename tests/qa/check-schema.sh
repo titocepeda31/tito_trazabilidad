@@ -475,3 +475,29 @@ expect_status 201 "$token" "/credit/accounts/$alertAid/payments" '{"request_id":
 get_qa "$token" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
 get_qa "$token" '/reports/management-dashboard?period=all_time' | jq -e --argjson b "$before" '.financial.receivables_clp==($b.financial.receivables_clp-800) and .receivables.overdue_clp==($b.receivables.overdue_clp-800) and .receivables.accounts_collected==($b.receivables.accounts_collected+1)'
 echo 'RT010/013 overdue alerts, partial payment, dashboard and settlement passed'
+
+# DTE internal drafts only; no provider credentials or transmission.
+sql -e "INSERT INTO business_profiles (business_id,legal_name,tax_id,address,city,email) VALUES (1,'QA Empresa A','11111111-1','QA Calle 1','Talca','qa@example.invalid') ON DUPLICATE KEY UPDATE legal_name=VALUES(legal_name),tax_id=VALUES(tax_id),address=VALUES(address),city=VALUES(city),email=VALUES(email)"
+cfg='{"request_id":"d0000000-0000-4000-8000-000000000001","expected_config_id":null,"business_activity":"Comercio QA","activity_code":"475201","commune":"Talca","price_basis":"gross","evidence_reference":"QA synthetic only"}'
+expect_status 201 "$token" /dte/config "$cfg"
+cid=$(jq -er '.config_id' "$qa_tmp/response.json")
+get_qa "$token" /dte/config | jq -e '.production_enabled==false and .sandbox_key_configured==false'
+draft=$(jq -nc --argjson s "$saleid" --argjson c "$cid" '{request_id:"d0000000-0000-4000-8000-000000000002",sale_id:$s,config_id:$c,document_type:39}')
+expect_status 403 "$cashier" /dte/documents "$draft"
+expect_status 201 "$token" /dte/documents "$draft"
+did=$(jq -er '.document_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /dte/documents "$draft"
+expect_status 409 "$token" /dte/documents "$(jq -c '.request_id="d0000000-0000-4000-8000-000000000003"' <<< "$draft")"
+get_qa "$token" "/dte/documents/$did" | jq -e '.document.status=="draft" and .document.snapshot.document_type==39 and .document.snapshot.commercial_total_clp==2000 and .document.snapshot.official_folio==null'
+test "$(httpget "$other" "/dte/documents/$did")" = 404
+expect_status 200 "$token" "/dte/documents/$did/discard" '{"reason":"QA change document type"}'
+expect_status 200 "$token" "/dte/documents/$did/discard" '{"reason":"QA change document type"}'
+# Historical tax identity fixture, not a change to a real sale.
+invoice=$(jq -c '.request_id="d0000000-0000-4000-8000-000000000004" | .document_type=33' <<< "$draft")
+expect_status 422 "$token" /dte/documents "$invoice"
+sql -e "UPDATE habitual_clients SET rut='22222222-2',business_activity='Comercio QA',address='QA Calle 2',commune='Talca' WHERE id=101 AND business_id=1; UPDATE sales SET client_rut_snapshot='22222222-2' WHERE id=$saleid AND business_id=1"
+expect_status 201 "$token" /dte/documents "$invoice"
+fid=$(jq -er '.document_id' "$qa_tmp/response.json")
+get_qa "$token" "/dte/documents/$fid" | jq -e '.document.status=="draft" and .document.snapshot.document_type==33 and .document.snapshot.commercial_total_clp==2000 and .document.snapshot.official_folio==null and .document.snapshot.recipient.client_id==101'
+test "$(sql -e "SELECT COUNT(*) FROM dte_documents WHERE sale_id=$saleid AND status='draft'")" = 1
+echo 'DTE internal receipt and invoice drafts, identity guard, discard and isolation passed'

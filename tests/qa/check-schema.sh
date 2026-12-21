@@ -11,6 +11,8 @@ cleanup() {
   if [[ -n "${qa_tmp:-}" ]]; then
     if [[ -f "$qa_tmp/mixed_payments.php" ]]; then cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php; fi
     if [[ -f "$qa_tmp/bank_transfers.php" ]]; then cp "$qa_tmp/bank_transfers.php" backend/private/bank_transfers.php; fi
+    if [[ -f "$qa_tmp/dte_sandbox.php" ]]; then cp "$qa_tmp/dte_sandbox.php" backend/private/dte_sandbox.php; fi
+    if [[ -f "$qa_tmp/dte_lab.php" ]]; then cp "$qa_tmp/dte_lab.php" backend/private/dte_lab.php; fi
     rm -rf "$qa_tmp"
   fi
   rm -f backend/private/config.php
@@ -510,6 +512,7 @@ echo 'DTE internal receipt and invoice drafts, identity guard, discard and isola
 source tests/qa/qa01-references.sh
 
 source tests/qa/dte-mixed-review.sh
+source tests/qa/dte-mixed-sandbox.sh
 
 # Retain historical draft evidence, but close the synthetic draft before returning stock.
 expect_status 200 "$token" "/dte/documents/$mix_inv/discard" '{"reason":"QA combined regression before return"}'

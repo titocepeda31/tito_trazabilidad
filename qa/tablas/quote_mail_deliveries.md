@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | COT-05 | P0 | Cotizaciones | ruta candidata: POST /public/quote/preview; ruta candidata: POST /public/quote/respond; tabla matriz QA |
+| MAIL-01 | P0 | Configuración de correo | tabla matriz QA |

@@ -17,8 +17,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | quotes | R | backend/private/habitual_credit.php | 166 |
 | quotes | R | backend/private/management_dashboard.php | 93 |
 | quotes | R | backend/private/management_dashboard.php | 95 |
-| quotes | R | backend/private/quote_mail.php | 73 |
-| quotes | R | backend/private/quote_mail.php | 121 |
+| quotes | R | backend/private/quote_mail.php | 78 |
+| quotes | R | backend/private/quote_mail.php | 126 |
 | quotes | R | backend/private/quotes.php | 44 |
 | quotes | R | backend/private/quotes.php | 141 |
 | quotes | R | backend/private/quotes.php | 148 |
@@ -27,8 +27,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | quotes | R | backend/private/quotes.php | 289 |
 | quotes | R | backend/private/quotes.php | 339 |
 | quotes | R | backend/private/users_sales.php | 96 |
-| quotes | U | backend/private/quote_mail.php | 108 |
-| quotes | U | backend/private/quote_mail.php | 135 |
+| quotes | U | backend/private/quote_mail.php | 113 |
+| quotes | U | backend/private/quote_mail.php | 140 |
 | quotes | U | backend/private/quotes.php | 333 |
 | quotes | U | backend/private/quotes.php | 387 |
 | quotes | U | backend/private/quotes.php | 412 |
@@ -45,11 +45,11 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /products](../procesos/index-post-products-240.md)
-- [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-117.md)
-- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-125.md)
+- [POST /products](../procesos/index-post-products-241.md)
+- [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
+- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)
-- [POST /sales](../procesos/index-post-sales-289.md)
+- [POST /sales](../procesos/index-post-sales-290.md)
 
 ## Relaciones históricas de migraciones
 

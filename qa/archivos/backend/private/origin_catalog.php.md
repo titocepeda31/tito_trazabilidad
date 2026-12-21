@@ -21,6 +21,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | INV-02 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products |
 | INV-03 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products |
 | INV-04 | P0 | Inventario | ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products |
+| MAIL-01 | P0 | Configuración de correo | ruta candidata: POST /settings/mail; ruta candidata: POST /settings/mail/enable; ruta candidata: POST /settings/mail/test |
 | POS-01 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products |
 | POS-02 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products |
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products |

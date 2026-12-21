@@ -13,7 +13,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-125.md)
+- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)
 
 ## Relaciones históricas de migraciones

@@ -32,6 +32,10 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /clients/import](procesos/client_import-post-clients-import-53.md) — backend/private/client_import.php:53
 - [POST /currency/operation-preview](procesos/commercial_prices-post-currency-operation-preview-91.md) — backend/private/commercial_prices.php:91
 - [GET /commissions/monthly](procesos/commission_monthly_report-get-commissions-monthly-51.md) — backend/private/commission_monthly_report.php:51
+- [GET /settings/mail](procesos/company_mail-get-settings-mail-90.md) — backend/private/company_mail.php:90
+- [POST /settings/mail](procesos/company_mail-post-settings-mail-94.md) — backend/private/company_mail.php:94
+- [POST /settings/mail/test](procesos/company_mail-post-settings-mail-test-110.md) — backend/private/company_mail.php:110
+- [POST /settings/mail/enable](procesos/company_mail-post-settings-mail-enable-126.md) — backend/private/company_mail.php:126
 - [GET /credit/approvals](procesos/credit_approvals-get-credit-approvals-33.md) — backend/private/credit_approvals.php:33
 - [GET /credit/approvals/mine/{rid}](procesos/credit_approvals-get-credit-approvals-mine-rid-39.md) — backend/private/credit_approvals.php:39
 - [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — backend/private/credit_approvals.php:59
@@ -125,8 +129,8 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /incidents](procesos/qa_incidents-get-incidents-30.md) — backend/private/qa_incidents.php:30
 - [POST /incidents](procesos/qa_incidents-post-incidents-48.md) — backend/private/qa_incidents.php:48
 - [POST /quotes/commercial-preview](procesos/quote_commercial-post-quotes-commercial-preview-90.md) — backend/private/quote_commercial.php:90
-- [POST /public/quote/preview](procesos/quote_mail-post-public-quote-preview-117.md) — backend/private/quote_mail.php:117
-- [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-125.md) — backend/private/quote_mail.php:125
+- [POST /public/quote/preview](procesos/quote_mail-post-public-quote-preview-122.md) — backend/private/quote_mail.php:122
+- [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-130.md) — backend/private/quote_mail.php:130
 - [GET /quotes/followups](procesos/quotes-get-quotes-followups-135.md) — backend/private/quotes.php:135
 - [GET /quotes/clients](procesos/quotes-get-quotes-clients-194.md) — backend/private/quotes.php:194
 - [GET /quotes](procesos/quotes-get-quotes-203.md) — backend/private/quotes.php:203
@@ -183,16 +187,16 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /warranties/policies](procesos/warranties-get-warranties-policies-122.md) — backend/private/warranties.php:122
 - [POST /warranties/policies](procesos/warranties-post-warranties-policies-126.md) — backend/private/warranties.php:126
 - [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-141.md) — backend/private/warranties.php:141
-- [GET /health](procesos/index-get-health-169.md) — backend/public/index.php:169
-- [POST /auth/login](procesos/index-post-auth-login-174.md) — backend/public/index.php:174
-- [GET /me](procesos/index-get-me-217.md) — backend/public/index.php:217
-- [POST /auth/logout](procesos/index-post-auth-logout-220.md) — backend/public/index.php:220
-- [GET /products](procesos/index-get-products-226.md) — backend/public/index.php:226
-- [POST /products/import](procesos/index-post-products-import-233.md) — backend/public/index.php:233
-- [POST /products](procesos/index-post-products-240.md) — backend/public/index.php:240
-- [GET /sales](procesos/index-get-sales-279.md) — backend/public/index.php:279
-- [POST /sales](procesos/index-post-sales-289.md) — backend/public/index.php:289
-- [POST /stock/adjust](procesos/index-post-stock-adjust-481.md) — backend/public/index.php:481
+- [GET /health](procesos/index-get-health-170.md) — backend/public/index.php:170
+- [POST /auth/login](procesos/index-post-auth-login-175.md) — backend/public/index.php:175
+- [GET /me](procesos/index-get-me-218.md) — backend/public/index.php:218
+- [POST /auth/logout](procesos/index-post-auth-logout-221.md) — backend/public/index.php:221
+- [GET /products](procesos/index-get-products-227.md) — backend/public/index.php:227
+- [POST /products/import](procesos/index-post-products-import-234.md) — backend/public/index.php:234
+- [POST /products](procesos/index-post-products-241.md) — backend/public/index.php:241
+- [GET /sales](procesos/index-get-sales-280.md) — backend/public/index.php:280
+- [POST /sales](procesos/index-post-sales-290.md) — backend/public/index.php:290
+- [POST /stock/adjust](procesos/index-post-stock-adjust-482.md) — backend/public/index.php:482
 
 ## Tablas
 
@@ -233,6 +237,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [cash_policy](tablas/cash_policy.md)
 - [cash_sessions](tablas/cash_sessions.md)
 - [client_import_batches](tablas/client_import_batches.md)
+- [company_mail_settings](tablas/company_mail_settings.md)
 - [credit_accounts](tablas/credit_accounts.md)
 - [credit_adjustment_items](tablas/credit_adjustment_items.md)
 - [credit_adjustments](tablas/credit_adjustments.md)

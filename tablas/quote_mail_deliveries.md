@@ -6,16 +6,16 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quote_mail_deliveries | C | backend/private/quote_mail.php | 97 |
-| quote_mail_deliveries | R | backend/private/quote_mail.php | 26 |
-| quote_mail_deliveries | R | backend/private/quote_mail.php | 76 |
-| quote_mail_deliveries | U | backend/private/quote_mail.php | 111 |
-| quote_mail_deliveries | U | backend/private/quote_mail.php | 136 |
+| quote_mail_deliveries | C | backend/private/quote_mail.php | 102 |
+| quote_mail_deliveries | R | backend/private/quote_mail.php | 30 |
+| quote_mail_deliveries | R | backend/private/quote_mail.php | 81 |
+| quote_mail_deliveries | U | backend/private/quote_mail.php | 116 |
+| quote_mail_deliveries | U | backend/private/quote_mail.php | 141 |
 
 ## Rutas candidatas
 
-- [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-117.md)
-- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-125.md)
+- [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
+- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 
 ## Relaciones históricas de migraciones
 

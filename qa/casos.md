@@ -229,6 +229,10 @@ P0: Serie única y trazabilidad
 
 P0: Rollback ante fallo intermedio
 
+## MAIL-01 — Configuración de correo
+
+P0: Configuración SMTP cifrada por empresa, prueba al administrador, activación posterior, envío de cotización y revisión de enlace; sin credenciales en respuestas
+
 ## POS-01 — Ventas POS
 
 P0: Venta contado con stock y caja correctos

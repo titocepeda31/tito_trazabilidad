@@ -1,6 +1,6 @@
-# POST /public/quote/preview
+# GET /products
 
-backend/private/quote_mail.php:117
+backend/public/index.php:227
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,11 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quotes | R | backend/private/quote_mail.php | 121 |
+| products | R | backend/public/index.php | 229 |
+| serial_product_controls | R | backend/public/index.php | 229 |
 
 ## Funciones llamadas (aproximación transitiva)
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/private/quote_mail.php | 31 |
-| quote_mail_deliveries | R | backend/private/quote_mail.php | 26 |

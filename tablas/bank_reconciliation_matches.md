@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/bank-reconciliation/reverse](../procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-151.md)
-- [POST /sales](../procesos/index-post-sales-289.md)
+- [POST /sales](../procesos/index-post-sales-290.md)
 
 ## Relaciones históricas de migraciones
 

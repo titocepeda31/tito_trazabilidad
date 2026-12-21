@@ -93,9 +93,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
 | users | R | backend/private/warranties.php | 152 |
-| users | R | backend/public/index.php | 181 |
-| users | R | backend/public/index.php | 196 |
-| users | R | backend/public/index.php | 282 |
+| users | R | backend/public/index.php | 182 |
+| users | R | backend/public/index.php | 197 |
+| users | R | backend/public/index.php | 283 |
 | users | U | backend/private/pilot_completion.php | 29 |
 | users | U | backend/private/users_sales.php | 174 |
 | users | U | backend/private/warehouses.php | 424 |
@@ -130,7 +130,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)
 - [GET /returns](../procesos/customer_returns-get-returns-11.md)
 - [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-19.md)
-- [GET /sales](../procesos/index-get-sales-279.md)
+- [GET /sales](../procesos/index-get-sales-280.md)
 - [GET /sales/discount-requests](../procesos/remote_discount_requests-get-sales-discount-requests-193.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
@@ -141,7 +141,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouse-adjustments](../procesos/pilot_completion-get-warehouse-adjustments-42.md)
 - [GET /warehouse-transfers](../procesos/warehouses-get-warehouse-transfers-570.md)
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
-- [POST /auth/login](../procesos/index-post-auth-login-174.md)
+- [POST /auth/login](../procesos/index-post-auth-login-175.md)
 - [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-281.md)
 - [POST /cash/policy](../procesos/cash_register-post-cash-policy-506.md)
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-398.md)
@@ -150,7 +150,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
-- [POST /sales](../procesos/index-post-sales-289.md)
+- [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
@@ -181,6 +181,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - business_uf_rates → users (database/038_currency_units.sql:22)
 - cash_drawer_fund_history → users (database/085_cash_drawer_fund_history.sql:17)
 - client_import_batches → users (database/035_client_import_batches.sql:19)
+- company_mail_settings → users (database/107_company_mail_settings.sql:17)
 - credit_cheque_collections → users (database/099_credit_cheque_collections.sql:16)
 - credit_cheque_events → users (database/098_credit_cheques.sql:43)
 - credit_cheques → users (database/098_credit_cheques.sql:23)

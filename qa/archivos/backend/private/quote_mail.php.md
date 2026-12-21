@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | tabla candidata: quote_items; tabla candidata: quotes |
 | COT-04 | P0 | Cotizaciones | tabla candidata: quote_items; tabla candidata: quotes |
 | COT-05 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo); ruta candidata: POST /public/quote/preview; ruta candidata: POST /public/quote/respond; tabla candidata: habitual_clients; tabla candidata: quote_items; tabla candidata: quote_mail_deliveries; tabla candidata: quotes |
+| MAIL-01 | P0 | Configuración de correo | módulo PROJECT_MAP (orientativo); tabla candidata: quote_mail_deliveries |

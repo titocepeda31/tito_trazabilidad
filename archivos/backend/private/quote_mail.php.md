@@ -4,15 +4,15 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/private/quote_mail.php | 31 |
-| habitual_clients | R | backend/private/quote_mail.php | 37 |
-| quote_items | R | backend/private/quote_mail.php | 43 |
-| quote_mail_deliveries | C | backend/private/quote_mail.php | 97 |
-| quote_mail_deliveries | R | backend/private/quote_mail.php | 26 |
-| quote_mail_deliveries | R | backend/private/quote_mail.php | 76 |
-| quote_mail_deliveries | U | backend/private/quote_mail.php | 111 |
-| quote_mail_deliveries | U | backend/private/quote_mail.php | 136 |
-| quotes | R | backend/private/quote_mail.php | 73 |
-| quotes | R | backend/private/quote_mail.php | 121 |
-| quotes | U | backend/private/quote_mail.php | 108 |
-| quotes | U | backend/private/quote_mail.php | 135 |
+| habitual_clients | R | backend/private/quote_mail.php | 35 |
+| habitual_clients | R | backend/private/quote_mail.php | 41 |
+| quote_items | R | backend/private/quote_mail.php | 47 |
+| quote_mail_deliveries | C | backend/private/quote_mail.php | 102 |
+| quote_mail_deliveries | R | backend/private/quote_mail.php | 30 |
+| quote_mail_deliveries | R | backend/private/quote_mail.php | 81 |
+| quote_mail_deliveries | U | backend/private/quote_mail.php | 116 |
+| quote_mail_deliveries | U | backend/private/quote_mail.php | 141 |
+| quotes | R | backend/private/quote_mail.php | 78 |
+| quotes | R | backend/private/quote_mail.php | 126 |
+| quotes | U | backend/private/quote_mail.php | 113 |
+| quotes | U | backend/private/quote_mail.php | 140 |

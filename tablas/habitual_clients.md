@@ -33,8 +33,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/pilot_setup.php | 35 |
 | habitual_clients | R | backend/private/pos_clients.php | 21 |
 | habitual_clients | R | backend/private/pos_clients.php | 33 |
-| habitual_clients | R | backend/private/quote_mail.php | 31 |
-| habitual_clients | R | backend/private/quote_mail.php | 37 |
+| habitual_clients | R | backend/private/quote_mail.php | 35 |
+| habitual_clients | R | backend/private/quote_mail.php | 41 |
 | habitual_clients | R | backend/private/quotes.php | 121 |
 | habitual_clients | R | backend/private/quotes.php | 199 |
 | habitual_clients | R | backend/private/quotes.php | 297 |
@@ -52,7 +52,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/service_cases.php | 283 |
 | habitual_clients | R | backend/private/traceability.php | 76 |
 | habitual_clients | R | backend/private/warranties.php | 96 |
-| habitual_clients | R | backend/public/index.php | 390 |
+| habitual_clients | R | backend/public/index.php | 391 |
 | habitual_clients | U | backend/private/habitual_credit.php | 204 |
 | habitual_clients | U | backend/private/habitual_credit.php | 241 |
 
@@ -84,11 +84,11 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-117.md)
-- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-125.md)
+- [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
+- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
-- [POST /sales](../procesos/index-post-sales-289.md)
+- [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 

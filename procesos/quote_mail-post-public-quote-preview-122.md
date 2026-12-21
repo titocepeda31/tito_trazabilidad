@@ -1,6 +1,6 @@
-# POST /auth/logout
+# POST /public/quote/preview
 
-backend/public/index.php:220
+backend/private/quote_mail.php:122
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,9 +8,11 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sessions | D | backend/public/index.php | 222 |
+| quotes | R | backend/private/quote_mail.php | 126 |
 
 ## Funciones llamadas (aproximación transitiva)
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| habitual_clients | R | backend/private/quote_mail.php | 35 |
+| quote_mail_deliveries | R | backend/private/quote_mail.php | 30 |

@@ -1,17 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
 test('cotizaciones: pestañas, aceptación manual, impresión, motivos e historial',async()=>{
  const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});
- await server.listen();let browser;
+ await server.listen();let browser;mkdirSync('test-results/quote-workspace',{recursive:true});
  try{
   browser=await chromium.launch({headless:true});
-  for(const viewport of [{width:1280,height:800},{width:390,height:700}]){
+  for(const viewport of [{width:1280,height:800},{width:834,height:1100},{width:390,height:700}]){
    const page=await browser.newPage({viewport});
    try{
     page.on('dialog',d=>d.accept());
     await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+    await page.getByRole('button',{name:'Ver',exact:true}).waitFor();
+    await page.screenshot({path:'test-results/quote-workspace/list-'+viewport.width+'.png',fullPage:true});
     await page.getByRole('button',{name:'+ Nueva cotización'}).click();
     const combo=page.getByRole('combobox',{name:'Cliente registrado (obligatorio)'});
     await combo.fill('11111111-1');
@@ -23,6 +26,7 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
     await page.getByLabel('Agregar producto').fill('EQ-QA');
     await page.getByRole('button',{name:/Equipo QA/}).click();
     await page.getByRole('button',{name:'Guardar borrador'}).waitFor();
+    await page.screenshot({path:'test-results/quote-workspace/editor-'+viewport.width+'.png',fullPage:true});
     assert.equal(await page.getByRole('button',{name:'Guardar borrador'}).isEnabled(),true);
     assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
@@ -52,6 +56,10 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
     await page.getByText('Aceptación registrada',{exact:true}).waitFor();
     await nav.getByRole('button',{name:'Venta y reservas'}).click();
     await page.getByRole('button',{name:'Preparar venta'}).waitFor();
+    await page.getByRole('button',{name:'Preparar venta'}).click();
+    await page.getByRole('heading',{name:'Productos y total'}).waitFor();
+    await page.screenshot({path:'test-results/quote-workspace/venta-'+viewport.width+'.png',fullPage:true});
+    await page.getByRole('button',{name:'← Volver a cotización'}).click();
     await nav.getByRole('button',{name:'Anticipos',exact:true}).click();
     assert.equal(await page.getByRole('button',{name:'Preparar venta'}).count(),0);
     await page.getByRole('button',{name:'Gestionar anticipos'}).click();
@@ -64,6 +72,7 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
     assert.equal(await confirm.isDisabled(),true);
     await page.getByLabel('Motivo (obligatorio)').fill('QA anticipo');
     assert.equal(await confirm.isEnabled(),true);
+    await page.screenshot({path:'test-results/quote-workspace/anticipos-'+viewport.width+'.png',fullPage:true});
     await page.getByRole('button',{name:'Historial',exact:true}).click();
     await page.getByText('Sin movimientos.',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Registrar movimiento'}).click();

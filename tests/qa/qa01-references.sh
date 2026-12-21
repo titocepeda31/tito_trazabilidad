@@ -8,6 +8,19 @@ qa_accept() {
   revision=$(get_qa "$token" "/quotes/$q" | jq -er '.quote.revision|tonumber')
   post "/quotes/$q/status" "$(jq -nc --arg rid "$(qa_uuid)" --argjson rev "$revision" '{request_id:$rid,revision:$rev,status:"accepted",note:"QA simulated acceptance"}')" | jq -e '.ok'
 }
+# Additional mixed transfer scenario on CI-only enabled checkout.
+sql -e "UPDATE products SET stock_qty=stock_qty+6 WHERE id=901 AND business_id=1"
+mixed_bank=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .payments[1].method="transferencia" | .payments[1].reference="QA-DEP-001"' <<< "$mixed")
+stock_before=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+expect_status 409 "$cashier" /sales "$mixed_bank"
+test "$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")" = "$stock_before"
+mixed_bank=$(jq -c '.payments[1].reference="QA-MIX-TRANSFER"' <<< "$mixed_bank")
+expect_status 201 "$cashier" /sales "$mixed_bank"
+mix_bank_id=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /sales "$mixed_bank"
+test "$(sql -e "SELECT COUNT(*) FROM sale_payment_lines WHERE sale_id=$mix_bank_id AND method='transferencia' AND reference='QA-MIX-TRANSFER' AND amount_clp=1200")" = 1
+test "$(sql -e "SELECT SUM(amount_clp) FROM sale_payment_lines WHERE sale_id=$mix_bank_id")" = 2000
+echo 'RT011 mixed cash and bank transfer: duplicate rejected, valid sale and replay passed'
 # Restore both guards before checking individual payments on real, unmodified code.
 kill "$api_pid" "$api_pid_2"
 wait "$api_pid" || true
@@ -57,6 +70,11 @@ payment=$(jq -c '.reference="QA-CREDIT-01"' <<< "$payment")
 expect_status 201 "$token" /credit/accounts/304/payments "$payment"
 expect_status 200 "$token" /credit/accounts/304/payments "$payment"
 expect_status 409 "$token" "/quotes/$qid/advances" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .reference="QA-CREDIT-01"' <<< "$advance")"
+# Tenant B needs its own legitimate sales location, drawer and open turn.
+sql -e "UPDATE warehouses SET code='local',is_sales_location=1 WHERE id=903 AND business_id=2; UPDATE users SET sales_warehouse_id=903 WHERE id=21 AND business_id=2"
+expect_status 201 "$other" /cash/drawers '{"warehouse_id":903,"code":"QA-B-DRAWER","name":"QA B Drawer","cashier_id":21,"default_opening_clp":10000,"reason":"QA tenant B funds"}'
+bdrawer=$(jq -er '.drawer_id' "$qa_tmp/response.json")
+expect_status 201 "$other" /cash/sessions/open "$(jq -nc --arg rid "$(qa_uuid)" --argjson d "$bdrawer" '{request_id:$rid,drawer_id:$d,opening_clp:10000,confirmed_receipt:true}')"
 expect_status 201 "$other" /credit/accounts/401/payments "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .reference="QA-ADV-01"' <<< "$payment")"
 echo 'QA01 credit payment: required reference, cross-origin duplicate and tenant-scoped reference passed'
 
@@ -83,3 +101,18 @@ test "$(sql -e "SELECT COUNT(*) FROM quote_advance_movements WHERE business_id=1
 test "$(sql -e "SELECT COUNT(*) FROM quote_advance_movements WHERE business_id=1")" = "$((count_before+3))"
 get_qa "$token" "/quotes/$qid" | jq -e '.advances.received_clp >= 100'
 echo 'QA01 concurrent normalized references: one write, one rejection, no duplicate balance'
+
+# Direct POS transfer: reject missing/used reference, then accept a fresh one.
+direct=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .payment_method="transferencia" | .items[0].quantity=1' <<< "$sale")
+stock_before=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+expect_status 422 "$cashier" /sales "$direct"
+expect_status 409 "$cashier" /sales "$(jq -c '.bank_reference="QA-ADV-01"' <<< "$direct")"
+expect_status 409 "$cashier" /sales "$(jq -c '.bank_reference="QA-MIX-TRANSFER"' <<< "$direct")"
+test "$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")" = "$stock_before"
+direct=$(jq -c '.bank_reference="QA-DIRECT-TRANSFER"' <<< "$direct")
+expect_status 201 "$cashier" /sales "$direct"
+direct_id=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /sales "$direct"
+test "$(sql -e "SELECT COUNT(*) FROM bank_transfer_sale_references WHERE business_id=1 AND sale_id=$direct_id AND bank_reference='QA-DIRECT-TRANSFER'")" = 1
+expect_status 409 "$token" /credit/accounts/304/payments "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .reference="QA-DIRECT-TRANSFER"' <<< "$payment")"
+echo 'QA01 direct POS transfer: mandatory reference, cross-origin duplication, rollback and replay passed'

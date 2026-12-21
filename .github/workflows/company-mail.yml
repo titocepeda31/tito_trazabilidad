@@ -25,3 +25,23 @@ jobs:
           extensions: mbstring, pdo_mysql, curl, sodium, dom
           coverage: none
       - run: bash tests/qa/check-schema.sh
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/companyMail.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: company-mail-screenshots
+          path: test-results/company-mail/
+          retention-days: 7

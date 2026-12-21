@@ -107,7 +107,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteClientPicker.jsx",
+        "src/quote-module.css"
       ]
     },
     {
@@ -131,7 +133,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx"
       ]
     },
     {
@@ -155,7 +159,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx"
       ]
     },
     {
@@ -179,7 +185,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx"
       ]
     },
     {
@@ -2239,7 +2247,12 @@
         "src/RemoteApprovalsPanel.jsx",
         "src/DtePanel.jsx",
         "src/ClientsPanel.jsx",
-        "src/QuotesPanel.jsx"
+        "src/QuotesPanel.jsx",
+        "src/QuoteClientPicker.jsx",
+        "src/QuoteAdvancesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/quote-module.css",
+        "tests/quoteWorkspace.browser.mjs"
       ],
       "priority": "UI"
     },
@@ -2256,7 +2269,12 @@
         "src/RemoteApprovalsPanel.jsx",
         "src/DtePanel.jsx",
         "src/ClientsPanel.jsx",
-        "src/QuotesPanel.jsx"
+        "src/QuotesPanel.jsx",
+        "src/QuoteClientPicker.jsx",
+        "src/QuoteAdvancesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/quote-module.css",
+        "tests/quoteWorkspace.browser.mjs"
       ],
       "priority": "UI"
     },

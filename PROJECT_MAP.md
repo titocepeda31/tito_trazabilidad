@@ -15,7 +15,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Venta POS | main.jsx: SellPanel; SaleDraftReview.jsx, MixedPaymentPreview.jsx, CreditInstallmentForm.jsx, saleDraft.js, terminalSalesGate.js | direct_commercial_sales.php, mixed_payments.php, credit_operations.php, advance_reservations.php |
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
 | Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
-| Cotizaciones | QuotesPanel.jsx, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
+| Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
 | Clientes / cobranza | ClientsPanel.jsx, PosClientCreate.jsx, PosCustomerRut.jsx | pos_clients.php, client_commercial_summary.php, credit_operations.php, credit_cheques.php, bank_transfers.php, bank_reconciliation.php |
 | DTE | DtePanel.jsx, DteSaleTest.jsx | dte.php, dte_sale_issue.php, dte_commercial_emission.php, dte_nc_emission.php, dte_nd_emission.php, dte_guide_emission.php |
 | CLP y UF | CurrencyPanel.jsx, CommercialPriceFields.jsx | currency_units.php, uf_official.php, commercial_prices.php, credit_uf.php |

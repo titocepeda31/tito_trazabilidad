@@ -497,9 +497,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/ProductPriceDraftPanel.jsx](archivos/src/ProductPriceDraftPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/PublicQuoteResponse.jsx](archivos/src/PublicQuoteResponse.jsx.md) — 1 candidatos
 - [src/PushNotificationsPanel.jsx](archivos/src/PushNotificationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/QuoteAdvancesPanel.jsx](archivos/src/QuoteAdvancesPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/QuoteClientPicker.jsx](archivos/src/QuoteClientPicker.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/QuoteAdvancesPanel.jsx](archivos/src/QuoteAdvancesPanel.jsx.md) — 5 candidatos
+- [src/QuoteClientPicker.jsx](archivos/src/QuoteClientPicker.jsx.md) — 3 candidatos
+- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 5 candidatos
 - [src/QuoteFollowupsPanel.jsx](archivos/src/QuoteFollowupsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/QuoteMailPanel.jsx](archivos/src/QuoteMailPanel.jsx.md) — 1 candidatos
 - [src/QuotePrint.jsx](archivos/src/QuotePrint.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -559,7 +559,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/platformValidation.js](archivos/src/platformValidation.js.md) — 0 candidatos; sin cobertura detectada
 - [src/pos-client-create.css](archivos/src/pos-client-create.css.md) — 0 candidatos; sin cobertura detectada
 - [src/product-life.css](archivos/src/product-life.css.md) — 0 candidatos; sin cobertura detectada
-- [src/quote-module.css](archivos/src/quote-module.css.md) — 0 candidatos; sin cobertura detectada
+- [src/quote-module.css](archivos/src/quote-module.css.md) — 3 candidatos
 - [src/quote-print.css](archivos/src/quote-print.css.md) — 0 candidatos; sin cobertura detectada
 - [src/quoteCurrency.js](archivos/src/quoteCurrency.js.md) — 0 candidatos; sin cobertura detectada
 - [src/quoteDates.js](archivos/src/quoteDates.js.md) — 4 candidatos
@@ -585,6 +585,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/warehousePagination.js](archivos/src/warehousePagination.js.md) — 0 candidatos; sin cobertura detectada
 - [tests/mixedPayments.test.js](archivos/tests/mixedPayments.test.js.md) — 6 candidatos
 - [tests/qa/quote-mail.sh](archivos/tests/qa/quote-mail.sh.md) — 1 candidatos
+- [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 2 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
 
 ## procesos

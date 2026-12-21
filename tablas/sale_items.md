@@ -29,7 +29,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/dashboard_profit.php | 50 |
 | sale_items | R | backend/private/dte.php | 130 |
 | sale_items | R | backend/private/dte_dispatch_guides.php | 47 |
-| sale_items | R | backend/private/dte_sale_test.php | 97 |
+| sale_items | R | backend/private/dte_sale_test.php | 105 |
 | sale_items | R | backend/private/habitual_credit.php | 169 |
 | sale_items | R | backend/private/habitual_credit.php | 172 |
 | sale_items | R | backend/private/inventory_reports.php | 65 |

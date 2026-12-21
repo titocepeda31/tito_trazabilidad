@@ -651,7 +651,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — 5 candidatos
 - [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — 19 candidatos
-- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-114.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-124.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — 0 candidatos; sin cobertura detectada
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — 17 candidatos

@@ -6,24 +6,24 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_sale_test_attempts | C | backend/private/dte_sale_test.php | 160 |
+| dte_sale_test_attempts | C | backend/private/dte_sale_test.php | 170 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 83 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 260 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 287 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 15 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 18 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 23 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 92 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 101 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 122 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 155 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 100 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 109 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 132 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 165 |
 | dte_sale_test_attempts | R | backend/private/inventory_reports.php | 75 |
-| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 164 |
-| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 178 |
+| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 174 |
+| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 188 |
 
 ## Rutas candidatas
 
-- [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-114.md)
+- [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-124.md)
 - [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-124.md)
 - [POST /dte/sandbox/attempts](../procesos/dte_sandbox-post-dte-sandbox-attempts-80.md)
 

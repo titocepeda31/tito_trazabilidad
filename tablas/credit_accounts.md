@@ -43,7 +43,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/dte_return_credit.php | 15 |
 | credit_accounts | R | backend/private/dte_sale_issue.php | 14 |
 | credit_accounts | R | backend/private/dte_sale_issue.php | 27 |
-| credit_accounts | R | backend/private/dte_sale_test.php | 90 |
+| credit_accounts | R | backend/private/dte_sale_test.php | 92 |
 | credit_accounts | R | backend/private/habitual_credit.php | 75 |
 | credit_accounts | R | backend/private/habitual_credit.php | 154 |
 | credit_accounts | R | backend/private/habitual_credit.php | 169 |

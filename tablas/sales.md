@@ -67,8 +67,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/dte_registry.php | 105 |
 | sales | R | backend/private/dte_sale_issue.php | 14 |
 | sales | R | backend/private/dte_sale_issue.php | 27 |
-| sales | R | backend/private/dte_sale_test.php | 88 |
-| sales | R | backend/private/dte_sale_test.php | 134 |
+| sales | R | backend/private/dte_sale_test.php | 90 |
+| sales | R | backend/private/dte_sale_test.php | 144 |
 | sales | R | backend/private/habitual_credit.php | 166 |
 | sales | R | backend/private/habitual_credit.php | 169 |
 | sales | R | backend/private/habitual_credit.php | 172 |

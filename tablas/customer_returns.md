@@ -32,7 +32,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/dte_dispatch_guides.php | 44 |
 | customer_returns | R | backend/private/dte_nd_emission.php | 47 |
 | customer_returns | R | backend/private/dte_return_credit.php | 12 |
-| customer_returns | R | backend/private/dte_sale_test.php | 96 |
+| customer_returns | R | backend/private/dte_sale_test.php | 104 |
 | customer_returns | R | backend/private/habitual_credit.php | 169 |
 | customer_returns | R | backend/private/habitual_credit.php | 175 |
 | customer_returns | R | backend/private/mixed_refunds.php | 11 |

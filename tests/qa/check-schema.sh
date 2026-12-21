@@ -508,3 +508,6 @@ echo 'DTE internal receipt and invoice drafts, identity guard, discard and isola
 
 # QA01 reference regression on the restored operational guards.
 source tests/qa/qa01-references.sh
+
+# Additional multiple operations regression.
+source tests/qa/multiple-operations.sh

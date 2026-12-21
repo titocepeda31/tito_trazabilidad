@@ -554,6 +554,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/platformValidation.js](archivos/src/platformValidation.js.md) — 0 candidatos; sin cobertura detectada
 - [src/pos-client-create.css](archivos/src/pos-client-create.css.md) — 0 candidatos; sin cobertura detectada
 - [src/product-life.css](archivos/src/product-life.css.md) — 0 candidatos; sin cobertura detectada
+- [src/quote-module.css](archivos/src/quote-module.css.md) — 0 candidatos; sin cobertura detectada
 - [src/quote-print.css](archivos/src/quote-print.css.md) — 0 candidatos; sin cobertura detectada
 - [src/quoteCurrency.js](archivos/src/quoteCurrency.js.md) — 0 candidatos; sin cobertura detectada
 - [src/quoteDates.js](archivos/src/quoteDates.js.md) — 4 candidatos

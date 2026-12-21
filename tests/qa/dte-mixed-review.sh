@@ -43,3 +43,31 @@ test "$(sql -e "SELECT COUNT(*) FROM dte_original_documents WHERE business_id=1 
 test "$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")" = "$prestock"
 test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE business_id=1")" = "$precash"
 echo 'DTE mixed review: cash/transfer internal receipt and invoice, local tax reconciliation, immutable breakdown, permissions, duplicate and provider/official emission blocks passed'
+
+# Mixed credit pie review is read-only and reports financed amount at origin, never current debt.
+sql -e "UPDATE products SET stock_qty=stock_qty+3 WHERE id=901 AND business_id=1"
+kill "$api_pid" "$api_pid_2"
+wait "$api_pid" || true
+wait "$api_pid_2" || true
+sed -i 's/function mixedPaymentOperationalEnabled():bool{return false;}/function mixedPaymentOperationalEnabled():bool{return true;}/' backend/private/mixed_payments.php
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return true;}' backend/private/mixed_payments.php
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+php -S 127.0.0.1:8766 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid_2=$!
+for i in {1..30}; do if curl -fsS "$base/health" >/dev/null && curl -fsS "$base2/health" >/dev/null; then break; fi; sleep 1; done
+dte_pie=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .installment_plan.initial_payment_method="mixto" | .installment_plan.initial_payments=[{method:"efectivo",amount_clp:200},{method:"transferencia",amount_clp:400,reference:"QA-DTE-PIE"}]' <<< "$plan")
+expect_status 201 "$token" /credit/sales "$dte_pie"
+dte_pie_sale=$(jq -er '.sale_id' "$qa_tmp/response.json")
+dte_pie_account=$(jq -er '.account_id' "$qa_tmp/response.json")
+cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return false;}' backend/private/mixed_payments.php
+get_qa "$token" "/sales/$dte_pie_sale/dte-mixed-review" | jq -e '.review.mode=="credit_initial_payment" and .review.total_clp==3000 and .review.initial_received_clp==600 and .review.initial_financed_clp==2400 and .review.cash_clp==200 and (.review.lines|length)==2 and (.review.internal_draft_allowed|not) and (.review.issues|index("credit_with_initial_payments_requires_review"))!=null'
+expect_status 409 "$token" /dte/documents "$(jq -nc --arg rid "$(qa_uuid)" --argjson s "$dte_pie_sale" --argjson c "$cid" '{request_id:$rid,sale_id:$s,config_id:$c,document_type:33}')"
+test "$(httpget "$other" "/sales/$dte_pie_sale/dte-mixed-review")" = 404
+# A subsequent cobro changes balance, not the initial evidence.
+expect_status 201 "$token" "/credit/accounts/$dte_pie_account/payments" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,amount_clp:100,method:"efectivo"}')"
+get_qa "$token" "/credit/accounts/$dte_pie_account" | jq -e '(.account.balance_clp|tonumber)==2300'
+get_qa "$token" "/sales/$dte_pie_sale/dte-mixed-review" | jq -e '.review.initial_received_clp==600 and .review.initial_financed_clp==2400 and (.transmission_enabled|not)'
+test "$(sql -e "SELECT COUNT(*) FROM dte_documents WHERE business_id=1 AND sale_id=$dte_pie_sale")" = 0
+echo 'DTE mixed credit review: initial breakdown retained after payment, no draft or transmission, tenant isolation passed'

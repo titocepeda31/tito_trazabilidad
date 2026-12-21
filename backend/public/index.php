@@ -34,6 +34,7 @@ require __DIR__ . '/../private/receipt_xml.php';
 require __DIR__ . '/../private/receipts.php';
 require __DIR__ . '/../private/inventory_reports.php';
 require __DIR__ . '/../private/quotes.php';
+require __DIR__ . '/../private/quote_mail.php';
 require __DIR__ . '/../private/customer_returns.php';
 require __DIR__ . '/../private/service_cases.php';
 require __DIR__ . '/../private/warranties.php';
@@ -571,6 +572,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerReceiptXmlRoutes($group);
     registerInventoryReportRoutes($group);
     registerQuoteRoutes($group);
+    registerQuoteMailRoutes($group);
     registerCustomerReturnRoutes($group);
     registerServiceRoutes($group);
     registerReplacementWarrantyRoutes($group);
@@ -598,5 +600,6 @@ $app->group('', static function(RouteCollectorProxy $group): void {
 })->add($authMiddleware);
 
 registerPlatformRoutes($app);
+registerQuoteResponsePublicRoutes($app);
 
 $app->run();

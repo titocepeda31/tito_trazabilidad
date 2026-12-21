@@ -517,3 +517,5 @@ source tests/qa/dte-mixed-sandbox.sh
 # Retain historical draft evidence, but close the synthetic draft before returning stock.
 expect_status 200 "$token" "/dte/documents/$mix_inv/discard" '{"reason":"QA combined regression before return"}'
 source tests/qa/multiple-operations.sh
+
+source tests/qa/quote-mail.sh

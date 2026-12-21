@@ -3,14 +3,16 @@ import {createRoot} from 'react-dom/client';
 import QuotesPanel from '../src/QuotesPanel.jsx';
 import '../src/styles.css';
 let quote={id:41,client_id:1,customer_name:'Cliente QA',customer_rut:'11111111-1',customer_email:'qa@example.invalid',total_clp:380000,status:'draft',revision:1,created_at:'2026-12-20 12:00:00',valid_until:'2099-12-31'};
+const scenario=new URLSearchParams(window.location.search).get('scenario');
+if(scenario){quote={...quote,status:scenario==='expired-draft'?'draft':'accepted',valid_until:'2000-01-01'};}
 let events=[{id:1,event_type:'created',created_at:'2026-12-20 12:00:00',actor_email:'qa@example.invalid'}];
-const advances={received_clp:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]};
+const advances={received_clp:scenario==='expired-blocked'?100:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]};
 const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:1,unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
 let writes=0;
 async function request(path,options){
  if(path==='/quotes')return {quotes:[quote]};
  if(path.startsWith('/quotes/clients?q=')){const q=decodeURIComponent(path.split('=')[1]).toLowerCase();return {clients:[{id:1,name:'Cliente QA',rut:'11111111-1'},{id:2,name:'Otro cliente',rut:'22222222-2'}].filter(c=>(c.name+' '+c.rut).toLowerCase().includes(q))};}
- if(path==='/quotes/41/mail')return {ready:true,configured:false,recipient:'qa@example.invalid',history:[],can_send:false};
+ if(path==='/quotes/41/mail')return {ready:true,configured:Boolean(scenario),eligible:!scenario,recipient:'qa@example.invalid',history:[],can_send:false};
  if(path==='/sales/bank-transfer-settings')return {reference_ready:true,reference_required:true};
  if(path==='/credit/installment-settings')return {available:false};
  if(path==='/currency/settings')return {quote_commercial_enabled:false,settings:{default_unit:'CLP'}};

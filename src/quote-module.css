@@ -79,3 +79,13 @@
  .quote-module .quote-list-panel .toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
  .quote-module .quote-list-panel .toolbar input{width:100%}
 }
+
+/* Vencimiento visible en listado y en todas las pestañas del detalle. */
+.quote-state-expired{display:inline-block;color:#9f220f;background:#ffebe6;border:1px solid #f4b8aa}
+.quote-expiry-warning{border:1px solid #edb4a6;border-left:5px solid #b83220;border-radius:10px;background:#fff5f2;color:#712a1e;padding:16px;margin:16px 0;gap:12px}
+.quote-expiry-warning h3{color:#9f220f;margin:0 0 6px}
+.quote-expiry-warning p{margin:0;line-height:1.5}
+.quote-expiry-warning label{color:#712a1e}
+.quote-expiry-warning button{align-self:flex-start}
+@media(max-width:680px){.quote-expiry-warning button{width:100%}}
+@media print{.quote-expiry-warning{display:none!important}}

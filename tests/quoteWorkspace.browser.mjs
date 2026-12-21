@@ -83,3 +83,45 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
   }
  }finally{await browser?.close();await server.close();}
 });
+
+test('cotización vencida: alerta, motivo, reapertura y bloqueo con anticipos',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;mkdirSync('test-results/quote-workspace',{recursive:true});
+ try{
+  browser=await chromium.launch({headless:true});
+  for(const viewport of [{width:1280,height:800},{width:390,height:700}]){
+   for(const scenario of ['expired-draft','expired-accepted','expired-blocked']){
+    const page=await browser.newPage({viewport});
+    try{
+     page.on('dialog',d=>d.accept());
+     await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?scenario='+scenario);
+     await page.locator('.quote-list-table').getByText('Vencida',{exact:true}).waitFor();
+     await page.getByRole('button',{name:'Ver',exact:true}).click();
+     await page.getByRole('heading',{name:'Cotización vencida',exact:true}).waitFor();
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+     await page.screenshot({path:'test-results/quote-workspace/'+scenario+'-'+viewport.width+'.png',fullPage:true});
+     await page.getByRole('button',{name:'Envío y aceptación',exact:true}).click();
+     await page.getByText('Envío bloqueado: cotización vencida.',{exact:false}).waitFor();
+     assert.equal(await page.getByRole('button',{name:'Enviar cotización por correo'}).isDisabled(),true);
+     assert.equal(await page.getByRole('button',{name:'Registrar envío al cliente'}).count(),0);
+     if(scenario==='expired-blocked'){
+      assert.equal(await page.getByRole('button',{name:'Reabrir para editar'}).count(),0);
+      assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+      continue;
+     }
+     if(scenario==='expired-accepted'){
+      const reopen=page.getByRole('button',{name:'Reabrir para editar'});
+      assert.equal(await reopen.isDisabled(),true);
+      await page.getByLabel('Motivo de reapertura (obligatorio)').fill('Renovación solicitada');
+      await reopen.click();
+      await page.getByRole('button',{name:'Renovar vigencia'}).waitFor();
+      assert.equal(await page.evaluate(()=>window.quoteWrites()),1);
+     }
+     await page.getByRole('button',{name:'Renovar vigencia'}).click();
+     const date=await page.getByLabel('Válida hasta').inputValue();
+     assert.notEqual(date,'2000-01-01');
+     assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
+    }finally{await page.close();}
+   }
+  }
+ }finally{await browser?.close();await server.close();}
+});

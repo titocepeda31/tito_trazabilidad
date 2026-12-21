@@ -69,3 +69,38 @@ test "$(sql -e "SELECT stock_qty=$pie_stock-3 FROM products WHERE id=901 AND bus
 cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php
 grep -Fq 'function mixedPaymentOperationalEnabled():bool{return false;}' backend/private/mixed_payments.php
 echo 'RT011 mixed initial payment: guard, references, rollback, two instruments, cash, balance and replay passed'
+
+# DTE must reject the two mixed modalities through both preparation and draft creation.
+pie_sale=$(sql -e "SELECT sale_id FROM credit_accounts WHERE business_id=1 AND id=$pie_id")
+for mixed_sale in "$mixid" "$mix_bank_id" "$pie_sale"; do
+  test "$(httpget "$token" "/sales/$mixed_sale/dte-preparation")" = 409
+  test "$(httpget "$other" "/sales/$mixed_sale/dte-preparation")" = 404
+  for doc_type in 33 39; do
+    expect_status 409 "$token" /dte/documents "$(jq -nc --arg rid "$(qa_uuid)" --argjson sale "$mixed_sale" --argjson config "$cid" --argjson type "$doc_type" '{request_id:$rid,sale_id:$sale,config_id:$config,document_type:$type}')"
+    jq -e '.error|contains("pagos mixtos")' "$qa_tmp/response.json"
+  done
+  test "$(sql -e "SELECT COUNT(*) FROM dte_documents WHERE business_id=1 AND sale_id=$mixed_sale")" = 0
+done
+echo 'RT011 DTE preparation and draft guards: cash/debit, cash/transfer and mixed credit pie; no documents issued'
+# Two partial refunds on the cash/debit sale; cap each original instrument.
+partial_line=$(sql -e "SELECT id FROM sale_items WHERE sale_id=$mixid AND product_id=901")
+partial_stock=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+partial_cash=$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE cash_session_id=$asid")
+partial=$(jq -nc --arg rid "$(qa_uuid)" --argjson line "$partial_line" '{request_id:$rid,return_kind:"commercial",item_condition:"resellable",resolution:"refund",reason:"QA partial mixed return",inspection_confirmed:true,items:[{sale_item_id:$line,quantity:1}]}')
+expect_status 201 "$token" "/sales/$mixid/returns" "$partial"
+preturn=$(jq -er '.return_id' "$qa_tmp/response.json")
+pq=$(get_qa "$token" "/returns/$preturn/refund-distribution")
+pbody=$(jq -c '{refund_lines:[.payments[] | {payment_line_id:.id,amount_clp:(if .method=="efectivo" then 400 else 600 end),reference:(if .method=="efectivo" then null else "QA-PARTIAL-DEBIT-1" end)}]}' <<< "$pq")
+expect_status 200 "$token" "/returns/$preturn/confirm-refund" "$pbody"
+expect_status 200 "$token" "/returns/$preturn/confirm-refund" "$pbody"
+expect_status 201 "$token" "/sales/$mixid/returns" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$partial")"
+preturn2=$(jq -er '.return_id' "$qa_tmp/response.json")
+get_qa "$token" "/returns/$preturn2/refund-distribution" | jq -e '(.payments|map(.available_clp)|add)==1000'
+expect_status 409 "$token" "/returns/$preturn2/confirm-refund" "$(jq -c '.refund_lines[0].amount_clp+=1 | .refund_lines[1].amount_clp-=1' <<< "$pbody")"
+test "$(sql -e "SELECT COUNT(*) FROM sale_refund_lines WHERE return_id=$preturn2")" = 0
+expect_status 200 "$token" "/returns/$preturn2/confirm-refund" "$(jq -c '.refund_lines |= map(if .reference!=null then .reference="QA-PARTIAL-DEBIT-2" else . end)' <<< "$pbody")"
+test "$(sql -e "SELECT stock_qty=$partial_stock+2 FROM products WHERE id=901 AND business_id=1")" = 1
+test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$partial_cash-800 FROM cash_movements WHERE cash_session_id=$asid")" = 1
+test "$(sql -e "SELECT SUM(l.amount_clp) FROM sale_refund_lines l JOIN customer_returns r ON r.id=l.return_id WHERE r.sale_id=$mixid AND r.business_id=1")" = 2000
+expect_status 409 "$token" "/sales/$mixid/returns" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$partial")"
+echo 'RT011 two partial mixed refunds: capped original instruments, exact cash and stock, replay and over-return rejection passed'

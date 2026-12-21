@@ -42,6 +42,7 @@ import CommercialPriceFields,{commercialPayload} from './CommercialPriceFields.j
 import WarehousesPanel from './WarehousesPanel.jsx';
 import AccountPanel from './AccountPanel.jsx';
 import OrganizationPanel from './OrganizationPanel.jsx';
+import CompanyMailPanel from './CompanyMailPanel.jsx';
 import SalesPointsPanel from './SalesPointsPanel.jsx';
 import OriginCatalogPanel from './OriginCatalogPanel.jsx';
 import SerialsPanel from './SerialsPanel.jsx';
@@ -93,6 +94,7 @@ const menu = [
   { key: 'cotizaciones', label: 'Cotizar', ico: '▤' },
   { key: 'aprobaciones', label: 'Autorizaciones', ico: '✓' },
   { key: 'organizacion', label: 'Empresas y sucursales', ico: '▦' },
+  { key: 'correo', label: 'Correo electrónico', ico: '✉' },
   { key: 'puntosventa', label: 'Puntos de venta', ico: '▣' },
   { key: 'origen', label: 'Fabricantes y proveedores', ico: '▧' },
   { key: 'series', label: 'Números de serie', ico: '#' },
@@ -159,6 +161,7 @@ const menuGroups = [
     "label": "Administración",
     "keys": [
       "organizacion",
+      "correo",
       "currency",
       "usuarios",
       "roles",
@@ -172,7 +175,7 @@ const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
 function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
 
 const menuSearchAliases={
- inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
+ inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',correo:'smtp correo email remitente configuración',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
 };
 function normalizeMenuSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function filterMenuGroups(groups,query){
@@ -403,7 +406,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
@@ -482,6 +485,7 @@ function App() {
         </section>}
         <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
+        {page==='correo' && isAdmin && <CompanyMailPanel key={user?.business_id} request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}
         {page==='trazabilidad' && isAdmin && <TraceabilityPanel request={request} initialUnitId={traceUnitId} onBack={traceUnitId?()=>{setTraceUnitId(null);setPage('series');}:undefined}/>}

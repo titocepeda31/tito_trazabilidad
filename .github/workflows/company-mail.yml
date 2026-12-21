@@ -1,0 +1,27 @@
+name: Company mail QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/private/company_mail.php'
+      - 'backend/private/quote_mail.php'
+      - 'src/CompanyMailPanel.jsx'
+      - 'database/107_company_mail_settings.sql'
+      - 'tests/qa/company-mail.sh'
+      - '.github/workflows/company-mail.yml'
+permissions:
+  contents: read
+jobs:
+  full-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, curl, sodium, dom
+          coverage: none
+      - run: bash tests/qa/check-schema.sh

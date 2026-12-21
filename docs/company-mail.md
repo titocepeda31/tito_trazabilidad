@@ -1,0 +1,7 @@
+# Configuración SMTP por empresa (SQL 107)
+1. Instalar SQL 107 después de 106 con respaldo y autorización.
+2. En el backend PHP privado (cPanel, no Vercel), generar **una sola vez** 32 bytes aleatorios y almacenar su Base64 en `TITO_MAIL_CONFIG_KEY` o en la clave `mail_config_key` del config.php privado. Conservar respaldo seguro; no versionar ni rotar sin procedimiento de recifrado. Requiere PHP sodium y cURL con SMTP/SMTPS. No publicar secretos ni enviarlos por chat.
+3. El enlace público HTTPS usa TITO_QUOTE_PUBLIC_URL_<empresa>, TITO_QUOTE_PUBLIC_URL o la URL canónica de Tito Trazabilidad. Validar el enlace desde una sesión sin autenticación.
+4. Administración > Correo electrónico: permite smtp.gmail.com (contraseña de aplicación cuando el proveedor lo permita) y smtp.office365.com (requiere autenticación SMTP permitida por el proveedor; OAuth2 no implementado). Para otro proveedor, el operador agrega el nombre DNS a TITO_MAIL_ALLOWED_HOSTS; nunca IP o hosts privados. TLS obligatorio, puertos 465/587.
+5. Guardar, enviar prueba al correo del administrador, comprobar recepción y activar. Una modificación desactiva el envío y exige nueva prueba. SMTP aceptado no garantiza entrega. Un intento por minuto. El modo anterior PHP mail() sigue disponible solo si no existe una configuración SMTP para esa empresa.
+6. No incluye envío de documentos tributarios, OAuth2 ni confirmación de entrega/bounces. Solo cotizaciones. Credenciales cifradas y separadas por empresa; nunca devueltas por API.

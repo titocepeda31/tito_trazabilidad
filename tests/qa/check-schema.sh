@@ -519,3 +519,5 @@ expect_status 200 "$token" "/dte/documents/$mix_inv/discard" '{"reason":"QA comb
 source tests/qa/multiple-operations.sh
 
 source tests/qa/quote-mail.sh
+
+source tests/qa/company-mail.sh

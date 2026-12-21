@@ -1,12 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId} from './api.js';
+import {quoteDateInChile} from './quoteDates.js';
 const names={queued:'Correo aceptado por el servidor',failed:'Envío fallido',reserved:'Resultado pendiente de conciliación',stale:'Revisión reemplazada durante el envío'};
 export default function QuoteMailPanel({quote,request,notify,onDone}){
  const [info,setInfo]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const pending=useRef(null),lock=useRef(false);
+ const expired=['draft','sent','accepted'].includes(quote.status)&&Boolean(quote.valid_until)&&quote.valid_until<quoteDateInChile();
  useEffect(()=>{let active=true;setInfo(null);setError('');pending.current=null;request('/quotes/'+quote.id+'/mail').then(x=>{if(active)setInfo(x)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[quote.id,quote.revision]);
  async function send(){
-   if(lock.current||!info?.can_send)return;
+   if(lock.current||expired||!info?.can_send)return;
    if(!pending.current&&!window.confirm('¿Enviar esta revisión al correo '+info.recipient+' con enlace personal de respuesta?'))return;
    lock.current=true;setBusy(true);setError('');
    const body=pending.current||(pending.current={request_id:newId(),revision:Number(quote.revision),recipient:info.recipient});
@@ -18,8 +20,8 @@ export default function QuoteMailPanel({quote,request,notify,onDone}){
  {error&&<p role="alert" className="warning-box">{error}</p>}
  {!info?<p className="helper">Consultando disponibilidad del correo…</p>:<>
  <label>Destinatario registrado<input type="email" readOnly value={info.recipient||''} placeholder="Sin correo en la cotización"/></label>
- {!info.ready?<p className="helper">Requiere instalación de SQL 106.</p>:!info.configured?<p className="helper">El correo directo todavía no está configurado para esta empresa.</p>:!info.recipient?<p className="helper">La cotización requiere un correo válido del cliente registrado.</p>:!info.eligible?<p className="helper">Disponible para cotizaciones vigentes en pesos, en borrador o enviadas.</p>:null}
- <button type="button" className="primary" disabled={busy||!info.can_send} onClick={send}>{busy?'Enviando…':'Enviar cotización por correo'}</button>
+ {expired?<p className="warning-box" role="status">Envío bloqueado: cotización vencida. Renueva la vigencia para enviar una nueva revisión.</p>:!info.ready?<p className="helper">Requiere instalación de SQL 106.</p>:!info.configured?<p className="helper">El correo directo todavía no está configurado para esta empresa.</p>:!info.recipient?<p className="helper">La cotización requiere un correo válido del cliente registrado.</p>:!info.eligible?<p className="helper">Disponible para cotizaciones vigentes en pesos, en borrador o enviadas.</p>:null}
+ <button type="button" className="primary" disabled={busy||expired||!info.can_send} onClick={send}>{busy?'Enviando…':'Enviar cotización por correo'}</button>
  <p className="helper">Incluye el detalle y un enlace personal para aceptar o rechazar. El envío no equivale a aceptación ni garantiza la entrega en la bandeja del cliente.</p>
  {info.history?.length>0&&<><h4>Historial de correo</h4>{info.history.map(h=><p key={h.id}>{names[h.status]||h.status} · rev. {h.quote_revision} · {h.recipient} · {h.created_at}{h.decision?' · '+(h.decision==='accepted'?'Aceptada por cliente':'Rechazada por cliente'):''}</p>)}</>}
  </>}

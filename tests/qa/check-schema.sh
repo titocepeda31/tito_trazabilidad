@@ -505,3 +505,6 @@ fid=$(jq -er '.document_id' "$qa_tmp/response.json")
 get_qa "$token" "/dte/documents/$fid" | jq -e '.document.status=="draft" and .document.snapshot.document_type==33 and .document.snapshot.commercial_total_clp==2000 and .document.snapshot.official_folio==null and .document.snapshot.recipient.client_id==101'
 test "$(sql -e "SELECT COUNT(*) FROM dte_documents WHERE sale_id=$saleid AND status='draft'")" = 1
 echo 'DTE internal receipt and invoice drafts, identity guard, discard and isolation passed'
+
+# QA01 reference regression on the restored operational guards.
+source tests/qa/qa01-references.sh

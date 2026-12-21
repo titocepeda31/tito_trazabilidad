@@ -1,7 +1,7 @@
 name: QA isolated SQL100
 on:
   push:
-    branches: [qa/automated-testing]
+    branches: [qa/automated-testing, qa/qa01-reference-regression]
   workflow_dispatch:
 permissions:
   contents: read

@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | tabla candidata: products |
 | COM-03 | P0 | Compras XML | tabla candidata: products |
 | COM-04 | P0 | Compras XML | tabla candidata: products |
+| COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: credit_accounts |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: credit_accounts |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: credit_accounts |

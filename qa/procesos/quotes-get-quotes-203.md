@@ -8,3 +8,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-02 | P0 | Cotizaciones | ruta matriz QA; tabla candidata: quotes; tabla candidata: serial_reservations |
 | COT-03 | P0 | Cotizaciones | ruta matriz QA; tabla candidata: quotes; tabla candidata: serial_reservations |
 | COT-04 | P0 | Cotizaciones | ruta matriz QA; tabla candidata: quotes; tabla candidata: serial_reservations |
+| COT-05 | P0 | Cotizaciones | ruta matriz QA; tabla candidata: quotes |

@@ -17,7 +17,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales](../procesos/index-post-sales-289.md)
 
 ## Relaciones históricas de migraciones
 

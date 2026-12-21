@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | tabla candidata: products |
 | COM-03 | P0 | Compras XML | tabla candidata: products |
 | COM-04 | P0 | Compras XML | tabla candidata: products |
+| COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
 | INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
 | INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |

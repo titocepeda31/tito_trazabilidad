@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales](../procesos/index-post-sales-289.md)
 
 ## Relaciones históricas de migraciones
 

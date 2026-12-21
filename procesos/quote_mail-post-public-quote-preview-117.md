@@ -1,6 +1,6 @@
-# GET /sales
+# POST /public/quote/preview
 
-backend/public/index.php:278
+backend/private/quote_mail.php:117
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,12 +8,11 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sale_point_snapshots | R | backend/public/index.php | 281 |
-| sales | R | backend/public/index.php | 281 |
-| users | R | backend/public/index.php | 281 |
-| warehouses | R | backend/public/index.php | 281 |
+| quotes | R | backend/private/quote_mail.php | 121 |
 
 ## Funciones llamadas (aproximación transitiva)
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| habitual_clients | R | backend/private/quote_mail.php | 31 |
+| quote_mail_deliveries | R | backend/private/quote_mail.php | 26 |

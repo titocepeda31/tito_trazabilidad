@@ -27,8 +27,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | businesses | R | backend/private/warehouses.php | 375 |
 | businesses | R | backend/private/warehouses.php | 459 |
 | businesses | R | backend/private/warehouses.php | 523 |
-| businesses | R | backend/public/index.php | 180 |
-| businesses | R | backend/public/index.php | 190 |
+| businesses | R | backend/public/index.php | 181 |
+| businesses | R | backend/public/index.php | 191 |
 | businesses | U | backend/private/platform.php | 121 |
 
 ## Rutas candidatas
@@ -38,7 +38,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)
-- [POST /auth/login](../procesos/index-post-auth-login-173.md)
+- [POST /auth/login](../procesos/index-post-auth-login-174.md)
 - [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-281.md)
 - [POST /cash/policy](../procesos/cash_register-post-cash-policy-506.md)
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-398.md)
@@ -62,8 +62,9 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)
 - [POST /incidents](../procesos/qa_incidents-post-incidents-48.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
-- [POST /products](../procesos/index-post-products-239.md)
-- [POST /products/import](../procesos/index-post-products-import-232.md)
+- [POST /products](../procesos/index-post-products-240.md)
+- [POST /products/import](../procesos/index-post-products-import-233.md)
+- [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-125.md)
 - [POST /quotes](../procesos/quotes-post-quotes-249.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
@@ -76,7 +77,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
-- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales](../procesos/index-post-sales-289.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
@@ -88,7 +89,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
 - [POST /service/replacements](../procesos/service_cases-post-service-replacements-226.md)
 - [POST /service/warranties](../procesos/service_cases-post-service-warranties-261.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-480.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-481.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)
@@ -180,6 +181,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - qa_incidents → businesses (database/078_qa_incidents.sql:22)
 - quote_advance_uf_snapshots → businesses (database/044_quote_advance_uf_snapshots.sql:17)
 - quote_commercial_versions → businesses (database/041_quote_commercial_versions.sql:21)
+- quote_mail_deliveries → businesses (database/106_quote_mail_response.sql:24)
 - receipt_supplier_codes → businesses (database/079_receipt_xml.sql:26)
 - receipt_warehouse_snapshots → businesses (database/010_receipt_warehouses.sql:13)
 - receipt_xml_sources → businesses (database/079_receipt_xml.sql:16)

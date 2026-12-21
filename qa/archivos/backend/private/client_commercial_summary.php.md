@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-02 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
+| COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | POS-01 | P0 | Ventas POS | tabla candidata: sales |
 | POS-02 | P0 | Ventas POS | tabla candidata: sales |
 | POS-03 | P0 | Ventas POS | tabla candidata: sales |

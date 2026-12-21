@@ -16,7 +16,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /users/commissions](../procesos/users_sales-get-users-commissions-44.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales](../procesos/index-post-sales-289.md)
 
 ## Relaciones históricas de migraciones
 

@@ -8,3 +8,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-02 | P0 | Cotizaciones | ruta candidata: GET /quotes; ruta candidata: POST /quotes |
 | COT-03 | P0 | Cotizaciones | ruta candidata: GET /quotes; ruta candidata: POST /quotes |
 | COT-04 | P0 | Cotizaciones | ruta candidata: GET /quotes; ruta candidata: POST /quotes |
+| COT-05 | P0 | Cotizaciones | ruta candidata: GET /quotes; ruta candidata: POST /quotes |

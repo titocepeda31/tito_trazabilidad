@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-02 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-03 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes |
+| COT-05 | P0 | Cotizaciones | tabla candidata: quotes |
 | GUI-01 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-02 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-03 | sandbox | Guías | tabla candidata: quote_dispatches |

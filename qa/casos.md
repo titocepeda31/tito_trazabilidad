@@ -105,6 +105,10 @@ P0: Convertir una sola vez a venta
 
 P0: Vencimiento y liberación de reserva
 
+## COT-05 — Cotizaciones
+
+P0: Enviar cotización vigente por correo con transporte simulado; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido
+
 ## CRE-01 — Créditos
 
 P0: Crear crédito con pie y cuotas

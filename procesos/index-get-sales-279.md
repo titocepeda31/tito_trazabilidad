@@ -1,6 +1,6 @@
-# GET /products
+# GET /sales
 
-backend/public/index.php:225
+backend/public/index.php:279
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | R | backend/public/index.php | 227 |
-| serial_product_controls | R | backend/public/index.php | 227 |
+| sale_point_snapshots | R | backend/public/index.php | 282 |
+| sales | R | backend/public/index.php | 282 |
+| users | R | backend/public/index.php | 282 |
+| warehouses | R | backend/public/index.php | 282 |
 
 ## Funciones llamadas (aproximación transitiva)
 

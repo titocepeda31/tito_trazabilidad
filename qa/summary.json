@@ -1,11 +1,11 @@
 {
-  "catalog_cases": 119,
-  "tablas": 179,
+  "catalog_cases": 120,
+  "tablas": 180,
   "tablas_without_candidates": 68,
-  "archivos": 392,
-  "archivos_without_candidates": 213,
-  "procesos": 185,
-  "procesos_without_candidates": 58,
+  "archivos": 397,
+  "archivos_without_candidates": 211,
+  "procesos": 187,
+  "procesos_without_candidates": 50,
   "unlinked_cases": 0,
   "catalog_missing_files": 0
 }

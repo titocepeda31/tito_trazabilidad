@@ -1,6 +1,6 @@
 # POST /sales
 
-backend/public/index.php:288
+backend/public/index.php:289
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,15 +8,15 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/public/index.php | 389 |
-| products | R | backend/public/index.php | 402 |
-| sale_items | C | backend/public/index.php | 403 |
-| sales | C | backend/public/index.php | 394 |
-| sales | R | backend/public/index.php | 356 |
-| sales | R | backend/public/index.php | 473 |
-| sales | U | backend/public/index.php | 459 |
-| serial_sale_snapshots | C | backend/public/index.php | 398 |
-| serial_sale_snapshots | R | backend/public/index.php | 356 |
+| habitual_clients | R | backend/public/index.php | 390 |
+| products | R | backend/public/index.php | 403 |
+| sale_items | C | backend/public/index.php | 404 |
+| sales | C | backend/public/index.php | 395 |
+| sales | R | backend/public/index.php | 357 |
+| sales | R | backend/public/index.php | 474 |
+| sales | U | backend/public/index.php | 460 |
+| serial_sale_snapshots | C | backend/public/index.php | 399 |
+| serial_sale_snapshots | R | backend/public/index.php | 357 |
 
 ## Funciones llamadas (aproximación transitiva)
 

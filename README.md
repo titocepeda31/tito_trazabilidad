@@ -125,6 +125,8 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /incidents](procesos/qa_incidents-get-incidents-30.md) — backend/private/qa_incidents.php:30
 - [POST /incidents](procesos/qa_incidents-post-incidents-48.md) — backend/private/qa_incidents.php:48
 - [POST /quotes/commercial-preview](procesos/quote_commercial-post-quotes-commercial-preview-90.md) — backend/private/quote_commercial.php:90
+- [POST /public/quote/preview](procesos/quote_mail-post-public-quote-preview-117.md) — backend/private/quote_mail.php:117
+- [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-125.md) — backend/private/quote_mail.php:125
 - [GET /quotes/followups](procesos/quotes-get-quotes-followups-135.md) — backend/private/quotes.php:135
 - [GET /quotes/clients](procesos/quotes-get-quotes-clients-194.md) — backend/private/quotes.php:194
 - [GET /quotes](procesos/quotes-get-quotes-203.md) — backend/private/quotes.php:203
@@ -181,16 +183,16 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /warranties/policies](procesos/warranties-get-warranties-policies-122.md) — backend/private/warranties.php:122
 - [POST /warranties/policies](procesos/warranties-post-warranties-policies-126.md) — backend/private/warranties.php:126
 - [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-141.md) — backend/private/warranties.php:141
-- [GET /health](procesos/index-get-health-168.md) — backend/public/index.php:168
-- [POST /auth/login](procesos/index-post-auth-login-173.md) — backend/public/index.php:173
-- [GET /me](procesos/index-get-me-216.md) — backend/public/index.php:216
-- [POST /auth/logout](procesos/index-post-auth-logout-219.md) — backend/public/index.php:219
-- [GET /products](procesos/index-get-products-225.md) — backend/public/index.php:225
-- [POST /products/import](procesos/index-post-products-import-232.md) — backend/public/index.php:232
-- [POST /products](procesos/index-post-products-239.md) — backend/public/index.php:239
-- [GET /sales](procesos/index-get-sales-278.md) — backend/public/index.php:278
-- [POST /sales](procesos/index-post-sales-288.md) — backend/public/index.php:288
-- [POST /stock/adjust](procesos/index-post-stock-adjust-480.md) — backend/public/index.php:480
+- [GET /health](procesos/index-get-health-169.md) — backend/public/index.php:169
+- [POST /auth/login](procesos/index-post-auth-login-174.md) — backend/public/index.php:174
+- [GET /me](procesos/index-get-me-217.md) — backend/public/index.php:217
+- [POST /auth/logout](procesos/index-post-auth-logout-220.md) — backend/public/index.php:220
+- [GET /products](procesos/index-get-products-226.md) — backend/public/index.php:226
+- [POST /products/import](procesos/index-post-products-import-233.md) — backend/public/index.php:233
+- [POST /products](procesos/index-post-products-240.md) — backend/public/index.php:240
+- [GET /sales](procesos/index-get-sales-279.md) — backend/public/index.php:279
+- [POST /sales](procesos/index-post-sales-289.md) — backend/public/index.php:289
+- [POST /stock/adjust](procesos/index-post-stock-adjust-481.md) — backend/public/index.php:481
 
 ## Tablas
 
@@ -323,6 +325,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [quote_events](tablas/quote_events.md)
 - [quote_followups](tablas/quote_followups.md)
 - [quote_items](tablas/quote_items.md)
+- [quote_mail_deliveries](tablas/quote_mail_deliveries.md)
 - [quotes](tablas/quotes.md)
 - [receipt_supplier_codes](tablas/receipt_supplier_codes.md)
 - [receipt_supplier_snapshots](tablas/receipt_supplier_snapshots.md)

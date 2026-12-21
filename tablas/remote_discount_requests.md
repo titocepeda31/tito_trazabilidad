@@ -24,7 +24,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 ## Rutas candidatas
 
 - [GET /sales/discount-requests](../procesos/remote_discount_requests-get-sales-discount-requests-193.md)
-- [POST /sales](../procesos/index-post-sales-288.md)
+- [POST /sales](../procesos/index-post-sales-289.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 
 ## Relaciones históricas de migraciones

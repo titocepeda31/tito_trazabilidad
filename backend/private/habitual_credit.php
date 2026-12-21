@@ -28,7 +28,7 @@ function titoCreditString(array $body,string $key,int $max,bool $required=false)
     if(!is_string($v)||mb_strlen(trim($v))>$max)fail('Texto inválido en '.$key,422);
     $v=trim($v);
     if($required&&$v==='')fail('Campo obligatorio: '.$key,422);
-    return $v?:null;
+    return $v===''?null:$v;
 }
 function titoCreditUnsigned(mixed $v,string $label,int $min=0,int $max=1000000000000): int {
     if(!is_int($v)||$v<$min||$v>$max)fail('Monto no válido en '.$label,422);

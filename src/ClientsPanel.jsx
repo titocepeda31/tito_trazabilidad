@@ -110,6 +110,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
     if(!activeAccount||locked||!accountDetail)return;
     const value=Number(amount),balance=Number(accountDetail.account.balance_clp);
     if(!Number.isSafeInteger(value)||value<=0||value>balance){notify('El abono debe ser mayor a cero y no superar el saldo pendiente.','error');return;}
+    if(method==='transferencia'&&!/^[A-Za-z0-9._:-]{1,120}$/.test(reference.trim())){notify('Indica el número de operación de la transferencia.','error');return;}
     if(!window.confirm('¿Confirmas que RECIBISTE '+pesos(value)+' mediante '+methodNames[method]+'? Tito POS solo registra el cobro, no procesa pagos.'))return;
     const body={request_id:newId(),account_id:activeAccount,amount_clp:value,method,reference:reference.trim()||null};
     sessionStorage.setItem(pendingKey,JSON.stringify(body));
@@ -208,7 +209,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
           <label>Medio recibido<select value={method} disabled={locked} onChange={e=>setMethod(e.target.value)}>
             {Object.entries(methodNames).map(([key,label])=><option value={key} key={key}>{label}</option>)}
           </select></label>
-          <label>Referencia o comprobante (opcional)<input maxLength={120} disabled={locked} value={reference} onChange={e=>setReference(e.target.value)}/></label>
+          <label>{method==='transferencia'?'Número de operación (obligatorio)':'Referencia o comprobante (opcional)'}<input required={method==='transferencia'} maxLength={120} disabled={locked} value={reference} onChange={e=>setReference(e.target.value)}/></label>
           <button className="primary wide" disabled={locked}>{busy?'Guardando…':'Confirmar abono recibido'}</button>
         </form>}
         {pending&&<div className="warning-box" role="alert">

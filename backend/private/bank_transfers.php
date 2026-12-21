@@ -7,6 +7,12 @@ require_once __DIR__.'/bank_transfer_allocations.php';
 
 // Do not enable before bank reconciliation, historical duplicate checks and reversals are integrated.
 function bankTransferOperationalEnabled():bool{return false;}
+// La referencia de un cobro individual no depende de habilitar imputaciones múltiples.
+function bankTransferRequiredReference(?string $value):string{
+    $ref=strtoupper(trim($value??''));
+    if(!preg_match('/^[A-Z0-9._:-]{1,120}$/D',$ref))fail('Indica una referencia bancaria válida (número de operación).',422);
+    return $ref;
+}
 function bankTransferReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at','reversed_by','reversed_at','reverse_reason','reverse_request_id','reverse_payload_hash')) OR (TABLE_NAME='bank_transfer_sale_references' AND COLUMN_NAME IN ('sale_id','business_id','bank_reference','created_by','created_at')))");
     $ok=(int)$s->fetchColumn()===39;$s->closeCursor();return $ok;
@@ -115,10 +121,7 @@ function bankTransferDirectReference(array $body,string $method):?string{
 }
 function bankTransferStoreDirectReference(PDO $db,int $biz,int $uid,int $saleId,int $amount,?string $ref):void{
     if(!$db->inTransaction())throw new LogicException('Referencia fuera de transacción.');
-    if($ref===null){
-        if(bankTransferOperationalEnabled())fail('Indica la referencia de esta transferencia.',422);
-        bankTransferAssertDirectAmountAvailable($db,$biz,$amount);return;
-    }
+    $ref=bankTransferRequiredReference($ref);
     if(!bankTransferReady($db))fail('Registro de referencias requiere SQL 100.',503);
     bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
     $s=$db->prepare('INSERT INTO bank_transfer_sale_references(sale_id,business_id,bank_reference,created_by) VALUES(?,?,?,?)');$s->execute([$saleId,$biz,$ref,$uid]);$s->closeCursor();
@@ -133,17 +136,19 @@ function bankTransferAssertDirectAmountAvailable(PDO $db,int $biz,int $amount):v
 // A reference assigned to a bank receipt may only be allocated through RT-014.
 function bankTransferAssertLegacyReceiptAvailable(PDO $db,int $biz,?string $reference):void{
     if(!$db->inTransaction())throw new LogicException('Validación de transferencia fuera de transacción.');
-    if(!bankTransferReady($db))return;
-    $ref=strtoupper(trim($reference??''));
-    if($ref===''){
-        if(bankTransferOperationalEnabled())fail('Indica una referencia bancaria antes de registrar un cobro por transferencia.',422);
-        return;
-    }
+    $ref=bankTransferRequiredReference($reference);
+    if(!bankTransferReady($db))fail('Validación de referencias requiere SQL 100.',503);
     $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_reference=? LIMIT 1');$s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
     if($found!==false)fail('La referencia corresponde a una transferencia registrada. Usa Clientes → Transferencias para aplicar su saldo.',409);
     $s=$db->prepare('SELECT sale_id FROM bank_transfer_sale_references WHERE business_id=? AND bank_reference=? LIMIT 1');$s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
     if($found!==false)fail('Referencia ya utilizada en una venta al contado.',409);
     bankTransferAssertNoHistoricalReference($db,$biz,$ref);
+    // Un cobro histórico sin referencia puede haber sido identificado en cartola.
+    if(bankReconReady($db)){
+        $s=$db->prepare("SELECT m.id FROM bank_reconciliation_matches m JOIN bank_statement_entries b ON b.id=m.bank_entry_id AND b.business_id=m.business_id WHERE m.business_id=? AND m.active_slot=1 AND b.direction='in' AND UPPER(TRIM(b.bank_reference))=? LIMIT 1");
+        $s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
+        if($found!==false)fail('La referencia ya identifica un ingreso conciliado.',409);
+    }
 }
 // Check all transfer components before any of the batch is inserted.
 function bankTransferAssertLegacyBatchAvailable(PDO $db,int $biz,array $lines):void{
@@ -165,7 +170,7 @@ function bankTransferCompanySummary(PDO $db,int $biz):array{
 }
 function registerBankTransferRoutes(RouteCollectorProxy $group):void{
     $group->get('/sales/bank-transfer-settings',static function(Request $request,Response $response):Response{
-        return respond($response,['reference_ready'=>bankTransferReady(db()),'reference_required'=>bankTransferOperationalEnabled()]);
+        return respond($response,['reference_ready'=>bankTransferReady(db()),'reference_required'=>true]);
     });
     // Read-only audit of a single receipt, scoped to the authenticated company.
     $group->get('/credit/bank-transfers/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{

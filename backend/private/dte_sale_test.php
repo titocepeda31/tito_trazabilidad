@@ -41,8 +41,10 @@ function dteSaleTestFixtureCheck(array $fixture):void{
     if(!is_string($e['CdgSIISucur']??null)||!preg_match('/^[0-9]{1,9}$/D',$e['CdgSIISucur']))fail('Completa branch_code de la ficha privada de prueba.',422);
     dteProviderText($r['Contacto']??null,'contacto de prueba',80);
 }
-function dteSaleTestSalePayload(array $fixture,array $lines,int $type,string $day,string $method,int $total):array{
-    if(!in_array($type,[33,39],true)||!in_array($method,['efectivo','transferencia'],true))fail('Prueba: venta al contado en efectivo o transferencia.',422);
+function dteSaleTestSalePayload(array $fixture,array $lines,int $type,string $day,string $method,int $total,?array $mixed=null):array{
+    if($method==='mixto'){
+        if($type!==33||!$mixed||!$mixed['internal_draft_allowed']||!($mixed['payment_policy']['invoices_enabled']??false)||$mixed['total_clp']!==$total||$mixed['initial_received_clp']!==$total)fail('Prueba mixta: solo factura al contado efectivo/transferencia conciliada.',409);
+    }elseif($mixed||!in_array($type,[33,39],true)||!in_array($method,['efectivo','transferencia'],true))fail('Prueba: venta al contado en efectivo o transferencia.',422);
     dteSaleTestFixtureCheck($fixture);
     $tax=dteSaleTestTax($lines,$type,$total);$c=$tax['calculation'];$h=$fixture['dte']['Encabezado'];$e=$h['Emisor'];$r=$h['Receptor'];
     $id=['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$day,'FmaPago'=>1];
@@ -58,7 +60,7 @@ function dteSaleTestSalePayload(array $fixture,array $lines,int $type,string $da
     }
     $totals=['MntNeto'=>$c['net_clp'],'IVA'=>$c['vat_clp'],'MntTotal'=>$total];if($type===33)$totals['TasaIVA']=19;
     $payload=['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>$id,'Emisor'=>$e,'Receptor'=>$r,'Totales'=>$totals],'Detalle'=>$items]];
-    return ['payload'=>$payload,'snapshot'=>['lines'=>$tax['lines'],'fixture_issuer'=>$h['Emisor'],'fixture_recipient'=>$h['Receptor']]];
+    return ['payload'=>$payload,'snapshot'=>['lines'=>$tax['lines'],'fixture_issuer'=>$h['Emisor'],'fixture_recipient'=>$h['Receptor']]+($mixed?['mixed_review_sha256'=>dteSandboxHash($mixed)]:[])];
 }
 // Synthetic source: no customer_returns, refunds, cash or stock writes.
 function dteSaleTestSimulatedSource(array $base,array $quantities,int $sale,string $day):array{
@@ -87,7 +89,13 @@ function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities
     $source=dteSaleTestSource($sale,$type);$day=quoteToday();
     $s=dteOne($db,'SELECT id,status,created_at,total_clp,payment_method FROM sales WHERE business_id=? AND id=? FOR UPDATE',[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
-    if($s['status']!=='completed'||dteOne($db,'SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=?',[$biz,$sale])||!in_array($s['payment_method'],['efectivo','transferencia'],true))fail('Usa venta de prueba vigente al contado, efectivo o transferencia.',409);
+    if($s['status']!=='completed'||dteOne($db,'SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Usa venta de prueba vigente al contado, efectivo o transferencia.',409);
+    $mixed=null;$method=$s['payment_method'];
+    if($method==='otro'){
+        $mixed=dteMixedPaymentReview($db,$biz,$s+['credit_account_id'=>null]);
+        if(!$mixed||!$mixed['internal_draft_allowed']||!($mixed['payment_policy']['invoices_enabled']??false)||!in_array($type,[33,61],true)||$returnId!==null)fail('Prueba mixta: solo factura y nota simulada de efectivo/transferencia conciliados; boleta, tarjeta y devoluciones reales requieren revisión.',409);
+        $method='mixto';
+    }elseif(!in_array($method,['efectivo','transferencia'],true))fail('Usa venta de prueba vigente al contado, efectivo o transferencia.',409);
     if(dteOriginalSummary($db,$biz,$sale)||dteCommercialAttempt($db,$biz,$sale)||dteGuideInvoiceState($db,$biz,$sale))fail('Venta con antecedente tributario comercial; no usar para pruebas.',409);
     if(dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND source_key=?',[$biz,$source]))fail('Ya existe una prueba para esta operación. Consulta el estado.',409);
     $fixture=dteSandboxFixture($biz,$day,true);
@@ -96,13 +104,15 @@ function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities
         if($saleDay!==$day||dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$sale]))fail('Usa una venta del día sin devoluciones previas.',409);
         $q=$db->prepare('SELECT i.id AS sale_item_id,i.product_id,COALESCE(i.product_name_snapshot,p.name) AS product_name,p.sku,p.sale_unit,i.quantity,i.subtotal_clp FROM sale_items i JOIN products p ON p.id=i.product_id AND p.business_id=? WHERE i.sale_id=? ORDER BY i.id LIMIT 81');
         $q->execute([$biz,$sale]);$lines=[];foreach($q->fetchAll() as $l){$lines[]=['sale_item_id'=>(int)$l['sale_item_id'],'product_id'=>(int)$l['product_id'],'product_name'=>dteProviderText('PRUEBA '.mb_substr($l['product_name'],0,73),'nombre de prueba',80),'sku'=>$l['sku'],'sale_unit'=>$l['sale_unit'],'quantity'=>(string)$l['quantity'],'commercial_clp'=>(int)$l['subtotal_clp'],'treatment'=>'vat19'];}$q->closeCursor();
-        return dteSaleTestSalePayload($fixture,$lines,$type,$day,$s['payment_method'],(int)$s['total_clp'])+['reference_id'=>null];
+        return dteSaleTestSalePayload($fixture,$lines,$type,$day,$method,(int)$s['total_clp'],$mixed)+['reference_id'=>null];
     }
     $a=dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=? AND source_key=?',[$biz,$sale,'sale:'.$sale]);
     if(!$a)fail('Emite primero la factura o boleta de desarrollo de esta venta.',409);
     $a=dteSaleTestAttempt($db,$biz,(int)$a['id']);$o=dteLabOrigin($a);
     if(!in_array($o['type'],[33,39],true)||$a['status']!=='provider_confirmed'||!$a['folio']||!$a['xml_bytes']||!hash_equals((string)$a['xml_sha256'],hash('sha256',$a['xml_bytes'])))fail('Recupera primero el XML conciliado del original de prueba.',409);
     dteLabCheckXml($a,$a['xml_bytes']);$base=json_decode($a['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    if($mixed&&($o['type']!==33||!is_string($base['mixed_review_sha256']??null)||!hash_equals($base['mixed_review_sha256'],dteSandboxHash($mixed))))fail('Cambió el desglose mixto de la factura de prueba.',409);
+    if(!$mixed&&isset($base['mixed_review_sha256']))fail('Falta el desglose mixto de la factura de prueba.',409);
     $original=['declared'=>['document_type'=>$o['type'],'folio'=>(int)$a['folio'],'issue_on'=>$o['day'],'issuer_rut'=>$o['issuer'],'recipient_rut'=>$o['recipient'],'net_clp'=>$o['net'],'vat_clp'=>$o['vat'],'exempt_clp'=>$o['exempt'],'total_clp'=>$o['total']],'lines'=>$base['lines']];
     $sourceData=$returnId===null?dteSaleTestSimulatedSource($base,$quantities,$sale,$day):dteNcSource($db,$biz,['sale_id'=>$sale],'customer_return',$returnId);
     $note=dteNcBuild($original,$sourceData,[]);

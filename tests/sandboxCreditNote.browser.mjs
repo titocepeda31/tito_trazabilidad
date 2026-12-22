@@ -26,7 +26,7 @@ test('NC sandbox: exclusive type 61, cancel, confirm once and block invalid orig
  assert.equal(await page.locator('input[type=number]').inputValue(),'1');
  await prepare.click();
  await page.getByRole('heading',{name:'Borrador · Nota de crédito de prueba'}).waitFor();
- assert.equal(await page.getByRole('cell',{name:'1',exact:true}).count(),2);
+ assert.equal(await page.locator('.receipt-item').filter({has:page.getByRole('heading',{name:'Borrador · Nota de crédito de prueba'})}).locator('tbody tr td:nth-child(2)').innerText(),'1');
  await page.getByRole('button',{name:'Cancelar borrador'}).click();
  assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.path.endsWith('/emit')).length),0);
  await prepare.click();

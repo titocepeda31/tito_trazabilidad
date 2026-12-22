@@ -8,6 +8,15 @@ test('NC sandbox: exclusive type 61, cancel, confirm once and block invalid orig
  browser=await chromium.launch({headless:true});
  const url='http://127.0.0.1:'+server.httpServer.address().port+'/tests/sandbox-credit-note.html';
  const page=await browser.newPage();
+ await page.goto(url+'?mode=registry');
+ const access=page.getByRole('button',{name:'Generar nota de crédito de prueba'});
+ await access.waitFor();assert.equal(await access.count(),1);
+ await access.click();
+ await page.getByText('Documentos de prueba · Venta #15').waitFor();
+ await page.getByRole('button',{name:'Preparar documento de prueba'}).waitFor();
+ assert.ok(await page.evaluate(()=>window.calls.some(c=>c.path==='/sales/15/dte-test')));
+ await page.getByRole('button',{name:'Cerrar detalle'}).click();
+ assert.equal(await page.getByRole('button',{name:'Preparar documento de prueba'}).count(),0);
  await page.goto(url);
  const prepare=page.getByRole('button',{name:'Preparar documento de prueba'});
  await prepare.waitFor();

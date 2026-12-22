@@ -41,7 +41,7 @@ function AdvanceGuides({request}){
  {snapshot&&<div className="formstack"><h4>{saved?'Borrador guardado':'Vista previa'} · Entrega #{snapshot.dispatch_id}</h4><p>Factura de prueba #{snapshot.reference.test_folio} · Sin folio oficial</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Series</th></tr></thead><tbody>{snapshot.lines.map(l=><tr key={l.sale_item_id}><td>#{l.product_id}</td><td>{l.quantity}</td><td>{l.serial_numbers.join(', ')||'—'}</td></tr>)}</tbody></table></div><p>{snapshot.transport.origin_address} → {snapshot.transport.destination_address} · {snapshot.transport.vehicle_plate}</p>{saved&&<button className="ghost" disabled={busy} onClick={()=>run(downloadGuide)}>Descargar borrador interno (JSON)</button>}{!saved&&<button className="primary" disabled={busy} onClick={()=>run(save)}>{pending.current?'Reintentar misma solicitud':'Confirmar y guardar borrador'}</button>}</div>}</section>;
 }
 
-function DevelopmentDocuments({request,initialSale}){
+export function DevelopmentDocuments({request,initialSale}){
  const [type,setType]=useState(''),[sale,setSale]=useState(String(initialSale||'')),[folio,setFolio]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(null);
  const version=useRef(0),detailRef=useRef(null),fileLock=useRef(false);
  const [fileBusy,setFileBusy]=useState(null),[pdf,setPdf]=useState(null);

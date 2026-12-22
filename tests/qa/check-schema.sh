@@ -57,7 +57,26 @@ done
 curl -fsS "$base/health" | jq -e '.ok == true'
 token=$(curl -fsS -H 'Content-Type: application/json' -d '{"email":"admin-a@example.invalid","password":"QA-only-password-2026"}' "$base/auth/login" | jq -er '.token')
 curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers" | jq -e '.ready == true and .enabled == false and .total == 0'
-curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300000},{"account_id":302,"amount_clp":200000},{"account_id":303,"amount_clp":50000}]}' "$base/credit/bank-transfers/preview" | jq -e '.preview_only == true and .applied_clp == 550000 and .remaining_clp == 0 and (.allocations | map(.balance_after_clp) | add) == 100000'
+# Document identity is read-only, one row per account, including a historical sandbox case.
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/accounts" | jq -e '(.accounts|length)==4 and all(.accounts[]; .sale_document==null)'
+sql < tests/qa/fixtures/rt014-documents.sql
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/accounts" | jq -e '(.accounts|length)==4 and ([.accounts[].id]|unique|length)==4 and ([.accounts[].balance_clp|tonumber]|add)==740000 and any(.accounts[]; (.id|tonumber)==301 and .sale_document.document_type==33 and .sale_document.folio=="910001" and .sale_document.state=="original") and any(.accounts[]; (.id|tonumber)==302 and .sale_document.document_type==39 and .sale_document.folio=="910002") and any(.accounts[]; (.id|tonumber)==303 and .sale_document.state=="draft" and .sale_document.folio==null) and any(.accounts[]; (.id|tonumber)==304 and .sale_document.state=="test" and .sale_document.folio=="910003")'
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/accounts/302" | jq -e '.account.sale_document.folio=="910002"'
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import {saleDocumentLabel,filterCollections} from './src/collections.js';
+const row={id:301,sale_id:1001,balance_clp:100,client_name:'QA',sale_document:{document_type:33,folio:'910001',state:'original',source:'external_manual'}};
+assert.match(saleDocumentLabel(row),/Factura N° 910001/);
+assert.match(saleDocumentLabel({sale_document:{document_type:39,folio:'910003',state:'test'}}),/PRUEBA/);
+assert.match(saleDocumentLabel({sale_document:{document_type:34,folio:null,state:'draft'}}),/borrador sin folio/);
+assert.equal(saleDocumentLabel({sale_id:1001}),'Sin DTE registrado');
+assert.equal(filterCollections([row],{query:'910001'},'2026-12-22').length,1);
+assert.equal(filterCollections([row],{query:'Factura'},'2026-12-22').length,1);
+assert.equal(filterCollections([row],{query:'999999'},'2026-12-22').length,0);
+JS
+echo 'RT014 document labels and folio lookup passed'
+
+curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{"client_id":101,"amount_clp":550000,"items":[{"account_id":301,"amount_clp":300000},{"account_id":302,"amount_clp":200000},{"account_id":303,"amount_clp":50000}]}' "$base/credit/bank-transfers/preview" | jq -e '.preview_only == true and .applied_clp == 550000 and .remaining_clp == 0 and (.allocations | map(.balance_after_clp) | add) == 100000 and (.allocations|length)==3 and any(.allocations[]; .account_id==301 and .sale_document.folio=="910001") and any(.allocations[]; .account_id==302 and .sale_document.document_type==39 and .sale_document.folio=="910002") and any(.allocations[]; .account_id==303 and .sale_document.state=="draft")'
 test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/credit/bank-transfers")" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' "$base/credit/bank-transfers")" = 409
@@ -68,6 +87,8 @@ login() {
 }
 cashier=$(login cashier-a@example.invalid)
 other=$(login admin-b@example.invalid)
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/accounts" | jq -e '(.accounts|length)==1 and .accounts[0].sale_document==null'
+test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $other" "$base/credit/accounts/301")" = 404
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $cashier" "$base/credit/bank-transfers")" = 403
 curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.total == 0 and .summary.received_clp == 0'
 preview_status() {
@@ -130,6 +151,9 @@ actual_sales=$(sql -e "SELECT GROUP_CONCAT(CONCAT(a.sale_id,':',p.amount_clp) OR
 test "$actual_sales" = '1001:300000,1002:200000,1003:50000'
 echo 'RT014 one transfer distributed to three distinct sales with exact amounts'
 detail=$(curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id")
+jq -e '(.allocations|length)==3 and any(.allocations[]; (.account_id|tonumber)==301 and .sale_document.folio=="910001") and any(.allocations[]; (.account_id|tonumber)==302 and .sale_document.folio=="910002") and any(.allocations[]; (.account_id|tonumber)==303 and .sale_document.state=="draft")' <<< "$detail"
+# Remove only this synthetic DTE evidence before the remaining independent regressions.
+sql -e "DELETE FROM dte_original_documents WHERE business_id=1 AND id IN (9101,9102); DELETE FROM dte_tax_reviews WHERE business_id=1 AND id IN (9101,9102); DELETE FROM dte_documents WHERE business_id=1 AND id IN (9101,9102,9103); DELETE FROM dte_config_versions WHERE business_id=1 AND id=9101; DELETE FROM dte_sale_test_attempts WHERE business_id=1 AND id=9101;"
 line=$(jq -er '.allocations[] | select((.account_id|tonumber)==301) | .id' <<< "$detail")
 reverse='{"request_id":"40000000-0000-4000-8000-000000000003","reason":"QA reversal"}'
 post "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse" | jq -e '.reversed_clp == 300000 and .balance_clp == 300000 and .remaining_clp == 300000'

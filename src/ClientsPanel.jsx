@@ -7,7 +7,7 @@ import CreditChequesPanel from './CreditChequesPanel.jsx';
 import CreditBankTransfersPanel from './CreditBankTransfersPanel.jsx';
 import CommercialClientsPanel from './CommercialClientsPanel.jsx';
 import ClientImportPanel from './ClientImportPanel.jsx';
-import {collectionStates,collectionState,collectionSummary,filterCollections} from './collections.js';
+import {collectionStates,collectionState,collectionSummary,filterCollections,saleDocumentLabel} from './collections.js';
 import {quoteDateInChile} from './quoteDates.js';
 
 const pendingKey='tito_pending_credit_payment';
@@ -151,11 +151,11 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
       <div className="panel-heading pad"><div><h3>Cuentas por cobrar</h3><p>Ventas fiadas y pagos recibidos, con historial por cliente.</p></div>
         <button type="button" className="ghost mini" disabled={loading} onClick={refresh}>Actualizar cobranza</button>
       </div>
-      <div className="toolbar compact-filters"><label>Buscar cliente o venta<input type="search" value={filters.query} onChange={e=>changeFilter('query',e.target.value)}/></label><label>Estado<select value={filters.state} onChange={e=>changeFilter('state',e.target.value)}><option value="open">Por cobrar</option><option value="all">Todas</option>{Object.entries(collectionStates).map(([k,v])=><option key={k} value={k}>{v}</option>)}<option value="refund">Reembolso pendiente</option></select></label><label>Desde (creación)<input type="date" value={filters.from} onChange={e=>changeFilter('from',e.target.value)}/></label><label>Hasta (creación)<input type="date" value={filters.to} onChange={e=>changeFilter('to',e.target.value)}/></label><label>Moneda<select value={filters.currency} onChange={e=>changeFilter('currency',e.target.value)}><option value="all">Todas</option><option value="CLP_FIXED">CLP</option><option value="UF_INDEXED">UF reajustable</option></select></label><button type="button" className="ghost mini" onClick={()=>setFilters({query:'',state:'open',from:'',to:'',currency:'all'})}>Limpiar filtros</button></div><p className="helper pad">{shown.length} de {accounts.length} cuentas · los indicadores superiores no cambian con los filtros.</p>
+      <div className="toolbar compact-filters"><label>Buscar cliente, venta o folio<input type="search" value={filters.query} onChange={e=>changeFilter('query',e.target.value)}/></label><label>Estado<select value={filters.state} onChange={e=>changeFilter('state',e.target.value)}><option value="open">Por cobrar</option><option value="all">Todas</option>{Object.entries(collectionStates).map(([k,v])=><option key={k} value={k}>{v}</option>)}<option value="refund">Reembolso pendiente</option></select></label><label>Desde (creación)<input type="date" value={filters.from} onChange={e=>changeFilter('from',e.target.value)}/></label><label>Hasta (creación)<input type="date" value={filters.to} onChange={e=>changeFilter('to',e.target.value)}/></label><label>Moneda<select value={filters.currency} onChange={e=>changeFilter('currency',e.target.value)}><option value="all">Todas</option><option value="CLP_FIXED">CLP</option><option value="UF_INDEXED">UF reajustable</option></select></label><button type="button" className="ghost mini" onClick={()=>setFilters({query:'',state:'open',from:'',to:'',currency:'all'})}>Limpiar filtros</button></div><p className="helper pad">{shown.length} de {accounts.length} cuentas · los indicadores superiores no cambian con los filtros.</p>
       <div className="table-wrap">
-        <table><thead><tr><th>Venta</th><th>Cliente</th><th>Estado</th><th>Compromiso</th><th>Original</th><th>Ajustes</th><th>Pagado</th><th>Saldo</th><th>A favor</th><th>Acción</th></tr></thead>
+        <table><thead><tr><th>Documento / venta</th><th>Cliente</th><th>Estado</th><th>Compromiso</th><th>Original</th><th>Ajustes</th><th>Pagado</th><th>Saldo</th><th>A favor</th><th>Acción</th></tr></thead>
           <tbody>{shown.map(a=><tr key={a.id}>
-            <td><strong>#{a.sale_id}</strong><small className="sub">{dateChile(a.created_at)}</small></td>
+            <td><strong>{saleDocumentLabel(a)}</strong><small className="sub">Venta #{a.sale_id} · {dateChile(a.created_at)}</small></td>
             <td>{a.client_name}</td>
             <td><span className={'pill '+(collectionState(a,today)==='paid'?'green':['overdue','partial'].includes(collectionState(a,today))?'amber':'')}>{collectionStates[collectionState(a,today)]}</span>{a.credit_mode==='UF_INDEXED'&&<small className="sub">UF reajustable</small>}</td>
             <td>{a.due_date||'Sin fecha acordada'}</td>
@@ -192,7 +192,7 @@ function LegacyCreditPanel({request,notify,onChange,initialCollection=null}){
       <div className="modal" role="dialog" aria-modal="true" aria-label="Detalle de cuenta por cobrar">
         <div className="modal-head"><h3>Cuenta por cobrar · Venta #{accountDetail.account.sale_id}</h3>
           <button className="ghost close" type="button" disabled={busy} onClick={()=>setActiveAccount(null)} aria-label="Cerrar">×</button></div>
-        <p><strong>{accountDetail.account.client_name}</strong></p>
+        <p><strong>{accountDetail.account.client_name}</strong></p><p>{saleDocumentLabel(accountDetail.account)}</p>
         <div className="credit-detail-summary">
           <span>Venta original: <strong>{pesos(accountDetail.account.original_total_clp)}</strong></span>
           <span>Ajustes aceptados: <strong>{pesos(accountDetail.account.adjusted_clp??0)}</strong></span>

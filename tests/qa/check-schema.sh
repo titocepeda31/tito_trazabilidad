@@ -458,6 +458,8 @@ expect_status 201 "$cashier" /cash/sessions/open "$opening3"
 approvalSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000002" | .items[0].quantity=1 | .installment_plan.initial_payment_clp=200 | .installment_plan.installments=[(.installment_plan.installments[0]|.amount_clp=800)]' <<< "$plan")
 expect_status 403 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$approvalSale")"
 jq -e '.error=="El administrador no ha habilitado este permiso para tu cuenta."' "$qa_tmp/response.json"
+simpleSale=$(jq -c '.request_id="b0000000-0000-4000-8000-000000000004" | del(.installment_plan) | .due_date=null' <<< "$approvalSale")
+expect_status 403 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$simpleSale")"
 # Grant only the synthetic cashier permission in the disposable QA database.
 sql -e "INSERT INTO pos_staff_permissions (business_id,user_id,can_sell_credit,updated_by) VALUES (1,12,1,11) ON DUPLICATE KEY UPDATE can_sell_credit=1,updated_by=11"
 cashier=$(login cashier-a@example.invalid)
@@ -497,6 +499,36 @@ expect_status 201 "$token" "/credit/accounts/$alertAid/payments" '{"request_id":
 get_qa "$token" '/credit/alerts?status=all&per_page=100' | jq -e --argjson id "$alertAid" 'all(.rows[]; .account_id!=$id)'
 get_qa "$token" '/reports/management-dashboard?period=all_time' | jq -e --argjson b "$before" '.financial.receivables_clp==($b.financial.receivables_clp-800) and .receivables.overdue_clp==($b.receivables.overdue_clp-800) and .receivables.accounts_collected==($b.receivables.accounts_collected+1)'
 echo 'RT010/013 overdue alerts, partial payment, dashboard and settlement passed'
+
+# RT010: seller simple credit without deposit or installments, preserves approval and accounting.
+get_qa "$cashier" /credit/installment-settings | jq -e '.approval_available==true and .approval_required==true'
+sql -e "UPDATE products SET stock_qty=stock_qty+1 WHERE id=901 AND business_id=1"
+cash_before=$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE business_id=1")
+stock_before=$(sql -e "SELECT qty FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901")
+expect_status 403 "$cashier" /credit/sales "$simpleSale"
+expect_status 201 "$cashier" /credit/sales "$(jq -c '.approval_action="request"' <<< "$simpleSale")"
+jq -e '.approval.status=="pending" and .approval.snapshot.plan==null and .approval.snapshot.initial_payment_clp==0 and .approval.snapshot.financed_clp==1000 and .approval.snapshot.due_on==null' "$qa_tmp/response.json"
+simpleAp=$(jq -er '.approval.id' "$qa_tmp/response.json")
+test "$(sql -e "SELECT COUNT(*) FROM sales WHERE business_id=1 AND request_id='b0000000-0000-4000-8000-000000000004'")" = 0
+test "$(sql -e "SELECT qty FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901")" = "$stock_before"
+expect_status 403 "$cashier" /credit/sales "$simpleSale"
+expect_status 404 "$other" "/credit/approvals/$simpleAp/decision" '{"decision":"approved"}'
+expect_status 200 "$token" "/credit/approvals/$simpleAp/decision" '{"decision":"approved"}'
+expect_status 409 "$cashier" /credit/sales "$(jq -c '.notes="changed after approval"' <<< "$simpleSale")"
+expect_status 201 "$cashier" /credit/sales "$simpleSale"
+simpleAid=$(jq -er '.account_id' "$qa_tmp/response.json")
+simpleSid=$(jq -er '.sale_id' "$qa_tmp/response.json")
+jq -e '.balance_clp==1000 and .total_clp==1000' "$qa_tmp/response.json"
+expect_status 200 "$cashier" /credit/sales "$simpleSale"
+test "$(jq -er '.sale_id' "$qa_tmp/response.json")" = "$simpleSid"
+test "$(sql -e "SELECT COUNT(*) FROM credit_accounts WHERE id=$simpleAid AND business_id=1 AND original_total_clp=1000 AND due_date IS NULL")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM credit_sale_approvals WHERE id=$simpleAp AND status='completed' AND used_sale_id=$simpleSid")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM credit_installment_plans WHERE account_id=$simpleAid")" = 0
+test "$(sql -e "SELECT COUNT(*) FROM credit_payments WHERE account_id=$simpleAid")" = 0
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE business_id=1")" = "$cash_before"
+test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE warehouse_id=901 AND product_id=901 AND qty=$stock_before-1")" = 1
+get_qa "$token" "/credit/accounts/$simpleAid" | jq -e '(.account.balance_clp|tonumber)==1000'
+echo "RT010 seller simple credit approval, no deposit/calendar/cash and idempotency passed"
 
 # DTE internal drafts only; no provider credentials or transmission.
 sql -e "INSERT INTO business_profiles (business_id,legal_name,tax_id,address,city,email) VALUES (1,'QA Empresa A','11111111-1','QA Calle 1','Talca','qa@example.invalid') ON DUPLICATE KEY UPDATE legal_name=VALUES(legal_name),tax_id=VALUES(tax_id),address=VALUES(address),city=VALUES(city),email=VALUES(email)"

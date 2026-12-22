@@ -42,12 +42,15 @@ function dteGuideProviderPayload(array $snapshot,array $review,array $p,array $l
     $src=$p['source'];
     $payload=dteProviderPayload($snapshot,$review,$review['sale_on']);
     $h=&$payload['dte']['Encabezado'];$transport=$p['transport'];
-    $h['IdDoc']=['TipoDTE'=>52,'Folio'=>0,'FchEmis'=>$day,'IndTraslado'=>1,'FchSalida'=>$day,'FchLlegada'=>$log['arrival_on']];
-    if($log['departure_time']!=='')$h['IdDoc']['HraSalida']=$log['departure_time'].':00';
+    $h['IdDoc']=['TipoDTE'=>52,'Folio'=>0,'FchEmis'=>$day,'IndTraslado'=>1];
     $h['Emisor']['DirOrigen']=$transport['origin_address'];$h['Emisor']['CmnaOrigen']=$transport['origin_commune'];
     // Invoice city is not necessarily the origin city; avoid claiming it is.
     $h['Transporte']=['Patente'=>$transport['vehicle_plate'],'RUTTrans'=>$transport['carrier_rut'],'Chofer'=>['RUTChofer'=>$transport['driver_rut'],'NombreChofer'=>$transport['driver_name']],'DirDest'=>$transport['destination_address'],'CmnaDest'=>$transport['destination_commune']];
     if($log['trailer_plate']!=='')$h['Transporte']['PatenteCarro']=$log['trailer_plate'];
+    // SII DTE_v10.xsd: departure/arrival belong to Transporte, after Aduana.
+    $h['Transporte']['FchSalida']=$day;
+    if($log['departure_time']!=='')$h['Transporte']['HraSalida']=$log['departure_time'].':00';
+    $h['Transporte']['FchLlegada']=$log['arrival_on'];
     foreach($payload['dte']['Detalle'] as $i=>&$item){
         $item['UnmdItem']=$log['lines'][$i]['unit'];$desc=$log['lines'][$i]['description'];
         $serials=array_column($src['lines'][$i]['serial_numbers'],'serial_number');if($serials)$desc.=' | Series: '.implode(', ',$serials);

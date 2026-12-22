@@ -35,3 +35,6 @@ No se comprobó una deficiencia de lógica que justifique alterar emisión, pago
 ## Dependencias restantes para marcha blanca
 
 #88 está integrado por #94; SQL108 no aplicado por este agente y prueba visual/push real pendiente. #95 agrupa puntos de venta, #96 simplifica contraseñas; ambos requieren integración autorizada y prueba autenticada. El otro agente conserva cierre ciego/arqueo, QA general y correcciones visuales menores. No se declara el sistema completo listo para producción.
+
+## Actualización de integración 22-12-2026
+Base actual: 8c733b9c2cd1302af309ae70686304a8a757b7fa. PR #104 fusionado; factura contado y crédito 30/60 aceptadas en sandbox (folios 212068, 212070, 212071); guía HTTP 400 OF-08 sin folio antes de corrección; boleta incierta sin reintento y NC pendiente. No habilitar emisión ni operaciones múltiples. Nueva CI pendiente. Evidencia: issue #97.

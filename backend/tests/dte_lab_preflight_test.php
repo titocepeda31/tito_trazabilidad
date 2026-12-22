@@ -12,14 +12,25 @@ foreach([33,34,39,41,52,56,61] as $type){
     $p=$base;$h=&$p['dte']['Encabezado'];$line=&$p['dte']['Detalle'][0];$h['IdDoc']['TipoDTE']=$type;
     if(in_array($type,[34,41],true)){$h['Totales']=['MntExe'=>1000,'MntTotal'=>1000];$line['IndExe']=1;}
     if(in_array($type,[39,41],true)){
+        unset($h['Totales']['TasaIVA']);
         $h['Emisor']['RznSocEmisor']='EMISOR DEMO';$h['Emisor']['GiroEmisor']='COMERCIO';
         $h['IdDoc']=['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$day,'IndServicio'=>3,'MedioPago'=>1];
         if($type===39)$line['PrcItem']=$line['MontoItem']=1190;
     }
-    if($type===52){$h['IdDoc']['IndTraslado']=1;$h['IdDoc']['FchSalida']=$day;$h['Transporte']=['Chofer'=>['NombreChofer'=>'DEMO']];$line['UnmdItem']='UN';}
+    if($type===52){$h['IdDoc']['IndTraslado']=1;$h['Transporte']=['Chofer'=>['NombreChofer'=>'DEMO'],'FchSalida'=>$day,'FchLlegada'=>$day];$line['UnmdItem']='UN';}
     if(in_array($type,[56,61],true))$p['dte']['Referencia']=[['NroLinRef'=>1,'TpoDocRef'=>'33','FolioRef'=>'1','FchRef'=>$day,'CodRef'=>$type===61?1:3]];
     unset($h,$line);
     dteLabValidatePayload($p,$type,$day);
+    if(in_array($type,[39,41],true)){
+        $bad=$p;$bad['dte']['Encabezado']['Totales']['TasaIVA']=19;
+        $blocked=false;try{dteLabValidatePayload($bad,$type,$day);}catch(HttpError $e){$blocked=true;}
+        if(!$blocked)throw new RuntimeException('TasaIVA de factura aceptado en boleta.');
+    }
+    if($type===52){
+        $bad=$p;$bad['dte']['Encabezado']['IdDoc']['FchSalida']=$day;
+        $blocked=false;try{dteLabValidatePayload($bad,$type,$day);}catch(HttpError $e){$blocked=true;}
+        if(!$blocked)throw new RuntimeException('Fecha de traslado aceptada en IdDoc.');
+    }
     $p['dte']['Encabezado']['Totales']['MntTotal']++;
     $blocked=false;try{dteLabValidatePayload($p,$type,$day);}catch(HttpError $e){$blocked=true;}
     if(!$blocked)throw new RuntimeException('Total incorrecto aceptado: '.$type);

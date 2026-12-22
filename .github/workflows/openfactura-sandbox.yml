@@ -1,0 +1,107 @@
+name: OpenFactura official sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      credential_profile:
+        description: 'private = GitHub Secrets; public_demo = cuenta pública oficial de desarrollo Haulmer/Hosty'
+        type: choice
+        options: [private, public_demo]
+        default: private
+        required: true
+      mode:
+        description: 'connection = sin emitir; emit = nueva suite; recover = archivos; continue = casos pendientes sin duplicar'
+        type: choice
+        options: [connection, emit, recover, continue, independent]
+        default: connection
+        required: true
+      test_case:
+        description: 'suite: factura, boleta, crédito 30/60, guía y NC de la factura de esta ejecución'
+        type: choice
+        options: [suite, invoice, receipt, credit30, credit60, guide]
+        default: invoice
+        required: true
+      confirmation:
+        description: 'Solo para emit: escribir EMITIR SOLO SANDBOX. No usar emit para recuperar errores.'
+        type: string
+        default: ''
+      source_run_id:
+        description: 'Solo recover: ID de ejecución anterior de este workflow (sin reemisión)'
+        type: string
+        default: ''
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/openfactura-sandbox.yml'
+      - 'scripts/openfactura/**'
+      - 'backend/tests/openfactura_actions_test.php'
+      - 'docs/openfactura-actions.md'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, curl, pdo_sqlite
+          coverage: none
+      - run: php -l scripts/openfactura/sandbox.php && php -l scripts/openfactura/run.php && php backend/tests/openfactura_actions_test.php
+  sandbox:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: openfactura-official-sandbox
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, curl, pdo_sqlite
+          coverage: none
+      - name: Recover previous journal from this workflow, main and same repository
+        if: inputs.mode == 'recover' || inputs.mode == 'continue' || inputs.mode == 'independent'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[1-9][0-9]{0,15}$ ]] || { echo 'Invalid source run ID'; exit 1; }
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN_ID" > "$RUNNER_TEMP/openfactura-source-run.json"
+          jq -e '.event == "workflow_dispatch" and .head_branch == "main" and .path == ".github/workflows/openfactura-sandbox.yml" and .status == "completed"' "$RUNNER_TEMP/openfactura-source-run.json" > /dev/null
+          gh run download "$SOURCE_RUN_ID" --name openfactura-sandbox-journal --dir openfactura-recovery
+      - name: Run official development API only
+        env:
+          OPENFACTURA_SANDBOX_API_KEY: ${{ secrets.OPENFACTURA_SANDBOX_API_KEY }}
+          OPENFACTURA_SANDBOX_FIXTURE: ${{ secrets.OPENFACTURA_SANDBOX_FIXTURE }}
+          OF_CREDENTIAL_PROFILE: ${{ inputs.credential_profile }}
+          OF_ACTION_MODE: ${{ inputs.mode }}
+          OF_TEST_CASE: ${{ inputs.test_case }}
+          OF_ACTION_CONFIRMATION: ${{ inputs.confirmation }}
+          OF_SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: php scripts/openfactura/run.php
+      - name: Save sanitized report and recovery journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openfactura-sandbox-journal
+          path: |
+            openfactura-sandbox-output/report.json
+            openfactura-sandbox-output/summary.md
+            openfactura-sandbox-output/state.json
+          if-no-files-found: warn
+          retention-days: 7

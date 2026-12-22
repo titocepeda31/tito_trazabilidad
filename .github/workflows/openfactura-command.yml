@@ -1,0 +1,44 @@
+name: OpenFactura sandbox command
+on:
+  issue_comment:
+    types: [created]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/openfactura-command.yml'
+      - 'scripts/openfactura/command.py'
+      - 'scripts/openfactura/test_command.py'
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/openfactura -p test_command.py
+  launch:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.action == 'created' &&
+      github.event.issue.number == 97 &&
+      !github.event.issue.pull_request &&
+      github.actor == github.repository_owner &&
+      startsWith(github.event.comment.body, '/openfactura-sandbox ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Dispatch fixed manual sandbox workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/openfactura/command.py

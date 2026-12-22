@@ -72,7 +72,7 @@ test('ACC: administrator creates and resets users with confirmed passwords',asyn
   const generated=await password.inputValue();assert.equal(generated.length,20);
   await confirm.fill('different-fixture');
   await page.getByRole('button',{name:'Crear usuario',exact:true}).click();
-  await page.getByText('Las contraseñas no coinciden.',{exact:true}).waitFor();
+  await page.getByRole('status').filter({hasText:'Las contraseñas no coinciden.'}).waitFor();
   assert.equal(writes.length,0);
   await confirm.fill(generated);
   await page.getByRole('button',{name:'Crear usuario',exact:true}).click();
@@ -83,7 +83,7 @@ test('ACC: administrator creates and resets users with confirmed passwords',asyn
   const reset=await password.inputValue();assert.equal(reset.length,20);
   await confirm.fill('different-fixture');
   await page.getByRole('button',{name:'Actualizar contraseña',exact:true}).click();
-  await page.getByText('Las contraseñas no coinciden.',{exact:true}).waitFor();
+  await page.getByRole('status').filter({hasText:'Las contraseñas no coinciden.'}).waitFor();
   assert.equal(writes.length,1);
   await confirm.fill(reset);
   await page.getByRole('button',{name:'Actualizar contraseña',exact:true}).click();

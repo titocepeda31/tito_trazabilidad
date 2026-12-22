@@ -5,8 +5,10 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/bank_transfer_allocations.php';
 
-// Do not enable before bank reconciliation, historical duplicate checks and reversals are integrated.
-function bankTransferOperationalEnabled():bool{return false;}
+// Server-only, opt-in gate scoped to the authenticated company; no global fallback.
+function bankTransferOperationalEnabled(int $biz):bool{
+    return $biz>0 && getenv('TITO_BANK_TRANSFERS_ENABLED_'.$biz)==='1';
+}
 // La referencia de un cobro individual no depende de habilitar imputaciones múltiples.
 function bankTransferRequiredReference(?string $value):string{
     $ref=strtoupper(trim($value??''));
@@ -17,8 +19,8 @@ function bankTransferReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at','reversed_by','reversed_at','reverse_reason','reverse_request_id','reverse_payload_hash')) OR (TABLE_NAME='bank_transfer_sale_references' AND COLUMN_NAME IN ('sale_id','business_id','bank_reference','created_by','created_at')))");
     $ok=(int)$s->fetchColumn()===39;$s->closeCursor();return $ok;
 }
-function bankTransferAssertOperational(PDO $db):void{
-    if(!bankTransferOperationalEnabled())fail('Transferencias múltiples en revisión: registro y abonos todavía no habilitados.',409);
+function bankTransferAssertOperational(PDO $db,int $biz):void{
+    if(!bankTransferOperationalEnabled($biz))fail('Transferencias múltiples no habilitadas para esta empresa. El registro, los abonos y las reversas están bloqueados.',409);
     if(!bankTransferReady($db))fail('Instala SQL 100.',503);
 }
 function bankTransferHash(array $value):string{return hash('sha256',json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));}
@@ -197,7 +199,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('SELECT COUNT(*)'.$join);$s->execute([$biz,$biz]);$total=(int)$s->fetchColumn();$s->closeCursor();
             $s=$db->prepare('SELECT r.id,r.client_id,r.bank_entry_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at,COALESCE(a.applied_clp,0) AS applied_clp'.$join.' ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz,$biz]);$rows=$s->fetchAll();$s->closeCursor();
             foreach($rows as &$r){$r['applied_clp']=(int)$r['applied_clp'];$r['remaining_clp']=(int)$r['amount_clp']-$r['applied_clp'];}unset($r);
-            $db->commit();return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled(),'transfers'=>$rows,'total'=>$total,'page'=>$page,'summary'=>$summary]);
+            $db->commit();return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled($biz),'transfers'=>$rows,'total'=>$total,'page'=>$page,'summary'=>$summary]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     // Read-only simulation of a proposed receipt, even while monetary writes are disabled.
@@ -227,7 +229,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/credit/bank-transfers',static function(Request $request,Response $response):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db,$biz);
         $b=requestBody($request);$rid=titoCreditUuid($b['request_id']??null);$p=bankTransferReceiptParse($b);$hash=bankTransferHash(['receive',$p]);
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
@@ -264,7 +266,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
     // Reverse a complete application, not the bank receipt or an actual refund.
     // Keep the original payment and audit who reversed it, when and why.
     $group->post('/credit/bank-transfers/{id:[0-9]+}/allocations/{allocation_id:[0-9]+}/reverse',static function(Request $request,Response $response,array $args):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db,$biz);
         $id=(int)$args['id'];$allocationId=(int)$args['allocation_id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['request_id','reason']))fail('Campos no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);$reason=titoCreditString($b,'reason',250,true);
@@ -300,7 +302,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/credit/bank-transfers/{id:[0-9]+}/allocations',static function(Request $request,Response $response,array $args):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);$id=(int)$args['id'];
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db,$biz);$id=(int)$args['id'];
         $b=requestBody($request);if(array_diff(array_keys($b),['request_id','items']))fail('Campos no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);$items=bankTransferItems($b['items']??null);$hash=bankTransferHash(['allocate',$id,$items]);
         try{

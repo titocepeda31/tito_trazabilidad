@@ -338,22 +338,31 @@
     {
       "id": "CRE-01",
       "group": "Créditos",
-      "expected": "Crear crédito con pie y cuotas",
+      "expected": "Crear crédito con pie y cuotas; vendedor con crédito simple sin pie/calendario y autorización individual, sin cobro",
       "routes": [
         "/credit/sales",
-        "/credit/accounts/{id}/payments"
+        "/credit/accounts/{id}/payments",
+        "/credit/approvals",
+        "/credit/approvals/{id}/decision"
       ],
       "tables": [
         "credit_accounts",
         "credit_payments",
-        "credit_installment_plans"
+        "credit_installment_plans",
+        "credit_sale_approvals",
+        "cash_movements"
       ],
       "files": [],
       "priority": "P0",
       "module_files": [
         "src/ClientsPanel.jsx",
         "src/CreditInstallmentForm.jsx",
-        "backend/private/credit_operations.php"
+        "backend/private/credit_operations.php",
+        "src/main.jsx",
+        "src/CreditApprovalWait.jsx",
+        "src/CreditApprovalsPanel.jsx",
+        "backend/private/habitual_credit.php",
+        "backend/private/credit_approvals.php"
       ]
     },
     {

@@ -20,3 +20,11 @@ export function installmentPayload(form,total,today,advance=0){
  if(sum!==total-pie-advance)return null;
  return {initial_payment_clp:pie,initial_payment_method:pie>0?form.method:null,initial_payment_reference:pie>0?form.reference.trim()||null:null,installments:rows.map(r=>({due_on:r.due_on,amount_clp:Number(r.amount_clp)}))};
 }
+
+// Plazo comercial: días corridos desde una fecha civil, sin depender de DST.
+export function commercialCreditDueDate(day,days){
+ if(![30,60].includes(days)||!monthlyDate(day,0))return '';
+ const date=new Date(day+'T00:00:00Z');
+ date.setUTCDate(date.getUTCDate()+days);
+ return date.toISOString().slice(0,10);
+}

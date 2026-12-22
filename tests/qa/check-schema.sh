@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 name="tito-schema-qa-$$"
 test ! -e backend/private/config.php
+unset TITO_BANK_TRANSFERS_ENABLED_1 TITO_BANK_TRANSFERS_ENABLED_2
 cleanup() {
   local rc=$?
   if [[ "$rc" != 0 && -f /tmp/tito-qa-api.log ]]; then grep -E 'SQLSTATE|Exception|Fatal error|Uncaught|PDOException|Stack trace|Error:' /tmp/tito-qa-api.log | tail -40 || true; fi
@@ -10,7 +11,6 @@ cleanup() {
   if [[ -n "${api_pid_2:-}" ]]; then kill "$api_pid_2" 2>/dev/null || true; fi
   if [[ -n "${qa_tmp:-}" ]]; then
     if [[ -f "$qa_tmp/mixed_payments.php" ]]; then cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php; fi
-    if [[ -f "$qa_tmp/bank_transfers.php" ]]; then cp "$qa_tmp/bank_transfers.php" backend/private/bank_transfers.php; fi
     if [[ -f "$qa_tmp/dte_sandbox.php" ]]; then cp "$qa_tmp/dte_sandbox.php" backend/private/dte_sandbox.php; fi
     if [[ -f "$qa_tmp/dte_lab.php" ]]; then cp "$qa_tmp/dte_lab.php" backend/private/dte_lab.php; fi
     rm -rf "$qa_tmp"
@@ -81,14 +81,12 @@ test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 0
 test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 0
 echo 'RT014 HTTP authorization and negative checks passed'
 
-# Enable writes only in the disposable CI checkout, never in tracked application code.
+# Exercise the actual server-side company gate without patching app code.
 test "${GITHUB_ACTIONS:-}" = true
 kill "$api_pid"
 wait "$api_pid" || true
 qa_tmp=$(mktemp -d)
-cp backend/private/bank_transfers.php "$qa_tmp/bank_transfers.php"
-sed -i 's/function bankTransferOperationalEnabled():bool{return false;}/function bankTransferOperationalEnabled():bool{return true;}/' backend/private/bank_transfers.php
-grep -Fq 'function bankTransferOperationalEnabled():bool{return true;}' backend/private/bank_transfers.php
+export TITO_BANK_TRANSFERS_ENABLED_1=1
 export TITO_BANK_ACCOUNT_ALIASES_1='{"QA-BANCO-A":"QA-A"}'
 php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
 api_pid=$!
@@ -96,6 +94,24 @@ for i in $(seq 1 30); do
   if curl -fsS "$base/health" >/dev/null; then break; fi
   sleep 1
 done
+curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers" | jq -e '.ready and .enabled'
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.ready and (.enabled == false)'
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $other" -H 'Content-Type: application/json' -d '{}' "$base/credit/bank-transfers")" = 409
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $other" -H 'Content-Type: application/json' -d '{}' "$base/credit/bank-transfers/1/allocations")" = 409
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $other" -H 'Content-Type: application/json' -d '{}' "$base/credit/bank-transfers/1/allocations/1/reverse")" = 409
+test "$(sql -e 'SELECT COUNT(*) FROM bank_transfer_receipts')" = 0
+echo 'RT014 enabled company A only; company B denied on all three write routes'
+# Enable both synthetic tenants to preserve cross-company authorization regression.
+kill "$api_pid"
+wait "$api_pid" || true
+export TITO_BANK_TRANSFERS_ENABLED_2=1
+php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
+api_pid=$!
+for i in $(seq 1 30); do
+  if curl -fsS "$base/health" >/dev/null; then break; fi
+  sleep 1
+done
+curl -fsS -H "Authorization: Bearer $other" "$base/credit/bank-transfers" | jq -e '.ready and .enabled'
 post() {
   curl --fail-with-body -sS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2" "$base$1"
 }

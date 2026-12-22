@@ -21,7 +21,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/advance_warranties.php | 81 |
 | sales | R | backend/private/bank_reconciliation.php | 33 |
 | sales | R | backend/private/bank_reconciliation.php | 43 |
-| sales | R | backend/private/bank_transfers.php | 105 |
+| sales | R | backend/private/bank_transfers.php | 107 |
 | sales | R | backend/private/catalog_maintenance.php | 69 |
 | sales | R | backend/private/client_commercial_summary.php | 38 |
 | sales | R | backend/private/client_commercial_summary.php | 43 |
@@ -136,8 +136,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-206.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)

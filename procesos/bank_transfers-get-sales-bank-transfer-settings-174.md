@@ -1,6 +1,6 @@
 # GET /sales/bank-transfer-settings
 
-backend/private/bank_transfers.php:172
+backend/private/bank_transfers.php:174
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

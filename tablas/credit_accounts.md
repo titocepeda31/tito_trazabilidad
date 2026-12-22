@@ -11,8 +11,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/bank_reconciliation.php | 33 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 43 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 51 |
-| credit_accounts | R | backend/private/bank_transfers.php | 105 |
-| credit_accounts | R | backend/private/bank_transfers.php | 181 |
+| credit_accounts | R | backend/private/bank_transfers.php | 107 |
+| credit_accounts | R | backend/private/bank_transfers.php | 183 |
 | credit_accounts | R | backend/private/catalog_maintenance.php | 75 |
 | credit_accounts | R | backend/private/credit_operations.php | 60 |
 | credit_accounts | R | backend/private/credit_operations.php | 70 |
@@ -69,8 +69,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-229.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-204.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-206.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)

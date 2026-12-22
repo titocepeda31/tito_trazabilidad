@@ -17,10 +17,10 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-122.md) — backend/private/bank_reconciliation.php:122
 - [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md) — backend/private/bank_reconciliation.php:135
 - [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-151.md) — backend/private/bank_reconciliation.php:151
-- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-172.md) — backend/private/bank_transfers.php:172
-- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-187.md) — backend/private/bank_transfers.php:187
-- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-204.md) — backend/private/bank_transfers.php:204
-- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-229.md) — backend/private/bank_transfers.php:229
+- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-174.md) — backend/private/bank_transfers.php:174
+- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-189.md) — backend/private/bank_transfers.php:189
+- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-206.md) — backend/private/bank_transfers.php:206
+- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-231.md) — backend/private/bank_transfers.php:231
 - [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — backend/private/cash_register.php:225
 - [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — backend/private/cash_register.php:241
 - [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — backend/private/cash_register.php:265

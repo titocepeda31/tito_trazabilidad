@@ -221,6 +221,23 @@ function titoCashPublicSession(array $session,array $user): array {
     if(($session['status']??'')==='closed')array_push($fields,'closing_counted_clp','closing_reason');
     return array_intersect_key($session,array_flip($fields));
 }
+/** SQL 108: la ausencia de tabla no impide rendir o abrir turnos existentes. */
+function titoCashDiscrepancyReady(PDO $db): bool {
+    $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cash_fund_discrepancies'");
+    $ready=(int)$st->fetchColumn()===1;$st->closeCursor();return $ready;
+}
+function titoCashDiscrepancyPending(PDO $db,int $biz,int $drawer): bool {
+    if(!titoCashDiscrepancyReady($db))return false;
+    $st=$db->prepare("SELECT id FROM cash_fund_discrepancies WHERE business_id=? AND drawer_id=? AND status='pending' LIMIT 1");
+    $st->execute([$biz,$drawer]);$pending=$st->fetchColumn()!==false;$st->closeCursor();return $pending;
+}
+function titoCashDiscrepancyNotify(PDO $db,int $biz): void {
+    try{
+        $st=$db->prepare("SELECT s.subscription_id FROM onesignal_push_subscriptions s JOIN users u ON u.id=s.admin_user_id AND u.business_id=s.business_id WHERE s.business_id=? AND u.role='admin' AND u.is_active=1 ORDER BY s.id LIMIT 100");
+        $st->execute([$biz]);$ids=$st->fetchAll(PDO::FETCH_COLUMN);$st->closeCursor();
+        if($ids)titoOneSignalSend($ids,'Tito POS · Diferencia de fondo','Un cajero reportó una diferencia. Abre Caja y gavetas para revisar.',TITO_PUSH_ORIGIN);
+    }catch(Throwable $e){error_log('Aviso de diferencia de fondo no enviado.');}
+}
 function registerCashRoutes(RouteCollectorProxy $group): void {
     $group->get('/cash/current',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$db=db();$biz=(int)$u['business_id'];
@@ -395,6 +412,75 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
             $db->commit();return respond($response,['ok'=>true,'drawer_id'=>$drawerId,'cashier_id'=>$b['cashier_id']]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
+    $group->get('/cash/fund-discrepancies',static function(Request $request,Response $response): Response {
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$uid=(int)$u['id'];$db=db();
+        if(!in_array($u['role']??'',['admin','cashier'],true)||!empty($u['custom_role']))fail('Sin permiso de caja.',403);
+        if(!titoCashDiscrepancyReady($db))return respond($response,['ready'=>false,'rows'=>[]]);
+        $admin=$u['role']==='admin';
+        $st=$db->prepare("SELECT f.*,d.name AS drawer_name,d.default_opening_clp AS current_fund_clp,d.opening_fund_set_at AS current_fund_set_at,u.email AS reporter_email FROM cash_fund_discrepancies f JOIN cash_drawers d ON d.id=f.drawer_id AND d.business_id=f.business_id JOIN users u ON u.id=f.reported_by AND u.business_id=f.business_id WHERE f.business_id=?".($admin?'':' AND f.reported_by=?')." ORDER BY f.status ASC,f.id DESC LIMIT 100");
+        $st->execute($admin?[$biz]:[$biz,$uid]);$rows=$st->fetchAll();$st->closeCursor();
+        return respond($response,['ready'=>true,'rows'=>$rows]);
+    });
+    $group->post('/cash/fund-discrepancies',static function(Request $request,Response $response): Response {
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$uid=(int)$u['id'];$db=db();
+        if(!in_array($u['role']??'',['admin','cashier'],true)||!empty($u['custom_role']))fail('Sin permiso de caja.',403);
+        if(!titoCashDiscrepancyReady($db)||!titoCashFundReady($db))fail('Falta aplicar SQL 108 de solicitudes de fondo.',503);
+        $b=requestBody($request);
+        if(array_diff(array_keys($b),['request_id','drawer_id','expected_fund_clp','received_clp','expected_fund_set_at','reason']))fail('Campos no permitidos.',422);
+        $rid=titoCashUuid($b['request_id']??null);$drawerId=$b['drawer_id']??null;
+        if(!is_int($drawerId)||$drawerId<1)fail('Gaveta inválida.',422);
+        $expected=titoCashInt($b['expected_fund_clp']??null,'Fondo autorizado');$received=titoCashInt($b['received_clp']??null,'Efectivo recibido');
+        $at=requireString($b,'expected_fund_set_at',30);$reason=titoCashFundReason($b);
+        if($expected===$received)fail('El efectivo recibido coincide con el fondo autorizado.',422);
+        try{
+            $db->beginTransaction();
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->fetchColumn();$st->closeCursor();
+            $st=$db->prepare('SELECT * FROM cash_fund_discrepancies WHERE business_id=? AND request_id=?');$st->execute([$biz,$rid]);$prior=$st->fetch();$st->closeCursor();
+            if($prior){
+                if((int)$prior['reported_by']!==$uid||(int)$prior['drawer_id']!==$drawerId||(int)$prior['authorized_clp']!==$expected||(int)$prior['received_clp']!==$received||$prior['fund_set_at']!==$at||$prior['reason']!==$reason)fail('Identificador usado con otros datos.',409);
+                $db->commit();return respond($response,['ok'=>true,'id'=>(int)$prior['id'],'status'=>$prior['status'],'already_recorded'=>true]);
+            }
+            $warehouse=titoSaleLocation($db,$u,null,false,$request);
+            $linked=titoCashDrawerForTerminal($db,$u,$request);
+            $st=$db->prepare('SELECT * FROM cash_drawers WHERE id=? AND business_id=? FOR UPDATE');$st->execute([$drawerId,$biz]);$drawer=$st->fetch();$st->closeCursor();
+            if(!$drawer||(int)$drawer['is_active']!==1||(int)$drawer['warehouse_id']!==$warehouse||(int)$drawer['assigned_cashier_id']!==$uid||($linked!==null&&$linked!==$drawerId))fail('Gaveta no asignada a tu usuario y sucursal.',409);
+            titoCashFixedFund($drawer,$expected,true);
+            if($drawer['opening_fund_set_at']!==$at)fail('El fondo cambió. Actualiza antes de continuar.',409);
+            $st=$db->prepare("SELECT id FROM cash_sessions WHERE business_id=? AND (drawer_id=? OR cashier_id=?) AND status='open' LIMIT 1");$st->execute([$biz,$drawerId,$uid]);$open=$st->fetchColumn()!==false;$st->closeCursor();
+            if($open)fail('Ya existe un turno abierto.',409);
+            if(titoCashDiscrepancyPending($db,$biz,$drawerId))fail('Ya existe una solicitud pendiente para esta gaveta.',409);
+            $st=$db->prepare("INSERT INTO cash_fund_discrepancies(business_id,drawer_id,reported_by,request_id,authorized_clp,received_clp,fund_set_at,reason,created_at) VALUES(?,?,?,?,?,?,?,?,UTC_TIMESTAMP())");
+            $st->execute([$biz,$drawerId,$uid,$rid,$expected,$received,$at,$reason]);$id=(int)$db->lastInsertId();$db->commit();
+            titoCashDiscrepancyNotify($db,$biz);
+            return respond($response,['ok'=>true,'id'=>$id,'status'=>'pending'],201);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    $group->post('/cash/fund-discrepancies/{id:[0-9]+}/resolve',static function(Request $request,Response $response,array $args): Response {
+        $u=adminOnly($request);$biz=(int)$u['business_id'];$uid=(int)$u['id'];$db=db();$id=(int)$args['id'];
+        if(!titoCashDiscrepancyReady($db))fail('Falta aplicar SQL 108.',503);
+        $b=requestBody($request);
+        if(array_diff(array_keys($b),['expected_current_clp','expected_current_set_at','confirmed_regularization','reason']))fail('Campos no permitidos.',422);
+        $expected=titoCashInt($b['expected_current_clp']??null,'Fondo vigente');
+        $at=requireString($b,'expected_current_set_at',30);$reason=titoCashFundReason($b);
+        if(($b['confirmed_regularization']??false)!==true)fail('Confirma la regularización física del efectivo.',422);
+        try{
+            $db->beginTransaction();
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->fetchColumn();$st->closeCursor();
+            $st=$db->prepare('SELECT * FROM cash_fund_discrepancies WHERE business_id=? AND id=? FOR UPDATE');$st->execute([$biz,$id]);$row=$st->fetch();$st->closeCursor();
+            if(!$row)fail('Solicitud no encontrada.',404);
+            if($row['status']==='resolved'){
+                if((int)$row['resolved_by']!==$uid||$row['resolution_note']!==$reason||(int)$row['resolved_fund_clp']!==$expected||$row['resolved_fund_set_at']!==$at)fail('Solicitud ya resuelta con otros datos.',409);
+                $db->commit();return respond($response,['ok'=>true,'id'=>$id,'already_recorded'=>true]);
+            }
+            $st=$db->prepare('SELECT * FROM cash_drawers WHERE business_id=? AND id=? FOR UPDATE');$st->execute([$biz,(int)$row['drawer_id']]);$drawer=$st->fetch();$st->closeCursor();
+            if(!$drawer)fail('Gaveta no encontrada.',404);
+            titoCashFixedFund($drawer,$expected,true);
+            if($drawer['opening_fund_set_at']!==$at)fail('El fondo cambió. Actualiza antes de resolver.',409);
+            $st=$db->prepare("UPDATE cash_fund_discrepancies SET status='resolved',resolved_by=?,resolved_at=UTC_TIMESTAMP(),resolution_note=?,resolved_fund_clp=?,resolved_fund_set_at=? WHERE business_id=? AND id=?");
+            $st->execute([$uid,$reason,$expected,$at,$biz,$id]);$db->commit();
+            return respond($response,['ok'=>true,'id'=>$id]);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
     $group->post('/cash/sessions/open',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$uid=(int)$u['id'];
         $b=requestBody($request);
@@ -425,6 +511,7 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
                 $db->commit();
                 return respond($response,['ok'=>true,'session_id'=>(int)$prior['id'],'already_recorded'=>true]);
             }
+            if(titoCashDiscrepancyPending($db,$biz,$drawerId))fail('Existe una solicitud de regularización pendiente. Espera al administrador.',409);
             $authorized=titoCashFixedFund($drawer,$opening,$b['confirmed_receipt']??false);
             $st=$db->prepare("INSERT INTO cash_sessions(business_id,warehouse_id,drawer_id,cashier_id,opened_by,open_request_id,opening_clp,opening_authorized_by,opening_authorized_at)
               VALUES(?,?,?,?,?,?,?,?,?)");

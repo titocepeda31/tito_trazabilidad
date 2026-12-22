@@ -31,6 +31,10 @@ test "$(sql -e "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_S
 sql -e "SELECT COUNT(*) AS foreign_keys FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa'"
 test "$(sql -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME IN ('bank_transfer_receipts','bank_transfer_batches','bank_transfer_allocations','bank_transfer_sale_references')")" = 4
 echo 'Full schema restored successfully'
+sql < database/108_cash_fund_discrepancies.sql
+sql < database/108_cash_fund_discrepancies.sql
+test "$(sql -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies'")" = 4
+test "$(sql -e "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies' AND NON_UNIQUE=0")" = 2
 sql < tests/qa/fixtures/rt014-seed.sql
 test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
 test "$(sql -e "SELECT COUNT(*) FROM users")" = 3
@@ -367,6 +371,31 @@ sql -e "UPDATE warehouses SET code='local',is_sales_location=1 WHERE id=901 AND 
 cashier=$(login cashier-a@example.invalid)
 drawer=$(post /cash/drawers '{"warehouse_id":901,"code":"QA-CASH","name":"QA Cash","cashier_id":12,"default_opening_clp":10000,"reason":"QA initial fund"}' | jq -er '.drawer_id')
 opening=$(jq -nc --argjson d "$drawer" '{request_id:"70000000-0000-4000-8000-000000000001",drawer_id:$d,opening_clp:10000,confirmed_receipt:true}')
+# Cash fund discrepancy: no automatic ledger/fund change; durable and scoped.
+fund_moves_before=$(sql -e 'SELECT COUNT(*) FROM cash_movements')
+fund_at=$(get_qa "$cashier" /cash/current | jq -er --argjson d "$drawer" '.drawers[] | select((.id|tonumber)==$d) | .opening_fund_set_at')
+report=$(jq -nc --argjson d "$drawer" --arg at "$fund_at" '{request_id:"70000000-0000-4000-8000-000000000099",drawer_id:$d,expected_fund_clp:10000,received_clp:9000,expected_fund_set_at:$at,reason:"QA physical shortage"}')
+expect_status 422 "$cashier" /cash/fund-discrepancies "$(jq -c '.received_clp=10000' <<< "$report")"
+expect_status 201 "$cashier" /cash/fund-discrepancies "$report"
+fund_request=$(jq -er '.id' "$qa_tmp/response.json")
+expect_status 200 "$cashier" /cash/fund-discrepancies "$report"
+expect_status 409 "$cashier" /cash/fund-discrepancies "$(jq -c '.received_clp=8000' <<< "$report")"
+expect_status 409 "$cashier" /cash/fund-discrepancies "$(jq -c '.request_id="70000000-0000-4000-8000-000000000098"' <<< "$report")"
+get_qa "$token" /cash/fund-discrepancies | jq -e --argjson id "$fund_request" '.ready and any(.rows[]; (.id|tonumber)==$id and .status=="pending")'
+get_qa "$cashier" /cash/fund-discrepancies | jq -e '.ready and (.rows|length)==1'
+get_qa "$other" /cash/fund-discrepancies | jq -e '.ready and (.rows|length)==0'
+expect_status 409 "$cashier" /cash/sessions/open "$opening"
+resolve=$(jq -nc --arg at "$fund_at" '{expected_current_clp:10000,expected_current_set_at:$at,confirmed_regularization:true,reason:"QA physical delivery corrected"}')
+expect_status 403 "$cashier" "/cash/fund-discrepancies/$fund_request/resolve" "$resolve"
+expect_status 404 "$other" "/cash/fund-discrepancies/$fund_request/resolve" "$resolve"
+expect_status 422 "$token" "/cash/fund-discrepancies/$fund_request/resolve" "$(jq -c '.confirmed_regularization=false' <<< "$resolve")"
+expect_status 200 "$token" "/cash/fund-discrepancies/$fund_request/resolve" "$resolve"
+expect_status 200 "$token" "/cash/fund-discrepancies/$fund_request/resolve" "$resolve"
+test "$(sql -e "SELECT COUNT(*) FROM cash_fund_discrepancies WHERE id=$fund_request AND status='resolved' AND authorized_clp=10000 AND received_clp=9000 AND resolved_fund_clp=10000")" = 1
+test "$(sql -e "SELECT default_opening_clp FROM cash_drawers WHERE id=$drawer")" = 10000
+test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE drawer_id=$drawer")" = 0
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements")" = "$fund_moves_before"
+echo 'Cash fund discrepancy report, deduplication, tenant isolation, opening guard and resolution passed'
 expect_status 201 "$cashier" /cash/sessions/open "$opening"
 sid=$(jq -er '.session_id' "$qa_tmp/response.json")
 expect_status 200 "$cashier" /cash/sessions/open "$opening"

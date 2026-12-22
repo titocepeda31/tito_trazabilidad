@@ -110,7 +110,8 @@ post "/credit/bank-transfers/$id/allocations" "$allocation" | jq -e '.already_re
 test "$(sql -e 'SELECT COUNT(*) FROM credit_payments')" = 3
 test "$(sql -e 'SELECT SUM(amount_clp) FROM credit_payments')" = 550000
 # Verify the transfer was assigned to three distinct sales, not just three payments.
-test "$(sql -e \"SELECT GROUP_CONCAT(CONCAT(a.sale_id,':',p.amount_clp) ORDER BY a.sale_id SEPARATOR ',') FROM bank_transfer_allocations l JOIN credit_accounts a ON a.id=l.account_id AND a.business_id=l.business_id JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id WHERE l.business_id=1 AND l.reversed_at IS NULL\")" = '1001:300000,1002:200000,1003:50000'
+actual_sales=$(sql -e "SELECT GROUP_CONCAT(CONCAT(a.sale_id,':',p.amount_clp) ORDER BY a.sale_id SEPARATOR ',') FROM bank_transfer_allocations l JOIN credit_accounts a ON a.id=l.account_id AND a.business_id=l.business_id JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id WHERE l.business_id=1 AND l.reversed_at IS NULL")
+test "$actual_sales" = '1001:300000,1002:200000,1003:50000'
 echo 'RT014 one transfer distributed to three distinct sales with exact amounts'
 detail=$(curl -fsS -H "Authorization: Bearer $token" "$base/credit/bank-transfers/$id")
 line=$(jq -er '.allocations[] | select((.account_id|tonumber)==301) | .id' <<< "$detail")

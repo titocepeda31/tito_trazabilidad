@@ -426,6 +426,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/108_cash_fund_discrepancies.sql](archivos/database/108_cash_fund_discrepancies.sql.md) — 1 candidatos
 - [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
 - [scripts/openfactura/command.py](archivos/scripts/openfactura/command.py.md) — 1 candidatos
+- [scripts/openfactura/public-demo.json](archivos/scripts/openfactura/public-demo.json.md) — 1 candidatos
 - [scripts/openfactura/run.php](archivos/scripts/openfactura/run.php.md) — 1 candidatos
 - [scripts/openfactura/sandbox.php](archivos/scripts/openfactura/sandbox.php.md) — 1 candidatos
 - [scripts/openfactura/test_command.py](archivos/scripts/openfactura/test_command.py.md) — 1 candidatos

@@ -20,7 +20,7 @@ try{
     [$key,$fixture]=ofActionsCredentials($profile,(string)getenv('OPENFACTURA_SANDBOX_API_KEY'),(string)getenv('OPENFACTURA_SANDBOX_FIXTURE'));
     $runner->report['configuration']=['api_key_present'=>trim($key)!=='','fixture_present'=>true];
     $source=(string)getenv('OF_SOURCE_RUN_ID');$recovery=null;
-    if(in_array($mode,['recover','continue'],true)){
+    if(in_array($mode,['recover','continue','independent'],true)){
         $path=__DIR__.'/../../openfactura-recovery/state.json';
         ofActionsGuard(is_file($path)&&filesize($path)<=262144,'missing_or_large_recovery_state');
         $recovery=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);

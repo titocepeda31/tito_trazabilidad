@@ -29,8 +29,12 @@ def dispatch_args(event, context):
         inputs = {'mode': 'emit', 'test_case': 'suite', 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif body == '/openfactura-sandbox public-connection':
         inputs = {'mode': 'connection', 'test_case': 'invoice', 'credential_profile': 'public_demo'}
+    elif body == '/openfactura-sandbox public-receipt':
+        inputs = {'mode': 'emit', 'test_case': 'receipt', 'credential_profile': 'public_demo', 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif body == '/openfactura-sandbox public-suite':
         inputs = {'mode': 'emit', 'test_case': 'suite', 'credential_profile': 'public_demo', 'confirmation': 'EMITIR SOLO SANDBOX'}
+    elif re.fullmatch(r'/openfactura-sandbox public-independent ([1-9][0-9]{0,15})', body):
+        inputs = {'mode': 'independent', 'test_case': 'suite', 'credential_profile': 'public_demo', 'source_run_id': body.rsplit(' ', 1)[1], 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif re.fullmatch(r'/openfactura-sandbox public-continue ([1-9][0-9]{0,15})', body):
         inputs = {'mode': 'continue', 'test_case': 'suite', 'credential_profile': 'public_demo', 'source_run_id': body.rsplit(' ', 1)[1], 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif re.fullmatch(r'/openfactura-sandbox public-recover ([1-9][0-9]{0,15})', body):

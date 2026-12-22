@@ -32,6 +32,7 @@ function dteLabPayload(PDO $db,int $biz,int $type,string $case,?int $ref,string 
     $h['IdDoc']['TipoDTE']=$type;$item['NmbItem']='PRUEBA TITO '.substr($case,0,8).' - SIN VENTA REAL';
     if(in_array($type,[34,41],true)){$h['Totales']=['MntExe'=>1000,'MntTotal'=>1000];$item['IndExe']=1;}
     if(in_array($type,[39,41],true)){
+        unset($h['Totales']['TasaIVA']); // EnvioBOLETA_v11: Totales has IVA, not a TasaIVA element.
         $e=$h['Emisor'];$h['Emisor']=['RUTEmisor'=>$e['RUTEmisor'],'RznSocEmisor'=>$e['RznSoc'],'GiroEmisor'=>$e['GiroEmis'],'DirOrigen'=>$e['DirOrigen'],'CmnaOrigen'=>$e['CmnaOrigen']];
         $r=$h['Receptor'];$h['Receptor']=['RUTRecep'=>$r['RUTRecep'],'RznSocRecep'=>$r['RznSocRecep']];
         $h['IdDoc']=['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$day,'IndServicio'=>3,'MedioPago'=>1];
@@ -66,6 +67,7 @@ function dteLabValidatePayload(array $p,int $type,string $day):void{
     if(($p['response']??null)!==['FOLIO']||array_diff(array_keys($p),['response','dte'])||!in_array($type,[33,34,39,41,52,56,61],true)||($id['TipoDTE']??null)!==$type||($id['Folio']??null)!==0||($id['FchEmis']??null)!==$day||count($lines)!==1)fail('Estructura local de prueba inválida.',422);
     if(!titoCommercialRut($h['Emisor']['RUTEmisor']??null)||!titoCommercialRut($h['Receptor']['RUTRecep']??null))fail('Identidad de prueba inválida.',422);
     $boleta=in_array($type,[39,41],true);
+    if($boleta&&array_key_exists('TasaIVA',$t))fail('El esquema de boleta no admite TasaIVA en Totales.',422);
     if(!$boleta){
         if(!is_string($h['Emisor']['CdgSIISucur']??null)||!preg_match('/^[0-9]{1,9}$/D',$h['Emisor']['CdgSIISucur']))fail('Completa branch_code de la ficha privada del emisor de prueba.',422);
         dteProviderText($h['Receptor']['Contacto']??null,'contact de la ficha privada de prueba',80);

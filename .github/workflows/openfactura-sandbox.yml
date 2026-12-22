@@ -11,7 +11,7 @@ on:
       mode:
         description: 'connection = sin emitir; emit = nueva suite; recover = archivos; continue = casos pendientes sin duplicar'
         type: choice
-        options: [connection, emit, recover, continue]
+        options: [connection, emit, recover, continue, independent]
         default: connection
         required: true
       test_case:
@@ -72,7 +72,7 @@ jobs:
           extensions: mbstring, dom, curl, pdo_sqlite
           coverage: none
       - name: Recover previous journal from this workflow, main and same repository
-        if: inputs.mode == 'recover' || inputs.mode == 'continue'
+        if: inputs.mode == 'recover' || inputs.mode == 'continue' || inputs.mode == 'independent'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}

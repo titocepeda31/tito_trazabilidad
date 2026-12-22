@@ -47,6 +47,23 @@ class SandboxCommandTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dispatch_args(self.event, self.context)
 
+    def test_independent_command_cannot_request_receipt_or_arbitrary_cases(self):
+        self.event['comment']['body'] = '/openfactura-sandbox public-independent 123'
+        args = dispatch_args(self.event, self.context)
+        self.assertIn('mode=independent', args)
+        self.assertIn('source_run_id=123', args)
+        self.assertIn('confirmation=EMITIR SOLO SANDBOX', args)
+        self.event['comment']['body'] += ' receipt'
+        with self.assertRaises(ValueError):
+            dispatch_args(self.event, self.context)
+
+    def test_explicit_receipt_command_is_one_case_and_never_a_suite(self):
+        self.event['comment']['body'] = '/openfactura-sandbox public-receipt'
+        args = dispatch_args(self.event, self.context)
+        self.assertIn('mode=emit', args)
+        self.assertIn('test_case=receipt', args)
+        self.assertNotIn('test_case=suite', args)
+
     def test_reject_context_and_author_changes(self):
         for key, value in [('GITHUB_ACTOR', 'attacker'), ('GITHUB_REF', 'refs/pull/1/merge'),
                            ('GITHUB_EVENT_NAME', 'pull_request'), ('GITHUB_REPOSITORY', 'other/repo')]:

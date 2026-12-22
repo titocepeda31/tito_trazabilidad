@@ -4,4 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| DTE-ACTIONS-SANDBOX | sandbox | OpenFactura Actions | módulo PROJECT_MAP (orientativo) |
+| DTE-ACTIONS-SANDBOX | sandbox | OpenFactura Actions | archivo matriz QA; módulo PROJECT_MAP (orientativo) |

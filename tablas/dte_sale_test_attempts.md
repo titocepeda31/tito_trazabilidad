@@ -26,7 +26,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-124.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
-- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-124.md)
+- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
 - [POST /dte/sandbox/attempts](../procesos/dte_sandbox-post-dte-sandbox-attempts-80.md)
 
 ## Relaciones históricas de migraciones

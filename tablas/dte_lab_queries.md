@@ -6,8 +6,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_lab_queries | C | backend/private/dte_lab.php | 181 |
-| dte_lab_queries | R | backend/private/dte_lab.php | 187 |
+| dte_lab_queries | C | backend/private/dte_lab.php | 183 |
+| dte_lab_queries | R | backend/private/dte_lab.php | 189 |
 
 ## Rutas candidatas
 

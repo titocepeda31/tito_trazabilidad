@@ -1,6 +1,6 @@
-# GET /dte/lab
+# POST /dte/lab/preview
 
-backend/private/dte_lab.php:114
+backend/private/dte_lab.php:120
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -13,4 +13,4 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_lab_attempts | R | backend/private/dte_lab.php | 99 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 16 |

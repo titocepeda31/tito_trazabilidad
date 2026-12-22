@@ -6,23 +6,23 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_lab_attempts | C | backend/private/dte_lab.php | 139 |
+| dte_lab_attempts | C | backend/private/dte_lab.php | 141 |
 | dte_lab_attempts | R | backend/private/dte_lab.php | 16 |
-| dte_lab_attempts | R | backend/private/dte_lab.php | 99 |
-| dte_lab_attempts | R | backend/private/dte_lab.php | 129 |
-| dte_lab_attempts | R | backend/private/dte_lab.php | 135 |
-| dte_lab_attempts | R | backend/private/dte_lab.php | 176 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 101 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 131 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 137 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 178 |
 | dte_lab_attempts | R | backend/private/dte_lookup.php | 67 |
-| dte_lab_attempts | U | backend/private/dte_lab.php | 143 |
-| dte_lab_attempts | U | backend/private/dte_lab.php | 158 |
-| dte_lab_attempts | U | backend/private/dte_lab.php | 178 |
+| dte_lab_attempts | U | backend/private/dte_lab.php | 145 |
+| dte_lab_attempts | U | backend/private/dte_lab.php | 160 |
+| dte_lab_attempts | U | backend/private/dte_lab.php | 180 |
 
 ## Rutas candidatas
 
-- [GET /dte/lab](../procesos/dte_lab-get-dte-lab-114.md)
+- [GET /dte/lab](../procesos/dte_lab-get-dte-lab-116.md)
 - [GET /dte/sandbox/lookup](../procesos/dte_lookup-get-dte-sandbox-lookup-63.md)
-- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-124.md)
-- [POST /dte/lab/preview](../procesos/dte_lab-post-dte-lab-preview-118.md)
+- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
+- [POST /dte/lab/preview](../procesos/dte_lab-post-dte-lab-preview-120.md)
 
 ## Relaciones históricas de migraciones
 

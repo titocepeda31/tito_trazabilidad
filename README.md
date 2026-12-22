@@ -73,9 +73,9 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — backend/private/dte_card_policy.php:51
 - [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — backend/private/dte_card_policy.php:55
 - [GET /dte/dispatch-guides](procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md) — backend/private/dte_dispatch_guides.php:62
-- [GET /dte/lab](procesos/dte_lab-get-dte-lab-114.md) — backend/private/dte_lab.php:114
-- [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-118.md) — backend/private/dte_lab.php:118
-- [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-124.md) — backend/private/dte_lab.php:124
+- [GET /dte/lab](procesos/dte_lab-get-dte-lab-116.md) — backend/private/dte_lab.php:116
+- [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-120.md) — backend/private/dte_lab.php:120
+- [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-126.md) — backend/private/dte_lab.php:126
 - [GET /dte/provider/lookup](procesos/dte_lookup-get-dte-provider-lookup-57.md) — backend/private/dte_lookup.php:57
 - [GET /dte/sandbox/lookup](procesos/dte_lookup-get-dte-sandbox-lookup-63.md) — backend/private/dte_lookup.php:63
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — backend/private/dte_originals.php:110

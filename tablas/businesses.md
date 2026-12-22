@@ -59,7 +59,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /currency/uf/sync-range](../procesos/currency_units-post-currency-uf-sync-range-51.md)
 - [POST /dte/config](../procesos/dte-post-dte-config-158.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-124.md)
+- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
 - [POST /dte/payment-policy](../procesos/dte_card_policy-post-dte-payment-policy-55.md)
 - [POST /dte/sandbox/attempts](../procesos/dte_sandbox-post-dte-sandbox-attempts-80.md)
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)

@@ -315,6 +315,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/warranties.php](archivos/backend/private/warranties.php.md) — 36 candidatos
 - [backend/public/index.php](archivos/backend/public/index.php.md) — 28 candidatos
 - [backend/tests/cash_blind_close_test.php](archivos/backend/tests/cash_blind_close_test.php.md) — 6 candidatos
+- [backend/tests/dte_lab_preflight_test.php](archivos/backend/tests/dte_lab_preflight_test.php.md) — 1 candidatos
 - [backend/tests/mixed_payments_test.php](archivos/backend/tests/mixed_payments_test.php.md) — 6 candidatos
 - [backend/tests/openfactura_actions_test.php](archivos/backend/tests/openfactura_actions_test.php.md) — 1 candidatos
 - [database/001_organization.sql](archivos/database/001_organization.sql.md) — 0 candidatos; sin cobertura detectada
@@ -673,9 +674,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — 0 candidatos; sin cobertura detectada
 - [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/dispatch-guides](procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md) — 14 candidatos
-- [GET /dte/lab](procesos/dte_lab-get-dte-lab-114.md) — 0 candidatos; sin cobertura detectada
-- [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-124.md) — 0 candidatos; sin cobertura detectada
-- [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-118.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/lab](procesos/dte_lab-get-dte-lab-116.md) — 1 candidatos
+- [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-126.md) — 1 candidatos
+- [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-120.md) — 1 candidatos
 - [GET /dte/provider/lookup](procesos/dte_lookup-get-dte-provider-lookup-57.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/sandbox/lookup](procesos/dte_lookup-get-dte-sandbox-lookup-63.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — 5 candidatos

@@ -26,7 +26,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
 - [POST /dte/config](../procesos/dte-post-dte-config-158.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-124.md)
+- [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
 - [POST /organization/profile](../procesos/organization-post-organization-profile-51.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)

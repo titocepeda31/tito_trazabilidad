@@ -1,6 +1,6 @@
 # POST /dte/lab/emit
 
-backend/private/dte_lab.php:124
+backend/private/dte_lab.php:126
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,10 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_lab_attempts | C | backend/private/dte_lab.php | 139 |
-| dte_lab_attempts | R | backend/private/dte_lab.php | 129 |
-| dte_lab_attempts | R | backend/private/dte_lab.php | 135 |
-| dte_lab_attempts | U | backend/private/dte_lab.php | 143 |
+| dte_lab_attempts | C | backend/private/dte_lab.php | 141 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 131 |
+| dte_lab_attempts | R | backend/private/dte_lab.php | 137 |
+| dte_lab_attempts | U | backend/private/dte_lab.php | 145 |
 
 ## Funciones llamadas (aproximación transitiva)
 

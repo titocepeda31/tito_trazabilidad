@@ -100,3 +100,15 @@ Los intentos `reserved`/`uncertain` sin folio confirmado requieren conciliación
 En `pull_request` solo corre `validate`: PHP, transporte falso local, seis casos, vencimientos, cotejo XML/PDF, diario previo al POST, errores, ausencia de reenvío y recuperación GET-only. No recibe Secrets ni llama al proveedor. Technical checks también ejecuta el test, con SQLite en memoria. Las pruebas de PR no son evidencia de aceptación real de OpenFactura.
 
 Fuentes oficiales consultadas: [API OpenFactura](https://docsapi-openfactura.haulmer.com/), [ejecución manual GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), [Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), [artefactos](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). El destino y las reglas de respuesta se verifican además contra el código existente, no se agrega soporte para producción.
+
+## Ejecución asistida desde GitHub, sin navegador
+
+El workflow `OpenFactura sandbox command` permite al asistente lanzar la prueba mediante un comentario en el issue de seguimiento #97, usando el conector GitHub. Solo admite comentarios nuevos del propietario del repositorio; valida además autor, asociación OWNER, número de issue, rama main y comando exacto. Ignora otros actores, PR y comentarios de progreso. No recibe la clave de OpenFactura.
+
+| Comentario en #97 | Acción |
+| --- | --- |
+| `/openfactura-sandbox connection` | Lanza el workflow manual, modo conexión sin emitir. |
+| `/openfactura-sandbox emit-suite` | Solicita la suite confirmada solo de sandbox, con la misma validación del runner. |
+| `/openfactura-sandbox recover 123` | Recupera archivos del run 123, sin emisión. |
+
+El puente tiene `actions: write` únicamente para solicitar `workflow_dispatch` del workflow fijo `openfactura-sandbox.yml`, siempre en main. No permite elegir otro workflow, rama, host o payload. La ejecución real sigue ocurriendo en el workflow de sandbox existente con Secrets privados. Los comentarios con comando de emisión solo deben publicarse como parte de una prueba autorizada; un comentario nuevo representa una nueva ejecución intencional. No usar `emit-suite` para recuperar una emisión incierta.

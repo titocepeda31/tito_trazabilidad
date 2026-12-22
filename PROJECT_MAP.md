@@ -56,3 +56,5 @@ El índice generado `database-index:qa/README.md` enlaza casos candidatos por ru
 ## Validación externa de OpenFactura en GitHub Actions
 
 Workflow manual `.github/workflows/openfactura-sandbox.yml`; runner CLI `scripts/openfactura/run.php` y librería de QA `scripts/openfactura/sandbox.php`. Reutiliza generadores y validadores DTE existentes, sin acceder a la BD de aplicación. Solo host oficial de desarrollo. Guía de Secrets, emisión controlada y recuperación sin reemisión: [docs/openfactura-actions.md](docs/openfactura-actions.md). No habilita producción ni operaciones múltiples.
+
+Ejecución asistida sin navegador: `.github/workflows/openfactura-command.yml` y `scripts/openfactura/command.py` aceptan solo comandos exactos del propietario en issue #97; solicitan el workflow de sandbox fijo en main. No reciben Secrets de OpenFactura.

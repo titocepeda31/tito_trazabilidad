@@ -19,6 +19,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-04 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
+| RT011-UI-RELEASE | P0 | Pagos mixtos | tabla candidata: sale_payment_lines |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |
 | DASH-03 | P1 | Dashboard | tabla candidata: sales |

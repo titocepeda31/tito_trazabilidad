@@ -4,5 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| RT011-UI-RELEASE | P0 | Pagos mixtos | tabla candidata: sale_payment_lines |

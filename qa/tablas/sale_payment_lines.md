@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
+| RT011-UI-RELEASE | P0 | Pagos mixtos | tabla matriz QA |
 | RT014-01 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
 | RT014-02 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
 | RT014-03 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |

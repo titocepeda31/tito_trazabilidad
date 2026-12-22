@@ -217,6 +217,10 @@ sandbox: Bloqueo de emisión real
 
 sandbox: Despacho anticipado bloqueado en main
 
+## GUI-LOG-RELEASE — Guías
+
+sandbox: Guía 52 conserva origen/destino físico, series y valoración; exige logística y no transmite
+
 ## INV-01 — Inventario
 
 P0: Traslado conserva stock global
@@ -476,6 +480,10 @@ UI: Solo administrador tiene Crédito; menú y permisos de descuentos conservado
 ## QA-UI-055 — UI-012
 
 UI: Reglas, API, notificaciones, confirmaciones y resultados comerciales originales; no se generan cobros por aprobar crédito.
+
+## RT011-UI-RELEASE — Pagos mixtos
+
+P0: Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión
 
 ## RT014-01 — Transferencias múltiples
 

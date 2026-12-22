@@ -623,15 +623,18 @@
     {
       "id": "CAJ-01",
       "group": "Cajas",
-      "expected": "Abrir con fondo autorizado",
+      "expected": "Abrir con fondo autorizado; reportar diferencia, bloquear apertura pendiente y resolver sin modificar dinero",
       "routes": [
         "/cash/sessions/open",
-        "/cash/sessions/{id}/close"
+        "/cash/sessions/{id}/close",
+        "/cash/fund-discrepancies",
+        "/cash/fund-discrepancies/{id}/resolve"
       ],
       "tables": [
         "cash_sessions",
         "cash_movements",
-        "cash_drawers"
+        "cash_drawers",
+        "cash_fund_discrepancies"
       ],
       "files": [],
       "priority": "P0",

@@ -32,9 +32,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-      - run: node --test tests/dteSandboxFile.test.js tests/userSalesGate.test.js tests/cashDrawerFilters.test.js tests/quoteDates.test.js tests/barcodeScan.test.js tests/quoteVat.test.js tests/saleDraft.test.js tests/collections.test.js tests/quotePresentation.test.js tests/creditInstallments.test.js tests/mixedPayments.test.js tests/bankMatchSuggestions.test.js
+      - run: node --test tests/passwordSetup.test.js tests/dteSandboxFile.test.js tests/userSalesGate.test.js tests/cashDrawerFilters.test.js tests/quoteDates.test.js tests/barcodeScan.test.js tests/quoteVat.test.js tests/saleDraft.test.js tests/collections.test.js tests/quotePresentation.test.js tests/creditInstallments.test.js tests/mixedPayments.test.js tests/bankMatchSuggestions.test.js
       - run: npm run build
       - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/saleDraftModal.browser.mjs
+      - run: node --test tests/saleDraftModal.browser.mjs tests/passwordSetup.browser.mjs
 

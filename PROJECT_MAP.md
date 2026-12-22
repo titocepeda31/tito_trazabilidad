@@ -25,7 +25,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Empresas y sucursales / POS | OrganizationPanel.jsx, SalesPointsPanel.jsx | organization.php, sales_points.php |
 | Fabricantes y proveedores | OriginCatalogPanel.jsx, originCatalog.css | origin_catalog.php |
 | Series / trazabilidad | SerialsPanel.jsx, TraceabilityPanel.jsx | serials.php, traceability.php |
-| Usuarios, roles y cuenta | main.jsx: UsersPanel; RolesPanel.jsx, AccountPanel.jsx | users_sales.php, access_roles.php, delegated_permissions.php |
+| Usuarios, roles y cuenta | main.jsx: UsersPanel; RolesPanel.jsx, AccountPanel.jsx, PasswordSetup.jsx, PasswordRecoveryHelp.jsx, passwordSetup.js | users_sales.php, access_roles.php, delegated_permissions.php |
 | Autorizaciones | RemoteApprovalsPanel.jsx, CreditApprovalsPanel.jsx; navegación en main.jsx | discount_approvals.php, remote_discount_requests.php, credit_operations.php |
 | Comisiones | SellerCommissionsPanel.jsx, CommissionMonthlyReport.jsx | users_sales.php, commission_monthly_report.php |
 | Puesta en marcha e incidencias | PilotSetupPanel.jsx, IncidentsPanel.jsx | pilot_setup.php, qa_incidents.php |

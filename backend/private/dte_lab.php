@@ -99,11 +99,8 @@ function dteLabSummary(PDO $db,int $biz):array{
     $s=$db->prepare('SELECT id,case_id,document_type,reference_id,sandbox_rut,issue_on,status,http_status,folio,provider_code,xml_sha256,pdf_sha256,created_at,finished_at FROM dte_lab_attempts WHERE business_id=? ORDER BY id DESC LIMIT 50');$s->execute([$biz]);$r=$s->fetchAll();$s->closeCursor();return $r;
 }
 function dteLabFetch(array $a,string $kind,string $key):string{
-    $o=dteLabOrigin($a);$folio=(string)$a['folio'];if(!in_array($kind,['xml','pdf'],true)||!preg_match('/^[1-9][0-9]{0,9}$/D',$folio)||$a['status']!=='provider_confirmed'||!$a['provider_token'])fail('Folio de prueba no confirmado.',409);
-    $url='https://dev-api.haulmer.com/v2/dte/document/'.rawurlencode($o['issuer']).'/'.$o['type'].'/'.$folio.'/'.$kind;
-    $ch=curl_init($url);$raw='';curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPHEADER=>['Accept: application/json','apikey: '.$key],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>3000000)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);if($ok===false||$http<200||$http>=300)fail('No se recuperó archivo de prueba.',502);
-    return dteSandboxFileDecode($raw,$kind);
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->labFile($a,$kind,$key);
 }
 function dteLabCheckXml(array $a,string $xml):void{
     $o=dteLabOrigin($a);$p=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);

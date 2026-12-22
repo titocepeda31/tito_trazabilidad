@@ -2,6 +2,12 @@ name: OpenFactura official sandbox
 on:
   workflow_dispatch:
     inputs:
+      credential_profile:
+        description: 'private = GitHub Secrets; public_demo = cuenta pública oficial de desarrollo Haulmer/Hosty'
+        type: choice
+        options: [private, public_demo]
+        default: private
+        required: true
       mode:
         description: 'connection = sin emitir; emit = emitir pruebas; recover = solo recuperar archivos'
         type: choice
@@ -82,6 +88,7 @@ jobs:
         env:
           OPENFACTURA_SANDBOX_API_KEY: ${{ secrets.OPENFACTURA_SANDBOX_API_KEY }}
           OPENFACTURA_SANDBOX_FIXTURE: ${{ secrets.OPENFACTURA_SANDBOX_FIXTURE }}
+          OF_CREDENTIAL_PROFILE: ${{ inputs.credential_profile }}
           OF_ACTION_MODE: ${{ inputs.mode }}
           OF_TEST_CASE: ${{ inputs.test_case }}
           OF_ACTION_CONFIRMATION: ${{ inputs.confirmation }}

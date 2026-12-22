@@ -12,24 +12,29 @@ $save=static function(array $state)use($output):void{
 $context=['event'=>(string)getenv('GITHUB_EVENT_NAME'),'ref'=>(string)getenv('GITHUB_REF'),'run_id'=>(string)getenv('GITHUB_RUN_ID'),'attempt'=>(string)getenv('GITHUB_RUN_ATTEMPT'),'repository'=>(string)getenv('GITHUB_REPOSITORY')];
 $http=new OpenFacturaActionsHttp();$runner=new OpenFacturaActionsRunner($http->request(...),$save,$context);$exit=0;
 $runner->report['configuration']=['api_key_present'=>trim((string)getenv('OPENFACTURA_SANDBOX_API_KEY'))!=='','fixture_present'=>trim((string)getenv('OPENFACTURA_SANDBOX_FIXTURE'))!==''];
-fwrite(STDOUT,'OpenFactura sandbox config: key='.($runner->report['configuration']['api_key_present']?'present':'absent').', fixture='.($runner->report['configuration']['fixture_present']?'present':'absent')."\n");
+$profile=(string)(getenv('OF_CREDENTIAL_PROFILE')?:'private');
+$runner->report['credential_profile']=in_array($profile,['private','public_demo'],true)?$profile:'invalid';
+$runner->state['credential_profile']=$runner->report['credential_profile'];
 try{
     $mode=(string)getenv('OF_ACTION_MODE');ofActionsContext($context,$mode,(string)getenv('OF_ACTION_CONFIRMATION'));
-    $fixture=ofActionsFixture((string)getenv('OPENFACTURA_SANDBOX_FIXTURE'));
+    [$key,$fixture]=ofActionsCredentials($profile,(string)getenv('OPENFACTURA_SANDBOX_API_KEY'),(string)getenv('OPENFACTURA_SANDBOX_FIXTURE'));
+    $runner->report['configuration']=['api_key_present'=>trim($key)!=='','fixture_present'=>true];
     $source=(string)getenv('OF_SOURCE_RUN_ID');$recovery=null;
     if($mode==='recover'){
         $path=__DIR__.'/../../openfactura-recovery/state.json';
         ofActionsGuard(is_file($path)&&filesize($path)<=262144,'missing_or_large_recovery_state');
         $recovery=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
     }
-    $runner->run($mode,(string)getenv('OF_TEST_CASE'),$fixture,(string)getenv('OPENFACTURA_SANDBOX_API_KEY'),$context,(string)getenv('OF_ACTION_CONFIRMATION'),$recovery,$source);
+    $runner->run($mode,(string)getenv('OF_TEST_CASE'),$fixture,$key,$context,(string)getenv('OF_ACTION_CONFIRMATION'),$recovery,$source);
 }catch(Throwable $e){
     $exit=1;$runner->report['outcome']='failed';$runner->report['failure']=$e instanceof OpenFacturaActionsError?$e->getMessage():'local_contract_validation_failed';
 }
+fwrite(STDOUT,'OpenFactura sandbox config: key='.($runner->report['configuration']['api_key_present']?'present':'absent').', fixture='.($runner->report['configuration']['fixture_present']?'present':'absent')."\n");
 $report=$runner->report;
 file_put_contents($output.'/report.json',json_encode($report,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)."\n");
 $summary="# OpenFactura — sandbox oficial\n\n";
 $summary.='Resultado: **'.$report['outcome']."**. Producción: deshabilitada. Aceptación SII: no certificada.\n\n";
+$summary.='Perfil: '.$report['credential_profile'].".\n";
 $summary.='Conexión: '.$report['connection'].".\n";
 if(isset($report['failure']))$summary.='Código: `'.$report['failure']."`. No reemitir para recuperar un intento incierto.\n";
 $summary.="\n| Caso | Tipo | Estado | XML | PDF |\n| --- | --- | --- | --- | --- |\n";

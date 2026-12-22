@@ -1,7 +1,7 @@
 name: QA isolated SQL100
 on:
   push:
-    branches: [feat/cash-fund-discrepancy, feat/rt011-cash-transfer-gate, feat/rt010-commercial-credit-terms, feat/rt014-credit-document-reference, fix/rt010-simple-credit, feat/rt014-company-gate, qa/rt014-multiple-transfer-regression, qa/automated-testing, qa/qa01-reference-regression, feat/dte-mixed-review, qa/release-mixed-validation, feat/dte-mixed-sandbox-invoice, fix/pos-sale-draft-modal, feat/quote-email-response]
+    branches: [qa/pilot-critical-release, feat/cash-fund-discrepancy, feat/rt011-cash-transfer-gate, feat/rt010-commercial-credit-terms, feat/rt014-credit-document-reference, fix/rt010-simple-credit, feat/rt014-company-gate, qa/rt014-multiple-transfer-regression, qa/automated-testing, qa/qa01-reference-regression, feat/dte-mixed-review, qa/release-mixed-validation, feat/dte-mixed-sandbox-invoice, fix/pos-sale-draft-modal, feat/quote-email-response]
   workflow_dispatch:
 permissions:
   contents: read

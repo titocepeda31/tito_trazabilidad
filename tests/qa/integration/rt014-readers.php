@@ -4,7 +4,17 @@ require __DIR__.'/../../../backend/private/bank_transfers.php';
 function check(bool $ok,string $label):void { if(!$ok) throw new RuntimeException($label); echo "PASS $label\n"; }
 $db=new PDO('mysql:host=127.0.0.1;port='.(int)$argv[1].';dbname=maderas7_ttrazabilidad','qa_reader','qa_fixture_only',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 check(bankTransferReady($db),'SQL100 readiness');
-check(!bankTransferOperationalEnabled(),'production gate remains closed');
+putenv('TITO_BANK_TRANSFERS_ENABLED_1');
+putenv('TITO_BANK_TRANSFERS_ENABLED_2');
+check(!bankTransferOperationalEnabled(1)&&!bankTransferOperationalEnabled(2),'company gates closed by default');
+putenv('TITO_BANK_TRANSFERS_ENABLED_1=1');
+check(bankTransferOperationalEnabled(1)&&!bankTransferOperationalEnabled(2)&&!bankTransferOperationalEnabled(0),'explicit company-only opt-in');
+foreach(['0','true',' 1',''] as $invalid){
+    putenv('TITO_BANK_TRANSFERS_ENABLED_1='.$invalid);
+    check(!bankTransferOperationalEnabled(1),'invalid or disabled flag fails closed');
+}
+putenv('TITO_BANK_TRANSFERS_ENABLED_1');
+check(!bankTransferOperationalEnabled(1),'company gate disabled again');
 check(bankTransferApplied($db,1,1)===500000,'actual applied amount');
 check(bankTransferApplied($db,2,1)===0,'tenant scoped reader');
 check(bankTransferAccountHasActiveAllocations($db,1,1),'active allocation');
@@ -23,7 +33,7 @@ function fail(string $message,int $status):never { throw new RuntimeException($m
 $summary=bankTransferCompanySummary($db,1);
 check($summary===['received_clp'=>550000,'applied_clp'=>500000,'remaining_clp'=>50000,'pending_count'=>1],'company financial summary');
 check(bankTransferCompanySummary($db,2)===['received_clp'=>0,'applied_clp'=>0,'remaining_clp'=>0,'pending_count'=>0],'other company financial summary');
-try { bankTransferAssertOperational($db); throw new LogicException('write gate bypassed'); } catch(RuntimeException $e){check($e->getCode()===409,'write gate rejects operations');}
+try { bankTransferAssertOperational($db,1); throw new LogicException('write gate bypassed'); } catch(RuntimeException $e){check($e->getCode()===409,'write gate rejects operations');}
 $db->beginTransaction();
 try { bankTransferGuardLegacyAdjustment($db,1,1); throw new LogicException('legacy adjustment guard bypassed'); } catch(RuntimeException $e){check($e->getCode()===409,'legacy adjustment blocked for active allocation');} finally {$db->rollBack();}
 $db->beginTransaction();

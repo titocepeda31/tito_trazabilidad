@@ -32,7 +32,12 @@ transferHttpReject(fn()=>bankTransferItems([['account_id'=>1,'amount_clp'=>5],['
 $a=bankTransferItems([['account_id'=>2,'amount_clp'=>5],['account_id'=>1,'amount_clp'=>10]]);
 $c=bankTransferItems(array_reverse($a));
 if(bankTransferHash($a)!==bankTransferHash($c))throw new RuntimeException('Orden no canónico.');
-if(bankTransferOperationalEnabled())throw new RuntimeException('Activación prematura.');
+putenv('TITO_BANK_TRANSFERS_ENABLED_999999');
+putenv('TITO_BANK_TRANSFERS_ENABLED_999998');
+if(bankTransferOperationalEnabled(999999))throw new RuntimeException('Activación prematura.');
+putenv('TITO_BANK_TRANSFERS_ENABLED_999999=1');
+if(!bankTransferOperationalEnabled(999999)||bankTransferOperationalEnabled(999998))throw new RuntimeException('Habilitación fuera de empresa.');
+putenv('TITO_BANK_TRANSFERS_ENABLED_999999');
 echo "OK RT-014: validación de registro y bloqueo operativo\n";
 
 require_once __DIR__.'/../private/discount_approvals.php';
@@ -50,4 +55,4 @@ echo "OK RT-014: referencia vinculada a autorización y alias de cuenta\n";
 // Exigir número de operación sin activar operaciones múltiples.
 foreach([null,'','  ','a b',str_repeat('A',121)] as $bad)transferHttpReject(fn()=>bankTransferRequiredReference($bad));
 if(bankTransferRequiredReference('  ab-001  ')!=='AB-001'||bankTransferRequiredReference('0')!=='0'||titoCreditString(['reference'=>'0'],'reference',120)!=='0')throw new RuntimeException('Referencia válida alterada.');
-if(bankTransferOperationalEnabled())throw new RuntimeException('Activación prematura.');
+if(bankTransferOperationalEnabled(999999))throw new RuntimeException('Activación prematura.');

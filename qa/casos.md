@@ -181,6 +181,10 @@ sandbox: Emisión comercial bloqueada
 
 sandbox: Selector OpenFactura en PR39: valor desconocido rechazado
 
+## DTE-ACTIONS-SANDBOX — OpenFactura Actions
+
+sandbox: Ejecución manual/main, host fijo, conexión, 33/39/52/61 y plazo30/60, XML/PDF, diario previo al POST, recuperación GET-only y corte ante incertidumbre sin filtrar secretos
+
 ## GAR-01 — Garantías
 
 P1: Cobertura generada al vender

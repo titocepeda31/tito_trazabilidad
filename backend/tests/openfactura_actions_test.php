@@ -87,6 +87,14 @@ actionsReject(fn()=>ofActionsContext($context,'continue',''));
 actionsCheck($r->report['outcome']==='passed'&&count($calls)===5&&count($r->state['cases'][0]['file_attempts']['pdf'])===2,'Delayed PDF retries GET only');
 [$r,$calls]=actionsHarness($context,$fixture,'pdf_always_pending');actionsReject(fn()=>$r->run('emit','invoice',$fixture,$key,$context,'EMITIR SOLO SANDBOX'));
 actionsCheck(count($r->state['cases'][0]['file_attempts']['pdf'])===3&&count(array_filter($calls->getArrayCopy(),fn($c)=>$c[0]==='POST'))===1,'PDF retries bounded; emission remains unique');
+// Independent work excludes the blocked receipt entirely; reuse only the known invoice.
+[$r,$calls]=actionsHarness($recoverContext,$fixture,'ok',$initial);
+$r->run('independent','suite',$fixture,$key,$recoverContext,'EMITIR SOLO SANDBOX',$prefix,'123');
+actionsCheck($r->report['outcome']==='passed'&&array_column($r->state['cases'],'name')===['invoice','credit30','credit60','guide','credit_note'],'Independent cases exclude receipt');
+actionsCheck(count(array_filter($calls->getArrayCopy(),fn($c)=>$c[0]==='POST'))===4,'Only four unattempted cases emitted');
+foreach($r->state['cases'] as $rec)actionsCheck($rec['payload']['dte']['Encabezado']['IdDoc']['TipoDTE']!==39,'No blocked boleta emission in independent mode');
+[$r,$calls]=actionsHarness($recoverContext,$fixture);actionsReject(fn()=>$r->run('independent','suite',$fixture,$key,$recoverContext,'EMITIR SOLO SANDBOX',$wrongPrefix,'123'));
+actionsCheck(count($calls)===0,'Independent mode cannot import unrelated receipt source');
 $corrupt=$state;$corrupt['cases'][0]['payload_sha256']='invalid';actionsReject(fn()=>ofActionsValidateState($corrupt,'qa/example','123'));
 actionsReject(fn()=>ofActionsValidateState($state,'other/repo','123'));actionsReject(fn()=>ofActionsValidateState($state,'qa/example','999'));
 $uncertain=$state;$uncertain['cases'][0]['status']='uncertain';$uncertain['cases'][0]['folio']=null;

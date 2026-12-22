@@ -2496,6 +2496,40 @@
         "backend/private/dte_sandbox.php",
         "backend/private/dte_commercial_reconciliation.php"
       ]
+    },
+    {
+      "id": "RT011-UI-RELEASE",
+      "group": "Pagos mixtos",
+      "expected": "Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión",
+      "routes": [
+        "/sales/mixed-payment-preview"
+      ],
+      "tables": [
+        "sale_payment_lines"
+      ],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "tests/mixedRelease.browser.mjs"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/MixedPaymentPreview.jsx"
+      ]
+    },
+    {
+      "id": "GUI-LOG-RELEASE",
+      "group": "Guías",
+      "expected": "Guía 52 conserva origen/destino físico, series y valoración; exige logística y no transmite",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "backend/private/dte_guide_emission.php",
+        "backend/tests/dte_guide_logistics_test.php"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "backend/private/dte_guide_emission.php"
+      ]
     }
   ]
 }

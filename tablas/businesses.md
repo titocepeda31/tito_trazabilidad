@@ -92,7 +92,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /settings/mail](../procesos/company_mail-post-settings-mail-94.md)
 - [POST /settings/mail/enable](../procesos/company_mail-post-settings-mail-enable-126.md)
 - [POST /settings/mail/test](../procesos/company_mail-post-settings-mail-test-110.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-482.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-486.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)

@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sales | C | backend/private/habitual_credit.php | 380 |
 | sales | C | backend/private/quotes.php | 686 |
-| sales | C | backend/public/index.php | 396 |
+| sales | C | backend/public/index.php | 400 |
 | sales | R | backend/private/advance_dispatches.php | 78 |
 | sales | R | backend/private/advance_dispatches.php | 260 |
 | sales | R | backend/private/advance_dispatches.php | 287 |
@@ -81,10 +81,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/management_dashboard.php | 92 |
 | sales | R | backend/private/management_dashboard.php | 109 |
 | sales | R | backend/private/management_dashboard.php | 114 |
-| sales | R | backend/private/mixed_payments.php | 55 |
-| sales | R | backend/private/mixed_payments.php | 74 |
-| sales | R | backend/private/mixed_payments.php | 79 |
-| sales | R | backend/private/mixed_payments.php | 81 |
+| sales | R | backend/private/mixed_payments.php | 66 |
+| sales | R | backend/private/mixed_payments.php | 85 |
+| sales | R | backend/private/mixed_payments.php | 90 |
+| sales | R | backend/private/mixed_payments.php | 92 |
 | sales | R | backend/private/monthly_collections.php | 86 |
 | sales | R | backend/private/monthly_collections.php | 87 |
 | sales | R | backend/private/monthly_collections.php | 115 |
@@ -112,12 +112,12 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/warranties.php | 160 |
 | sales | R | backend/public/index.php | 283 |
 | sales | R | backend/public/index.php | 358 |
-| sales | R | backend/public/index.php | 475 |
+| sales | R | backend/public/index.php | 479 |
 | sales | U | backend/private/catalog_maintenance.php | 101 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/habitual_credit.php | 383 |
 | sales | U | backend/private/quotes.php | 710 |
-| sales | U | backend/public/index.php | 461 |
+| sales | U | backend/public/index.php | 465 |
 
 ## Rutas candidatas
 

@@ -22,7 +22,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
-- [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-101.md)
+- [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-112.md)
 
 ## Relaciones históricas de migraciones
 

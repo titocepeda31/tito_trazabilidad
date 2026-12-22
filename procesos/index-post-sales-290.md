@@ -8,14 +8,14 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/public/index.php | 391 |
-| products | R | backend/public/index.php | 404 |
-| sale_items | C | backend/public/index.php | 405 |
-| sales | C | backend/public/index.php | 396 |
+| habitual_clients | R | backend/public/index.php | 395 |
+| products | R | backend/public/index.php | 408 |
+| sale_items | C | backend/public/index.php | 409 |
+| sales | C | backend/public/index.php | 400 |
 | sales | R | backend/public/index.php | 358 |
-| sales | R | backend/public/index.php | 475 |
-| sales | U | backend/public/index.php | 461 |
-| serial_sale_snapshots | C | backend/public/index.php | 400 |
+| sales | R | backend/public/index.php | 479 |
+| sales | U | backend/public/index.php | 465 |
+| serial_sale_snapshots | C | backend/public/index.php | 404 |
 | serial_sale_snapshots | R | backend/public/index.php | 358 |
 
 ## Funciones llamadas (aproximación transitiva)
@@ -72,13 +72,13 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_items | R | backend/private/advance_reservations.php | 40 |
 | sale_items | R | backend/private/advance_warranties.php | 63 |
 | sale_items | R | backend/private/warranties.php | 25 |
-| sale_payment_lines | C | backend/private/mixed_payments.php | 59 |
+| sale_payment_lines | C | backend/private/mixed_payments.php | 70 |
 | sale_payment_lines | R | backend/private/bank_transfers.php | 92 |
 | sale_point_snapshots | C | backend/private/sales_points.php | 34 |
 | sale_warranty_coverages | C | backend/private/warranties.php | 27 |
 | sales | R | backend/private/advance_reservations.php | 36 |
 | sales | R | backend/private/advance_warranties.php | 63 |
-| sales | R | backend/private/mixed_payments.php | 55 |
+| sales | R | backend/private/mixed_payments.php | 66 |
 | sales | R | backend/private/warranties.php | 25 |
 | sales_point_terminals | R | backend/private/sales_points.php | 29 |
 | sales_points | R | backend/private/sales_points.php | 17 |

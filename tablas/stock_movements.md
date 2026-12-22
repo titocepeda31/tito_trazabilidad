@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-482.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-486.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 
 ## Relaciones históricas de migraciones

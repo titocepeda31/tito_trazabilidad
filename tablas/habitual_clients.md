@@ -52,7 +52,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/service_cases.php | 283 |
 | habitual_clients | R | backend/private/traceability.php | 76 |
 | habitual_clients | R | backend/private/warranties.php | 96 |
-| habitual_clients | R | backend/public/index.php | 391 |
+| habitual_clients | R | backend/public/index.php | 395 |
 | habitual_clients | U | backend/private/habitual_credit.php | 204 |
 | habitual_clients | U | backend/private/habitual_credit.php | 241 |
 

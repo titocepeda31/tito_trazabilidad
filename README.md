@@ -97,7 +97,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — backend/private/management_dashboard.php:64
 - [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — backend/private/management_dashboard.php:74
 - [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — backend/private/management_dashboard.php:82
-- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-101.md) — backend/private/mixed_payments.php:101
+- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-112.md) — backend/private/mixed_payments.php:112
 - [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — backend/private/monthly_closures.php:33
 - [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — backend/private/monthly_closures.php:53
 - [GET /reports/monthly-collections](procesos/monthly_collections-get-reports-monthly-collections-134.md) — backend/private/monthly_collections.php:134
@@ -196,7 +196,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /products](procesos/index-post-products-241.md) — backend/public/index.php:241
 - [GET /sales](procesos/index-get-sales-280.md) — backend/public/index.php:280
 - [POST /sales](procesos/index-post-sales-290.md) — backend/public/index.php:290
-- [POST /stock/adjust](procesos/index-post-stock-adjust-482.md) — backend/public/index.php:482
+- [POST /stock/adjust](procesos/index-post-stock-adjust-486.md) — backend/public/index.php:486
 
 ## Tablas
 

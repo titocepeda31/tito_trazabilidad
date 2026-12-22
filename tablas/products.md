@@ -117,8 +117,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/warranties.php | 124 |
 | products | R | backend/private/warranties.php | 136 |
 | products | R | backend/public/index.php | 229 |
-| products | R | backend/public/index.php | 404 |
-| products | R | backend/public/index.php | 490 |
+| products | R | backend/public/index.php | 408 |
+| products | R | backend/public/index.php | 494 |
 | products | U | backend/private/advance_reversals.php | 237 |
 | products | U | backend/private/catalog_maintenance.php | 44 |
 | products | U | backend/private/import_products.php | 149 |
@@ -126,7 +126,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | U | backend/private/product_families.php | 73 |
 | products | U | backend/private/receipts.php | 215 |
 | products | U | backend/private/warehouses.php | 218 |
-| products | U | backend/public/index.php | 500 |
+| products | U | backend/public/index.php | 504 |
 
 ## Rutas candidatas
 
@@ -188,7 +188,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
 - [POST /service/warranties](../procesos/service_cases-post-service-warranties-261.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-482.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-486.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)

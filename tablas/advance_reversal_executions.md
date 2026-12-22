@@ -25,7 +25,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-482.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-486.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 

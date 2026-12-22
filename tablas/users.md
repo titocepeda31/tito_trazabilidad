@@ -155,7 +155,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
-- [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-101.md)
+- [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-112.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
 - [POST /users](../procesos/users_sales-post-users-124.md)

@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sale_items | C | backend/private/habitual_credit.php | 393 |
 | sale_items | C | backend/private/quotes.php | 694 |
-| sale_items | C | backend/public/index.php | 405 |
+| sale_items | C | backend/public/index.php | 409 |
 | sale_items | R | backend/private/advance_dispatches.php | 87 |
 | sale_items | R | backend/private/advance_dispatches.php | 92 |
 | sale_items | R | backend/private/advance_reservations.php | 40 |

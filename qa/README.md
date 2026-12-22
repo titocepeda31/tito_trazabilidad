@@ -690,14 +690,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /products](procesos/index-post-products-241.md) — 22 candidatos
 - [POST /products/import](procesos/index-post-products-import-234.md) — 21 candidatos
 - [POST /sales](procesos/index-post-sales-290.md) — 64 candidatos
-- [POST /stock/adjust](procesos/index-post-stock-adjust-482.md) — 21 candidatos
+- [POST /stock/adjust](procesos/index-post-stock-adjust-486.md) — 21 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-29.md) — 22 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-97.md) — 17 candidatos
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-10.md) — 22 candidatos
 - [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — 14 candidatos
 - [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — 52 candidatos
 - [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — 49 candidatos
-- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-101.md) — 11 candidatos
+- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-112.md) — 11 candidatos
 - [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — 28 candidatos
 - [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — 5 candidatos
 - [GET /reports/monthly-collections](procesos/monthly_collections-get-reports-monthly-collections-134.md) — 5 candidatos

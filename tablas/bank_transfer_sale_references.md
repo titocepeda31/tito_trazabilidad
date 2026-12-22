@@ -6,14 +6,14 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_transfer_sale_references | C | backend/private/bank_transfers.php | 129 |
-| bank_transfer_sale_references | R | backend/private/bank_transfers.php | 92 |
-| bank_transfer_sale_references | R | backend/private/bank_transfers.php | 107 |
-| bank_transfer_sale_references | R | backend/private/bank_transfers.php | 145 |
+| bank_transfer_sale_references | C | backend/private/bank_transfers.php | 130 |
+| bank_transfer_sale_references | R | backend/private/bank_transfers.php | 93 |
+| bank_transfer_sale_references | R | backend/private/bank_transfers.php | 108 |
+| bank_transfer_sale_references | R | backend/private/bank_transfers.php | 146 |
 
 ## Rutas candidatas
 
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 

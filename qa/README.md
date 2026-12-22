@@ -219,6 +219,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/credit_mixed_initial.php](archivos/backend/private/credit_mixed_initial.php.md) — 13 candidatos
 - [backend/private/credit_operations.php](archivos/backend/private/credit_operations.php.md) — 40 candidatos
 - [backend/private/credit_refund_allocations.php](archivos/backend/private/credit_refund_allocations.php.md) — 8 candidatos
+- [backend/private/credit_sale_documents.php](archivos/backend/private/credit_sale_documents.php.md) — 5 candidatos
 - [backend/private/credit_uf.php](archivos/backend/private/credit_uf.php.md) — 18 candidatos
 - [backend/private/currency_units.php](archivos/backend/private/currency_units.php.md) — 23 candidatos
 - [backend/private/customer_returns.php](archivos/backend/private/customer_returns.php.md) — 35 candidatos
@@ -606,10 +607,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-122.md) — 4 candidatos
 - [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md) — 26 candidatos
 - [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-151.md) — 4 candidatos
-- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-189.md) — 8 candidatos
-- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-174.md) — 0 candidatos; sin cobertura detectada
-- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-231.md) — 23 candidatos
-- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-206.md) — 18 candidatos
+- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-191.md) — 8 candidatos
+- [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-175.md) — 0 candidatos; sin cobertura detectada
+- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-234.md) — 23 candidatos
+- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-208.md) — 23 candidatos
 - [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — 36 candidatos
 - [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — 10 candidatos
 - [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — 15 candidatos

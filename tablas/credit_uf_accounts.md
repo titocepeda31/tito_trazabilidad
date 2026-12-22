@@ -17,12 +17,13 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /clients](../procesos/habitual_credit-get-clients-211.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /credit/uf/status](../procesos/credit_uf-get-credit-uf-status-137.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-206.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)

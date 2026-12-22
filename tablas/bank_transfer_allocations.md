@@ -6,24 +6,24 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_transfer_allocations | C | backend/private/bank_transfers.php | 330 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 75 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 83 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 89 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 104 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 168 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 183 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 277 |
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 283 |
-| bank_transfer_allocations | U | backend/private/bank_transfers.php | 296 |
+| bank_transfer_allocations | C | backend/private/bank_transfers.php | 333 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 76 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 84 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 90 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 105 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 169 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 184 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 280 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 286 |
+| bank_transfer_allocations | U | backend/private/bank_transfers.php | 299 |
 
 ## Rutas candidatas
 
-- [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-189.md)
+- [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-191.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-206.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 

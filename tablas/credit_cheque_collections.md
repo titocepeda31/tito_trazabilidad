@@ -8,14 +8,14 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | credit_cheque_collections | C | backend/private/credit_cheque_collections.php | 22 |
 | credit_cheque_collections | R | backend/private/bank_reconciliation.php | 51 |
-| credit_cheque_collections | R | backend/private/bank_transfers.php | 94 |
+| credit_cheque_collections | R | backend/private/bank_transfers.php | 95 |
 | credit_cheque_collections | R | backend/private/credit_cheques.php | 89 |
 | credit_cheque_collections | R | backend/private/monthly_collections.php | 103 |
 
 ## Rutas candidatas
 
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)

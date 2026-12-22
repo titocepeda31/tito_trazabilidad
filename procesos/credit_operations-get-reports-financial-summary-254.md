@@ -13,8 +13,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_transfer_allocations | R | backend/private/bank_transfers.php | 168 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 168 |
+| bank_transfer_allocations | R | backend/private/bank_transfers.php | 169 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 169 |
 | bank_transfer_receipts | R | backend/private/credit_operations.php | 145 |
 | bank_transfer_receipts | R | backend/private/credit_operations.php | 212 |
 | business_uf_rates | R | backend/private/currency_units.php | 30 |
@@ -28,7 +28,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | credit_adjustments | R | backend/private/habitual_credit.php | 79 |
 | credit_initial_payment_lines | R | backend/private/credit_mixed_initial.php | 37 |
 | credit_installment_plans | R | backend/private/credit_installments.php | 88 |
-| credit_payments | R | backend/private/bank_transfers.php | 168 |
+| credit_payments | R | backend/private/bank_transfers.php | 169 |
 | credit_payments | R | backend/private/credit_installments.php | 88 |
 | credit_payments | R | backend/private/credit_mixed_initial.php | 37 |
 | credit_payments | R | backend/private/credit_operations.php | 144 |

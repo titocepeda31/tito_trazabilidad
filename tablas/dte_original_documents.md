@@ -9,6 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_original_documents | C | backend/private/dte_commercial_reconciliation.php | 107 |
 | dte_original_documents | C | backend/private/dte_originals.php | 150 |
 | dte_original_documents | R | backend/private/client_commercial_summary.php | 49 |
+| dte_original_documents | R | backend/private/credit_sale_documents.php | 15 |
 | dte_original_documents | R | backend/private/dashboard_operations.php | 40 |
 | dte_original_documents | R | backend/private/dte_card_policy.php | 91 |
 | dte_original_documents | R | backend/private/dte_commercial_emission.php | 34 |
@@ -31,6 +32,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /dte/originals](../procesos/dte_originals-get-dte-originals-110.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones

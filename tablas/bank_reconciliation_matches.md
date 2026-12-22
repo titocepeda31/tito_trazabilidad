@@ -10,8 +10,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 99 |
 | bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 141 |
 | bank_reconciliation_matches | R | backend/private/bank_reconciliation.php | 157 |
-| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 150 |
-| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 294 |
+| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 151 |
+| bank_reconciliation_matches | R | backend/private/bank_transfers.php | 297 |
 | bank_reconciliation_matches | R | backend/private/credit_cheques.php | 101 |
 | bank_reconciliation_matches | U | backend/private/bank_reconciliation.php | 158 |
 

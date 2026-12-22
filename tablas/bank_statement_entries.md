@@ -17,14 +17,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | bank_statement_entries | R | backend/private/bank_statement_import.php | 25 |
 | bank_statement_entries | R | backend/private/bank_statement_import.php | 26 |
 | bank_statement_entries | R | backend/private/bank_statement_import.php | 61 |
-| bank_statement_entries | R | backend/private/bank_transfers.php | 150 |
-| bank_statement_entries | R | backend/private/bank_transfers.php | 241 |
-| bank_statement_entries | R | backend/private/bank_transfers.php | 254 |
+| bank_statement_entries | R | backend/private/bank_transfers.php | 151 |
+| bank_statement_entries | R | backend/private/bank_transfers.php | 244 |
+| bank_statement_entries | R | backend/private/bank_transfers.php | 257 |
 
 ## Rutas candidatas
 
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/entries](../procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-122.md)

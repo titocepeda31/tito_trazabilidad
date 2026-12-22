@@ -19,6 +19,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /clients](../procesos/habitual_credit-get-clients-211.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /currency/uf](../procesos/currency_units-get-currency-uf-43.md)
 - [GET /currency/uf/coverage](../procesos/currency_units-get-currency-uf-coverage-47.md)

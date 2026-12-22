@@ -10,6 +10,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 83 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 260 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 287 |
+| dte_sale_test_attempts | R | backend/private/credit_sale_documents.php | 16 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 15 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 18 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 23 |
@@ -24,6 +25,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-124.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-124.md)
 - [POST /dte/sandbox/attempts](../procesos/dte_sandbox-post-dte-sandbox-attempts-80.md)
 

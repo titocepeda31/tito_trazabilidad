@@ -6,19 +6,19 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| bank_transfer_receipts | C | backend/private/bank_transfers.php | 261 |
+| bank_transfer_receipts | C | backend/private/bank_transfers.php | 264 |
 | bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 58 |
 | bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 110 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 134 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 143 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 168 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 182 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 215 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 236 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 246 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 247 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 282 |
-| bank_transfer_receipts | R | backend/private/bank_transfers.php | 312 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 135 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 144 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 169 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 183 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 217 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 239 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 249 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 250 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 285 |
+| bank_transfer_receipts | R | backend/private/bank_transfers.php | 315 |
 | bank_transfer_receipts | R | backend/private/credit_operations.php | 145 |
 | bank_transfer_receipts | R | backend/private/credit_operations.php | 212 |
 | bank_transfer_receipts | R | backend/private/monthly_collections.php | 92 |
@@ -26,12 +26,12 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-189.md)
+- [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-191.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-231.md)
-- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-206.md)
+- [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)

@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | dte_documents | C | backend/private/dte.php | 201 |
+| dte_documents | R | backend/private/credit_sale_documents.php | 17 |
 | dte_documents | R | backend/private/dte.php | 182 |
 | dte_documents | R | backend/private/dte.php | 186 |
 | dte_documents | R | backend/private/dte.php | 195 |
@@ -33,6 +34,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
+- [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones

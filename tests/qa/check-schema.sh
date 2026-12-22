@@ -597,3 +597,38 @@ source tests/qa/multiple-operations.sh
 source tests/qa/quote-mail.sh
 
 source tests/qa/company-mail.sh
+
+# RT010 commercial credit: synthetic client, full debt, 30/60 days; never transmit.
+sql -e "UPDATE habitual_clients SET rut='33333333-3',business_activity='Comercio QA',address='QA Calle 3',commune='Talca',billing_email='qa-credit@example.invalid' WHERE id=102 AND business_id=1; UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1; UPDATE warehouse_stocks SET qty=qty+2 WHERE business_id=1 AND warehouse_id=901 AND product_id=901"
+commercial_cash_before=$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE business_id=1")
+commercial_stock_before=$(sql -e "SELECT qty FROM warehouse_stocks WHERE business_id=1 AND warehouse_id=901 AND product_id=901")
+for term in 30 60; do
+  commercial_due=$(TZ=America/Santiago date -d "$term days" +%F)
+  commercial_sale=$(jq -c --arg rid "$(qa_uuid)" --arg due "$commercial_due" --arg notes "QA commercial term $term days" '.request_id=$rid | .due_date=$due | .notes=$notes' <<< "$simpleSale")
+  expect_status 201 "$token" /credit/sales "$commercial_sale"
+  commercial_sid=$(jq -er '.sale_id' "$qa_tmp/response.json")
+  commercial_aid=$(jq -er '.account_id' "$qa_tmp/response.json")
+  expect_status 200 "$token" /credit/sales "$commercial_sale"
+  test "$(jq -er '.sale_id' "$qa_tmp/response.json")" = "$commercial_sid"
+  test "$(sql -e "SELECT COUNT(*) FROM credit_accounts WHERE business_id=1 AND id=$commercial_aid AND sale_id=$commercial_sid AND due_date='$commercial_due' AND original_total_clp=1000")" = 1
+  test "$(sql -e "SELECT COUNT(*) FROM credit_installment_plans WHERE account_id=$commercial_aid")" = 0
+  test "$(sql -e "SELECT COUNT(*) FROM credit_payments WHERE account_id=$commercial_aid")" = 0
+  get_qa "$token" "/credit/accounts/$commercial_aid" | jq -e '(.account.balance_clp|tonumber)==1000'
+  commercial_draft=$(jq -nc --arg rid "$(qa_uuid)" --argjson s "$commercial_sid" --argjson c "$cid" '{request_id:$rid,sale_id:$s,config_id:$c,document_type:33}')
+  expect_status 403 "$cashier" /dte/documents "$commercial_draft"
+  expect_status 201 "$token" /dte/documents "$commercial_draft"
+  commercial_doc=$(jq -er '.document_id' "$qa_tmp/response.json")
+  get_qa "$token" "/dte/documents/$commercial_doc" | jq -e --arg due "$commercial_due" --argjson aid "$commercial_aid" '.document.status=="draft" and .document.snapshot.official_folio==null and .document.snapshot.payment.due_date==$due and .document.snapshot.payment.credit_reference.account_id==$aid and .document.snapshot.commercial_total_clp==1000'
+  test "$(httpget "$other" "/dte/documents/$commercial_doc")" = 404
+  commercial_tax=$(post "/dte/documents/$commercial_doc/tax/preview" '{}')
+  jq -e '.calculation.status=="reconciled"' <<< "$commercial_tax"
+  expect_status 201 "$token" "/dte/documents/$commercial_doc/tax/review" "$(jq -nc --arg rid "$(qa_uuid)" --arg hash "$(jq -er '.preview_hash' <<< "$commercial_tax")" '{request_id:$rid,preview_hash:$hash,evidence_reference:"QA only",confirmed:true}')"
+  expect_status 200 "$token" "/dte/documents/$commercial_doc/provider-preview" '{}'
+  jq -e --arg due "$commercial_due" '.environment=="local_preview" and (.transmission_enabled|not) and .payload.dte.Encabezado.IdDoc.TipoDTE==33 and .payload.dte.Encabezado.IdDoc.FmaPago==2 and .payload.dte.Encabezado.IdDoc.FchVenc==$due and .payload.dte.Encabezado.IdDoc.Folio==0' "$qa_tmp/response.json"
+  commercial_hash=$(jq -er '.payload_sha256' "$qa_tmp/response.json")
+  expect_status 503 "$token" "/dte/documents/$commercial_doc/emit" "$(jq -nc --arg rid "$(qa_uuid)" --arg hash "$commercial_hash" '{request_id:$rid,payload_sha256:$hash,confirmed:true}')"
+  test "$(sql -e "SELECT COUNT(*) FROM dte_original_documents WHERE business_id=1 AND sale_id=$commercial_sid")" = 0
+  echo "RT010 commercial credit $term days: debt, due date, local invoice preview and transmission guard passed"
+done
+test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE business_id=1")" = "$commercial_cash_before"
+test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE business_id=1 AND warehouse_id=901 AND product_id=901 AND qty=$commercial_stock_before-2")" = 1

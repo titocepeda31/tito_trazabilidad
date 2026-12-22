@@ -148,3 +148,16 @@ Revisión offline con el ZIP enlazado por el [SII](https://www.sii.cl/servicios_
 El ensayo corregido de boleta queda pendiente de conciliación/autorización específica; no se presenta como validado externamente. Para completar trabajo independiente está disponible `/openfactura-sandbox public-independent 123`: únicamente crédito30,crédito60,guía52 y NC61, reutilizando la factura confirmada del diario123. Ese modo excluye completamente la boleta y no puede importar un prefijo con una boleta incierta. No reenvía ni modifica el intento bloqueado. Se conserva un solo POST por nuevo documento y todos los controles de identidad/archivo.
 
 La solicitud corregida de una sola boleta queda preparada como `/openfactura-sandbox public-receipt` (un caso receipt, sin nueva factura ni suite). El agente NO la ejecutará sin autorización específica posterior al bloqueo de revisión automática. Su disponibilidad en código no concilia ni autoriza por sí sola el intento incierto anterior.
+
+### Guía: defecto comprobado de ubicación de fechas
+
+La ejecución real `51107651894` confirmó crédito 60 (folio 212071, XML/PDF),
+pero guía 52 devolvió HTTP 400 / OF-08 sin folio confirmado. No se reintenta.
+El esquema oficial SII `schema_dte.zip` (DTE_v10.xsd, consultado 22/12/2026,
+SHA256 `59429e27879824e9eecb0942cee733f7cf93cb61f8b80d5f5a34bcd22b6c5bee`)
+ubica `FchSalida`, `HraSalida` y `FchLlegada` en `Encabezado/Transporte`,
+después de Aduana, y no en IdDoc. Se corrigen generadores comercial/laboratorio
+y conciliación. La regresión cubre ubicación, fecha alterada, ausencia, duplicado,
+campos opcionales y emisión comercial aún deshabilitada. No reescribir diarios
+históricos ni afirmar que este fue el único motivo remoto. Nueva prueba de guía
+pendiente de conciliación/autorización; NC sin ejecutar por detención de la suite.

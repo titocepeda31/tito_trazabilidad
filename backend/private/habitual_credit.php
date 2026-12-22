@@ -316,7 +316,7 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
             $approval=null;
             if($cashier){
                 if(!creditApprovalReady($db))fail('Falta instalar la autorización por venta a crédito.',503);
-                if($plan===null||$creditMode!=='CLP_FIXED')fail('El vendedor debe registrar pie inicial y cuotas en pesos.',422);
+                if($creditMode!=='CLP_FIXED')fail('El vendedor solo puede solicitar crédito fijo en pesos.',422);
                 if($cashSessionId===null)fail('Se requiere turno de caja activo.',409);
                 $approval=creditApprovalFind($db,$biz,$rid,true);
                 if($approval){creditApprovalAssert($approval,$uid,$clientId,$saleLocation,(int)$cashSessionId,$hash);if($ask){$db->commit();return respond($response,['approval'=>creditApprovalView($approval,gmdate('Y-m-d H:i:s'))]);}}

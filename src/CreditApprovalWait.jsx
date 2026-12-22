@@ -28,7 +28,7 @@ export default function CreditApprovalWait({body,request,busy,onFinish,onClear})
  return <section className="warning-box formstack"><strong>{labels[status]||'Solicitud de crédito'}</strong>
  {approval?.snapshot&&<p>Cliente: {approval.snapshot.client_name} · Total {pesos(approval.snapshot.total_clp)} · Pie {pesos(approval.snapshot.initial_payment_clp)} · Saldo {pesos(approval.snapshot.financed_clp)}</p>}
  {status==='pending'&&<p>El administrador debe revisar la operación en Autorizaciones. No se ha registrado una venta ni un cobro.</p>}
- {status==='approved'&&<p>Confirma únicamente si recibiste el pie acordado. La aprobación vence a los 15 minutos y no garantiza stock ni cupo si cambiaron.</p>}
+ {status==='approved'&&<p>{approval?.snapshot?.initial_payment_clp>0?'Confirma únicamente si recibiste el pie acordado.':'Crédito simple: no se registra dinero recibido al confirmar.'} La aprobación vence a los 15 minutos y no garantiza stock ni cupo si cambiaron.</p>}
  {approval?.decision_reason&&<p>Motivo: {approval.decision_reason}</p>}
  {error&&<p role="alert">{error}</p>}
  <div className="inline-actions">

@@ -4,6 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/bank_transfer_allocations.php';
+require_once __DIR__.'/credit_sale_documents.php';
 
 // Server-only, opt-in gate scoped to the authenticated company; no global fallback.
 function bankTransferOperationalEnabled(int $biz):bool{
@@ -183,6 +184,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('SELECT l.id,l.batch_id,l.account_id,c.sale_id,l.payment_id,p.amount_clp,l.created_at,l.created_by,l.reversed_at,l.reversed_by,l.reverse_reason FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id JOIN credit_accounts c ON c.id=l.account_id AND c.business_id=l.business_id WHERE l.business_id=? AND l.transfer_id=? ORDER BY l.id LIMIT 1001');$s->execute([$biz,$id]);$allocations=$s->fetchAll();$s->closeCursor();
             if(count($allocations)>1000)fail('Historial demasiado extenso; requiere paginación.',409);
             $receipt['applied_clp']=bankTransferApplied($db,$biz,$id);$receipt['remaining_clp']=(int)$receipt['amount_clp']-$receipt['applied_clp'];
+            $allocations=creditSaleDocumentReferences($db,$biz,$allocations);
             $db->commit();return respond($response,['transfer'=>$receipt,'allocations'=>$allocations]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -225,6 +227,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             }
             try{$plan=bankTransferAllocationPlan($total,$applied,$items,$balances);}catch(InvalidArgumentException $e){fail($e->getMessage(),409);}
             $rows=[];foreach($plan['allocations'] as $item){$accountId=$item['account_id'];$rows[]=$item+['sale_id'=>$sales[$accountId],'balance_before_clp'=>$balances[$accountId],'balance_after_clp'=>$balances[$accountId]-$item['amount_clp']];}
+            $rows=creditSaleDocumentReferences($db,$biz,$rows);
             $db->rollBack();return respond($response,['preview_only'=>true,'allocations'=>$rows,'applied_clp'=>$plan['applied_clp'],'remaining_clp'=>$plan['remaining_clp']]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });

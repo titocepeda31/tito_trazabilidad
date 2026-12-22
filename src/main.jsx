@@ -1,3 +1,6 @@
+import PasswordSetup from './PasswordSetup.jsx';
+import PasswordRecoveryHelp from './PasswordRecoveryHelp.jsx';
+import {passwordSetupError} from './passwordSetup.js';
 import PublicQuoteResponse from './PublicQuoteResponse.jsx';
 import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -429,7 +432,7 @@ function App() {
         <label>Correo electrónico<input name="email" type="email" autoComplete="username" required placeholder="correo@negocio.cl" /></label>
         <PasswordField label="Contraseña" name="password" autoComplete="current-password" required placeholder="Tu contraseña" />
         <button className="primary wide" disabled={loginBusy}>{loginBusy ? 'Ingresando…' : 'Entrar al sistema'} <span>→</span></button>
-      </form>}<div className="auth-foot">Conectado a tu propia API PHP + MySQL</div>
+      </form>}<PasswordRecoveryHelp/><div className="auth-foot">Conectado a tu propia API PHP + MySQL</div>
     </section></div> : <div className="app-shell">
       <aside className="sidebar">
         <div className="brand"><span className="brand-box">T</span><span>Tito <strong>POS</strong><small>Panel comercial</small></span></div>
@@ -1343,6 +1346,8 @@ function UsersPanel({request,notify,ownId}) {
   const [busy,setBusy]=useState(false);
   const [showNew,setShowNew]=useState(false);
   const [resetUser,setResetUser]=useState(null);
+  const [setupPassword,setSetupPassword]=useState('');
+  const [setupConfirm,setSetupConfirm]=useState('');
   const [managedId,setManagedId]=useState(null);
   const [detailTab,setDetailTab]=useState('access');
   const detailHeading=useRef(null);
@@ -1362,9 +1367,9 @@ function UsersPanel({request,notify,ownId}) {
   const filtered=users.filter(u=>[u.email,u.role==='admin'?'Administrador':'Cajero vendedor',locationLabel(u),Number(u.is_active)===1?'Activo':'Desactivado'].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
   const userBusy=busy||commissions.busy;
   useEffect(()=>{if(managedId!==null||showActivity||showNew){detailHeading.current?.focus({preventScroll:true});detailHeading.current?.scrollIntoView({block:'start'});}else if(returnFocus.current){listHeading.current?.focus({preventScroll:true});returnFocus.current=false;}},[managedId,showActivity,showNew,showCommissionReport]);
-  function openUser(id,tab='access'){if(userBusy)return;const person=users.find(u=>Number(u.id)===Number(id));if(!person)return;commissions.cancelEdit();commissions.clearHistory();setResetUser(tab==='password'?person:null);setDetailTab(tab);setManagedId(Number(id));if(tab==='commission')void commissions.readHistory(person);}
-  function backToUsers(){if(userBusy)return;commissions.cancelEdit();commissions.clearHistory();setResetUser(null);returnFocus.current=true;setManagedId(null);setShowActivity(false);setShowNew(false);setShowCommissionReport(false);}
-  function selectDetailTab(tab){if(userBusy)return;setResetUser(tab==='password'?managed:null);commissions.cancelEdit();setDetailTab(tab);if(tab==='commission'&&managed){commissions.clearHistory();void commissions.readHistory(managed);}}
+  function openUser(id,tab='access'){if(userBusy)return;setSetupPassword('');setSetupConfirm('');const person=users.find(u=>Number(u.id)===Number(id));if(!person)return;commissions.cancelEdit();commissions.clearHistory();setResetUser(tab==='password'?person:null);setDetailTab(tab);setManagedId(Number(id));if(tab==='commission')void commissions.readHistory(person);}
+  function backToUsers(){if(userBusy)return;setSetupPassword('');setSetupConfirm('');commissions.cancelEdit();commissions.clearHistory();setResetUser(null);returnFocus.current=true;setManagedId(null);setShowActivity(false);setShowNew(false);setShowCommissionReport(false);}
+  function selectDetailTab(tab){if(userBusy)return;setSetupPassword('');setSetupConfirm('');setResetUser(tab==='password'?managed:null);commissions.cancelEdit();setDetailTab(tab);if(tab==='commission'&&managed){commissions.clearHistory();void commissions.readHistory(managed);}}
   function locationLabel(u){
     const assigned=salesLocations.find(w=>Number(w.id)===Number(u.sales_warehouse_id));
     if(assigned)return assigned.name;
@@ -1422,13 +1427,14 @@ function UsersPanel({request,notify,ownId}) {
     e.preventDefault();
     const f=new FormData(e.currentTarget);
     const password=String(f.get('password')||'');
+    const error=passwordSetupError(password);if(error){notify(error,'error');return;}
     if(password!==String(f.get('confirm')||'')){notify('Las contraseñas no coinciden.','error');return;}
     setBusy(true);
     try {
       await request('/users',{method:'POST',body:{
         email:String(f.get('email')||'').trim(),role:String(f.get('role')||'cashier'),password
       }});
-      notify('Usuario creado correctamente.','success');setShowNew(false);returnFocus.current=true;await refreshUsers();
+      setSetupPassword('');setSetupConfirm('');notify('Usuario creado correctamente.','success');setShowNew(false);returnFocus.current=true;await refreshUsers();
     }catch(e){notify(e.message,'error');}
     finally{setBusy(false);}
   }
@@ -1442,16 +1448,17 @@ function UsersPanel({request,notify,ownId}) {
   async function reset(e) {
     e.preventDefault();
     const f=new FormData(e.currentTarget),password=String(f.get('password')||'');
+    const error=passwordSetupError(password);if(error){notify(error,'error');return;}
     if(password!==String(f.get('confirm')||'')){notify('Las contraseñas no coinciden.','error');return;}
     setBusy(true);
     try {await request('/users/'+resetUser.id+'/update',{method:'POST',body:{password}});
-      notify('Contraseña actualizada. El usuario deberá iniciar sesión nuevamente.','success');setResetUser(null);setDetailTab('access');
+      setSetupPassword('');setSetupConfirm('');notify('Contraseña actualizada. El usuario deberá iniciar sesión nuevamente.','success');setResetUser(null);setDetailTab('access');
     }catch(e){notify(e.message,'error');}
     finally{setBusy(false);}
   }
   return <>
     {!managedId&&!showNew&&<>
-    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div>{!showActivity&&!showCommissionReport&&<button type="button" className="primary" disabled={userBusy} onClick={()=>setShowNew(true)}>+ Nuevo usuario</button>}</div>
+    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div>{!showActivity&&!showCommissionReport&&<button type="button" className="primary" disabled={userBusy} onClick={()=>{setSetupPassword('');setSetupConfirm('');setShowNew(true);}}>+ Nuevo usuario</button>}</div>
     <SectionNav label="Secciones de usuarios"><SectionNavItem active={!showActivity&&!showCommissionReport} disabled={userBusy} onClick={backToUsers}>Usuarios registrados</SectionNavItem><SectionNavItem active={showCommissionReport} disabled={userBusy} onClick={openReport}>Reporte de comisiones</SectionNavItem><SectionNavItem active={showActivity} disabled={userBusy} onClick={openActivity}>Actividad de permisos</SectionNavItem></SectionNav>
     </>}
     {showCommissionReport&&<CommissionMonthlyReport request={request} onBack={backToUsers}/>}
@@ -1473,7 +1480,7 @@ function UsersPanel({request,notify,ownId}) {
       <div className="users-manage-sections">
         {detailTab==='access'&&<section><h3>Acceso y sucursal</h3><div className="catalog-form"><label>Rol<select value={managed.role} disabled={userBusy||Number(managed.id)===ownId} onChange={e=>update(managed.id,{role:e.target.value},'¿Cambiar el rol de '+managed.email+'?')}><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></label>
         <label>Sucursal de caja<select value={managed.sales_warehouse_id||''} disabled={userBusy||Number(managed.is_active)!==1||!salesLocations.length} onChange={e=>changeSalesLocation(managed,Number(e.target.value))}><option value="" disabled>Automática si existe una sola ubicación de caja</option>{salesLocations.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select></label></div><div className="inline-actions"><button className="ghost mini" disabled={userBusy||Number(managed.id)===ownId} onClick={()=>update(managed.id,{is_active:!Number(managed.is_active)},'¿Cambiar el estado de '+managed.email+'?')}>{Number(managed.is_active)?'Desactivar usuario':'Activar usuario'}</button></div></section>}
-        {detailTab==='password'&&resetUser&&<section><h3>Cambiar contraseña</h3><form className="catalog-form" onSubmit={reset}><PasswordField label="Nueva contraseña" minLength={12} maxLength={72} name="password" required autoComplete="new-password"/><PasswordField label="Repetir nueva contraseña" minLength={12} maxLength={72} name="confirm" required autoComplete="new-password"/><div className="catalog-form-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>selectDetailTab('access')}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Actualizar contraseña'}</button></div></form></section>}
+        {detailTab==='password'&&resetUser&&<section><h3>Cambiar contraseña</h3><form className="catalog-form" onSubmit={reset}><p className="helper">Confirma la identidad del trabajador antes de restablecer el acceso. Todas sus sesiones se cerrarán. Entrega la contraseña de forma privada y pídele cambiarla en Mi cuenta.</p><PasswordSetup disabled={busy} value={setupPassword} onChange={setSetupPassword} confirm={setupConfirm} onConfirmChange={setSetupConfirm}/><div className="catalog-form-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>selectDetailTab('access')}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Actualizar contraseña'}</button></div></form></section>}
         {detailTab==='commission'&&<section><h3>Comisión de venta</h3>{commissions.error&&<p role="alert" className="warning-box">{commissions.error}</p>}<p>{!commissions.available?'No disponible':commissionPct(managedCommission?.commission_bps)}</p><div className="inline-actions"><button className="ghost mini" disabled={userBusy||commissions.loading||!commissions.available||Number(managed.is_active)!==1} onClick={()=>commissions.openEdit(managed,managedCommission)}>Cambiar porcentaje</button><button className="ghost mini" disabled={userBusy||!commissions.available} onClick={()=>commissions.readHistory(managed)}>Actualizar historial</button></div>{commissions.editor}{commissions.historyView}</section>}
         {detailTab==='permissions'&&<section><h3>Permisos especiales</h3>{managed.role==='admin'?<p className="muted">El administrador tiene permisos de su rol; no necesita delegaciones de cajero.</p>:!delegationAvailable||!managedStaff?<p className="muted">No se pudieron consultar los permisos de este usuario.</p>:<><div className="user-permission-list"><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_approve_discounts)===1} onChange={e=>changeDelegation(managedStaff,'can_approve_discounts',e.target.checked)}/>Autorizar descuentos propios</label><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_sell_credit)===1} onChange={e=>changeDelegation(managedStaff,'can_sell_credit',e.target.checked)}/>Registrar fiados</label></div><p className="helper">No permite editar catálogo, autorizar clientes nuevos ni modificar límites de crédito.</p></>}</section>}
       </div></section>
@@ -1485,7 +1492,7 @@ function UsersPanel({request,notify,ownId}) {
       {staffEvents.map(event=><article className="commission-event" key={event.id}><strong>{({discount_authorized:'Descuento propio autorizado',discount_approved:'Solicitud aprobada',discount_rejected:'Solicitud rechazada',credit_sale:'Venta a crédito'})[event.event_type]||event.event_type}</strong><p>{event.actor_email} · {timeChile(event.created_at)}</p><small>{event.sale_id?'Venta #'+event.sale_id:event.description}{event.amount_clp===null?'':' · '+pesos(event.amount_clp)}</small></article>)}
       <p className="helper">Un descuento autorizado no garantiza que la venta haya terminado. Confirma su cierre en Ventas. Los avisos push requieren dispositivo registrado del administrador.</p>
     </section>}
-    {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" defaultValue="cashier"><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label><PasswordField label="Contraseña (mínimo 12 caracteres)" name="password" minLength={12} maxLength={72} required autoComplete="new-password"/><PasswordField label="Repetir contraseña" name="confirm" minLength={12} required autoComplete="new-password"/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
+    {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" defaultValue="cashier"><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label><PasswordSetup label="Contraseña" disabled={busy} value={setupPassword} onChange={setSetupPassword} confirm={setupConfirm} onConfirmChange={setSetupConfirm}/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
   </>;
 }
 function Modal({title,onClose,children,className=''}) { useEffect(()=>{function esc(e){if(e.key==='Escape')onClose();}document.addEventListener('keydown',esc);return()=>document.removeEventListener('keydown',esc);},[onClose]);return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className={className?`modal ${className}`:"modal"} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h3>{title}</h3><button className="ghost close" onClick={onClose} aria-label="Cerrar">×</button></div>{children}</div></div>}

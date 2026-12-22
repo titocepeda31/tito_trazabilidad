@@ -250,14 +250,14 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $db=db();$st=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? ORDER BY a.id DESC LIMIT 200');
         $st->execute([$biz]);
         $rows=$st->fetchAll();$st->closeCursor();
-        return respond($response,['accounts'=>creditUFEnrichAccounts(db(),$biz,$rows)]);
+        return respond($response,['accounts'=>creditSaleDocumentReferences($db,$biz,creditUFEnrichAccounts($db,$biz,$rows))]);
     });
     $group->get('/credit/accounts/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];$db=db();
         $st=$db->prepare(titoCreditAccountListSql($db).' WHERE a.business_id=? AND a.id=? LIMIT 1');
         $st->execute([$biz,$id]);$account=$st->fetch();
         if(!$account)fail('Cuenta por cobrar no encontrada.',404);
-        $st->closeCursor();$account=creditUFEnrichAccounts($db,$biz,[$account])[0];
+        $st->closeCursor();$account=creditSaleDocumentReferences($db,$biz,creditUFEnrichAccounts($db,$biz,[$account]))[0];
         $account['uf_simulation']=null;
         if($account['credit_mode']==='CLP_FIXED'&&quoteSaleCommercialTable($db)&&$account['status']==='active'){
             $v=dteOne($db,"SELECT agreed_total_uf,settlement_date FROM sale_commercial_snapshots WHERE business_id=? AND sale_id=? AND operation_unit='UF'",[$biz,(int)$account['sale_id']]);

@@ -48,3 +48,46 @@ test('inventory add product remains functional after password changes',async()=>
   assert.deepEqual(errors,[]);
  }finally{await browser?.close();await server.close();}
 });
+
+test('ACC: administrator creates and resets users with confirmed passwords',async()=>{
+ const server=await createServer({define:{'import.meta.env.VITE_API_BASE_URL':JSON.stringify('http://127.0.0.1:9876/qa-api')},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ await server.listen();let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage();page.setDefaultTimeout(10000);
+  const writes=[],users=[{id:2,email:'worker@example.invalid',role:'cashier',is_active:1}];
+  await page.addInitScript(()=>{sessionStorage.setItem('tito_token','qa-session');sessionStorage.setItem('tito_user',JSON.stringify({id:1,business_id:1,role:'admin',email:'qa@example.invalid',business_name:'Empresa ficticia'}));});
+  await page.route('**/qa-api/**',async route=>{
+   const req=route.request(),path=new URL(req.url()).pathname.replace('/qa-api','');
+   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+   if(req.method()==='POST'&&(path==='/users'||path==='/users/2/update'))writes.push({path,body:req.postDataJSON()});
+   await route.fulfill({json:path==='/users'?{users}:{},headers});
+  });
+  await page.goto('http://127.0.0.1:'+server.httpServer.address().port);
+  await page.locator('aside').getByRole('button',{name:/Usuarios$/}).click();
+  await page.getByRole('button',{name:/Nuevo usuario/}).click();
+  await page.getByLabel('Correo',{exact:true}).fill('new@example.invalid');
+  await page.getByRole('button',{name:'Generar contraseña',exact:true}).click();
+  const password=page.locator('input[name="password"]'),confirm=page.locator('input[name="confirm"]');
+  const generated=await password.inputValue();assert.equal(generated.length,20);
+  await confirm.fill('different-fixture');
+  await page.getByRole('button',{name:'Crear usuario',exact:true}).click();
+  await page.getByText('Las contraseñas no coinciden.',{exact:true}).waitFor();
+  assert.equal(writes.length,0);
+  await confirm.fill(generated);
+  await page.getByRole('button',{name:'Crear usuario',exact:true}).click();
+  await page.getByRole('button',{name:/Nuevo usuario/}).waitFor();
+  assert.deepEqual(writes,[{path:'/users',body:{email:'new@example.invalid',role:'cashier',password:generated}}]);
+  await page.getByRole('button',{name:'Cambiar contraseña de worker@example.invalid'}).click();
+  await page.getByRole('button',{name:'Generar contraseña',exact:true}).click();
+  const reset=await password.inputValue();assert.equal(reset.length,20);
+  await confirm.fill('different-fixture');
+  await page.getByRole('button',{name:'Actualizar contraseña',exact:true}).click();
+  await page.getByText('Las contraseñas no coinciden.',{exact:true}).waitFor();
+  assert.equal(writes.length,1);
+  await confirm.fill(reset);
+  await page.getByRole('button',{name:'Actualizar contraseña',exact:true}).click();
+  await page.getByText(/Contraseña actualizada. El usuario deberá iniciar sesión nuevamente/).waitFor();
+  assert.deepEqual(writes[1],{path:'/users/2/update',body:{password:reset}});
+ }finally{await browser?.close();await server.close();}
+});

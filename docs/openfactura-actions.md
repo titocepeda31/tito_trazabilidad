@@ -4,7 +4,23 @@ Workflow: **OpenFactura official sandbox**, `.github/workflows/openfactura-sandb
 
 Ejecuta pruebas contra `https://dev-api.haulmer.com`. No necesita navegador, credenciales de Tito ni acceso a cPanel. No accede a la base de datos de la aplicación, no registra ventas/cobros/stock, no ejecuta migraciones productivas ni activa operaciones múltiples. Usa una base SQLite solo en memoria para que la NC reutilice la factura de laboratorio validada en esa ejecución.
 
-## Configuración única
+## Perfil público oficial, sin Secrets
+
+`credential_profile=public_demo` selecciona explícitamente la cuenta de desarrollo Haulmer y el receptor Hosty publicados por OpenFactura. La clave compartida fue verificada en la [documentación oficial](https://docsapi-openfactura.haulmer.com/) el 22-12-2026 y coincide con la captura aportada por Alejandro. `scripts/openfactura/public-demo.json` contiene exclusivamente esa clave/datos públicos y un transporte ficticio identificado como prueba; nunca la captura, config.php o datos privados del servidor.
+
+Este perfil no necesita GitHub Secrets. El perfil `private` sigue siendo el predeterminado y falla si faltan sus Secrets; nunca cambia automáticamente a una cuenta pública. Ambos perfiles conservan host fijo de desarrollo, controles de identidad, confirmación manual, diario y recuperación sin reemisión. La clave pública solo autoriza pruebas en el sandbox compartido, no uso productivo ni consultas arbitrarias a documentos de otros usuarios.
+
+Para que el agente ejecute las pruebas con la cuenta pública, los comandos del propietario en #97 son:
+
+| Comando | Resultado |
+| --- | --- |
+| `/openfactura-sandbox public-connection` | Verificar organización pública sin emitir. |
+| `/openfactura-sandbox public-suite` | Emitir la suite autorizada solo en desarrollo. |
+| `/openfactura-sandbox public-recover 123` | Recuperar XML/PDF del run123 con perfil público, sin emitir. |
+
+El emisor/receptor provienen de los ejemplos públicos oficiales. Contacto y transporte son datos de ensayo explícitos; no representan al usuario, a Don Roberto, a sus clientes ni un traslado real. Si el proveedor cambia la cuenta pública o rechaza un dato, conservar el resultado del intento y corregir solo el error demostrado; no repetir emisiones inciertas.
+
+## Configuración única del perfil privado
 
 1. Integrar el PR con autorización. GitHub requiere que el workflow manual exista en la rama predeterminada para mostrar **Run workflow**. Este workflow solo admite ejecución real desde `main`.
 2. En el repositorio → **Settings → Secrets and variables → Actions → New repository secret**, crear los dos secretos de la tabla. La clave configurada en cPanel no se copia automáticamente a GitHub. No enviarla por chat, inputs del workflow, commits o archivos del repositorio.
@@ -55,6 +71,7 @@ Repositorio → **Actions → OpenFactura official sandbox → Run workflow**, r
 
 | Input | Valor inicial / uso |
 | --- | --- |
+| `credential_profile` | `private` por defecto (Secrets) o `public_demo` explícito (cuenta pública oficial). |
 | `mode` | `connection` por defecto: GET organización, cotejo del emisor y cero emisiones. |
 | `test_case` | `invoice` por defecto. En `emit`: `suite`, `invoice`, `receipt`, `credit30`, `credit60` o `guide`. |
 | `confirmation` | Solo para `emit`, escribir exactamente `EMITIR SOLO SANDBOX`. |

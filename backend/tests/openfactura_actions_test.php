@@ -15,6 +15,9 @@ function actionsXml(array $payload,int $folio):string{
 }
 $fixture=['test_only'=>true,'issuer'=>['rut'=>'76795561-8','name'=>'EMISOR DEMO','activity'=>'COMERCIO','activity_code'=>'479100','address'=>'CALLE DEMO','commune'=>'Curico','branch_code'=>'81303347'],'recipient'=>['rut'=>'76430498-5','name'=>'RECEPTOR DEMO','activity'=>'COMERCIO','address'=>'CALLE DEMO','commune'=>'Curico','contact'=>'CONTACTO PRUEBA'],'transport'=>['test_only'=>true,'carrier_rut'=>'76430498-5','driver_rut'=>'76430498-5','driver_name'=>'CONDUCTOR DEMO','vehicle_plate'=>'ABCD12']];
 $fixture=ofActionsFixture(dteSandboxJson($fixture));
+[$demoKey,$demoFixture]=ofActionsCredentials('public_demo','','');
+actionsCheck($demoKey!==''&&$demoFixture['issuer']['rut']==='76795561-8'&&$demoFixture['test_only']===true,'Published demo profile must validate');
+actionsReject(fn()=>ofActionsCredentials('private','',''));actionsReject(fn()=>ofActionsCredentials('auto','',''));
 $context=['event'=>'workflow_dispatch','ref'=>'refs/heads/main','run_id'=>'123','attempt'=>'1','repository'=>'qa/example'];
 $key='QA-LOCAL-NOT-A-CREDENTIAL';
 function actionsHarness(array $context,array $fixture,string $scenario='ok',array $initial=[]):array{

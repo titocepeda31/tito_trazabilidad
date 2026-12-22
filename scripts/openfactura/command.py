@@ -27,6 +27,12 @@ def dispatch_args(event, context):
         inputs = {'mode': 'connection', 'test_case': 'invoice'}
     elif body == '/openfactura-sandbox emit-suite':
         inputs = {'mode': 'emit', 'test_case': 'suite', 'confirmation': 'EMITIR SOLO SANDBOX'}
+    elif body == '/openfactura-sandbox public-connection':
+        inputs = {'mode': 'connection', 'test_case': 'invoice', 'credential_profile': 'public_demo'}
+    elif body == '/openfactura-sandbox public-suite':
+        inputs = {'mode': 'emit', 'test_case': 'suite', 'credential_profile': 'public_demo', 'confirmation': 'EMITIR SOLO SANDBOX'}
+    elif re.fullmatch(r'/openfactura-sandbox public-recover ([1-9][0-9]{0,15})', body):
+        inputs = {'mode': 'recover', 'test_case': 'invoice', 'credential_profile': 'public_demo', 'source_run_id': body.rsplit(' ', 1)[1]}
     else:
         match = re.fullmatch(r'/openfactura-sandbox recover ([1-9][0-9]{0,15})', body)
         if not match:

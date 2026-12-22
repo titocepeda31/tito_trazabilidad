@@ -29,6 +29,15 @@ class SandboxCommandTests(unittest.TestCase):
         self.assertIn('source_run_id=123', args)
         self.assertNotIn('confirmation=EMITIR SOLO SANDBOX', args)
 
+    def test_public_profile_is_explicit_and_keeps_recovery_read_only(self):
+        for command, mode in [('public-connection', 'connection'), ('public-suite', 'emit'), ('public-recover 123', 'recover')]:
+            self.event['comment']['body'] = '/openfactura-sandbox ' + command
+            args = dispatch_args(self.event, self.context)
+            self.assertIn('credential_profile=public_demo', args)
+            self.assertIn('mode=' + mode, args)
+            if mode == 'recover':
+                self.assertNotIn('confirmation=EMITIR SOLO SANDBOX', args)
+
     def test_reject_context_and_author_changes(self):
         for key, value in [('GITHUB_ACTOR', 'attacker'), ('GITHUB_REF', 'refs/pull/1/merge'),
                            ('GITHUB_EVENT_NAME', 'pull_request'), ('GITHUB_REPOSITORY', 'other/repo')]:

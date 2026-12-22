@@ -19,6 +19,14 @@ function ofActionsFixture(string $raw):array{
     dteLabValidatePayload(dteSandboxFixturePayload($f,'2026-12-22'),33,'2026-12-22');
     return $f;
 }
+function ofActionsCredentials(string $profile,string $privateKey,string $privateFixture):array{
+    ofActionsGuard(in_array($profile,['private','public_demo'],true),'invalid_credential_profile');
+    if($profile==='private')return [$privateKey,ofActionsFixture($privateFixture)];
+    // Explicit opt-in to the provider's published development account, never a missing-secret fallback.
+    $demo=json_decode(file_get_contents(__DIR__.'/public-demo.json'),true,16,JSON_THROW_ON_ERROR);
+    ofActionsGuard(($demo['source']??'')==='https://docsapi-openfactura.haulmer.com/'&&is_string($demo['public_documentation_key']??null),'invalid_public_demo_source');
+    return [$demo['public_documentation_key'],ofActionsFixture(dteSandboxJson($demo['fixture']))];
+}
 function ofActionsDatabase():PDO{
     // Local in-memory lab reference only; no credentials, MariaDB or migrations.
     $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);

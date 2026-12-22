@@ -45,3 +45,14 @@ mixedCheck($calendar['initial_payments'][1]['reference']===null&&$calendar['inst
 mixedReject(fn()=>mixedPaymentPreviewCalendar($preview,[['due_on'=>'2027-01-15','amount_clp'=>19999]],'2026-12-19'));
 mixedReject(fn()=>mixedPaymentPreviewCalendar($preview,[['due_on'=>'2026-12-18','amount_clp'=>20000]],'2026-12-19'));
 mixedCheck(mixedPaymentOperationalEnabled()===false,'No habilitar ventas reales desde la vista previa');
+
+// Piloto: no habilitar por defecto, ni mezclar empresas ni financiar.
+putenv('TITO_MIXED_CASH_TRANSFER_QA_901');putenv('TITO_MIXED_CASH_TRANSFER_QA_902');
+mixedCheck(!mixedCashTransferPilotEnabled(901),'Cerrado por defecto');
+putenv('TITO_MIXED_CASH_TRANSFER_QA_901=1');
+mixedCheck(mixedCashTransferPilotEnabled(901)&&!mixedCashTransferPilotEnabled(902),'Aislamiento por empresa');
+$cashBank=mixedPaymentPlan([['method'=>'efectivo','amount_clp'=>30],['method'=>'transferencia','amount_clp'=>70,'reference'=>'QA-1']],100);
+mixedCheck(mixedCashTransferPilotPlan($cashBank),'Contado efectivo/transferencia');
+mixedCheck(!mixedCashTransferPilotPlan($preview),'Excluir financiación o tarjeta');
+mixedCheck(!mixedCashTransferPilotPlan(mixedPaymentPlan([['method'=>'efectivo','amount_clp'=>30],['method'=>'transferencia','amount_clp'=>70]],100,0,true)),'Referencia requerida');
+putenv('TITO_MIXED_CASH_TRANSFER_QA_901=0');mixedCheck(!mixedCashTransferPilotEnabled(901),'Desactivación');putenv('TITO_MIXED_CASH_TRANSFER_QA_901');

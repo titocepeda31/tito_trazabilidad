@@ -369,7 +369,11 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]+($deferred?['deferred_delivery'=>true,'reservation_id'=>(int)$commitment['id'],'delivery_status'=>$commitment['status'],'invoice_status'=>'review']:[]));
             }
             if($mixed){
-                if(!mixedPaymentOperationalEnabled())fail('Pagos mixtos en revisión: falta habilitar conciliación, devoluciones y DTE.',409);
+                if(!mixedPaymentOperationalEnabled()){
+                    if(!mixedCashTransferPilotEnabled($biz)||!mixedCashTransferPilotPlan($mixedPlan))fail('Pagos mixtos en revisión: solo piloto autorizado de efectivo y transferencia, sin financiación.',409);
+                    if($deferred||$commercialRaw!==null||$hasSerial||$reservationId!==null)fail('Piloto mixto limitado a venta directa CLP sin series ni reservas.',422);
+                    foreach($wanted as $spec)if($spec['unit_price_clp']!==null||$spec['discount_reason']!==null)fail('Piloto mixto sin descuentos.',422);
+                }
                 if(!mixedPaymentReady($db))fail('Falta instalar el esquema de pagos mixtos.',503);
             }
             posRequireCustomerChoice($b,$clientId);

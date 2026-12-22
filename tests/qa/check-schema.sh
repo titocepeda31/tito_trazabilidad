@@ -633,3 +633,41 @@ for term in 30 60; do
 done
 test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE business_id=1")" = "$commercial_cash_before"
 test "$(sql -e "SELECT COUNT(*) FROM warehouse_stocks WHERE business_id=1 AND warehouse_id=901 AND product_id=901 AND qty=$commercial_stock_before-2")" = 1
+
+# RT011 cash/transfer pilot, actual company gate (no patch for this block).
+test "${GITHUB_ACTIONS:-}" = true
+grep -Fq 'function mixedPaymentOperationalEnabled():bool{return false;}' backend/private/mixed_payments.php
+sql -e "UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1"
+pilot_sale=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .payments[1].method="transferencia" | .payments[1].reference="QA-PILOT-MIX"' <<< "$mixed")
+pilot_preview=$(jq -c '{total_clp:.expected_total_clp,payments,financed_clp:0}' <<< "$pilot_sale")
+expect_status 200 "$token" /sales/mixed-payment-preview "$pilot_preview"
+jq -e '(.cash_transfer_review_enabled|not) and .preview_only and (.sale_enabled|not)' "$qa_tmp/response.json"
+expect_status 409 "$token" /sales "$pilot_sale"
+kill "$api_pid" "$api_pid_2"; wait "$api_pid" || true; wait "$api_pid_2" || true
+export TITO_MIXED_CASH_TRANSFER_QA_1=1
+qa_dte_restart
+expect_status 200 "$token" /sales/mixed-payment-preview "$pilot_preview"
+jq -e '.cash_transfer_review_enabled and .preview_only and (.sale_enabled|not)' "$qa_tmp/response.json"
+expect_status 200 "$other" /sales/mixed-payment-preview "$pilot_preview"
+jq -e '(.cash_transfer_review_enabled|not)' "$qa_tmp/response.json"
+expect_status 409 "$other" /sales "$pilot_sale"
+expect_status 409 "$token" /sales "$(jq -c '.payments[1].method="debito"' <<< "$pilot_sale")"
+expect_status 422 "$token" /sales "$(jq -c '.payments[1].reference=null' <<< "$pilot_sale")"
+expect_status 422 "$token" /sales "$(jq -c '.items[0].unit_price_clp=900' <<< "$pilot_sale")"
+pilot_cash=$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements WHERE business_id=1")
+pilot_stock=$(sql -e "SELECT stock_qty FROM products WHERE id=901 AND business_id=1")
+expect_status 201 "$token" /sales "$pilot_sale"
+pilot_id=$(jq -er '.sale_id' "$qa_tmp/response.json")
+expect_status 200 "$token" /sales "$pilot_sale"
+test "$(jq -er '.sale_id' "$qa_tmp/response.json")" = "$pilot_id"
+test "$(sql -e "SELECT COUNT(*) FROM sale_payment_lines WHERE business_id=1 AND sale_id=$pilot_id")" = 2
+test "$(sql -e "SELECT SUM(amount_clp) FROM sale_payment_lines WHERE business_id=1 AND sale_id=$pilot_id")" = 2000
+test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$pilot_cash+800 FROM cash_movements WHERE business_id=1")" = 1
+test "$(sql -e "SELECT stock_qty=$pilot_stock-2 FROM products WHERE id=901 AND business_id=1")" = 1
+test "$(sql -e "SELECT COUNT(*) FROM dte_original_documents WHERE business_id=1 AND sale_id=$pilot_id")" = 0
+kill "$api_pid" "$api_pid_2"; wait "$api_pid" || true; wait "$api_pid_2" || true
+unset TITO_MIXED_CASH_TRANSFER_QA_1
+qa_dte_restart
+expect_status 409 "$token" /sales "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .payments[1].reference="QA-PILOT-OFF"' <<< "$pilot_sale")"
+expect_status 200 "$token" /sales "$pilot_sale"
+echo 'RT011 actual company pilot: cash/transfer isolated, card/discount/reference guards, replay, stock/cash and deactivation passed'

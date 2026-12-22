@@ -13,7 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | CAJ-03 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
-| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: cash_movements |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |

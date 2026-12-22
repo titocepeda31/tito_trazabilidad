@@ -111,7 +111,7 @@ P0: Enviar cotización vigente por correo con transporte simulado; vista no alte
 
 ## CRE-01 — Créditos
 
-P0: Crear crédito con pie y cuotas
+P0: Crear crédito con pie y cuotas; vendedor con crédito simple sin pie/calendario y autorización individual, sin cobro
 
 ## CRE-02 — Créditos
 

@@ -402,7 +402,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/089_pos_client_requests.sql](archivos/database/089_pos_client_requests.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/090_supplier_contacts.sql](archivos/database/090_supplier_contacts.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/091_credit_installment_plans.sql](archivos/database/091_credit_installment_plans.sql.md) — 4 candidatos
-- [database/092_credit_sale_approvals.sql](archivos/database/092_credit_sale_approvals.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/092_credit_sale_approvals.sql](archivos/database/092_credit_sale_approvals.sql.md) — 1 candidatos
 - [database/093_sale_payment_lines.sql](archivos/database/093_sale_payment_lines.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/094_mixed_payment_bank_sources.sql](archivos/database/094_mixed_payment_bank_sources.sql.md) — 4 candidatos
 - [database/095_mixed_sale_refund_lines.sql](archivos/database/095_mixed_sale_refund_lines.sql.md) — 8 candidatos
@@ -439,8 +439,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/CompanyMailPanel.jsx](archivos/src/CompanyMailPanel.jsx.md) — 1 candidatos
 - [src/CreditAlertsIndicator.jsx](archivos/src/CreditAlertsIndicator.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CreditAlertsPanel.jsx](archivos/src/CreditAlertsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/CreditApprovalWait.jsx](archivos/src/CreditApprovalWait.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/CreditApprovalsPanel.jsx](archivos/src/CreditApprovalsPanel.jsx.md) — 4 candidatos
+- [src/CreditApprovalWait.jsx](archivos/src/CreditApprovalWait.jsx.md) — 1 candidatos
+- [src/CreditApprovalsPanel.jsx](archivos/src/CreditApprovalsPanel.jsx.md) — 5 candidatos
 - [src/CreditBankTransfersPanel.jsx](archivos/src/CreditBankTransfersPanel.jsx.md) — 6 candidatos
 - [src/CreditChequesPanel.jsx](archivos/src/CreditChequesPanel.jsx.md) — 2 candidatos
 - [src/CreditInstallmentForm.jsx](archivos/src/CreditInstallmentForm.jsx.md) — 9 candidatos
@@ -551,7 +551,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/historyFilters.js](archivos/src/historyFilters.js.md) — 0 candidatos; sin cobertura detectada
 - [src/import-utils.js](archivos/src/import-utils.js.md) — 0 candidatos; sin cobertura detectada
 - [src/labels.css](archivos/src/labels.css.md) — 0 candidatos; sin cobertura detectada
-- [src/main.jsx](archivos/src/main.jsx.md) — 44 candidatos
+- [src/main.jsx](archivos/src/main.jsx.md) — 45 candidatos
 - [src/management-dashboard.css](archivos/src/management-dashboard.css.md) — 0 candidatos; sin cobertura detectada
 - [src/mixedPayments.js](archivos/src/mixedPayments.js.md) — 6 candidatos
 - [src/monthlyCollectionsExport.js](archivos/src/monthlyCollectionsExport.js.md) — 0 candidatos; sin cobertura detectada
@@ -610,7 +610,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-174.md) — 0 candidatos; sin cobertura detectada
 - [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-231.md) — 23 candidatos
 - [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-206.md) — 18 candidatos
-- [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — 35 candidatos
+- [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — 36 candidatos
 - [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — 10 candidatos
 - [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — 15 candidatos
 - [POST /cash/drawers](procesos/cash_register-post-cash-drawers-281.md) — 15 candidatos
@@ -625,9 +625,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /settings/mail](procesos/company_mail-post-settings-mail-94.md) — 1 candidatos
 - [POST /settings/mail/enable](procesos/company_mail-post-settings-mail-enable-126.md) — 1 candidatos
 - [POST /settings/mail/test](procesos/company_mail-post-settings-mail-test-110.md) — 1 candidatos
-- [GET /credit/approvals](procesos/credit_approvals-get-credit-approvals-33.md) — 5 candidatos
-- [GET /credit/approvals/mine/{rid}](procesos/credit_approvals-get-credit-approvals-mine-rid-39.md) — 5 candidatos
-- [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — 5 candidatos
+- [GET /credit/approvals](procesos/credit_approvals-get-credit-approvals-33.md) — 6 candidatos
+- [GET /credit/approvals/mine/{rid}](procesos/credit_approvals-get-credit-approvals-mine-rid-39.md) — 6 candidatos
+- [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — 6 candidatos
 - [GET /credit/cheques](procesos/credit_cheques-get-credit-cheques-44.md) — 0 candidatos; sin cobertura detectada
 - [POST /credit/cheques](procesos/credit_cheques-post-credit-cheques-63.md) — 18 candidatos
 - [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-248.md) — 5 candidatos

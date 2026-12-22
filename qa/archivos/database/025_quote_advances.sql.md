@@ -8,7 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | tabla candidata: cash_movements |
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_movements |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_movements |
-| CRE-01 | P0 | Créditos | tabla candidata: credit_payments |
+| CRE-01 | P0 | Créditos | tabla candidata: cash_movements; tabla candidata: credit_payments |
 | CRE-02 | P0 | Créditos | tabla candidata: credit_payments |
 | CRE-03 | P0 | Créditos | tabla candidata: credit_payments |
 | CRE-04 | P0 | Créditos | tabla candidata: credit_payments |

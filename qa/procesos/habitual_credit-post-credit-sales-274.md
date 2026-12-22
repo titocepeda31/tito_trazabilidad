@@ -22,7 +22,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | tabla candidata: quotes; tabla candidata: serial_reservations |
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes; tabla candidata: serial_reservations |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients; tabla candidata: quotes |
-| CRE-01 | P0 | Créditos | ruta matriz QA; tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments |
+| CRE-01 | P0 | Créditos | ruta matriz QA; tabla candidata: cash_movements; tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments; tabla candidata: credit_sale_approvals |
 | CRE-02 | P0 | Créditos | ruta matriz QA; tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments |
 | CRE-03 | P0 | Créditos | ruta matriz QA; tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments |
 | CRE-04 | P0 | Créditos | ruta matriz QA; tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments |

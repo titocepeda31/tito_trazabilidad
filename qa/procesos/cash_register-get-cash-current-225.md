@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
+| CRE-01 | P0 | Créditos | tabla candidata: cash_movements |
 | POS-01 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-02 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-03 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |

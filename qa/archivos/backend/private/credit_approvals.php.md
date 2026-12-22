@@ -9,7 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: users |
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
-| CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-01 | P0 | Créditos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /credit/approvals; ruta candidata: POST /credit/sales; tabla candidata: credit_sale_approvals |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |

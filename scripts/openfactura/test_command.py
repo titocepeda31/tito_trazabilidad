@@ -38,6 +38,15 @@ class SandboxCommandTests(unittest.TestCase):
             if mode == 'recover':
                 self.assertNotIn('confirmation=EMITIR SOLO SANDBOX', args)
 
+    def test_continue_requires_numeric_source_and_confirms_new_cases(self):
+        self.event['comment']['body'] = '/openfactura-sandbox public-continue 123'
+        args = dispatch_args(self.event, self.context)
+        for value in ['mode=continue', 'test_case=suite', 'credential_profile=public_demo', 'source_run_id=123', 'confirmation=EMITIR SOLO SANDBOX']:
+            self.assertIn(value, args)
+        self.event['comment']['body'] = '/openfactura-sandbox public-continue 0'
+        with self.assertRaises(ValueError):
+            dispatch_args(self.event, self.context)
+
     def test_reject_context_and_author_changes(self):
         for key, value in [('GITHUB_ACTOR', 'attacker'), ('GITHUB_REF', 'refs/pull/1/merge'),
                            ('GITHUB_EVENT_NAME', 'pull_request'), ('GITHUB_REPOSITORY', 'other/repo')]:

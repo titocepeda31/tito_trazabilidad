@@ -102,7 +102,7 @@ La pestaña **Summary** muestra solo el resultado, casos, tipos, estados y valid
 
 Nunca guarda API keys, tokens del proveedor, respuestas crudas, XML o PDF en el artefacto. Los archivos se cotejan en memoria. El diario contiene la ficha ficticia autorizada: solo usar datos de prueba aptos para los lectores del repositorio. Se persiste antes de cada POST; `reserved` y `uncertain` jamás significan que el proveedor no emitió.
 
-Una respuesta incierta, timeout, error/429, XML incompatible o recuperación fallida detiene la suite. No hay reintentos automáticos ni envío de los casos restantes. Los detalles externos no se imprimen; el informe usa códigos fijos como `organization_issuer_mismatch`, `file_fetch_failed`, `local_contract_validation_failed` o `uncertain_requires_provider_reconciliation_no_resend`.
+Una respuesta incierta, timeout, error/429, XML incompatible o recuperación fallida detiene la suite. No hay reintentos automáticos de emisión ni envío de los casos restantes tras un fallo. Solo GET de PDF admite hasta tres lecturas ante 0/404/429/500/502/503/504, con pausas de 3 y 8 segundos; nunca repite POST y conserva el mismo folio. Los detalles externos no se imprimen; el informe usa códigos fijos como `organization_issuer_mismatch`, `file_fetch_failed`, `local_contract_validation_failed` o `uncertain_requires_provider_reconciliation_no_resend`.
 
 ### Recuperar sin emitir otra vez
 
@@ -129,3 +129,12 @@ El workflow `OpenFactura sandbox command` permite al asistente lanzar la prueba 
 | `/openfactura-sandbox recover 123` | Recupera archivos del run 123, sin emisión. |
 
 El puente tiene `actions: write` únicamente para solicitar `workflow_dispatch` del workflow fijo `openfactura-sandbox.yml`, siempre en main. No permite elegir otro workflow, rama, host o payload. La ejecución real sigue ocurriendo en el workflow de sandbox existente con Secrets privados. Los comentarios con comando de emisión solo deben publicarse como parte de una prueba autorizada; un comentario nuevo representa una nueva ejecución intencional. No usar `emit-suite` para recuperar una emisión incierta.
+
+
+## Continuar una suite interrumpida sin duplicar documentos
+
+Se comprobó en el sandbox real que una factura y su XML podían estar confirmados mientras el PDF aún no se recuperaba; un GET posterior del mismo folio obtuvo el PDF. La continuación resuelve esa interrupción del harness sin cambiar las reglas productivas.
+
+`mode=continue`, `test_case=suite`, `source_run_id=<run previo>` y `confirmation=EMITIR SOLO SANDBOX` importan el diario completo. Exige que las operaciones existentes sean un prefijo exacto de la suite y que todas tengan folio confirmado. Recupera/coteja primero XML/PDF de los documentos existentes; solo después emite los casos pendientes. La NC conserva la factura original. Si ya existen los seis casos, no emite nada. Un estado incierto/reservado, hash incorrecto, fuente inválida o archivos aún incompatibles bloquea toda emisión adicional.
+
+Comando asistido del propietario: `/openfactura-sandbox public-continue 123`. Este comando confirma solo los casos pendientes del run123, no vuelve a emitir los anteriores. También se bloquea Re-run jobs de una continuación. Las lecturas PDF tienen reintentos acotados por tratarse de una recuperación sin efectos de emisión; los POST siguen siendo de un único intento.

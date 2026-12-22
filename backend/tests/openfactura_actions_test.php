@@ -21,9 +21,9 @@ actionsReject(fn()=>ofActionsCredentials('private','',''));actionsReject(fn()=>o
 $context=['event'=>'workflow_dispatch','ref'=>'refs/heads/main','run_id'=>'123','attempt'=>'1','repository'=>'qa/example'];
 $key='QA-LOCAL-NOT-A-CREDENTIAL';
 function actionsHarness(array $context,array $fixture,string $scenario='ok',array $initial=[]):array{
-    $calls=new ArrayObject();$snapshots=new ArrayObject();$documents=new ArrayObject($initial);
+    $calls=new ArrayObject();$snapshots=new ArrayObject();$documents=new ArrayObject($initial);$pdfReads=[];
     $checkpoint=static function(array $s)use($snapshots):void{$snapshots[]=unserialize(serialize($s));};
-    $http=static function(string $method,string $path,string $key,?string $body,?string $rid)use($calls,$snapshots,$documents,$fixture,$scenario):array{
+    $http=static function(string $method,string $path,string $key,?string $body,?string $rid)use($calls,$snapshots,$documents,$fixture,$scenario,&$pdfReads):array{
         ofActionsPath($path,$method);$calls[]=[$method,$path];
         if($path==='/v2/dte/organization')return $scenario==='unauthorized'?[401,'{}']:[200,json_encode(['rut'=>$scenario==='wrong_org'?$fixture['recipient']['rut']:$fixture['issuer']['rut']])];
         if($method==='POST'){
@@ -37,12 +37,14 @@ function actionsHarness(array $context,array $fixture,string $scenario='ok',arra
         }
         preg_match('#/(\d+)/(xml|pdf)$#D',$path,$m);$folio=(int)$m[1];$kind=$m[2];
         if($scenario==='missing_file')return [404,'{}'];
+        if($kind==='pdf'&&$scenario==='pdf_always_pending')return [404,'{}'];
+        if($kind==='pdf'&&$scenario==='pdf_pending'&&($pdfReads[$folio]??0)===0){$pdfReads[$folio]=1;return [404,'{}'];}
         $xml=actionsXml($documents[$folio],$folio);
         if($scenario==='bad_xml')$xml=str_replace('<MntTotal>1190</MntTotal>','<MntTotal>1191</MntTotal>',$xml);
         $bytes=$kind==='xml'?$xml:"%PDF-1.4\nQA ONLY\n%%EOF";
         return [200,json_encode([$kind=>base64_encode($bytes)])];
     };
-    return [new OpenFacturaActionsRunner($http,$checkpoint,$context),$calls,$snapshots,$documents];
+    return [new OpenFacturaActionsRunner($http,$checkpoint,$context,static function(int $seconds):void{}),$calls,$snapshots,$documents];
 }
 foreach([['event'=>'pull_request'],['ref'=>'refs/heads/feature'],['attempt'=>'2']] as $bad)actionsReject(fn()=>ofActionsContext(array_replace($context,$bad),'emit','EMITIR SOLO SANDBOX'));
 actionsReject(fn()=>ofActionsContext($context,'emit',''));actionsReject(fn()=>ofActionsFixture('{}'));actionsReject(fn()=>ofActionsFixture(dteSandboxJson(array_replace($fixture,['test_only'=>false]))));
@@ -65,6 +67,26 @@ foreach(['timeout','uncertain','429','redirect','bad_xml','missing_file'] as $sc
     actionsCheck(count($r->state['cases'])===1&&$r->report['outcome']==='failed','Failure keeps original journal');
     actionsCheck(!str_contains(dteSandboxJson($r->report).dteSandboxJson($r->state),'DO_NOT_PRINT_PROVIDER_SECRET'),'Exception must be sanitized');
 }
+// Continue exactly the unfinished cases, retaining the original invoice/NC reference.
+$prefix=$state;$prefix['cases']=[$state['cases'][0]];
+$initial=[$prefix['cases'][0]['folio']=>$prefix['cases'][0]['payload']];
+[$r,$calls]=actionsHarness($recoverContext,$fixture,'ok',$initial);
+$r->run('continue','suite',$fixture,$key,$recoverContext,'EMITIR SOLO SANDBOX',$prefix,'123');
+actionsCheck($r->report['outcome']==='passed'&&count($r->state['cases'])===6,'Continue completes suite');
+actionsCheck(count(array_filter($calls->getArrayCopy(),fn($c)=>$c[0]==='POST'))===5,'Continue never re-emits the original invoice');
+actionsCheck($r->state['cases'][0]['folio']===$prefix['cases'][0]['folio']&&(int)$r->state['cases'][5]['payload']['dte']['Referencia'][0]['FolioRef']===$prefix['cases'][0]['folio'],'Original folio and NC link retained');
+[$r,$calls]=actionsHarness($recoverContext,$fixture,'ok',$documents->getArrayCopy());
+$r->run('continue','suite',$fixture,$key,$recoverContext,'EMITIR SOLO SANDBOX',$state,'123');
+actionsCheck(count(array_filter($calls->getArrayCopy(),fn($c)=>$c[0]==='POST'))===0,'Complete suite cannot re-emit');
+$wrongPrefix=$state;$wrongPrefix['cases']=[$state['cases'][1]];
+[$r,$calls]=actionsHarness($recoverContext,$fixture);actionsReject(fn()=>$r->run('continue','suite',$fixture,$key,$recoverContext,'EMITIR SOLO SANDBOX',$wrongPrefix,'123'));
+actionsCheck(count($calls)===0,'Invalid suite prefix rejected before provider');
+actionsReject(fn()=>ofActionsContext(array_replace($context,['attempt'=>'2']),'continue','EMITIR SOLO SANDBOX'));
+actionsReject(fn()=>ofActionsContext($context,'continue',''));
+[$r,$calls]=actionsHarness($context,$fixture,'pdf_pending');$r->run('emit','invoice',$fixture,$key,$context,'EMITIR SOLO SANDBOX');
+actionsCheck($r->report['outcome']==='passed'&&count($calls)===5&&count($r->state['cases'][0]['file_attempts']['pdf'])===2,'Delayed PDF retries GET only');
+[$r,$calls]=actionsHarness($context,$fixture,'pdf_always_pending');actionsReject(fn()=>$r->run('emit','invoice',$fixture,$key,$context,'EMITIR SOLO SANDBOX'));
+actionsCheck(count($r->state['cases'][0]['file_attempts']['pdf'])===3&&count(array_filter($calls->getArrayCopy(),fn($c)=>$c[0]==='POST'))===1,'PDF retries bounded; emission remains unique');
 $corrupt=$state;$corrupt['cases'][0]['payload_sha256']='invalid';actionsReject(fn()=>ofActionsValidateState($corrupt,'qa/example','123'));
 actionsReject(fn()=>ofActionsValidateState($state,'other/repo','123'));actionsReject(fn()=>ofActionsValidateState($state,'qa/example','999'));
 $uncertain=$state;$uncertain['cases'][0]['status']='uncertain';$uncertain['cases'][0]['folio']=null;

@@ -6,10 +6,10 @@ foreach(['bootstrap','habitual_credit','dte','dte_provider_preview','dte_sandbox
 final class OpenFacturaActionsError extends RuntimeException {}
 function ofActionsGuard(bool $ok,string $code):void{if(!$ok)throw new OpenFacturaActionsError($code);}
 function ofActionsContext(array $context,string $mode,string $confirmation):void{
-    ofActionsGuard(in_array($mode,['connection','emit','recover'],true),'invalid_mode');
+    ofActionsGuard(in_array($mode,['connection','emit','recover','continue'],true),'invalid_mode');
     ofActionsGuard(($context['event']??'')==='workflow_dispatch'&&($context['ref']??'')==='refs/heads/main','manual_main_only');
     ofActionsGuard(preg_match('/^[1-9][0-9]{0,15}$/D',(string)($context['run_id']??''))===1,'invalid_run');
-    if($mode==='emit')ofActionsGuard(($context['attempt']??'')==='1'&&$confirmation==='EMITIR SOLO SANDBOX','emission_confirmation_or_rerun_blocked');
+    if(in_array($mode,['emit','continue'],true))ofActionsGuard(($context['attempt']??'')==='1'&&$confirmation==='EMITIR SOLO SANDBOX','emission_confirmation_or_rerun_blocked');
 }
 function ofActionsFixture(string $raw):array{
     ofActionsGuard(strlen($raw)>0&&strlen($raw)<=8192,'missing_or_large_fixture');
@@ -97,14 +97,20 @@ function ofActionsValidateState(array $s,string $repository,string $sourceRun):v
 final class OpenFacturaActionsRunner {
     public array $state;
     public array $report=['environment'=>'development','production_enabled'=>false,'sii_acceptance'=>'not_certified','connection'=>'not_checked','outcome'=>'not_started','cases'=>[]];
-    public function __construct(private Closure $http,private Closure $checkpoint,array $context){
+    public function __construct(private Closure $http,private Closure $checkpoint,array $context,private ?Closure $pause=null){
         $this->state=['version'=>1,'host'=>'dev-api.haulmer.com','environment'=>'development','repository'=>$context['repository'],'run_id'=>$context['run_id'],'cases'=>[]];
     }
     private function save():void{($this->checkpoint)($this->state);}
     private function files(array &$record,string $key):string{
         $h=$record['payload']['dte']['Encabezado'];$base='/v2/dte/document/'.$h['Emisor']['RUTEmisor'].'/'.$h['IdDoc']['TipoDTE'].'/'.$record['folio'].'/';$xml='';
         foreach(['xml','pdf'] as $kind){
-            [$status,$raw]=($this->http)('GET',$base.$kind,$key,null,null);
+            foreach([0,3,8] as $attempt=>$delay){
+                if($delay>0){if($this->pause)($this->pause)($delay);else sleep($delay);}
+                [$status,$raw]=($this->http)('GET',$base.$kind,$key,null,null);
+                $record['file_attempts'][$kind][]=['http_status'=>$status];$this->save();
+                // Only delayed PDF reads may be retried; emission POSTs are never retried.
+                if($kind!=='pdf'||!in_array($status,[0,404,429,500,502,503,504],true)||$attempt===2)break;
+            }
             ofActionsGuard($status>=200&&$status<300&&is_string($raw),'file_fetch_failed');
             $bytes=dteSandboxFileDecode($raw,$kind);
             if($kind==='xml'){ofActionsCheckXml($bytes,$record);$xml=$bytes;}else dteSandboxPdfCheck($bytes);
@@ -120,11 +126,15 @@ final class OpenFacturaActionsRunner {
             $day=(new DateTimeImmutable('now',new DateTimeZone('America/Santiago')))->format('Y-m-d');
             $db=ofActionsDatabase();$cases=$selection==='suite'?['invoice','receipt','credit30','credit60','guide','credit_note']:[$selection];
             // Validate every independent case before the first outbound request/POST.
-            if($mode==='emit')foreach($cases as $case)if($case!=='credit_note')ofActionsPayload($db,$fixture,$case,$day,dteSandboxUuid());
-            if($mode==='recover'){
+            if(in_array($mode,['emit','continue'],true))foreach($cases as $case)if($case!=='credit_note')ofActionsPayload($db,$fixture,$case,$day,dteSandboxUuid());
+            if(in_array($mode,['recover','continue'],true)){
                 ofActionsGuard(is_array($recovery),'missing_recovery_state');ofActionsValidateState($recovery,$context['repository'],$sourceRun);
                 $this->state['source_run_id']=$sourceRun;$this->state['cases']=$recovery['cases'];
                 foreach($this->state['cases'] as $r){$h=$r['payload']['dte']['Encabezado'];ofActionsGuard($h['Emisor']['RUTEmisor']===titoCommercialRut($fixture['issuer']['rut'])&&$h['Receptor']['RUTRecep']===titoCommercialRut($fixture['recipient']['rut']),'recovery_fixture_mismatch');}
+                if($mode==='continue'){
+                    ofActionsGuard($selection==='suite'&&array_column($this->state['cases'],'name')===array_slice($cases,0,count($this->state['cases'])),'continuation_requires_suite_prefix');
+                    foreach($this->state['cases'] as $r)ofActionsGuard(in_array($r['status'],['provider_confirmed','files_validated'],true),'uncertain_requires_provider_reconciliation_no_resend');
+                }
             }
             [$status,$raw]=($this->http)('GET','/v2/dte/organization',$key,null,null);
             $org=is_string($raw)?json_decode($raw,true,16):null;
@@ -132,12 +142,15 @@ final class OpenFacturaActionsRunner {
             ofActionsGuard(titoCommercialRut($org['rut']??null)===titoCommercialRut($fixture['issuer']['rut']),'organization_issuer_mismatch');
             $this->report['connection']='confirmed';
             if($mode==='connection'){$this->report['outcome']='passed';return;}
-            if($mode==='recover'){
+            if(in_array($mode,['recover','continue'],true)){
                 foreach($this->state['cases'] as &$record){
                     ofActionsGuard(in_array($record['status'],['provider_confirmed','files_validated'],true),'uncertain_requires_provider_reconciliation_no_resend');
-                    $this->files($record,$key);
+                    $xml=$this->files($record,$key);
+                    if($mode==='continue'&&$record['name']==='invoice')ofActionsReference($db,$record,$xml);
                 }unset($record);
-            }else foreach($cases as $case){
+            }
+            $remaining=$mode==='continue'?array_slice($cases,count($this->state['cases'])):$cases;
+            if($mode!=='recover')foreach($remaining as $case){
                 $uuid=dteSandboxUuid();$payload=ofActionsPayload($db,$fixture,$case,$day,$uuid);
                 $this->state['cases'][]=['name'=>$case,'request_id'=>$uuid,'payload'=>$payload,'payload_sha256'=>dteSandboxHash($payload),'status'=>'reserved','folio'=>null,'files'=>[]];
                 $index=count($this->state['cases'])-1;$record=&$this->state['cases'][$index];

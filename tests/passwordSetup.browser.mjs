@@ -30,3 +30,20 @@ test('ACC: generated setup, confirmation, byte limit and self-change with sessio
   }
  }finally{await browser?.close();await server.close();}
 });
+
+test('inventory add product remains functional after password changes',async()=>{
+ const server=await createServer({define:{'import.meta.env.VITE_API_BASE_URL':JSON.stringify('http://127.0.0.1:9876/qa-api')},server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ await server.listen();let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage();page.setDefaultTimeout(10000);
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{sessionStorage.setItem('tito_token','qa-session');sessionStorage.setItem('tito_user',JSON.stringify({id:1,business_id:1,role:'admin',email:'qa@example.invalid',business_name:'Empresa ficticia'}));});
+  await page.route('**/qa-api/**',route=>route.fulfill({json:{},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}}));
+  await page.goto('http://127.0.0.1:'+server.httpServer.address().port);
+  await page.getByRole('button',{name:/Inventario/}).first().click();
+  await page.getByRole('button',{name:/Agregar producto/}).click();
+  await page.getByRole('dialog',{name:'Nuevo producto'}).waitFor();
+  assert.deepEqual(errors,[]);
+ }finally{await browser?.close();await server.close();}
+});

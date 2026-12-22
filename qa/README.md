@@ -191,6 +191,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 ## archivos
 
+- [.github/workflows/openfactura-command.yml](archivos/.github/workflows/openfactura-command.yml.md) — 1 candidatos
 - [.github/workflows/openfactura-sandbox.yml](archivos/.github/workflows/openfactura-sandbox.yml.md) — 1 candidatos
 - [backend/private/access_roles.php](archivos/backend/private/access_roles.php.md) — 22 candidatos
 - [backend/private/advance_dispatches.php](archivos/backend/private/advance_dispatches.php.md) — 35 candidatos
@@ -424,8 +425,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/107_company_mail_settings.sql](archivos/database/107_company_mail_settings.sql.md) — 1 candidatos
 - [database/108_cash_fund_discrepancies.sql](archivos/database/108_cash_fund_discrepancies.sql.md) — 1 candidatos
 - [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
+- [scripts/openfactura/command.py](archivos/scripts/openfactura/command.py.md) — 1 candidatos
 - [scripts/openfactura/run.php](archivos/scripts/openfactura/run.php.md) — 1 candidatos
 - [scripts/openfactura/sandbox.php](archivos/scripts/openfactura/sandbox.php.md) — 1 candidatos
+- [scripts/openfactura/test_command.py](archivos/scripts/openfactura/test_command.py.md) — 1 candidatos
 - [src/AccountPanel.jsx](archivos/src/AccountPanel.jsx.md) — 5 candidatos
 - [src/AdvanceReversals.jsx](archivos/src/AdvanceReversals.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/BankCardSettlements.jsx](archivos/src/BankCardSettlements.jsx.md) — 0 candidatos; sin cobertura detectada

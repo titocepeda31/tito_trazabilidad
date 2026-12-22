@@ -9,9 +9,9 @@ on:
         default: private
         required: true
       mode:
-        description: 'connection = sin emitir; emit = emitir pruebas; recover = solo recuperar archivos'
+        description: 'connection = sin emitir; emit = nueva suite; recover = archivos; continue = casos pendientes sin duplicar'
         type: choice
-        options: [connection, emit, recover]
+        options: [connection, emit, recover, continue]
         default: connection
         required: true
       test_case:
@@ -72,7 +72,7 @@ jobs:
           extensions: mbstring, dom, curl, pdo_sqlite
           coverage: none
       - name: Recover previous journal from this workflow, main and same repository
-        if: inputs.mode == 'recover'
+        if: inputs.mode == 'recover' || inputs.mode == 'continue'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}

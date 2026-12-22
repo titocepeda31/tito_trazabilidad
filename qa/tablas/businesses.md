@@ -9,7 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | ruta candidata: POST /auth/login |
 | ACC-04 | P0 | Accesos | ruta candidata: POST /auth/login |
 | ACC-05 | P0 | Accesos | ruta candidata: POST /auth/login |
-| CAJ-01 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| CAJ-01 | P0 | Cajas | ruta candidata: POST /cash/fund-discrepancies; ruta candidata: POST /cash/sessions/open |
 | CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-03 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-04 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |

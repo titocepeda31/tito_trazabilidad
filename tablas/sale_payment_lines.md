@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)

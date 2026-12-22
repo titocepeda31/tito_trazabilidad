@@ -10,9 +10,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | C | backend/private/warehouses.php | 469 |
 | warehouses | R | backend/private/access_roles.php | 133 |
 | warehouses | R | backend/private/advance_reversals.php | 132 |
-| warehouses | R | backend/private/cash_register.php | 247 |
-| warehouses | R | backend/private/cash_register.php | 295 |
-| warehouses | R | backend/private/cash_register.php | 302 |
+| warehouses | R | backend/private/cash_register.php | 264 |
+| warehouses | R | backend/private/cash_register.php | 312 |
+| warehouses | R | backend/private/cash_register.php | 319 |
 | warehouses | R | backend/private/dashboard_operations.php | 33 |
 | warehouses | R | backend/private/dte_dispatch_guides.php | 40 |
 | warehouses | R | backend/private/habitual_credit.php | 163 |
@@ -85,8 +85,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /access/branch-inventory](../procesos/access_roles-get-access-branch-inventory-125.md)
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
-- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
-- [GET /cash/history](../procesos/cash_register-get-cash-history-241.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
+- [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
 - [GET /labels/search](../procesos/product_labels-get-labels-search-18.md)
 - [GET /organization](../procesos/organization-get-organization-41.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
@@ -108,8 +108,9 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouses/locations](../procesos/warehouses-get-warehouses-locations-435.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-281.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-398.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /products/import](../procesos/index-post-products-import-234.md)

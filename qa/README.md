@@ -39,6 +39,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [businesses](tablas/businesses.md) — 53 candidatos
 - [cash_drawer_fund_history](tablas/cash_drawer_fund_history.md) — 0 candidatos; sin cobertura detectada
 - [cash_drawers](tablas/cash_drawers.md) — 13 candidatos
+- [cash_fund_discrepancies](tablas/cash_fund_discrepancies.md) — 4 candidatos
 - [cash_movements](tablas/cash_movements.md) — 13 candidatos
 - [cash_policy](tablas/cash_policy.md) — 0 candidatos; sin cobertura detectada
 - [cash_sessions](tablas/cash_sessions.md) — 18 candidatos
@@ -106,7 +107,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [manufacturers](tablas/manufacturers.md) — 13 candidatos
 - [monthly_collection_closures](tablas/monthly_collection_closures.md) — 0 candidatos; sin cobertura detectada
 - [monthly_collection_reopenings](tablas/monthly_collection_reopenings.md) — 0 candidatos; sin cobertura detectada
-- [onesignal_push_subscriptions](tablas/onesignal_push_subscriptions.md) — 4 candidatos
+- [onesignal_push_subscriptions](tablas/onesignal_push_subscriptions.md) — 5 candidatos
 - [origin_catalog_events](tablas/origin_catalog_events.md) — 0 candidatos; sin cobertura detectada
 - [platform_business_creations](tablas/platform_business_creations.md) — 0 candidatos; sin cobertura detectada
 - [platform_sessions](tablas/platform_sessions.md) — 0 candidatos; sin cobertura detectada
@@ -419,6 +420,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/105_product_categories.sql](archivos/database/105_product_categories.sql.md) — 17 candidatos
 - [database/106_quote_mail_response.sql](archivos/database/106_quote_mail_response.sql.md) — 2 candidatos
 - [database/107_company_mail_settings.sql](archivos/database/107_company_mail_settings.sql.md) — 1 candidatos
+- [database/108_cash_fund_discrepancies.sql](archivos/database/108_cash_fund_discrepancies.sql.md) — 1 candidatos
 - [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
 - [src/AccountPanel.jsx](archivos/src/AccountPanel.jsx.md) — 5 candidatos
 - [src/AdvanceReversals.jsx](archivos/src/AdvanceReversals.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -611,12 +613,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-175.md) — 0 candidatos; sin cobertura detectada
 - [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-234.md) — 23 candidatos
 - [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-208.md) — 23 candidatos
-- [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — 36 candidatos
-- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — 10 candidatos
-- [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — 15 candidatos
-- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-281.md) — 15 candidatos
-- [POST /cash/policy](procesos/cash_register-post-cash-policy-506.md) — 15 candidatos
-- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-398.md) — 15 candidatos
+- [GET /cash/current](procesos/cash_register-get-cash-current-242.md) — 36 candidatos
+- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-282.md) — 10 candidatos
+- [GET /cash/fund-discrepancies](procesos/cash_register-get-cash-fund-discrepancies-415.md) — 15 candidatos
+- [GET /cash/history](procesos/cash_register-get-cash-history-258.md) — 15 candidatos
+- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-298.md) — 15 candidatos
+- [POST /cash/fund-discrepancies](procesos/cash_register-post-cash-fund-discrepancies-424.md) — 15 candidatos
+- [POST /cash/policy](procesos/cash_register-post-cash-policy-593.md) — 15 candidatos
+- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-484.md) — 15 candidatos
 - [GET /clients/import/batches](procesos/client_import-get-clients-import-batches-48.md) — 5 candidatos
 - [POST /clients/import](procesos/client_import-post-clients-import-53.md) — 1 candidatos
 - [POST /clients/import/preview](procesos/client_import-post-clients-import-preview-41.md) — 1 candidatos

@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| pos_terminals | C | backend/private/cash_register.php | 310 |
+| pos_terminals | C | backend/private/cash_register.php | 327 |
 | pos_terminals | R | backend/private/pilot_setup.php | 23 |
 | pos_terminals | R | backend/private/pilot_setup.php | 24 |
 | pos_terminals | R | backend/private/sales_points.php | 42 |
@@ -20,7 +20,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | pos_terminals | R | backend/private/warehouses.php | 343 |
 | pos_terminals | R | backend/private/warehouses.php | 377 |
 | pos_terminals | R | backend/private/warehouses.php | 503 |
-| pos_terminals | U | backend/private/cash_register.php | 373 |
+| pos_terminals | U | backend/private/cash_register.php | 390 |
 | pos_terminals | U | backend/private/warehouses.php | 77 |
 | pos_terminals | U | backend/private/warehouses.php | 285 |
 | pos_terminals | U | backend/private/warehouses.php | 346 |
@@ -33,7 +33,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-281.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 

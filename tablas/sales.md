@@ -121,7 +121,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
 - [GET /dte/dispatch-guides](../procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md)
 - [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)

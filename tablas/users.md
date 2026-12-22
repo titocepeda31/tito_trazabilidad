@@ -12,10 +12,12 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/access_roles.php | 120 |
 | users | R | backend/private/access_roles.php | 147 |
 | users | R | backend/private/access_roles.php | 171 |
-| users | R | backend/private/cash_register.php | 247 |
-| users | R | backend/private/cash_register.php | 297 |
-| users | R | backend/private/cash_register.php | 391 |
-| users | R | backend/private/cash_register.php | 515 |
+| users | R | backend/private/cash_register.php | 236 |
+| users | R | backend/private/cash_register.php | 264 |
+| users | R | backend/private/cash_register.php | 314 |
+| users | R | backend/private/cash_register.php | 408 |
+| users | R | backend/private/cash_register.php | 420 |
+| users | R | backend/private/cash_register.php | 602 |
 | users | R | backend/private/client_import.php | 51 |
 | users | R | backend/private/commission_monthly_report.php | 39 |
 | users | R | backend/private/credit_approvals.php | 30 |
@@ -105,8 +107,9 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /access/roles](../procesos/access_roles-get-access-roles-91.md)
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
-- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
-- [GET /cash/history](../procesos/cash_register-get-cash-history-241.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
+- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-415.md)
+- [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
 - [GET /clients](../procesos/habitual_credit-get-clients-211.md)
 - [GET /clients/import/batches](../procesos/client_import-get-clients-import-batches-48.md)
 - [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
@@ -142,9 +145,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouse-transfers](../procesos/warehouses-get-warehouse-transfers-570.md)
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
 - [POST /auth/login](../procesos/index-post-auth-login-175.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-281.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-506.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-398.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
@@ -180,6 +184,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - business_currency_settings → users (database/038_currency_units.sql:10)
 - business_uf_rates → users (database/038_currency_units.sql:22)
 - cash_drawer_fund_history → users (database/085_cash_drawer_fund_history.sql:17)
+- cash_fund_discrepancies → users (database/108_cash_fund_discrepancies.sql:25)
+- cash_fund_discrepancies → users (database/108_cash_fund_discrepancies.sql:26)
 - client_import_batches → users (database/035_client_import_batches.sql:19)
 - company_mail_settings → users (database/107_company_mail_settings.sql:17)
 - credit_cheque_collections → users (database/099_credit_cheque_collections.sql:16)

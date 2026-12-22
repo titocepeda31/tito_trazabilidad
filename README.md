@@ -21,12 +21,14 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-191.md) — backend/private/bank_transfers.php:191
 - [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-208.md) — backend/private/bank_transfers.php:208
 - [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-234.md) — backend/private/bank_transfers.php:234
-- [GET /cash/current](procesos/cash_register-get-cash-current-225.md) — backend/private/cash_register.php:225
-- [GET /cash/history](procesos/cash_register-get-cash-history-241.md) — backend/private/cash_register.php:241
-- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-265.md) — backend/private/cash_register.php:265
-- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-281.md) — backend/private/cash_register.php:281
-- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-398.md) — backend/private/cash_register.php:398
-- [POST /cash/policy](procesos/cash_register-post-cash-policy-506.md) — backend/private/cash_register.php:506
+- [GET /cash/current](procesos/cash_register-get-cash-current-242.md) — backend/private/cash_register.php:242
+- [GET /cash/history](procesos/cash_register-get-cash-history-258.md) — backend/private/cash_register.php:258
+- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-282.md) — backend/private/cash_register.php:282
+- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-298.md) — backend/private/cash_register.php:298
+- [GET /cash/fund-discrepancies](procesos/cash_register-get-cash-fund-discrepancies-415.md) — backend/private/cash_register.php:415
+- [POST /cash/fund-discrepancies](procesos/cash_register-post-cash-fund-discrepancies-424.md) — backend/private/cash_register.php:424
+- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-484.md) — backend/private/cash_register.php:484
+- [POST /cash/policy](procesos/cash_register-post-cash-policy-593.md) — backend/private/cash_register.php:593
 - [POST /clients/import/preview](procesos/client_import-post-clients-import-preview-41.md) — backend/private/client_import.php:41
 - [GET /clients/import/batches](procesos/client_import-get-clients-import-batches-48.md) — backend/private/client_import.php:48
 - [POST /clients/import](procesos/client_import-post-clients-import-53.md) — backend/private/client_import.php:53
@@ -233,6 +235,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [businesses](tablas/businesses.md)
 - [cash_drawer_fund_history](tablas/cash_drawer_fund_history.md)
 - [cash_drawers](tablas/cash_drawers.md)
+- [cash_fund_discrepancies](tablas/cash_fund_discrepancies.md)
 - [cash_movements](tablas/cash_movements.md)
 - [cash_policy](tablas/cash_policy.md)
 - [cash_sessions](tablas/cash_sessions.md)

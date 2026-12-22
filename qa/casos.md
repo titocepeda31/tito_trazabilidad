@@ -43,7 +43,7 @@ P1: Reversa libera vínculo sin borrar historial
 
 ## CAJ-01 — Cajas
 
-P0: Abrir con fondo autorizado
+P0: Abrir con fondo autorizado; reportar diferencia, bloquear apertura pendiente y resolver sin modificar dinero
 
 ## CAJ-02 — Cajas
 

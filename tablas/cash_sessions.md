@@ -6,18 +6,19 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_sessions | C | backend/private/cash_register.php | 429 |
+| cash_sessions | C | backend/private/cash_register.php | 516 |
 | cash_sessions | R | backend/private/cash_register.php | 88 |
-| cash_sessions | R | backend/private/cash_register.php | 229 |
 | cash_sessions | R | backend/private/cash_register.php | 246 |
-| cash_sessions | R | backend/private/cash_register.php | 273 |
-| cash_sessions | R | backend/private/cash_register.php | 274 |
-| cash_sessions | R | backend/private/cash_register.php | 367 |
-| cash_sessions | R | backend/private/cash_register.php | 389 |
-| cash_sessions | R | backend/private/cash_register.php | 420 |
-| cash_sessions | R | backend/private/cash_register.php | 453 |
-| cash_sessions | R | backend/private/cash_register.php | 485 |
-| cash_sessions | R | backend/private/cash_register.php | 522 |
+| cash_sessions | R | backend/private/cash_register.php | 263 |
+| cash_sessions | R | backend/private/cash_register.php | 290 |
+| cash_sessions | R | backend/private/cash_register.php | 291 |
+| cash_sessions | R | backend/private/cash_register.php | 384 |
+| cash_sessions | R | backend/private/cash_register.php | 406 |
+| cash_sessions | R | backend/private/cash_register.php | 449 |
+| cash_sessions | R | backend/private/cash_register.php | 506 |
+| cash_sessions | R | backend/private/cash_register.php | 540 |
+| cash_sessions | R | backend/private/cash_register.php | 572 |
+| cash_sessions | R | backend/private/cash_register.php | 609 |
 | cash_sessions | R | backend/private/management_dashboard.php | 116 |
 | cash_sessions | R | backend/private/warehouses.php | 57 |
 | cash_sessions | R | backend/private/warehouses.php | 66 |
@@ -27,20 +28,21 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_sessions | R | backend/private/warehouses.php | 377 |
 | cash_sessions | R | backend/private/warehouses.php | 420 |
 | cash_sessions | R | backend/private/warehouses.php | 500 |
-| cash_sessions | U | backend/private/cash_register.php | 492 |
+| cash_sessions | U | backend/private/cash_register.php | 579 |
 
 ## Rutas candidatas
 
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
-- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
-- [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-265.md)
-- [GET /cash/history](../procesos/cash_register-get-cash-history-241.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
+- [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-282.md)
+- [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-506.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-398.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)

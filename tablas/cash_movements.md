@@ -8,14 +8,14 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | cash_movements | C | backend/private/cash_register.php | 105 |
 | cash_movements | C | backend/private/cash_register.php | 144 |
-| cash_movements | C | backend/private/cash_register.php | 467 |
+| cash_movements | C | backend/private/cash_register.php | 554 |
 | cash_movements | R | backend/private/cash_register.php | 164 |
-| cash_movements | R | backend/private/cash_register.php | 261 |
-| cash_movements | R | backend/private/cash_register.php | 456 |
+| cash_movements | R | backend/private/cash_register.php | 278 |
+| cash_movements | R | backend/private/cash_register.php | 543 |
 
 ## Rutas candidatas
 
-- [GET /cash/current](../procesos/cash_register-get-cash-current-225.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 

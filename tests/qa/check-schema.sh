@@ -599,7 +599,8 @@ source tests/qa/quote-mail.sh
 source tests/qa/company-mail.sh
 
 # RT010 commercial credit: synthetic client, full debt, 30/60 days; never transmit.
-sql -e "UPDATE habitual_clients SET rut='33333333-3',business_activity='Comercio QA',address='QA Calle 3',commune='Talca',billing_email='qa-credit@example.invalid' WHERE id=102 AND business_id=1; UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1; UPDATE warehouse_stocks SET qty=qty+2 WHERE business_id=1 AND warehouse_id=901 AND product_id=901"
+# Replenish through the existing product trigger; do not increment warehouse twice.
+sql -e "UPDATE habitual_clients SET rut='33333333-3',business_activity='Comercio QA',address='QA Calle 3',commune='Talca',billing_email='qa-credit@example.invalid' WHERE id=102 AND business_id=1; UPDATE products SET stock_qty=stock_qty+2 WHERE id=901 AND business_id=1"
 commercial_cash_before=$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE business_id=1")
 commercial_stock_before=$(sql -e "SELECT qty FROM warehouse_stocks WHERE business_id=1 AND warehouse_id=901 AND product_id=901")
 for term in 30 60; do

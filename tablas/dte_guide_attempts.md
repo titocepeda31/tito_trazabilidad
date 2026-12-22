@@ -6,19 +6,19 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_guide_attempts | C | backend/private/dte_guide_emission.php | 109 |
+| dte_guide_attempts | C | backend/private/dte_guide_emission.php | 112 |
 | dte_guide_attempts | R | backend/private/dte_commercial_mail.php | 32 |
 | dte_guide_attempts | R | backend/private/dte_guide_emission.php | 13 |
-| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 39 |
-| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 54 |
-| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 80 |
-| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 87 |
-| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 96 |
+| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 40 |
+| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 55 |
+| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 81 |
+| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 88 |
+| dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 97 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 26 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 36 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 42 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 50 |
-| dte_guide_attempts | U | backend/private/dte_guide_emission.php | 113 |
+| dte_guide_attempts | U | backend/private/dte_guide_emission.php | 116 |
 | dte_guide_attempts | U | backend/private/dte_guide_recovery.php | 53 |
 
 ## Rutas candidatas

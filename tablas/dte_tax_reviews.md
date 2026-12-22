@@ -10,8 +10,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_tax_reviews | R | backend/private/dte_attempt_history.php | 55 |
 | dte_tax_reviews | R | backend/private/dte_commercial_emission.php | 85 |
 | dte_tax_reviews | R | backend/private/dte_commercial_reconciliation.php | 93 |
-| dte_tax_reviews | R | backend/private/dte_guide_emission.php | 76 |
-| dte_tax_reviews | R | backend/private/dte_guide_reconciliation.php | 64 |
+| dte_tax_reviews | R | backend/private/dte_guide_emission.php | 79 |
+| dte_tax_reviews | R | backend/private/dte_guide_reconciliation.php | 65 |
 | dte_tax_reviews | R | backend/private/dte_originals.php | 103 |
 | dte_tax_reviews | R | backend/private/dte_originals.php | 143 |
 | dte_tax_reviews | R | backend/private/dte_provider_preview.php | 128 |

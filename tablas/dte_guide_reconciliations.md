@@ -6,13 +6,13 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_guide_reconciliations | C | backend/private/dte_guide_reconciliation.php | 69 |
+| dte_guide_reconciliations | C | backend/private/dte_guide_reconciliation.php | 70 |
 | dte_guide_reconciliations | R | backend/private/dte_commercial_mail.php | 32 |
 | dte_guide_reconciliations | R | backend/private/dte_guide_emission.php | 14 |
-| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 40 |
-| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 55 |
-| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 89 |
-| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 96 |
+| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 41 |
+| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 56 |
+| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 90 |
+| dte_guide_reconciliations | R | backend/private/dte_guide_reconciliation.php | 97 |
 
 ## Rutas candidatas
 

@@ -14,13 +14,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 86 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 97 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 99 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 61 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 88 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 99 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 60 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 80 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 87 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 107 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 64 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 91 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 102 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 61 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 81 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 88 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 108 |
 | dte_dispatch_guide_drafts | U | backend/private/dte_dispatch_guides.php | 100 |
 
 ## Rutas candidatas

@@ -41,7 +41,8 @@ test('inventory add product remains functional after password changes',async()=>
   await page.addInitScript(()=>{sessionStorage.setItem('tito_token','qa-session');sessionStorage.setItem('tito_user',JSON.stringify({id:1,business_id:1,role:'admin',email:'qa@example.invalid',business_name:'Empresa ficticia'}));});
   await page.route('**/qa-api/**',route=>route.fulfill({json:{},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}}));
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port);
-  await page.getByRole('button',{name:/Inventario/}).first().click();
+  await page.locator('aside').getByRole('button',{name:/Inventario$/,exact:false}).click();
+  await page.getByRole('heading',{name:'Inventario',exact:true}).waitFor();
   await page.getByRole('button',{name:/Agregar producto/}).click();
   await page.getByRole('dialog',{name:'Nuevo producto'}).waitFor();
   assert.deepEqual(errors,[]);

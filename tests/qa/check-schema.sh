@@ -33,8 +33,8 @@ test "$(sql -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEM
 echo 'Full schema restored successfully'
 sql < database/108_cash_fund_discrepancies.sql
 sql < database/108_cash_fund_discrepancies.sql
-test "$(sql -e \"SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies'\")" = 4
-test "$(sql -e \"SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies' AND NON_UNIQUE=0\")" = 2
+test "$(sql -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies'")" = 4
+test "$(sql -e "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies' AND NON_UNIQUE=0")" = 2
 sql < tests/qa/fixtures/rt014-seed.sql
 test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
 test "$(sql -e "SELECT COUNT(*) FROM users")" = 3

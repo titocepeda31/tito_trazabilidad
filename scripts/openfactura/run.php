@@ -11,6 +11,8 @@ $save=static function(array $state)use($output):void{
 };
 $context=['event'=>(string)getenv('GITHUB_EVENT_NAME'),'ref'=>(string)getenv('GITHUB_REF'),'run_id'=>(string)getenv('GITHUB_RUN_ID'),'attempt'=>(string)getenv('GITHUB_RUN_ATTEMPT'),'repository'=>(string)getenv('GITHUB_REPOSITORY')];
 $http=new OpenFacturaActionsHttp();$runner=new OpenFacturaActionsRunner($http->request(...),$save,$context);$exit=0;
+$runner->report['configuration']=['api_key_present'=>trim((string)getenv('OPENFACTURA_SANDBOX_API_KEY'))!=='','fixture_present'=>trim((string)getenv('OPENFACTURA_SANDBOX_FIXTURE'))!==''];
+fwrite(STDOUT,'OpenFactura sandbox config: key='.($runner->report['configuration']['api_key_present']?'present':'absent').', fixture='.($runner->report['configuration']['fixture_present']?'present':'absent')."\n");
 try{
     $mode=(string)getenv('OF_ACTION_MODE');ofActionsContext($context,$mode,(string)getenv('OF_ACTION_CONFIRMATION'));
     $fixture=ofActionsFixture((string)getenv('OPENFACTURA_SANDBOX_FIXTURE'));

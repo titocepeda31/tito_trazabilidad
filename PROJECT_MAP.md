@@ -14,7 +14,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Etiquetas e inventario inicial | LabelsPanel.jsx, SerialOpeningPanel.jsx | product_labels.php, serial_opening.php |
 | Venta POS | main.jsx: SellPanel; SaleDraftReview.jsx, MixedPaymentPreview.jsx, CreditInstallmentForm.jsx, saleDraft.js, terminalSalesGate.js | direct_commercial_sales.php, mixed_payments.php, credit_operations.php, advance_reservations.php |
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
-| Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
+| Cajas y gavetas | CashSessionsPanel.jsx, SalesPointsPanel.jsx (pestaña Puntos comerciales); navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
 | Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
 | Clientes / cobranza | ClientsPanel.jsx, CreditBankTransfersPanel.jsx, collections.js, PosClientCreate.jsx, PosCustomerRut.jsx | pos_clients.php, client_commercial_summary.php, habitual_credit.php, credit_operations.php, credit_cheques.php, bank_transfers.php, bank_reconciliation.php, credit_sale_documents.php |
 | Correo electrónico / administración | CompanyMailPanel.jsx | company_mail.php, quote_mail.php |

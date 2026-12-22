@@ -21,11 +21,11 @@ expect_status 200 "$cashier" /sales "$mixed_bank"
 test "$(sql -e "SELECT COUNT(*) FROM sale_payment_lines WHERE sale_id=$mix_bank_id AND method='transferencia' AND reference='QA-MIX-TRANSFER' AND amount_clp=1200")" = 1
 test "$(sql -e "SELECT SUM(amount_clp) FROM sale_payment_lines WHERE sale_id=$mix_bank_id")" = 2000
 echo 'RT011 mixed cash and bank transfer: duplicate rejected, valid sale and replay passed'
-# Restore both guards before checking individual payments on real, unmodified code.
+# Disable the company gates and restore the mixed-payment guard before individual payments.
 kill "$api_pid" "$api_pid_2"
 wait "$api_pid" || true
 wait "$api_pid_2" || true
-cp "$qa_tmp/bank_transfers.php" backend/private/bank_transfers.php
+unset TITO_BANK_TRANSFERS_ENABLED_1 TITO_BANK_TRANSFERS_ENABLED_2
 cp "$qa_tmp/mixed_payments.php" backend/private/mixed_payments.php
 php -S 127.0.0.1:8765 -t backend/public backend/public/index.php >> /tmp/tito-qa-api.log 2>&1 &
 api_pid=$!
@@ -36,6 +36,13 @@ for i in {1..30}; do
   sleep 1
 done
 get_qa "$token" /credit/bank-transfers | jq -e '.enabled == false'
+get_qa "$other" /credit/bank-transfers | jq -e '.enabled == false'
+get_qa "$token" "/credit/bank-transfers/$id" | jq -e '.transfer.applied_clp==450000 and .transfer.remaining_clp==100000'
+expect_status 409 "$token" /credit/bank-transfers "$receipt"
+expect_status 409 "$token" "/credit/bank-transfers/$id/allocations" "$allocation"
+expect_status 409 "$token" "/credit/bank-transfers/$id/allocations/$line/reverse" "$reverse"
+get_qa "$token" "/credit/bank-transfers/$id" | jq -e '.transfer.applied_clp==450000 and .transfer.remaining_clp==100000'
+echo 'RT014 disabled again: history visible, all write routes denied, balances preserved'
 expect_status 200 "$cashier" /sales/mixed-payment-preview "$preview"
 jq -e '.sale_enabled==false' "$qa_tmp/response.json"
 

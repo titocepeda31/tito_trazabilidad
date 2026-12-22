@@ -52,3 +52,7 @@ Consultar [docs/database-impact.md](docs/database-impact.md). Usar `database-ind
 
 ## QA Impact
 El índice generado `database-index:qa/README.md` enlaza casos candidatos por ruta, tabla y archivo, incluso frontend. Consultar [docs/database-impact.md](docs/database-impact.md#qa-impact) y la matriz vigente antes de elegir regresión; una brecha requiere revisión manual.
+
+## Validación externa de OpenFactura en GitHub Actions
+
+Workflow manual `.github/workflows/openfactura-sandbox.yml`; runner CLI `scripts/openfactura/run.php` y librería de QA `scripts/openfactura/sandbox.php`. Reutiliza generadores y validadores DTE existentes, sin acceder a la BD de aplicación. Solo host oficial de desarrollo. Guía de Secrets, emisión controlada y recuperación sin reemisión: [docs/openfactura-actions.md](docs/openfactura-actions.md). No habilita producción ni operaciones múltiples.

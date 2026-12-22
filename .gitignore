@@ -7,3 +7,7 @@ dist/
 # onesignal:managed v1 - claves y registro de instalación locales
 .onesignal/
 **/onesignal_local.php
+
+# Isolated OpenFactura Actions runtime journals
+/openfactura-sandbox-output/
+/openfactura-recovery/

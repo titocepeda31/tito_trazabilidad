@@ -1,0 +1,102 @@
+# OpenFactura sandbox oficial desde GitHub Actions
+
+Workflow: **OpenFactura official sandbox**, `.github/workflows/openfactura-sandbox.yml`.
+
+Ejecuta pruebas contra `https://dev-api.haulmer.com`. No necesita navegador, credenciales de Tito ni acceso a cPanel. No accede a la base de datos de la aplicación, no registra ventas/cobros/stock, no ejecuta migraciones productivas ni activa operaciones múltiples. Usa una base SQLite solo en memoria para que la NC reutilice la factura de laboratorio validada en esa ejecución.
+
+## Configuración única
+
+1. Integrar el PR con autorización. GitHub requiere que el workflow manual exista en la rama predeterminada para mostrar **Run workflow**. Este workflow solo admite ejecución real desde `main`.
+2. En el repositorio → **Settings → Secrets and variables → Actions → New repository secret**, crear los dos secretos de la tabla. La clave configurada en cPanel no se copia automáticamente a GitHub. No enviarla por chat, inputs del workflow, commits o archivos del repositorio.
+3. Revisar y autorizar las identidades ficticias y el transporte del sandbox oficial. No usar clientes ni datos de producción. El emisor debe coincidir con la organización asociada a la clave de desarrollo; el runner lo comprueba antes de emitir.
+
+| Secret | Contenido |
+| --- | --- |
+| `OPENFACTURA_SANDBOX_API_KEY` | Clave del sandbox oficial de OpenFactura, nunca la clave productiva. |
+| `OPENFACTURA_SANDBOX_FIXTURE` | JSON con `test_only: true`, emisor/receptor de desarrollo y transporte ficticio autorizado. |
+
+Plantilla del segundo secreto; sustituir los textos `REEMPLAZAR_...` con los datos autorizados por el proveedor. No es una ficha lista para emitir:
+
+```json
+{
+  "test_only": true,
+  "issuer": {
+    "rut": "REEMPLAZAR_RUT_EMISOR_SANDBOX",
+    "name": "REEMPLAZAR_RAZON_SOCIAL_DE_PRUEBA",
+    "activity": "REEMPLAZAR_GIRO_DE_PRUEBA",
+    "activity_code": "REEMPLAZAR_CODIGO_DE_6_DIGITOS",
+    "address": "REEMPLAZAR_DIRECCION_FICTICIA",
+    "commune": "REEMPLAZAR_COMUNA",
+    "branch_code": "REEMPLAZAR_SUCURSAL_SII_DE_PRUEBA"
+  },
+  "recipient": {
+    "rut": "REEMPLAZAR_RUT_RECEPTOR_SANDBOX_DISTINTO",
+    "name": "REEMPLAZAR_RECEPTOR_DE_PRUEBA",
+    "activity": "REEMPLAZAR_GIRO_DE_PRUEBA",
+    "address": "REEMPLAZAR_DESTINO_FICTICIO",
+    "commune": "REEMPLAZAR_COMUNA",
+    "contact": "CONTACTO DE PRUEBA"
+  },
+  "transport": {
+    "test_only": true,
+    "carrier_rut": "REEMPLAZAR_RUT_TRANSPORTISTA_DE_PRUEBA",
+    "driver_rut": "REEMPLAZAR_RUT_CONDUCTOR_DE_PRUEBA",
+    "driver_name": "CONDUCTOR FICTICIO AUTORIZADO",
+    "vehicle_plate": "REEMPLAZAR_PATENTE_FICTICIA"
+  }
+}
+```
+
+`transport` es obligatorio al elegir `suite` o `guide`. La ficha completa se valida antes de emitir; nombres/giros/direcciones no se infieren. Los RUT se validan por el código existente y deben corresponder a identidades de prueba autorizadas. El marcador `test_only` expresa esa autorización, no demuestra por sí solo que una identidad sea ficticia.
+
+## Ejecución
+
+Repositorio → **Actions → OpenFactura official sandbox → Run workflow**, rama `main`.
+
+| Input | Valor inicial / uso |
+| --- | --- |
+| `mode` | `connection` por defecto: GET organización, cotejo del emisor y cero emisiones. |
+| `test_case` | `invoice` por defecto. En `emit`: `suite`, `invoice`, `receipt`, `credit30`, `credit60` o `guide`. |
+| `confirmation` | Solo para `emit`, escribir exactamente `EMITIR SOLO SANDBOX`. |
+| `source_run_id` | Solo para `recover`, ID de ejecución anterior del mismo workflow. |
+
+Primero ejecutar `connection`. Después de confirmar conexión, usar `emit` con `suite` para comprobar hasta seis documentos de desarrollo, uno por uno:
+
+| Caso | DTE | Verificación |
+| --- | --- | --- |
+| `invoice` | 33 | Factura afecta de prueba, total $1.190 CLP. |
+| `receipt` | 39 | Boleta en efectivo, detalle bruto $1.190 e IVA consistente. |
+| `credit30` | 33 | Forma de pago crédito y vencimiento a 30 días corridos. |
+| `credit60` | 33 | Forma de pago crédito y vencimiento a 60 días corridos. |
+| `guide` | 52 | Datos de transporte ficticio, fecha, unidad y valoración. |
+| `credit_note` | 61 | Anulación de la factura 33 creada en esta misma suite; exige antes XML de esa factura cotejado. |
+
+Cada POST requiere respuesta confirmada según el contrato existente (HTTP 2xx, TOKEN y folio válidos). Después recupera XML y PDF por emisor/tipo/folio. Coteja XML con la solicitud original: emisor, receptor, tipo, fecha, importes, detalle, condiciones de pago/referencias y transporte de guía. PDF: tamaño, formato y hash; no cotejo visual ni firma. No certifica aceptación SII ni habilita emisión productiva.
+
+Se reutilizan los constructores/validadores del laboratorio del proyecto; los plazos reutilizan `dteInvoicePayment`. Esta prueba directa no acredita la UI, persistencia MariaDB, permisos/sesiones ni ventas reales del sistema; esas regresiones conservan su QA independiente.
+
+## Resultados y errores
+
+La pestaña **Summary** muestra solo el resultado, casos, tipos, estados y validación de XML/PDF. El artefacto `openfactura-sandbox-journal` conserva durante 7 días:
+
+- `report.json`: estados, folios y tamaños/hashes de archivos.
+- `summary.md`: resumen legible.
+- `state.json`: solicitud ficticia, huella, ID idempotente, folio conocido y estado del intento, para recuperar sin reemitir.
+
+Nunca guarda API keys, tokens del proveedor, respuestas crudas, XML o PDF en el artefacto. Los archivos se cotejan en memoria. El diario contiene la ficha ficticia autorizada: solo usar datos de prueba aptos para los lectores del repositorio. Se persiste antes de cada POST; `reserved` y `uncertain` jamás significan que el proveedor no emitió.
+
+Una respuesta incierta, timeout, error/429, XML incompatible o recuperación fallida detiene la suite. No hay reintentos automáticos ni envío de los casos restantes. Los detalles externos no se imprimen; el informe usa códigos fijos como `organization_issuer_mismatch`, `file_fetch_failed`, `local_contract_validation_failed` o `uncertain_requires_provider_reconciliation_no_resend`.
+
+### Recuperar sin emitir otra vez
+
+Ejecutar un **nuevo** workflow con `mode=recover` y el ID original en `source_run_id`. Solo descarga el diario de una ejecución completada de este mismo workflow en `main`, en el mismo repositorio; valida procedencia, huellas y emisor/receptor frente a la ficha privada. Hace GET de archivos y cotejo, nunca POST de emisión. Se pueden repetir estas lecturas sin duplicar documentos.
+
+Los intentos `reserved`/`uncertain` sin folio confirmado requieren conciliación en el proveedor; la recuperación se detiene y no inventa un folio ni reemite. Si el archivo tarda en estar disponible, usar `recover`, no otra emisión. No se resuelve una incertidumbre generando una nueva clave idempotente.
+
+**Re-run jobs de una ejecución `emit` queda bloqueado** por el número de intento de GitHub. Un nuevo `emit` confirmado representa una nueva batería intencional, no recuperación. La concurrencia impide dos suites activas a la vez. Si se cancela el job o el runner se pierde, el artefacto podría no llegar a publicarse: no asumir ausencia de emisión; conciliar con el proveedor antes de otra prueba. Conservar el diario si se necesita después de sus 7 días de retención.
+
+## Validación del PR
+
+En `pull_request` solo corre `validate`: PHP, transporte falso local, seis casos, vencimientos, cotejo XML/PDF, diario previo al POST, errores, ausencia de reenvío y recuperación GET-only. No recibe Secrets ni llama al proveedor. Technical checks también ejecuta el test, con SQLite en memoria. Las pruebas de PR no son evidencia de aceptación real de OpenFactura.
+
+Fuentes oficiales consultadas: [API OpenFactura](https://docsapi-openfactura.haulmer.com/), [ejecución manual GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), [Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), [artefactos](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). El destino y las reglas de respuesta se verifican además contra el código existente, no se agrega soporte para producción.

@@ -639,7 +639,7 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
     sessionStorage.setItem('tito_pending_adjust',JSON.stringify(body));setPendingAdjustment(body);sendStockAdjustment(body);
   }
   if(lifeProduct&&canManage)return <ProductLife key={lifeProduct.id} product={lifeProduct} request={request} onBack={()=>setLifeProduct(null)}/>;
-  return <><div className="section-intro"><div><p className="eyebrow">GESTIÓN DE PRODUCTOS</p><h2>Inventario</h2><p className="muted">Busca por nombre, SKU o código de barras.</p></div>{canManage&&<div className="inline-actions"><button className="ghost" onClick={onOpenHistory}>◷ Historial y exportación</button><button className="primary" onClick={()=>{setSetupPassword('');setSetupConfirm('');setShowNew(true);}}>+ Agregar producto</button></div>}</div>
+  return <><div className="section-intro"><div><p className="eyebrow">GESTIÓN DE PRODUCTOS</p><h2>Inventario</h2><p className="muted">Busca por nombre, SKU o código de barras.</p></div>{canManage&&<div className="inline-actions"><button className="ghost" onClick={onOpenHistory}>◷ Historial y exportación</button><button className="primary" onClick={()=>setShowNew(true)}>+ Agregar producto</button></div>}</div>
     <section className="panel">
       <div className="inventory-status-summary"><strong>{products.length} productos cargados</strong><span>{stocksReady?zeroStockCount:'—'} sin stock · {stocksReady?products.length-zeroStockCount:'—'} con existencias</span><small>{chosenLocation?'Disponibilidad en '+chosenLocation.name:'Stock global de la empresa'}; unidades, kilos o litros según producto.</small></div>
       <div className="list-filters inventory-filters">

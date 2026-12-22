@@ -559,6 +559,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/commercialClients.css](archivos/src/commercialClients.css.md) — 0 candidatos; sin cobertura detectada
 - [src/commission-monthly-report.css](archivos/src/commission-monthly-report.css.md) — 0 candidatos; sin cobertura detectada
 - [src/creditInstallments.js](archivos/src/creditInstallments.js.md) — 0 candidatos; sin cobertura detectada
+- [src/dte-sale-test.css](archivos/src/dte-sale-test.css.md) — 0 candidatos; sin cobertura detectada
 - [src/dteSandboxFile.js](archivos/src/dteSandboxFile.js.md) — 0 candidatos; sin cobertura detectada
 - [src/excelExport.js](archivos/src/excelExport.js.md) — 0 candidatos; sin cobertura detectada
 - [src/historyFilters.js](archivos/src/historyFilters.js.md) — 0 candidatos; sin cobertura detectada

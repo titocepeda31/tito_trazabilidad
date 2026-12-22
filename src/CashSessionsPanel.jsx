@@ -65,6 +65,9 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [fundHistory,setFundHistory]=useState(null);
   const [manageDrawerId,setManageDrawerId]=useState(null);
   const [fundEdit,setFundEdit]=useState(null);
+  const [discrepancies,setDiscrepancies]=useState({ready:false,rows:[]});
+  const [reportEdit,setReportEdit]=useState(null);
+  const [resolveEdit,setResolveEdit]=useState(null);
   const [fundEditError,setFundEditError]=useState('');
   const [fundHistoryLoading,setFundHistoryLoading]=useState(false);
   const [fundHistoryError,setFundHistoryError]=useState('');
@@ -117,7 +120,10 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       // Administración independiente del turno propio del usuario.
       const jobs=[terminalReady?request('/cash/current'):Promise.resolve(null),request('/cash/history')];
       if(isAdmin)jobs.push(request('/warehouses'),request('/users'),request('/cash/drawers'));
+      jobs.push(request('/cash/fund-discrepancies'));
       const results=await Promise.allSettled(jobs);
+      const requestsResult=results[results.length-1];
+      if(requestsResult.status==='fulfilled')setDiscrepancies(requestsResult.value);
       const errors=[];
       const read=(index,name)=>{
         const result=results[index];
@@ -153,6 +159,16 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     finally{setLoading(false);}
   }
   useEffect(()=>{void refresh();},[terminalReady,terminalWarehouseId,isAdmin,userId]);
+  useEffect(()=>{
+    let active=true;let running=false;
+    const timer=setInterval(async()=>{
+      if(running)return;
+      running=true;
+      try{const data=await request('/cash/fund-discrepancies');if(active)setDiscrepancies(data);}
+      catch{}finally{running=false;}
+    },20000);
+    return()=>{active=false;clearInterval(timer);};
+  },[request,userId,isAdmin]);
   useEffect(()=>{
     if(!initialClose||initialCloseHandled.current||loading||!current)return;
     initialCloseHandled.current=true;
@@ -290,6 +306,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const selectedDrawer=(current?.drawers||[]).find(d=>String(d.id)===String(drawerId));
   const authorizedFund=selectedDrawer?.default_opening_clp;
   const canOpenFixed=current?.fixed_fund_ready===true&&authorizedFund!=null&&Number(selectedDrawer?.opening_fund_set_by)>0&&Boolean(selectedDrawer?.opening_fund_set_at)&&Number.isSafeInteger(Number(authorizedFund))&&Number(authorizedFund)>=0&&Number(authorizedFund)<=100000000000;
+  const pendingDiscrepancy=(discrepancies.rows||[]).find(d=>d.status==='pending'&&String(d.drawer_id)===String(drawerId));
   const managed=adminDrawers.find(d=>String(d.id)===String(manageDrawerId));
   const selected=detailSection===section?detail?.session:null;
   const showingDetail=Boolean(selected);
@@ -306,6 +323,48 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <button type="button" className="ghost mini" disabled={loading||busy} onClick={refresh}>{loading?'Cargando…':'Actualizar'}</button>
     </div>}
 
+    {(discrepancies.rows||[]).length>0&&<section className="panel pad">
+      <h3>{isAdmin?'Regularización de fondos':'Mis solicitudes de regularización'}</h3>
+      {(discrepancies.rows||[]).map(row=><div key={row.id} className={row.status==='pending'?'warning-box':'drawer-current-fund'}>
+        <strong>{row.status==='pending'?'Pendiente':'Resuelta'} · {row.drawer_name} · #{row.id}</strong>
+        <p>{isAdmin?row.reporter_email+' · ':''}{row.created_at} UTC</p>
+        <p>Autorizado: {clp(row.authorized_clp)} · Recibido: {clp(row.received_clp)} · {cashDifferenceLabel(Number(row.received_clp)-Number(row.authorized_clp))}</p>
+        <p>Motivo: {row.reason}</p>
+        {row.status==='resolved'?<p>Resolución: {row.resolution_note} · Fondo confirmado: {clp(row.resolved_fund_clp)} · {row.resolved_at} UTC</p>:
+          isAdmin?<button type="button" className="primary mini" disabled={busy||Boolean(pendingAction)||row.current_fund_clp==null} onClick={()=>setResolveEdit({...row,note:'',confirmed:false})}>Revisar y resolver</button>:<p>Espera la regularización del administrador antes de abrir la caja.</p>}
+      </div>)}
+    </section>}
+    {reportEdit&&<DrawerDialog title="Informar diferencia de fondo" busy={busy} onDismiss={()=>setReportEdit(null)}>
+      <p>Gaveta: {reportEdit.name} · Fondo autorizado: <strong>{clp(reportEdit.default_opening_clp)}</strong></p>
+      <form className="formstack" onSubmit={e=>{
+        e.preventDefault();
+        const amount=intClp(reportEdit.received);
+        if(!Number.isSafeInteger(amount)||amount>100000000000||amount===Number(reportEdit.default_opening_clp)||reportEdit.reason.trim().length<5)return;
+        const body={request_id:newId(),drawer_id:Number(reportEdit.id),expected_fund_clp:Number(reportEdit.default_opening_clp),expected_fund_set_at:reportEdit.opening_fund_set_at,received_clp:amount,reason:reportEdit.reason.trim()};
+        setReportEdit(null);void execute('Solicitud de regularización',{url:'/cash/fund-discrepancies',body});
+      }}>
+        <label>¿Cuánto efectivo recibiste?<input required type="text" inputMode="numeric" pattern="[0-9]{1,12}" value={reportEdit.received} onChange={e=>setReportEdit(old=>({...old,received:e.target.value}))}/></label>
+        {Number.isSafeInteger(intClp(reportEdit.received))&&<p>Recibido: {clp(intClp(reportEdit.received))} · {cashDifferenceLabel(intClp(reportEdit.received)-Number(reportEdit.default_opening_clp))}</p>}
+        <label>Motivo (obligatorio)<textarea required minLength={5} maxLength={250} value={reportEdit.reason} onChange={e=>setReportEdit(old=>({...old,reason:e.target.value}))}/></label>
+        <p className="helper">La solicitud no cambia el fondo ni abre la caja.</p>
+        <button className="primary" disabled={busy||Boolean(pendingAction)||!Number.isSafeInteger(intClp(reportEdit.received))||intClp(reportEdit.received)>100000000000||intClp(reportEdit.received)===Number(reportEdit.default_opening_clp)||reportEdit.reason.trim().length<5}>Enviar al administrador</button>
+      </form>
+    </DrawerDialog>}
+    {resolveEdit&&<DrawerDialog title="Regularizar diferencia de fondo" busy={busy} onDismiss={()=>setResolveEdit(null)}>
+      <p>{resolveEdit.drawer_name} · Recibido inicialmente: <strong>{clp(resolveEdit.received_clp)}</strong></p>
+      <p>Fondo autorizado vigente: <strong>{clp(resolveEdit.current_fund_clp)}</strong></p>
+      <p className="helper">Regulariza físicamente la entrega o, si corresponde, cambia el fondo desde Gestionar caja. Actualiza y revisa nuevamente antes de resolver. Esta acción no modifica el fondo.</p>
+      <form className="formstack" onSubmit={e=>{
+        e.preventDefault();
+        if(!resolveEdit.confirmed||resolveEdit.note.trim().length<5)return;
+        const body={expected_current_clp:Number(resolveEdit.current_fund_clp),expected_current_set_at:resolveEdit.current_fund_set_at,confirmed_regularization:true,reason:resolveEdit.note.trim()};
+        setResolveEdit(null);void execute('Regularización de fondo',{url:'/cash/fund-discrepancies/'+resolveEdit.id+'/resolve',body});
+      }}>
+        <label>Motivo de resolución (obligatorio)<textarea required minLength={5} maxLength={250} value={resolveEdit.note} onChange={e=>setResolveEdit(old=>({...old,note:e.target.value}))}/></label>
+        <label className="inline-actions"><input type="checkbox" checked={resolveEdit.confirmed} onChange={e=>setResolveEdit(old=>({...old,confirmed:e.target.checked}))}/>Confirmo que el efectivo entregado coincide con el fondo autorizado vigente.</label>
+        <button className="primary" disabled={busy||Boolean(pendingAction)||!resolveEdit.confirmed||resolveEdit.note.trim().length<5}>Marcar como resuelta</button>
+      </form>
+    </DrawerDialog>}
     {pendingAction&&<div className="warning-box">
       <strong>Operación pendiente de confirmar: {pendingAction.action}</strong>
       <p>No registres otra operación equivalente. Reintenta únicamente el mismo identificador, después de revisar el historial.</p>
@@ -334,6 +393,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <p className="helper">El fondo fijo lo configura el administrador. Cuenta el efectivo recibido antes de confirmar la apertura. Solo puedes tener un turno abierto.</p>
       <form className="formstack" onSubmit={e=>{
         e.preventDefault();
+        if(pendingDiscrepancy){notify('Hay una solicitud de regularización pendiente.','error');return;}
         if(!canOpenFixed){notify('El administrador debe configurar el fondo fijo de esta caja.','error');return;}
         const amount=Number(authorizedFund);
         if(!window.confirm('¿Confirmas haber contado y recibido físicamente '+clp(amount)+'? Si no coincide, cancela y avisa al administrador.'))return;
@@ -343,8 +403,9 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
           {(current?.drawers||[]).map(d=><option key={d.id} value={d.id}>{d.name} · {d.code}</option>)}
         </select></label>
         <div className="drawer-pending"><span className="helper">Fondo inicial autorizado</span><h3>{canOpenFixed?clp(authorizedFund):'Sin configurar'}</h3><p className="helper">{canOpenFixed?'Este monto no puede ser modificado por el vendedor.':'Solicita al administrador que configure el fondo fijo antes de abrir.'}</p></div>
-        <button className="primary" disabled={busy||!drawerId||!canOpenFixed||Boolean(pendingAction)}>Confirmar recepción y abrir caja</button>
-        {canOpenFixed&&<button className="ghost" type="button" onClick={()=>notify('No abras el turno. Informa al administrador cuánto efectivo recibiste para que regularice la entrega.','error')}>El efectivo recibido no coincide</button>}
+        <button className="primary" disabled={busy||!drawerId||!canOpenFixed||Boolean(pendingAction)||Boolean(pendingDiscrepancy)}>Confirmar recepción y abrir caja</button>
+        {canOpenFixed&&<button className="ghost" type="button" disabled={busy||Boolean(pendingAction)||Boolean(pendingDiscrepancy)||!discrepancies.ready} onClick={()=>setReportEdit({...selectedDrawer,received:'',reason:''})}>El efectivo recibido no coincide</button>}
+        {canOpenFixed&&!discrepancies.ready&&<p className="helper">El aviso automático no está disponible. Si el fondo no coincide, no abras la caja y contacta al administrador.</p>}
       </form>
       {!loading&&current&&(current.drawers||[]).length===0&&<div className="warning-box">No tienes una gaveta asignada en este local. {isAdmin?<button type="button" className="ghost mini" onClick={()=>onSectionChange?.(current.linked_drawer_id!=null?'devices':'drawers')}>Crear o asignar gaveta</button>:'Pide al administrador que te asigne una.'}</div>}
     </section>)}

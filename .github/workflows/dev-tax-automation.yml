@@ -3,6 +3,13 @@ on:
   pull_request:
     paths:
       - 'backend/private/dte_sale_test.php'
+      - 'backend/private/return_authorizations.php'
+      - 'backend/private/customer_returns.php'
+      - 'backend/private/catalog_maintenance.php'
+      - 'backend/private/delegated_permissions.php'
+      - 'database/109_return_authorizations.sql'
+      - 'tests/qa/return-authorizations.sh'
+      - 'src/main.jsx'
       - 'src/developmentEmission.js'
       - 'src/ReturnsPanel.jsx'
       - 'tests/qa/dte-auto.sh'

@@ -27,3 +27,16 @@ checkTestSale($n['reference_code']===1&&$n['totals']['total_clp']===2380);
 foreach([[],[['sale_item_id'=>1,'quantity'=>'3']],[['sale_item_id'=>1,'quantity'=>'0.5']],[['sale_item_id'=>2,'quantity'=>'1']],[['sale_item_id'=>1,'quantity'=>'1'],['sale_item_id'=>1,'quantity'=>'1']]] as $q)rejectTestSale(fn()=>dteSaleTestSimulatedSource($a['snapshot'],$q,44,$day));
 checkTestSale(dteSaleTestSource(44,33)===dteSaleTestSource(44,39)&&dteSaleTestSource(44,61)!==dteSaleTestSource(44,33));
 echo "OK documentos de venta y NC simulada\n";
+
+// Distinct dates and immutable original: each recorded return has its own identity.
+$first=dteSaleTestSimulatedSource($a['snapshot'],[['sale_item_id'=>1,'quantity'=>'1']],44,'2026-12-04');
+$first['source_kind']='customer_return';$first['source_id']=101;
+$firstNote=dteNcBuild($o,$first,[]);
+$second=$first;$second['source_id']=102;$second['created_at']='2026-12-10';
+$secondNote=dteNcBuild($o,$second,[$firstNote]);
+$secondPayload=dteSaleTestNotePayload($a['snapshot'],$fixture,$secondNote,'2026-12-10');
+checkTestSale($secondNote['remaining_after_proposals_clp']===0&&$secondNote['reference_code']===3);
+checkTestSale($secondPayload['dte']['Encabezado']['IdDoc']['FchEmis']==='2026-12-10'&&$secondPayload['dte']['Referencia'][0]['FchRef']===$day);
+checkTestSale(dteSaleTestSource(44,61,101)!==dteSaleTestSource(44,61,102)&&dteSaleTestSource(44,61)==='note:44');
+rejectTestSale(fn()=>dteNcBuild($o,$second,[$firstNote,$secondNote]));
+echo "OK NC parciales en fechas distintas, saldo acumulado y clave histórica preservada\n";

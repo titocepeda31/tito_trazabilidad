@@ -4,6 +4,14 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
+// Checkout permission: ordinary cashier, own sale only; no administrative DTE access.
+function dteSaleTestAuthorize(PDO $db,array $u,int $sale,?int $type=null):void{
+    if(!in_array($u['role']??null,['admin','cashier'],true)||!empty($u['custom_role']))fail('Sin permiso para emitir documentos de venta.',403);
+    if(($u['role']??null)==='cashier'&&$type!==null&&!in_array($type,[33,39],true))fail('Sin permiso para notas de crédito.',403);
+    $s=dteOne($db,'SELECT sold_by,payment_method FROM sales WHERE business_id=? AND id=?',[(int)$u['business_id'],$sale]);
+    if(!$s)fail('Venta no encontrada.',404);
+    if($u['role']==='cashier'&&((int)$s['sold_by']!==(int)$u['id']||!in_array($s['payment_method'],['efectivo','transferencia'],true)))fail('Sin permiso sobre esta venta.',403);
+}
 function dteSaleTestReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='dte_sale_test_attempts'");
     $ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
@@ -121,10 +129,10 @@ function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities
 // Reuses the same source key, company lock and durable reservation as manual emission.
 // The automatic route accepts commercial consent, never arbitrary payloads or simulated quantities.
 function dteSaleTestEmit(PDO $db,array $u,int $sale,array $b,bool $automatic=false):array{
-    if(($u['role']??null)!=='admin')fail('Solo administrador.',403);
+    if(!$automatic&&($u['role']??null)!=='admin')fail('Solo administrador.',403);
     $biz=(int)$u['business_id'];
         if(array_diff(array_keys($b),$automatic?['document_type','return_id','request_id','confirmed_test_only']:['document_type','quantities','return_id','request_id','sha256','confirmed_test_only'])||($b['confirmed_test_only']??null)!==true)fail('Confirma prueba sin efecto tributario ni comercial.',422);
-        [$type,$qty,$returnId]=dteSaleTestInput($b);$rid=titoCreditUuid($b['request_id']??null);$sha=$b['sha256']??null;
+        [$type,$qty,$returnId]=dteSaleTestInput($b);dteSaleTestAuthorize($db,$u,$sale,$type);$rid=titoCreditUuid($b['request_id']??null);$sha=$b['sha256']??null;
         if(!$automatic&&(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha)))fail('Prepara primero la prueba.',422);
         if($automatic&&(($type===61)!==($returnId!==null)))fail('La nota automática requiere una devolución registrada.',422);
         if(!dteOne($db,'SELECT id FROM sales WHERE business_id=? AND id=?',[$biz,$sale]))fail('Venta no encontrada.',404);
@@ -175,9 +183,9 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
         return respond($response->withHeader('Cache-Control','no-store'),['ready'=>$ready,'environment'=>'development','production_enabled'=>false,'rows'=>$rows,'page'=>$page,'more'=>$more]);
     });
     $group->get($root,static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$biz=(int)$u['business_id'];$sale=(int)$args['id'];$db=db();
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$sale=(int)$args['id'];$db=db();dteSaleTestAuthorize($db,$u,$sale);
         if(!dteOne($db,'SELECT id FROM sales WHERE business_id=? AND id=?',[$biz,$sale]))fail('Venta no encontrada.',404);
-        $ready=dteSaleTestReady($db);$rows=$ready?dteSaleTestRows($db,$biz,$sale):[];$lines=[];
+        $ready=dteSaleTestReady($db);$rows=$ready?dteSaleTestRows($db,$biz,$sale):[];$lines=[];if($u['role']!=='admin')$rows=array_values(array_filter($rows,static fn($a)=>in_array((int)$a['document_type'],[33,39],true)));
         foreach($rows as $a)if(in_array((int)$a['document_type'],[33,39],true)){$saved=dteSaleTestAttempt($db,$biz,(int)$a['id']);$lines=json_decode($saved['snapshot_json'],true,64,JSON_THROW_ON_ERROR)['lines'];break;}
         return respond($response->withHeader('Cache-Control','no-store'),['ready'=>$ready,'environment'=>'development','production_enabled'=>false,'enabled'=>dteSaleTestEnabled($biz),'attempts'=>$rows,'lines'=>$lines]);
     });
@@ -189,7 +197,7 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
         return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','production_enabled'=>false,'enabled'=>dteSaleTestEnabled($biz),'sale_id'=>$sale,'document_type'=>$type,'sha256'=>dteSandboxHash($x),'payload'=>$x['payload']]);
     });
     $group->post($root.'/auto',static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$sale=(int)$args['id'];$b=requestBody($request);
+        $u=$request->getAttribute('currentUser');$sale=(int)$args['id'];$b=requestBody($request);
         try{return respond($response,dteSaleTestEmit(db(),$u,$sale,$b,true),201);}
         catch(Throwable $e){
             // Persist a minimal blocked-event record in the existing PHP log; no customer data/payload.
@@ -201,9 +209,9 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
         return respond($response,dteSaleTestEmit(db(),adminOnly($request),(int)$args['id'],requestBody($request)),201);
     });
     $group->post('/dte/sale-test/{id:[0-9]+}/files/{kind:xml|pdf}',static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];$kind=$args['kind'];
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];$kind=$args['kind'];
         if(!dteSaleTestReady($db)||requestBody($request)!==[])fail('Solicitud no admitida.',422);
-        $a=dteSaleTestAttempt($db,$biz,$id);$o=dteLabOrigin($a);
+        $a=dteSaleTestAttempt($db,$biz,$id);dteSaleTestAuthorize($db,$u,(int)$a['sale_id'],(int)$a['document_type']);$o=dteLabOrigin($a);
         if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio de prueba confirmado.',409);
         $bytes=$a[$kind.'_bytes'];$sha=$a[$kind.'_sha256'];
         if($bytes!==null){if(!is_string($bytes)||strlen($bytes)<1||strlen($bytes)>2097152||!is_string($sha)||!hash_equals($sha,hash('sha256',$bytes)))fail('Archivo inconsistente.',409);}

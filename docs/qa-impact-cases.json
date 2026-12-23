@@ -2534,7 +2534,7 @@
     {
       "id": "DTE-AUTO-DEV",
       "group": "Facturación",
-      "expected": "Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado",
+      "expected": "Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos",
       "routes": [
         "/sales/{id}/dte-test/auto"
       ],

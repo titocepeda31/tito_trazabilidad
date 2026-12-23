@@ -60,3 +60,12 @@ Workflow manual `.github/workflows/openfactura-sandbox.yml`; runner CLI `scripts
 Ejecución asistida sin navegador: `.github/workflows/openfactura-command.yml` y `scripts/openfactura/command.py` aceptan solo comandos exactos del propietario en issue #97; solicitan el workflow de sandbox fijo en main. No reciben Secrets de OpenFactura.
 
 Perfil de sandbox público explícito: `scripts/openfactura/public-demo.json`, verificado contra la documentación oficial, permite ejecutar Actions sin Secrets privados. No es fallback de credenciales ni cambia los módulos productivos.
+
+## Emisión automática de desarrollo tras operación comercial
+
+`src/developmentEmission.js` conecta la venta confirmada en SellPanel y la devolución
+registrada en ReturnsPanel con `POST /sales/{id}/dte-test/auto`. El endpoint en
+`backend/private/dte_sale_test.php` reutiliza la reserva/emisión manual existente.
+Solo administrador, configuración privada de desarrollo y consentimiento explícito
+en la confirmación comercial; no emite documentos oficiales. Estado/PDF: DteSaleTest
+y DteReturnCredit. Límites y regresiones: [docs/development-tax-automation.md](docs/development-tax-automation.md).

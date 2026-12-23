@@ -193,7 +193,7 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
         try{return respond($response,dteSaleTestEmit(db(),$u,$sale,$b,true),201);}
         catch(Throwable $e){
             // Persist a minimal blocked-event record in the existing PHP log; no customer data/payload.
-            error_log('DTE_AUTO_BLOCKED '.json_encode(['business_id'=>(int)$u['business_id'],'actor_id'=>(int)$u['id'],'sale_id'=>$sale,'document_type'=>is_int($b['document_type']??null)?$b['document_type']:null,'return_id'=>is_int($b['return_id']??null)?$b['return_id']:null],JSON_THROW_ON_ERROR));
+            error_log('DTE_AUTO_BLOCKED '.json_encode(['business_id'=>(int)$u['business_id'],'actor_id'=>(int)$u['id'],'sale_id'=>$sale,'http_status'=>$e instanceof HttpError?$e->status:500,'document_type'=>is_int($b['document_type']??null)?$b['document_type']:null,'return_id'=>is_int($b['return_id']??null)?$b['return_id']:null],JSON_THROW_ON_ERROR));
             throw $e;
         }
     });

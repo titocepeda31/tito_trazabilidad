@@ -23,7 +23,7 @@ prepend('backend/private/dte_sandbox.php','function dteSandboxSend(string $key,s
     if($mode==='timeout')throw new RuntimeException('Simulated timeout');
     if($mode==='error')return dteSandboxResult(503,null);
     usleep(500000);
-    return dteSandboxResult(201,json_encode(['TOKEN'=>'QA-LOCAL-MOCK','FOLIO'=>$type===33?900001:900002],JSON_THROW_ON_ERROR));""")
+    return dteSandboxResult(201,json_encode(['TOKEN'=>'QA-LOCAL-MOCK','FOLIO'=>910000+count(file(getenv('QA_DTE_SEND_LOG'),FILE_IGNORE_NEW_LINES))],JSON_THROW_ON_ERROR));""")
 prepend('backend/private/dte_lab.php','function dteLabKey(int $biz,string $issuer):string{',"""    if($biz!==1||$issuer!=='11111111-1')throw new RuntimeException('QA mock identity');
     return 'QA-LOCAL-MOCK';""")
 prepend('backend/private/dte_lab.php','function dteLabFetch(array $a,string $kind,string $key):string{',"""    if($key!=='QA-LOCAL-MOCK'||$kind!=='xml')throw new RuntimeException('QA mock XML only');

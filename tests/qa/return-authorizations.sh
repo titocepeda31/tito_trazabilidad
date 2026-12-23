@@ -136,6 +136,10 @@ test "$(auto_invariant)" = "$stable"
 # End isolated fixture; no reemission of the uncertain record.
 sql -e "DELETE FROM dte_sale_test_attempts WHERE business_id=1 AND sale_id=$ts AND status='uncertain'"
 echo success > "$QA_DTE_SEND_MODE"
+# Exchanges/repairs retain their separate workflow instead of silently voiding money.
+stable=$(auto_invariant)
+expect_status 409 "$token" "/sales/${auto_sales[4]}/void" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,reason:"QA exchange cannot be auto voided",serial_inspection_confirmed:true}')"
+test "$(auto_invariant)" = "$stable"
 # Do not mutate original emitted document rows or their payload/hash.
 test "$(sql -e "SELECT COUNT(*) FROM dte_original_documents WHERE business_id=1 AND sale_id=$rsale")" = 0
 echo 'RETURN AUTHORIZATIONS: pending without effects, self/tenant/revocation/tamper guards, direct roles, two partial NC plus remaining void, note identity, refunds once and audit PASSED'

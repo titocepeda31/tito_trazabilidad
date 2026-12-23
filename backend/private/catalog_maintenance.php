@@ -57,15 +57,27 @@ function registerCatalogMaintenanceRoutes(RouteCollectorProxy $group): void {
 
     /** Anulación íntegra: una sola vez, con restitución de stock y sin borrar la venta. */
     $group->post('/sales/{id:[0-9]+}/void', static function(Request $request,Response $response,array $args): Response {
-        $admin=adminOnly($request);
+        $admin=returnActor($request);
         $biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$id=(int)$args['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['reason','serial_inspection_confirmed']))fail('Campos no permitidos.',422);
+        if(array_diff(array_keys($b),['reason','serial_inspection_confirmed','request_id','approval_request_id']))fail('Campos no permitidos.',422);
         $reason=requireString($b,'reason',250);
         if(mb_strlen($reason)<5)fail('Indica un motivo de al menos 5 caracteres.',422);
         $db=db();
+        $tax=dteOriginalSummary($db,$biz,$id)||(dteSaleTestReady($db)&&dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=?',[$biz,$id]));
+        $prior=dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$id]);
+        if($tax||$prior){
+            if(($b['serial_inspection_confirmed']??false)!==true)fail('Confirma recepción y buen estado de todos los productos restantes.',422);
+            $rows=$db->prepare('SELECT i.id,i.quantity-COALESCE(SUM(ri.quantity),0) AS remaining FROM sale_items i JOIN sales s ON s.id=i.sale_id LEFT JOIN customer_return_items ri ON ri.sale_item_id=i.id WHERE s.business_id=? AND s.id=? GROUP BY i.id,i.quantity');$rows->execute([$biz,$id]);$items=[];
+            foreach($rows->fetchAll() as $line){if((float)$line['remaining']<=0)continue;$item=['sale_item_id'=>(int)$line['id'],'quantity'=>(float)$line['remaining']];$units=serialSaleLineUnits($db,$biz,$id,(int)$line['id']);if($units)$item['serial_numbers']=array_column(array_filter($units,static fn($u)=>$u['status']==='sold'&&!$u['reversal_kind']),'serial_number');$items[]=$item;}$rows->closeCursor();
+            if(!$items)fail('Sin cantidades pendientes: revisa las devoluciones registradas.',409);
+            $payload=['request_id'=>$b['request_id']??dteSandboxUuid(),'return_kind'=>'commercial','item_condition'=>'resellable','resolution'=>'refund','reason'=>$reason,'inspection_confirmed'=>true,'items'=>$items];
+            return executeCustomerReturn($request->withAttribute('return_operation_body',$payload)->withAttribute('void_request_body',$b),$response,$args);
+        }
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
+            $authId=returnOperationAuthorize($db,$admin,$id,'void',$b);
+            dteSaleMutationGuard($db,$biz,$id);
             $st=$db->prepare('SELECT id,status,warehouse_id FROM sales WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$id,$biz]);$sale=$st->fetch();$st->closeCursor();
             if(!$sale)fail('Venta no encontrada.',404);
@@ -101,6 +113,7 @@ function registerCatalogMaintenanceRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare("UPDATE sales SET status='voided',voided_by=?,voided_at=UTC_TIMESTAMP(),void_reason=? WHERE id=? AND business_id=? AND status='completed'");
             $st->execute([$uid,$reason,$id,$biz]);
             if($st->rowCount()!==1)throw new RuntimeException('No se pudo finalizar la anulación.');
+            returnOperationComplete($db,$admin,$authId,null);
             $db->commit();
             return respond($response,['ok'=>true,'sale_id'=>$id,'status'=>'voided','restored_items'=>count($items),'money_refunded'=>false,'tax_document_voided'=>false]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}

@@ -1,0 +1,50 @@
+name: Quote seller and cash QA
+on:
+  push:
+    branches: [fix/quote-history-cash-alert]
+  pull_request:
+    branches: [main]
+    paths: ['backend/private/quotes.php', 'src/QuotesPanel.jsx', 'src/QuoteConversionPanel.jsx', 'src/RoleQuoteForm.jsx', 'tests/qa/quote-history.sh', 'tests/quoteSellerFlow.test.mjs', '.github/workflows/quote-seller.yml']
+permissions:
+  contents: read
+jobs:
+  quote-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+          coverage: none
+      - name: PHP and existing unit regressions
+        run: bash scripts/check-backend.sh
+      - name: Disposable MariaDB, HTTP, commissions and concurrency
+        shell: bash
+        run: |
+          set -o pipefail
+          bash tests/qa/check-schema.sh 2>&1 | tee /tmp/quote-http.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quote-http-evidence
+          path: /tmp/quote-http.log
+          retention-days: 14
+  quote-components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false react-test-renderer@18.3.1
+      - name: Existing pure tests and browser-free quote components
+        run: node --test tests/*.test.js tests/quoteSellerFlow.test.mjs
+      - run: npm run build

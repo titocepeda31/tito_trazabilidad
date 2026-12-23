@@ -69,3 +69,13 @@ registrada en ReturnsPanel con `POST /sales/{id}/dte-test/auto`. El endpoint en
 Solo administrador, configuración privada de desarrollo y consentimiento explícito
 en la confirmación comercial; no emite documentos oficiales. Estado/PDF: DteSaleTest
 y DteReturnCredit. Límites y regresiones: [docs/development-tax-automation.md](docs/development-tax-automation.md).
+
+## Guía DTE52 y flujos de despacho
+
+`dte_dispatch_guides.php` toma entregas de `quote_dispatches`; `dte_guide_emission.php`
+prepara su payload y `dte_guide_reconciliation.php` exige evidencia para referenciar52
+en la factura posterior, sin otro movimiento de stock. `advance_dispatches.php` es
+un flujo distinto: factura de desarrollo previa, entregas parciales y guía interna.
+No confundir sus IDs/documentos. Estado, fuentes XSD, límites y pendientes:
+[docs/dte52-validation.md](docs/dte52-validation.md). CI dedicado dte52-validation.yml;
+exportador/checker `scripts/check-dte52-*` no emiten al proveedor.

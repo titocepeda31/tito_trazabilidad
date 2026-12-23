@@ -13,13 +13,13 @@ function dteGuideInputs(array $b,string $today):array{
     if(!$day||$day<$today)fail('La fecha prevista de salida no puede ser pasada.',422);
     $carrier=titoCommercialRut($b['carrier_rut']??null);$driver=titoCommercialRut($b['driver_rut']??null);
     if(!$carrier||!$driver||$carrier==='66666666-6'||$driver==='66666666-6')fail('RUT de transportista o conductor inválido.',422);
-    $plate=strtoupper(dteText($b,'vehicle_plate',10));
-    if(!preg_match('/^[A-Z0-9-]{4,10}$/D',$plate))fail('Patente inválida.',422);
+    $plate=strtoupper(dteText($b,'vehicle_plate',8));
+    if(!preg_match('/^[A-Z0-9-]{4,8}$/D',$plate))fail('Patente inválida.',422);
     if(($b['confirmed_not_departed']??false)!==true||($b['confirmed_no_external_guide']??false)!==true)fail('Confirma que el traslado no ha comenzado y que no hay guía externa emitida para esta entrega.',422);
     return ['departure_on'=>$day,'origin_address'=>dteText($b,'origin_address',70),'origin_commune'=>dteText($b,'origin_commune',20),'destination_address'=>dteText($b,'destination_address',70),'destination_commune'=>dteText($b,'destination_commune',20),'carrier_rut'=>$carrier,'driver_rut'=>$driver,'driver_name'=>dteText($b,'driver_name',50),'vehicle_plate'=>$plate,'evidence_reference'=>dteText($b,'evidence_reference',250)];
 }
 function dteGuideLines(array $lines,int $total,int $warehouse):array{
-    if(!$lines||count($lines)>80)fail('Detalle de despacho fuera del alcance del piloto.',409);
+    if(!$lines||count($lines)>60)fail('Detalle de despacho fuera del alcance del piloto.',409);
     $sum=0;$seen=[];$seenSerial=[];$out=[];
     foreach($lines as $l){
         $id=(int)$l['sale_item_id'];$pid=(int)$l['product_id'];$qty=dteNcQty($l['quantity']);$amount=(int)$l['subtotal_clp'];

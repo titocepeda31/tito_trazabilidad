@@ -27,7 +27,7 @@ function dteGuideLogistics(array $b,array $p,string $day):array{
     if($p['transport']['departure_on']!==$day||($b['arrival_on']??null)!==$day)fail('Primera versión: salida y llegada el día de emisión. Traslados prolongados pendientes.',409);
     $hour=$b['departure_time']??'';if(!is_string($hour)||($hour!==''&&!preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$hour)))fail('Hora prevista inválida.',422);
     $trailer=$b['trailer_plate']??'';if(!is_string($trailer))fail('Patente de carro inválida.',422);$trailer=strtoupper(trim($trailer));
-    if($trailer!==''&&!preg_match('/^[A-Z0-9-]{4,10}$/D',$trailer))fail('Patente de carro inválida.',422);
+    if($trailer!==''&&!preg_match('/^[A-Z0-9-]{4,8}$/D',$trailer))fail('Patente de carro inválida.',422);
     if(($trailer==='')!== (($b['confirmed_no_trailer']??false)===true))fail('Indica patente de carro o confirma que no se usa.',422);
     $lines=$b['lines']??null;if(!is_array($lines)||!array_is_list($lines)||count($lines)!==count($p['source']['lines']))fail('Completa unidad y descripción de todas las líneas.',422);
     $map=[];foreach($lines as $l){
@@ -40,6 +40,8 @@ function dteGuideLogistics(array $b,array $p,string $day):array{
 }
 function dteGuideProviderPayload(array $snapshot,array $review,array $p,array $log,string $day):array{
     $src=$p['source'];
+    if(!$src['lines']||count($src['lines'])>60)fail('Guía SII: máximo 60 líneas de detalle.',422);
+    if(!preg_match('/^[A-Z0-9-]{4,8}$/D',(string)($p['transport']['vehicle_plate']??''))||(($log['trailer_plate']??'')!==''&&!preg_match('/^[A-Z0-9-]{4,8}$/D',$log['trailer_plate'])))fail('Guía SII: patente de vehículo/carro de hasta 8 caracteres.',422);
     $payload=dteProviderPayload($snapshot,$review,$review['sale_on']);
     $h=&$payload['dte']['Encabezado'];$transport=$p['transport'];
     $h['IdDoc']=['TipoDTE'=>52,'Folio'=>0,'FchEmis'=>$day,'IndTraslado'=>1];

@@ -1,0 +1,54 @@
+name: DTE52 schema and commercial validation
+on:
+  pull_request:
+    paths:
+      - 'backend/private/dte_*guide*.php'
+      - 'backend/private/dte_lab.php'
+      - 'backend/tests/dte_guide*'
+      - 'scripts/check-dte52*'
+      - 'tests/qa/dte52*'
+      - '.github/workflows/dte52-validation.yml'
+permissions:
+  contents: read
+jobs:
+  xsd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, dom, curl
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install lxml==6.1.1
+      - run: php scripts/check-dte52-payload.php > /tmp/dte52-payload.json
+      - name: Official SII XSD projections and negative controls (no emission)
+        run: python scripts/check-dte52-xsd.py /tmp/dte52-payload.json > /tmp/dte52-xsd-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dte52-xsd-evidence
+          path: /tmp/dte52-xsd-report.json
+          retention-days: 7
+  commercial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, dom, curl
+          coverage: none
+      - name: Existing schema, provider mocks and guide-to-invoice regression
+        env:
+          QA_DTE52: '1'
+        run: bash tests/qa/check-schema.sh

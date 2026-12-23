@@ -64,6 +64,14 @@ class SandboxCommandTests(unittest.TestCase):
         self.assertIn('test_case=receipt', args)
         self.assertNotIn('test_case=suite', args)
 
+    def test_explicit_guide_command_never_emits_invoice_or_suite(self):
+        self.event['comment']['body'] = '/openfactura-sandbox public-guide'
+        args = dispatch_args(self.event, self.context)
+        self.assertIn('mode=emit', args)
+        self.assertIn('test_case=guide', args)
+        self.assertIn('credential_profile=public_demo', args)
+        self.assertNotIn('test_case=suite', args)
+
     def test_reject_context_and_author_changes(self):
         for key, value in [('GITHUB_ACTOR', 'attacker'), ('GITHUB_REF', 'refs/pull/1/merge'),
                            ('GITHUB_EVENT_NAME', 'pull_request'), ('GITHUB_REPOSITORY', 'other/repo')]:

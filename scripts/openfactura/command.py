@@ -29,6 +29,8 @@ def dispatch_args(event, context):
         inputs = {'mode': 'emit', 'test_case': 'suite', 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif body == '/openfactura-sandbox public-connection':
         inputs = {'mode': 'connection', 'test_case': 'invoice', 'credential_profile': 'public_demo'}
+    elif body == '/openfactura-sandbox public-guide':
+        inputs = {'mode': 'emit', 'test_case': 'guide', 'credential_profile': 'public_demo', 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif body == '/openfactura-sandbox public-receipt':
         inputs = {'mode': 'emit', 'test_case': 'receipt', 'credential_profile': 'public_demo', 'confirmation': 'EMITIR SOLO SANDBOX'}
     elif body == '/openfactura-sandbox public-suite':

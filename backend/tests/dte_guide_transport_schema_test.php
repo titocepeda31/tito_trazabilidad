@@ -29,3 +29,23 @@ transportCheck(!isset($optional['dte']['Encabezado']['Transporte']['HraSalida'])
 dteGuideReconcileTransport(str_replace(['<HraSalida>09:30:00</HraSalida>','<PatenteCarro>CCCC22</PatenteCarro>'],'',$xml),$optional);
 transportCheck(dteGuideEmissionEnabled(1)===false);
 echo "OK guía: fechas SII en Transporte, conciliación y bloqueo de emisión\n";
+
+// SII DTE_v10: at most 60 Detalle, Patente and PatenteCarro length <= 8.
+require_once __DIR__.'/../private/currency_units.php';
+require_once __DIR__.'/../private/dte_credit_notes.php';
+require_once __DIR__.'/../private/dte_dispatch_guides.php';
+$sourceLine=['sale_item_id'=>1,'product_id'=>2,'quantity'=>'1.000','subtotal_clp'=>1190,'serial_numbers'=>[],'serial_control'=>0,'product_name'=>'DEMO','sku'=>'QA'];
+$sixty=[];for($i=1;$i<=60;$i++)$sixty[]=array_replace($sourceLine,['sale_item_id'=>$i]);
+transportCheck(count(dteGuideLines($sixty,71400,1))===60);
+$sixty[]=array_replace($sourceLine,['sale_item_id'=>61]);
+transportReject(fn()=>dteGuideLines($sixty,72590,1));
+$bad=$proposal;$bad['source']['lines']=array_fill(0,61,['serial_numbers'=>[]]);
+transportReject(fn()=>dteGuideProviderPayload($snapshot,$review,$bad,$log,$day));
+foreach(['vehicle_plate','trailer_plate'] as $field){
+    $prop=$proposal;$lg=$log;
+    if($field==='vehicle_plate')$prop['transport'][$field]='ABC12345';else $lg[$field]='ABC12345';
+    dteGuideProviderPayload($snapshot,$review,$prop,$lg,$day);
+    if($field==='vehicle_plate')$prop['transport'][$field]='ABC123456';else $lg[$field]='ABC123456';
+    transportReject(fn()=>dteGuideProviderPayload($snapshot,$review,$prop,$lg,$day));
+}
+echo "OK guía: límites XSD 60 líneas y patentes de ocho caracteres\n";

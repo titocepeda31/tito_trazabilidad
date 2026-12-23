@@ -702,3 +702,7 @@ expect_status 200 "$token" /sales "$pilot_sale"
 echo 'RT011 actual company pilot: cash/transfer isolated, card/discount/reference guards, replay, stock/cash and deactivation passed'
 
 source tests/qa/dte-auto.sh
+
+if [[ "${QA_DTE52:-}" = 1 ]]; then
+  php tests/qa/dte52-commercial.php "${auto_sales[5]}"
+fi

@@ -2557,6 +2557,36 @@
         "src/DteReturnCredit.jsx",
         "backend/private/dte_sale_test.php"
       ]
+    },
+    {
+      "id": "DTE52-SCHEMA-COMMERCIAL",
+      "group": "Guías",
+      "expected": "Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP",
+      "routes": [
+        "/dte/dispatch-guides/{dispatch}/{draft}/provider-preview",
+        "/dte/guide-attempts/{id}/reconcile"
+      ],
+      "tables": [
+        "dte_dispatch_guide_drafts",
+        "dte_guide_attempts",
+        "dte_guide_reconciliations",
+        "quote_dispatches",
+        "advance_dispatches",
+        "advance_dispatch_items"
+      ],
+      "files": [
+        "backend/private/dte_dispatch_guides.php",
+        "backend/private/dte_guide_emission.php",
+        "backend/private/dte_guide_reconciliation.php",
+        "scripts/check-dte52-xsd.py",
+        "tests/qa/dte52-commercial.php"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DteDispatchGuides.jsx",
+        "src/DteGuideEmission.jsx",
+        "backend/private/advance_dispatches.php"
+      ]
     }
   ]
 }

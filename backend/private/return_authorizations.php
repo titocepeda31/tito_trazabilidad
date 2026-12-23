@@ -23,6 +23,7 @@ function returnCanonical(mixed $v):mixed{if(!is_array($v))return $v;if(!array_is
 function returnPayload(array $b):string{unset($b['approval_request_id']);return json_encode(returnCanonical($b),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
 function returnRequestApproverValid(PDO $db,array $row):bool{
     $s=dteOne($db,'SELECT id,business_id,role,is_active FROM users WHERE business_id=? AND id=?',[(int)$row['business_id'],(int)$row['decided_by']]);
+    if($s&&function_exists('accessIdentity'))$s=accessIdentity($db,$s);
     return $s&&(int)$s['is_active']===1&&returnCan($db,$s,titoReturnApprovalPermission($row['operation_kind']==='void'?'cancel':'return','approve'));
 }
 // Called INSIDE the existing operation transaction and company lock. Approval is

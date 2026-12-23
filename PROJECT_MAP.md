@@ -66,7 +66,8 @@ Perfil de sandbox público explícito: `scripts/openfactura/public-demo.json`, v
 `src/developmentEmission.js` conecta la venta confirmada en SellPanel y la devolución
 registrada en ReturnsPanel con `POST /sales/{id}/dte-test/auto`. El endpoint en
 `backend/private/dte_sale_test.php` reutiliza la reserva/emisión manual existente.
-Solo administrador, configuración privada de desarrollo y consentimiento explícito
+Administrador o vendedor estándar (solo boleta/factura de venta propia); NC vinculada a una devolución confirmada por operador autorizado; emisión libre/manual
+conserva acceso administrativo. Configuración privada de desarrollo y consentimiento explícito
 en la confirmación comercial; no emite documentos oficiales. Estado/PDF: DteSaleTest
 y DteReturnCredit. Límites y regresiones: [docs/development-tax-automation.md](docs/development-tax-automation.md).
 
@@ -80,3 +81,16 @@ No confundir sus IDs/documentos. Estado, fuentes XSD, límites y pendientes:
 [docs/dte52-validation.md](docs/dte52-validation.md). CI dedicado dte52-validation.yml;
 exportador/checker `scripts/check-dte52-*` no emiten al proveedor. El checker acepta
 XML completo DTE o EnvioDTE con su XSD oficial; evidencia sandbox105414 en el documento.
+
+
+## Devoluciones autorizadas y notas sucesivas
+
+`return_authorizations.php` centraliza permisos específicos, solicitudes inmutables,
+aprobación de terceros y consumo en la transacción comercial existente. Se registra
+desde `customer_returns.php`; `catalog_maintenance.php` reutiliza la devolución del
+saldo para anular ventas con documentos o devoluciones previas. Usuarios administra
+las delegaciones; ReturnsPanel muestra solicitudes y ejecución. SQL109 se PREPARA,
+no se aplica a entornos existentes sin autorización. Estado y límites en
+[docs/return-authorizations.md](docs/return-authorizations.md). La clave fiscal de
+cada devolución es `return:<id>`; notas históricas se conservan y concilian con
+el historial del original. No hay emisión oficial ni reenvío de resultados inciertos.

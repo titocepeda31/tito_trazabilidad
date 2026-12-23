@@ -7,15 +7,19 @@ con proveedor simulado únicamente. No cambia crédito ni operaciones múltiples
 ## Política
 
 Cajero estándar solicita operaciones. Permisos administrados en Usuarios:
-- can_process_returns: confirmar devoluciones propias o ajenas sin otra aprobación.
-- can_approve_returns: aprobar/rechazar solicitudes ajenas de devolución/anulación,
-  sin ejecutar solicitudes propias por ese solo permiso.
-- can_void_sales: anular sin aprobación, incluidas ventas propias.
+- can_return_without_approval: confirmar devoluciones propias o ajenas sin otra aprobación.
+- can_approve_returns: aprobar/rechazar solicitudes de devolución ajenas.
+- can_approve_cancellations: aprobar/rechazar solicitudes de anulación ajenas.
+  Ninguno permite ejecutar solicitudes propias por ese solo permiso.
+- can_cancel_without_approval: anular sin aprobación, incluidas ventas propias.
 
 Roles personalizados no obtienen acceso nuevo. Cuenta/empresa activa y aislamiento
 se conservan. Los permisos nuevos empiezan deshabilitados. El endpoint existente
 de descuentos/fiados se mantiene; los permisos de devolución usan su propio endpoint.
-SQL109 agrega tablas de permisos, auditoría de cambios y solicitudes. Si falta,
+SQL109 agrega tablas de permisos, auditoría de cambios y solicitudes. Reemplaza
+únicamente tito_prevent_void_after_return: mantiene el bloqueo salvo devolución
+acumulada completa de cantidades/importes y autorización void consumida por el
+ejecutor registrado. Las demás guardas de la base permanecen intactas. Si falta,
 los nuevos permisos están cerrados y el administrador conserva sus rutas anteriores.
 
 Solicitar y aprobar NO modifica venta, inventario ni dinero. El ejecutor confirma

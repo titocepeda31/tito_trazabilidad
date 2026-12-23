@@ -2541,7 +2541,10 @@
       "tables": [
         "sales",
         "customer_returns",
-        "dte_sale_test_attempts"
+        "dte_sale_test_attempts",
+        "return_staff_permissions",
+        "return_permission_changes",
+        "return_operation_requests"
       ],
       "files": [
         "src/developmentEmission.js",

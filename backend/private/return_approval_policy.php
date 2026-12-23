@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Policy for issue #114. Pure decision only: callers must authenticate the actor,
  * load current permissions from the database and scope the sale/request to the
- * actor's business. Not wired to commercial routes yet.
+ * actor's business. Used by return_authorizations.php after those checks.
  */
 function titoReturnApprovalPermission(string $operation, string $mode): ?string {
     return match ($operation . ':' . $mode) {

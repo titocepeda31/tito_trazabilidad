@@ -3,7 +3,7 @@ test "${GITHUB_ACTIONS:-}" = true
 test "$(sql -e 'SELECT DATABASE()')" = tito_qa
 sql -e "INSERT INTO users(id,business_id,email,password_hash,role) SELECT 13,1,'manager-a@example.invalid',password_hash,'cashier' FROM users WHERE id=12"
 manager=$(login manager-a@example.invalid)
-return_permissions(){ jq -nc --argjson direct "$1" --argjson approve "$2" --argjson void "$3" '{can_process_returns:$direct,can_approve_returns:$approve,can_void_sales:$void}'; }
+return_permissions(){ jq -nc --argjson direct "$1" --argjson approve "$2" --argjson void "$3" --argjson cancel "${4:-false}" '{can_return_without_approval:$direct,can_approve_returns:$approve,can_approve_cancellations:$cancel,can_cancel_without_approval:$void}'; }
 expect_status 403 "$cashier" /staff/return-permissions/12 "$(return_permissions true true true)"
 expect_status 404 "$token" /staff/return-permissions/21 "$(return_permissions true true true)"
 expect_status 200 "$token" /staff/return-permissions/13 "$(return_permissions false true false)"

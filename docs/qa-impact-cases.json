@@ -2530,6 +2530,33 @@
       "module_files": [
         "backend/private/dte_guide_emission.php"
       ]
+    },
+    {
+      "id": "DTE-AUTO-DEV",
+      "group": "Facturación",
+      "expected": "Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado",
+      "routes": [
+        "/sales/{id}/dte-test/auto"
+      ],
+      "tables": [
+        "sales",
+        "customer_returns",
+        "dte_sale_test_attempts"
+      ],
+      "files": [
+        "src/developmentEmission.js",
+        "src/main.jsx",
+        "src/ReturnsPanel.jsx",
+        "backend/private/dte_sale_test.php",
+        "tests/developmentEmission.test.js",
+        "tests/qa/dte-auto.sh"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DteSaleTest.jsx",
+        "src/DteReturnCredit.jsx",
+        "backend/private/dte_sale_test.php"
+      ]
     }
   ]
 }

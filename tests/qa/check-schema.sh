@@ -700,3 +700,5 @@ qa_dte_restart
 expect_status 409 "$token" /sales "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .payments[1].reference="QA-PILOT-OFF"' <<< "$pilot_sale")"
 expect_status 200 "$token" /sales "$pilot_sale"
 echo 'RT011 actual company pilot: cash/transfer isolated, card/discount/reference guards, replay, stock/cash and deactivation passed'
+
+source tests/qa/dte-auto.sh

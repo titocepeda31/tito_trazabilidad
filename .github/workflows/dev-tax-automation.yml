@@ -1,0 +1,26 @@
+name: Development tax automation QA
+on:
+  pull_request:
+    paths:
+      - 'backend/private/dte_sale_test.php'
+      - 'src/developmentEmission.js'
+      - 'src/ReturnsPanel.jsx'
+      - 'tests/qa/dte-auto.sh'
+      - '.github/workflows/dev-tax-automation.yml'
+permissions:
+  contents: read
+jobs:
+  http-mock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+          coverage: none
+      - name: Existing schema and HTTP regressions with simulated provider
+        run: bash tests/qa/check-schema.sh

@@ -2592,6 +2592,39 @@
         "src/DteGuideEmission.jsx",
         "backend/private/advance_dispatches.php"
       ]
+    },
+    {
+      "id": "COT-06",
+      "group": "Cotizaciones",
+      "priority": "P0",
+      "expected": "Historial compartido/paginado por empresa, alerta de caja cerrada y retorno; comisión del autor al convertir con A/B/admin; sin duplicados ni movimientos ante bloqueo. Crédito/anticipos/reservas conservan autorización administrativa.",
+      "routes": [
+        "GET /quotes",
+        "GET /quotes/{id}",
+        "POST /quotes/{id}/convert"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "quote_events",
+        "sales",
+        "sale_commission_snapshots",
+        "cash_sessions",
+        "cash_movements",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "backend/private/users_sales.php",
+        "src/main.jsx",
+        "src/QuotesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/RoleQuoteForm.jsx"
+      ],
+      "files": [
+        "tests/qa/quote-history.sh",
+        "tests/quoteSellerFlow.test.mjs"
+      ]
     }
   ]
 }

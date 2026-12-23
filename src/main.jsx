@@ -23,7 +23,6 @@ import CreditInstallmentForm,{emptyCreditPlan} from './CreditInstallmentForm.jsx
 import {installmentPayload,commercialCreditDueDate} from './creditInstallments.js';
 import {quoteDateInChile} from './quoteDates.js';
 import {saleReviewKeyOf,saleReviewMatches,saleDraftRows,saleDraftAmountsValid} from './saleDraft.js';
-import {SellerQuotePanel} from './RoleQuoteForm.jsx';
 import ReturnsPanel from './ReturnsPanel.jsx';
 import ServiceCasesPanel from './ServiceCasesPanel.jsx';
 import WarrantiesPanel from './WarrantiesPanel.jsx';
@@ -244,7 +243,8 @@ function App() {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(null), 6500);
   }
-  const endSession = () => { setTerminalStatus(null);setCashStatus(null);setToken(''); setUser(null); sessionStorage.removeItem('tito_token'); sessionStorage.removeItem('tito_user'); sessionStorage.removeItem('tito_pending_sale'); sessionStorage.removeItem('tito_last_sale'); sessionStorage.removeItem('tito_pending_remote_sale'); sessionStorage.removeItem('tito_remote_auto_attempted'); sessionStorage.removeItem('tito_remote_sale_queue_v2'); setProducts([]); setSales([]); setLoaded(false); setServerOk(false); setStaffPermissions({can_approve_discounts:false,can_sell_credit:false}); };
+  const [quoteResume,setQuoteResume]=useState(false);
+  const endSession = () => { setQuoteResume(false); setTerminalStatus(null);setCashStatus(null);setToken(''); setUser(null); sessionStorage.removeItem('tito_token'); sessionStorage.removeItem('tito_user'); sessionStorage.removeItem('tito_pending_sale'); sessionStorage.removeItem('tito_last_sale'); sessionStorage.removeItem('tito_pending_remote_sale'); sessionStorage.removeItem('tito_remote_auto_attempted'); sessionStorage.removeItem('tito_remote_sale_queue_v2'); setProducts([]); setSales([]); setLoaded(false); setServerOk(false); setStaffPermissions({can_approve_discounts:false,can_sell_credit:false}); };
   async function request(path, options = {}) {
     try {
       // Antes de cada operación que podría generar una venta validamos el
@@ -259,12 +259,18 @@ function App() {
         const cash=await api('/cash/current',{token});
         setCashStatus(cash);
         if(!cashSessionVerified(cash,status)){
+          if(/^\/quotes\/[1-9]\d*\/convert$/.test(path))throw Object.assign(new ApiError('No tienes una caja abierta.',409),{code:'QUOTE_CASH_CLOSED'});
           goCash('turns');
           throw new ApiError('No hay gaveta abierta de esta sucursal. Abre tu turno de caja antes de vender o cobrar.',409);
         }
       }
       return await api(path,{...options,token});
     } catch (e) {
+      // A drawer can close between preflight and the transactional server check.
+      // Recheck only its state; never replay the commercial mutation here.
+      if(/^\/quotes\/[1-9]\d*\/convert$/.test(path)&&e.status===409&&!e.code){
+        try{const cash=await api('/cash/current',{token});setCashStatus(cash);if(cash?.session?.status!=='open')e.code='QUOTE_CASH_CLOSED';}catch{}
+      }
       if (e instanceof ApiError && e.status === 401) { endSession(); }
       throw e;
     }
@@ -499,8 +505,8 @@ function App() {
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify} initialCase={managementTarget?.page==='servicio'?managementTarget.id:null}/>}
         {page==='devoluciones' && <ReturnsPanel isAdmin={isAdmin} actorId={Number(user?.id)} permissions={staffPermissions} documentScope={String(user?.business_id)+':'+String(user?.id)} sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel initialAlerts={managementTarget?.page==='clientes'&&managementTarget.alerts?managementTarget:null} initialCollection={managementTarget?.page==='clientes'?managementTarget.id:null} request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
-        {page==='cotizaciones' && isAdmin && <QuotesPanel initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
-        {page==='cotizaciones' && user?.role==='cashier' && !user?.custom_role && <SellerQuotePanel request={request}/> }
+        {page==='caja'&&quoteResume&&<section className="panel pad formstack"><p>La conversión de tu cotización está pendiente. Abre la caja y retoma la operación.</p><button type="button" className="primary" onClick={()=>setPage('cotizaciones')}>Retomar cotización</button></section>}
+        {(isAdmin||(user?.role==='cashier'&&!user?.custom_role))&&<div hidden={page!=='cotizaciones'}>{(page==='cotizaciones'||quoteResume)&&<QuotesPanel initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>{setQuoteResume(false);return refresh(true);}} businessName={user?.business_name||'Tito POS'} staffMode={!isAdmin} onOpenCash={()=>{setQuoteResume(true);goCash('turns');}}/>}</div>}
         {page==='aprobaciones' && (isAdmin||canApproveDiscounts) && <section className="approvals-module">
           <div className="section-intro"><div><p className="eyebrow">SUPERVISIÓN</p><h2>Autorizaciones</h2><p className="muted">{isAdmin?'Solicitudes de descuento y crédito, y su historial.':'Solicitudes de descuento y su historial.'}</p></div></div>
           <SectionNav label="Secciones de autorizaciones">

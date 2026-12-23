@@ -16,6 +16,9 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
 | Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
 | Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
+
+Cotizaciones (#118/#119): cajero estándar sin rol personalizado consulta historial de su empresa y convierte al contado con su caja/sucursal. Usa búsqueda y paginación de `/quotes`. Edición, aceptación, reservas, anticipos y liquidación comercial/crédito mantienen controles administrativos; descuentos requieren delegación existente. `titoRecordSaleCommission` conserva al autor de la cotización; `sales.sold_by` y caja registran al operador. Regresiones: `tests/qa/quote-history.sh`, `tests/quoteSellerFlow.test.mjs` (sin navegador).
+
 | Clientes / cobranza | ClientsPanel.jsx, CreditBankTransfersPanel.jsx, collections.js, PosClientCreate.jsx, PosCustomerRut.jsx | pos_clients.php, client_commercial_summary.php, habitual_credit.php, credit_operations.php, credit_cheques.php, bank_transfers.php, bank_reconciliation.php, credit_sale_documents.php |
 | Correo electrónico / administración | CompanyMailPanel.jsx | company_mail.php, quote_mail.php |
 | DTE | DtePanel.jsx, DteSaleTest.jsx | dte.php, dte_sale_issue.php, dte_commercial_emission.php, dte_nc_emission.php, dte_nd_emission.php, dte_guide_emission.php |

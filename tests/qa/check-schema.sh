@@ -709,3 +709,5 @@ source tests/qa/return-authorizations.sh
 if [[ "${QA_DTE52:-}" = 1 ]]; then
   php tests/qa/dte52-commercial.php "${auto_sales[5]}"
 fi
+
+source tests/qa/quote-history.sh

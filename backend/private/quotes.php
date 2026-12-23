@@ -9,12 +9,23 @@ require_once __DIR__.'/quote_presentation.php';
 /** Cotizaciones internas no tributarias. */
 function quoteCreationActor(Request $request): array {
     // RT-005: el vendedor/cajero estándar puede crear a precio de lista.
-    // No se amplían permisos de lectura global, edición, conversión ni roles personalizados.
+    // La edición administrativa y los roles personalizados conservan sus controles.
     $current=$request->getAttribute('currentUser');
     if(is_array($current)&&($current['role']??null)==='cashier'&&array_key_exists('custom_role',$current)&&$current['custom_role']===null&&($current['branch_scope']??null)==='all')return $current;
     $actor=accessRequire($request,'quotes.create');
     if($actor['role']!=='admin'&&(!in_array('inventory.view',$actor['permissions'],true)||!in_array('quotes.view',$actor['permissions'],true)||$actor['branch_scope']!=='all'))fail('No tienes permisos para crear cotizaciones.',403);
     return $actor;
+}
+/** Standard POS sellers may consult their company's history, not administrative actions. */
+function quoteHistoryActor(Request $request): array {
+    $u=$request->getAttribute('currentUser');
+    if(is_array($u)&&($u['role']??null)==='cashier'&&array_key_exists('custom_role',$u)&&$u['custom_role']===null&&($u['branch_scope']??null)==='all')return $u;
+    return accessRequire($request,'quotes.view');
+}
+function quoteSaleActor(Request $request): array {
+    $u=quoteHistoryActor($request);
+    if(($u['role']??null)==='admin'||(($u['role']??null)==='cashier'&&array_key_exists('custom_role',$u)&&$u['custom_role']===null))return $u;
+    fail('Tu perfil permite consultar cotizaciones, pero no concretar ventas.',403);
 }
 function quoteToday(): string {
     return (new DateTimeImmutable('now',new DateTimeZone('America/Santiago')))->format('Y-m-d');
@@ -201,14 +212,24 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         return respond($response,['clients'=>array_slice($rows,0,50),'more'=>count($rows)>50]);
     });
     $group->get('/quotes',static function(Request $request,Response $response): Response {
-        $admin=accessRequire($request,'quotes.view');
-        $st=db()->prepare('SELECT q.id,q.client_id,q.customer_name,q.customer_rut,q.customer_contact,q.valid_until,q.status,q.revision,q.total_clp,q.created_at,q.converted_sale_id,(SELECT r.expires_on FROM serial_reservations r WHERE r.business_id=q.business_id AND r.quote_id=q.id AND r.status=\'pending\' ORDER BY r.id DESC LIMIT 1) AS reservation_expires_on FROM quotes q WHERE q.business_id=? ORDER BY q.id DESC LIMIT 100');
-        $st->execute([(int)$admin['business_id']]);
-        $rows=$st->fetchAll();$st->closeCursor();
-        return respond($response,['quotes'=>array_map('quoteEffective',quoteCommercialList(db(),(int)$admin['business_id'],$rows))]);
+        $admin=quoteHistoryActor($request);
+        $params=$request->getQueryParams();$values=[(int)$admin['business_id']];$where='';
+        $query=trim((string)($params['q']??''));$status=(string)($params['status']??'all');
+        if(strlen($query)>150)fail('Búsqueda demasiado larga.',422);
+        if($query!==''){$where.=' AND (CAST(q.id AS CHAR) LIKE ? OR q.customer_name LIKE ? OR q.customer_rut LIKE ?)';$values=array_merge($values,array_fill(0,3,'%'.$query.'%'));}
+        if($status!=='all'){
+            if(!in_array($status,['draft','sent','accepted','rejected','expired','reserved','reservation_expired','partial_closed','converted'],true))fail('Estado inválido.',422);
+            if($status==='expired'){$where.=" AND q.status IN ('draft','sent','accepted') AND q.valid_until<?";$values[]=quoteToday();}
+            elseif($status==='reservation_expired'){$where.=" AND q.status='reserved' AND EXISTS(SELECT 1 FROM serial_reservations r WHERE r.business_id=q.business_id AND r.quote_id=q.id AND r.status='pending' AND r.expires_on<?)";$values[]=quoteToday();}
+            else {$where.=' AND q.status=?';$values[]=$status;if(in_array($status,['draft','sent','accepted'],true)){$where.=' AND q.valid_until>=?';$values[]=quoteToday();}}
+        }
+        if(isset($params['before'])){$before=filter_var($params['before'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($before===false)fail('Página inválida.',422);$where.=' AND q.id<?';$values[]=$before;}
+        $st=db()->prepare("SELECT q.id,q.client_id,q.customer_name,q.customer_rut,q.customer_contact,q.valid_until,q.status,q.revision,q.total_clp,q.created_at,q.converted_sale_id,(SELECT r.expires_on FROM serial_reservations r WHERE r.business_id=q.business_id AND r.quote_id=q.id AND r.status='pending' ORDER BY r.id DESC LIMIT 1) AS reservation_expires_on FROM quotes q WHERE q.business_id=? {$where} ORDER BY q.id DESC LIMIT 101");$st->execute($values);$rows=$st->fetchAll();$st->closeCursor();
+        $more=count($rows)>100;if($more)array_pop($rows);
+        return respond($response,['quotes'=>array_map('quoteEffective',quoteCommercialList(db(),(int)$admin['business_id'],$rows)),'next_before'=>$more?(int)end($rows)['id']:null]);
     });
     $group->get('/quotes/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
-        $admin=accessRequire($request,'quotes.view');$biz=(int)$admin['business_id'];$id=(int)$args['id'];
+        $admin=quoteHistoryActor($request);$biz=(int)$admin['business_id'];$id=(int)$args['id'];
         $st=db()->prepare('SELECT q.id,q.client_id,q.customer_name,q.customer_rut,q.customer_email,q.customer_contact,q.notes,q.valid_until,q.status,q.revision,q.total_clp,q.created_at,q.converted_sale_id,u.email AS created_by_email FROM quotes q JOIN users u ON u.id=q.created_by WHERE q.business_id=? AND q.id=? LIMIT 1');
         $st->execute([$biz,$id]);$quote=$st->fetch();
         if(!$quote)fail('Cotización no encontrada.',404);
@@ -511,12 +532,15 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $db->commit();return respond($response,['ok'=>true]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
-    // Conversión sólo administrador: una venta por cotización aceptada, con precios históricos y series cuando corresponda.
+    // Una venta por cotización aceptada: administrador o cajero estándar autorizado, con precios históricos.
     $group->post('/quotes/{id:[0-9]+}/convert',static function(Request $request,Response $response,array $args): Response {
-        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
+        $admin=quoteSaleActor($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
         $b=requestBody($request);
         if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected','installments','bank_reference']))fail('Campos inesperados.',422);
         $payment=$b['payment_method']??null;
+        // The existing cashier credit approval flow is not bound to quote conversion.
+        // Keep credit with an administrator until that approval can be reused safely.
+        if($admin['role']!=='admin'&&($payment==='credito'||isset($b['reservation_id'])||isset($b['commercial_expected'])))fail('Crédito, liquidación comercial y despachos de reservas requieren administrador en este flujo.',403);
         $bankReference=bankTransferDirectReference($b,is_string($payment)?$payment:'');
         if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','credito'],true))fail('Medio de pago inválido.',422);
         $advance=titoCreditUnsigned($b['advance_apply_clp']??0,'anticipo a aplicar');
@@ -628,6 +652,10 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT product_id,product_name_snapshot,sale_unit,quantity,list_price_clp,unit_price_clp,discount_reason,subtotal_clp FROM quote_items WHERE quote_id=? ORDER BY product_id');
             $st->execute([$qid]);$items=$st->fetchAll();$st->closeCursor();
             if(!$items)fail('Cotización sin productos.',409);
+            if($admin['role']!=='admin'){
+                if($commercial)fail('La liquidación comercial requiere administrador.',403);
+                foreach($items as $item)if((int)$item['unit_price_clp']<(int)$item['list_price_clp']&&!titoStaffCan($db,$admin,'can_approve_discounts'))fail('Esta cotización tiene descuentos. Requiere un vendedor autorizado para descuentos o administrador.',403);
+            }
             if($settlement)$items=quoteSaleCommercialRows($items,$settlement);
             $saleLocation=titoSaleLocation($db,$admin,$warehouse,true,$request);
             $cashSessionId=titoCashSessionForSale($db,$admin,$saleLocation,$request);

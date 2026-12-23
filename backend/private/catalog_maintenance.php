@@ -67,6 +67,7 @@ function registerCatalogMaintenanceRoutes(RouteCollectorProxy $group): void {
         $tax=dteOriginalSummary($db,$biz,$id)||(dteSaleTestReady($db)&&dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND sale_id=?',[$biz,$id]));
         $prior=dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$id]);
         if($tax||$prior){
+            if(dteOne($db,"SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? AND resolution<>'refund' LIMIT 1",[$biz,$id]))fail('Venta con cambios o reparaciones: requiere revisión de su flujo, no anulación monetaria automática.',409);
             if(($b['serial_inspection_confirmed']??false)!==true)fail('Confirma recepción y buen estado de todos los productos restantes.',409);
             $rows=$db->prepare('SELECT i.id,i.quantity-COALESCE(SUM(ri.quantity),0) AS remaining FROM sale_items i JOIN sales s ON s.id=i.sale_id LEFT JOIN customer_return_items ri ON ri.sale_item_id=i.id WHERE s.business_id=? AND s.id=? GROUP BY i.id,i.quantity');$rows->execute([$biz,$id]);$items=[];
             foreach($rows->fetchAll() as $line){if((float)$line['remaining']<=0)continue;$item=['sale_item_id'=>(int)$line['id'],'quantity'=>(float)$line['remaining']];$units=serialSaleLineUnits($db,$biz,$id,(int)$line['id']);if($units)$item['serial_numbers']=array_column(array_filter($units,static fn($u)=>$u['status']==='sold'&&!$u['reversal_kind']),'serial_number');$items[]=$item;}$rows->closeCursor();

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_tax_reviews |
 | DTE-04 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_tax_reviews |
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_tax_reviews |
+| DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | archivo matriz QA; tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts; tabla candidata: dte_guide_reconciliations |
 | GUI-01 | sandbox | Guías | tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |
 | GUI-02 | sandbox | Guías | tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |
 | GUI-03 | sandbox | Guías | tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |

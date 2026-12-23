@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | tabla matriz QA |
 | GUI-01 | sandbox | Guías | tabla matriz QA |
 | GUI-02 | sandbox | Guías | tabla matriz QA |
 | GUI-03 | sandbox | Guías | tabla matriz QA |

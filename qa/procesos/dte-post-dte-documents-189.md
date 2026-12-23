@@ -37,6 +37,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-04 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-05 | sandbox | Facturación | ruta matriz QA; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
+| DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | tabla candidata: advance_dispatches |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

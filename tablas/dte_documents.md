@@ -18,7 +18,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_documents | R | backend/private/dte_commercial_emission.php | 76 |
 | dte_documents | R | backend/private/dte_commercial_emission.php | 87 |
 | dte_documents | R | backend/private/dte_commercial_reconciliation.php | 92 |
-| dte_documents | R | backend/private/dte_guide_emission.php | 76 |
+| dte_documents | R | backend/private/dte_guide_emission.php | 78 |
 | dte_documents | R | backend/private/dte_guide_reconciliation.php | 65 |
 | dte_documents | R | backend/private/dte_originals.php | 105 |
 | dte_documents | R | backend/private/dte_originals.php | 139 |

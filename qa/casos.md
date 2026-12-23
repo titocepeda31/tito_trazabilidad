@@ -189,6 +189,10 @@ sandbox: Ejecución manual/main, host fijo, conexión, 33/39/52/61 y plazo30/60,
 
 sandbox: Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado
 
+## DTE52-SCHEMA-COMMERCIAL — Guías
+
+sandbox: Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP
+
 ## GAR-01 — Garantías
 
 P1: Cobertura generada al vender

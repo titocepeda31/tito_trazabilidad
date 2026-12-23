@@ -607,9 +607,9 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 86 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 97 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 99 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 64 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 91 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 102 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 66 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 93 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 104 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 61 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 81 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 88 |
@@ -627,7 +627,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_documents | R | backend/private/dte_commercial_emission.php | 76 |
 | dte_documents | R | backend/private/dte_commercial_emission.php | 87 |
 | dte_documents | R | backend/private/dte_commercial_reconciliation.php | 92 |
-| dte_documents | R | backend/private/dte_guide_emission.php | 76 |
+| dte_documents | R | backend/private/dte_guide_emission.php | 78 |
 | dte_documents | R | backend/private/dte_guide_reconciliation.php | 65 |
 | dte_documents | R | backend/private/dte_originals.php | 105 |
 | dte_documents | R | backend/private/dte_originals.php | 139 |
@@ -647,7 +647,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_external_credit_notes | R | backend/private/dte_nc_reconciliation.php | 49 |
 | dte_external_credit_notes | R | backend/private/dte_nc_recovery.php | 51 |
 | dte_external_credit_notes | R | backend/private/dte_review_folio_checks.php | 34 |
-| dte_guide_attempts | C | backend/private/dte_guide_emission.php | 112 |
+| dte_guide_attempts | C | backend/private/dte_guide_emission.php | 114 |
 | dte_guide_attempts | R | backend/private/dte_commercial_mail.php | 32 |
 | dte_guide_attempts | R | backend/private/dte_guide_emission.php | 13 |
 | dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 40 |
@@ -659,7 +659,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 36 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 42 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 50 |
-| dte_guide_attempts | U | backend/private/dte_guide_emission.php | 116 |
+| dte_guide_attempts | U | backend/private/dte_guide_emission.php | 118 |
 | dte_guide_attempts | U | backend/private/dte_guide_recovery.php | 53 |
 | dte_guide_queries | C | backend/private/dte_guide_recovery.php | 58 |
 | dte_guide_queries | R | backend/private/dte_guide_recovery.php | 27 |
@@ -810,7 +810,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_tax_reviews | R | backend/private/dte_attempt_history.php | 55 |
 | dte_tax_reviews | R | backend/private/dte_commercial_emission.php | 85 |
 | dte_tax_reviews | R | backend/private/dte_commercial_reconciliation.php | 93 |
-| dte_tax_reviews | R | backend/private/dte_guide_emission.php | 79 |
+| dte_tax_reviews | R | backend/private/dte_guide_emission.php | 81 |
 | dte_tax_reviews | R | backend/private/dte_guide_reconciliation.php | 65 |
 | dte_tax_reviews | R | backend/private/dte_originals.php | 103 |
 | dte_tax_reviews | R | backend/private/dte_originals.php | 143 |

@@ -12,9 +12,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [access_user_branch_scopes](tablas/access_user_branch_scopes.md) — 5 candidatos
 - [access_user_branches](tablas/access_user_branches.md) — 5 candidatos
 - [access_user_roles](tablas/access_user_roles.md) — 5 candidatos
-- [advance_dispatch_items](tablas/advance_dispatch_items.md) — 0 candidatos; sin cobertura detectada
+- [advance_dispatch_items](tablas/advance_dispatch_items.md) — 1 candidatos
 - [advance_dispatch_units](tablas/advance_dispatch_units.md) — 0 candidatos; sin cobertura detectada
-- [advance_dispatches](tablas/advance_dispatches.md) — 10 candidatos
+- [advance_dispatches](tablas/advance_dispatches.md) — 11 candidatos
 - [advance_reversal_execution_items](tablas/advance_reversal_execution_items.md) — 17 candidatos
 - [advance_reversal_execution_units](tablas/advance_reversal_execution_units.md) — 0 candidatos; sin cobertura detectada
 - [advance_reversal_executions](tablas/advance_reversal_executions.md) — 22 candidatos
@@ -74,12 +74,12 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [dte_credit_note_drafts](tablas/dte_credit_note_drafts.md) — 4 candidatos
 - [dte_debit_note_discards](tablas/dte_debit_note_discards.md) — 0 candidatos; sin cobertura detectada
 - [dte_debit_note_drafts](tablas/dte_debit_note_drafts.md) — 0 candidatos; sin cobertura detectada
-- [dte_dispatch_guide_drafts](tablas/dte_dispatch_guide_drafts.md) — 4 candidatos
+- [dte_dispatch_guide_drafts](tablas/dte_dispatch_guide_drafts.md) — 5 candidatos
 - [dte_documents](tablas/dte_documents.md) — 5 candidatos
 - [dte_external_credit_notes](tablas/dte_external_credit_notes.md) — 0 candidatos; sin cobertura detectada
-- [dte_guide_attempts](tablas/dte_guide_attempts.md) — 4 candidatos
+- [dte_guide_attempts](tablas/dte_guide_attempts.md) — 5 candidatos
 - [dte_guide_queries](tablas/dte_guide_queries.md) — 0 candidatos; sin cobertura detectada
-- [dte_guide_reconciliations](tablas/dte_guide_reconciliations.md) — 0 candidatos; sin cobertura detectada
+- [dte_guide_reconciliations](tablas/dte_guide_reconciliations.md) — 1 candidatos
 - [dte_lab_attempts](tablas/dte_lab_attempts.md) — 0 candidatos; sin cobertura detectada
 - [dte_lab_queries](tablas/dte_lab_queries.md) — 0 candidatos; sin cobertura detectada
 - [dte_nc_attempts](tablas/dte_nc_attempts.md) — 0 candidatos; sin cobertura detectada
@@ -133,7 +133,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [quote_advance_movements](tablas/quote_advance_movements.md) — 22 candidatos
 - [quote_advance_uf_snapshots](tablas/quote_advance_uf_snapshots.md) — 0 candidatos; sin cobertura detectada
 - [quote_commercial_versions](tablas/quote_commercial_versions.md) — 5 candidatos
-- [quote_dispatches](tablas/quote_dispatches.md) — 4 candidatos
+- [quote_dispatches](tablas/quote_dispatches.md) — 5 candidatos
 - [quote_events](tablas/quote_events.md) — 5 candidatos
 - [quote_followups](tablas/quote_followups.md) — 5 candidatos
 - [quote_items](tablas/quote_items.md) — 9 candidatos
@@ -194,12 +194,12 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [.github/workflows/openfactura-command.yml](archivos/.github/workflows/openfactura-command.yml.md) — 1 candidatos
 - [.github/workflows/openfactura-sandbox.yml](archivos/.github/workflows/openfactura-sandbox.yml.md) — 1 candidatos
 - [backend/private/access_roles.php](archivos/backend/private/access_roles.php.md) — 22 candidatos
-- [backend/private/advance_dispatches.php](archivos/backend/private/advance_dispatches.php.md) — 36 candidatos
+- [backend/private/advance_dispatches.php](archivos/backend/private/advance_dispatches.php.md) — 37 candidatos
 - [backend/private/advance_fulfillment.php](archivos/backend/private/advance_fulfillment.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/advance_reservations.php](archivos/backend/private/advance_reservations.php.md) — 36 candidatos
 - [backend/private/advance_reversal_finance.php](archivos/backend/private/advance_reversal_finance.php.md) — 11 candidatos
-- [backend/private/advance_reversals.php](archivos/backend/private/advance_reversals.php.md) — 40 candidatos
-- [backend/private/advance_warranties.php](archivos/backend/private/advance_warranties.php.md) — 15 candidatos
+- [backend/private/advance_reversals.php](archivos/backend/private/advance_reversals.php.md) — 41 candidatos
+- [backend/private/advance_warranties.php](archivos/backend/private/advance_warranties.php.md) — 16 candidatos
 - [backend/private/bank_card_settlements.php](archivos/backend/private/bank_card_settlements.php.md) — 4 candidatos
 - [backend/private/bank_reconciliation.php](archivos/backend/private/bank_reconciliation.php.md) — 28 candidatos
 - [backend/private/bank_statement_import.php](archivos/backend/private/bank_statement_import.php.md) — 4 candidatos
@@ -237,16 +237,16 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/dte_card_policy.php](archivos/backend/private/dte_card_policy.php.md) — 20 candidatos
 - [backend/private/dte_commercial_emission.php](archivos/backend/private/dte_commercial_emission.php.md) — 16 candidatos
 - [backend/private/dte_commercial_files.php](archivos/backend/private/dte_commercial_files.php.md) — 0 candidatos; sin cobertura detectada
-- [backend/private/dte_commercial_mail.php](archivos/backend/private/dte_commercial_mail.php.md) — 21 candidatos
+- [backend/private/dte_commercial_mail.php](archivos/backend/private/dte_commercial_mail.php.md) — 22 candidatos
 - [backend/private/dte_commercial_reconciliation.php](archivos/backend/private/dte_commercial_reconciliation.php.md) — 6 candidatos
 - [backend/private/dte_commercial_recovery.php](archivos/backend/private/dte_commercial_recovery.php.md) — 5 candidatos
 - [backend/private/dte_credit_notes.php](archivos/backend/private/dte_credit_notes.php.md) — 14 candidatos
 - [backend/private/dte_debit_notes.php](archivos/backend/private/dte_debit_notes.php.md) — 19 candidatos
-- [backend/private/dte_dispatch_guides.php](archivos/backend/private/dte_dispatch_guides.php.md) — 40 candidatos
+- [backend/private/dte_dispatch_guides.php](archivos/backend/private/dte_dispatch_guides.php.md) — 41 candidatos
 - [backend/private/dte_external_credit_notes.php](archivos/backend/private/dte_external_credit_notes.php.md) — 4 candidatos
-- [backend/private/dte_guide_emission.php](archivos/backend/private/dte_guide_emission.php.md) — 10 candidatos
-- [backend/private/dte_guide_reconciliation.php](archivos/backend/private/dte_guide_reconciliation.php.md) — 9 candidatos
-- [backend/private/dte_guide_recovery.php](archivos/backend/private/dte_guide_recovery.php.md) — 4 candidatos
+- [backend/private/dte_guide_emission.php](archivos/backend/private/dte_guide_emission.php.md) — 11 candidatos
+- [backend/private/dte_guide_reconciliation.php](archivos/backend/private/dte_guide_reconciliation.php.md) — 10 candidatos
+- [backend/private/dte_guide_recovery.php](archivos/backend/private/dte_guide_recovery.php.md) — 5 candidatos
 - [backend/private/dte_lab.php](archivos/backend/private/dte_lab.php.md) — 1 candidatos
 - [backend/private/dte_lookup.php](archivos/backend/private/dte_lookup.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_nc_discards.php](archivos/backend/private/dte_nc_discards.php.md) — 4 candidatos
@@ -271,7 +271,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/dte_sandbox_mail.php](archivos/backend/private/dte_sandbox_mail.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_sandbox_recovery.php](archivos/backend/private/dte_sandbox_recovery.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_tax.php](archivos/backend/private/dte_tax.php.md) — 22 candidatos
-- [backend/private/habitual_credit.php](archivos/backend/private/habitual_credit.php.md) — 53 candidatos
+- [backend/private/habitual_credit.php](archivos/backend/private/habitual_credit.php.md) — 54 candidatos
 - [backend/private/http.php](archivos/backend/private/http.php.md) — 5 candidatos
 - [backend/private/import_products.php](archivos/backend/private/import_products.php.md) — 17 candidatos
 - [backend/private/inventory_reports.php](archivos/backend/private/inventory_reports.php.md) — 28 candidatos
@@ -297,7 +297,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/quote_mail.php](archivos/backend/private/quote_mail.php.md) — 6 candidatos
 - [backend/private/quote_presentation.php](archivos/backend/private/quote_presentation.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/quote_sale_commercial.php](archivos/backend/private/quote_sale_commercial.php.md) — 4 candidatos
-- [backend/private/quotes.php](archivos/backend/private/quotes.php.md) — 45 candidatos
+- [backend/private/quotes.php](archivos/backend/private/quotes.php.md) — 46 candidatos
 - [backend/private/receipt_xml.php](archivos/backend/private/receipt_xml.php.md) — 22 candidatos
 - [backend/private/receipts.php](archivos/backend/private/receipts.php.md) — 27 candidatos
 - [backend/private/remote_discount_requests.php](archivos/backend/private/remote_discount_requests.php.md) — 28 candidatos
@@ -339,7 +339,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/018_quote_workflow.sql](archivos/database/018_quote_workflow.sql.md) — 5 candidatos
 - [database/019_quote_reservations.sql](archivos/database/019_quote_reservations.sql.md) — 5 candidatos
 - [database/020_general_quote_reservations.sql](archivos/database/020_general_quote_reservations.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/021_quote_partial_dispatch.sql](archivos/database/021_quote_partial_dispatch.sql.md) — 9 candidatos
+- [database/021_quote_partial_dispatch.sql](archivos/database/021_quote_partial_dispatch.sql.md) — 10 candidatos
 - [database/022_reservation_expiry.sql](archivos/database/022_reservation_expiry.sql.md) — 5 candidatos
 - [database/023_quote_followups.sql](archivos/database/023_quote_followups.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/024_credit_serial_reversals.sql](archivos/database/024_credit_serial_reversals.sql.md) — 0 candidatos; sin cobertura detectada
@@ -376,7 +376,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/055_dte_external_credit_notes.sql](archivos/database/055_dte_external_credit_notes.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/056_dte_credit_note_discards.sql](archivos/database/056_dte_credit_note_discards.sql.md) — 4 candidatos
 - [database/057_dte_debit_note_drafts.sql](archivos/database/057_dte_debit_note_drafts.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/058_dte_dispatch_guide_drafts.sql](archivos/database/058_dte_dispatch_guide_drafts.sql.md) — 4 candidatos
+- [database/058_dte_dispatch_guide_drafts.sql](archivos/database/058_dte_dispatch_guide_drafts.sql.md) — 5 candidatos
 - [database/059_dte_sandbox_files.sql](archivos/database/059_dte_sandbox_files.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/060_dte_sandbox_mail.sql](archivos/database/060_dte_sandbox_mail.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/061_dte_commercial_attempts.sql](archivos/database/061_dte_commercial_attempts.sql.md) — 0 candidatos; sin cobertura detectada
@@ -387,15 +387,15 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/066_dte_nc_queries.sql](archivos/database/066_dte_nc_queries.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/067_dte_nd_attempts.sql](archivos/database/067_dte_nd_attempts.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/068_dte_nd_recovery.sql](archivos/database/068_dte_nd_recovery.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/069_dte_guide_attempts.sql](archivos/database/069_dte_guide_attempts.sql.md) — 4 candidatos
-- [database/070_dte_guide_recovery.sql](archivos/database/070_dte_guide_recovery.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/069_dte_guide_attempts.sql](archivos/database/069_dte_guide_attempts.sql.md) — 5 candidatos
+- [database/070_dte_guide_recovery.sql](archivos/database/070_dte_guide_recovery.sql.md) — 1 candidatos
 - [database/071_dte_commercial_mail.sql](archivos/database/071_dte_commercial_mail.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/072_dte_lab.sql](archivos/database/072_dte_lab.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/073_dte_attempt_reviews.sql](archivos/database/073_dte_attempt_reviews.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/074_dte_review_folio_checks.sql](archivos/database/074_dte_review_folio_checks.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/075_dte_review_associations.sql](archivos/database/075_dte_review_associations.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/076_dte_retry_requests.sql](archivos/database/076_dte_retry_requests.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/077_dte_attempt_history.sql](archivos/database/077_dte_attempt_history.sql.md) — 4 candidatos
+- [database/077_dte_attempt_history.sql](archivos/database/077_dte_attempt_history.sql.md) — 5 candidatos
 - [database/078_qa_incidents.sql](archivos/database/078_qa_incidents.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/079_receipt_xml.sql](archivos/database/079_receipt_xml.sql.md) — 9 candidatos
 - [database/080_dte_sale_test.sql](archivos/database/080_dte_sale_test.sql.md) — 1 candidatos
@@ -418,15 +418,16 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/098_credit_cheques.sql](archivos/database/098_credit_cheques.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/099_credit_cheque_collections.sql](archivos/database/099_credit_cheque_collections.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/100_bank_transfer_receipts.sql](archivos/database/100_bank_transfer_receipts.sql.md) — 8 candidatos
-- [database/101_advance_dispatches.sql](archivos/database/101_advance_dispatches.sql.md) — 0 candidatos; sin cobertura detectada
+- [database/101_advance_dispatches.sql](archivos/database/101_advance_dispatches.sql.md) — 1 candidatos
 - [database/102_advance_dispatch_warranties.sql](archivos/database/102_advance_dispatch_warranties.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/103_advance_reversal_plans.sql](archivos/database/103_advance_reversal_plans.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/104_advance_reversal_executions.sql](archivos/database/104_advance_reversal_executions.sql.md) — 16 candidatos
+- [database/104_advance_reversal_executions.sql](archivos/database/104_advance_reversal_executions.sql.md) — 17 candidatos
 - [database/105_product_categories.sql](archivos/database/105_product_categories.sql.md) — 17 candidatos
 - [database/106_quote_mail_response.sql](archivos/database/106_quote_mail_response.sql.md) — 2 candidatos
 - [database/107_company_mail_settings.sql](archivos/database/107_company_mail_settings.sql.md) — 1 candidatos
 - [database/108_cash_fund_discrepancies.sql](archivos/database/108_cash_fund_discrepancies.sql.md) — 1 candidatos
 - [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
+- [scripts/check-dte52-xsd.py](archivos/scripts/check-dte52-xsd.py.md) — 1 candidatos
 - [scripts/openfactura/command.py](archivos/scripts/openfactura/command.py.md) — 1 candidatos
 - [scripts/openfactura/public-demo.json](archivos/scripts/openfactura/public-demo.json.md) — 1 candidatos
 - [scripts/openfactura/run.php](archivos/scripts/openfactura/run.php.md) — 1 candidatos
@@ -467,9 +468,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/DteCommercialRecovery.jsx](archivos/src/DteCommercialRecovery.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/DteCreditNotes.jsx](archivos/src/DteCreditNotes.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/DteDebitNotes.jsx](archivos/src/DteDebitNotes.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/DteDispatchGuides.jsx](archivos/src/DteDispatchGuides.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteDispatchGuides.jsx](archivos/src/DteDispatchGuides.jsx.md) — 1 candidatos
 - [src/DteExternalNcRegister.jsx](archivos/src/DteExternalNcRegister.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/DteGuideEmission.jsx](archivos/src/DteGuideEmission.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/DteGuideEmission.jsx](archivos/src/DteGuideEmission.jsx.md) — 1 candidatos
 - [src/DteLab.jsx](archivos/src/DteLab.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/DteLookup.jsx](archivos/src/DteLookup.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/DteNcDiscard.jsx](archivos/src/DteNcDiscard.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -607,6 +608,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/mixedRelease.browser.mjs](archivos/tests/mixedRelease.browser.mjs.md) — 1 candidatos
 - [tests/qa/company-mail.sh](archivos/tests/qa/company-mail.sh.md) — 1 candidatos
 - [tests/qa/dte-auto.sh](archivos/tests/qa/dte-auto.sh.md) — 1 candidatos
+- [tests/qa/dte52-commercial.php](archivos/tests/qa/dte52-commercial.php.md) — 1 candidatos
 - [tests/qa/quote-mail.sh](archivos/tests/qa/quote-mail.sh.md) — 1 candidatos
 - [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 2 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
@@ -615,7 +617,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 - [GET /access/branch-inventory](procesos/access_roles-get-access-branch-inventory-125.md) — 22 candidatos
 - [GET /access/roles](procesos/access_roles-get-access-roles-91.md) — 5 candidatos
-- [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-231.md) — 0 candidatos; sin cobertura detectada
+- [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-231.md) — 1 candidatos
 - [GET /sales/advance-settings](procesos/advance_reservations-get-sales-advance-settings-133.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-263.md) — 0 candidatos; sin cobertura detectada
 - [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — 28 candidatos
@@ -674,12 +676,12 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/config](procesos/dte-get-dte-config-155.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/documents](procesos/dte-get-dte-documents-179.md) — 16 candidatos
 - [POST /dte/config](procesos/dte-post-dte-config-158.md) — 0 candidatos; sin cobertura detectada
-- [POST /dte/documents](procesos/dte-post-dte-documents-189.md) — 52 candidatos
+- [POST /dte/documents](procesos/dte-post-dte-documents-189.md) — 53 candidatos
 - [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-175.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/reviews](procesos/dte_attempt_reviews-get-dte-reviews-52.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — 0 candidatos; sin cobertura detectada
 - [POST /dte/payment-policy](procesos/dte_card_policy-post-dte-payment-policy-55.md) — 0 candidatos; sin cobertura detectada
-- [GET /dte/dispatch-guides](procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md) — 15 candidatos
+- [GET /dte/dispatch-guides](procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md) — 16 candidatos
 - [GET /dte/lab](procesos/dte_lab-get-dte-lab-116.md) — 1 candidatos
 - [POST /dte/lab/emit](procesos/dte_lab-post-dte-lab-emit-126.md) — 2 candidatos
 - [POST /dte/lab/preview](procesos/dte_lab-post-dte-lab-preview-120.md) — 1 candidatos
@@ -708,7 +710,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /auth/logout](procesos/index-post-auth-logout-221.md) — 5 candidatos
 - [POST /products](procesos/index-post-products-241.md) — 22 candidatos
 - [POST /products/import](procesos/index-post-products-import-234.md) — 21 candidatos
-- [POST /sales](procesos/index-post-sales-290.md) — 66 candidatos
+- [POST /sales](procesos/index-post-sales-290.md) — 67 candidatos
 - [POST /stock/adjust](procesos/index-post-stock-adjust-486.md) — 21 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-29.md) — 22 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-97.md) — 17 candidatos

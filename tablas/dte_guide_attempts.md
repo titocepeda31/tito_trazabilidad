@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_guide_attempts | C | backend/private/dte_guide_emission.php | 112 |
+| dte_guide_attempts | C | backend/private/dte_guide_emission.php | 114 |
 | dte_guide_attempts | R | backend/private/dte_commercial_mail.php | 32 |
 | dte_guide_attempts | R | backend/private/dte_guide_emission.php | 13 |
 | dte_guide_attempts | R | backend/private/dte_guide_reconciliation.php | 40 |
@@ -18,7 +18,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 36 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 42 |
 | dte_guide_attempts | R | backend/private/dte_guide_recovery.php | 50 |
-| dte_guide_attempts | U | backend/private/dte_guide_emission.php | 116 |
+| dte_guide_attempts | U | backend/private/dte_guide_emission.php | 118 |
 | dte_guide_attempts | U | backend/private/dte_guide_recovery.php | 53 |
 
 ## Rutas candidatas

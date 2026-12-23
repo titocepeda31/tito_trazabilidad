@@ -14,9 +14,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 86 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 97 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_dispatch_guides.php | 99 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 64 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 91 |
-| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 102 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 66 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 93 |
+| dte_dispatch_guide_drafts | R | backend/private/dte_guide_emission.php | 104 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 61 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 81 |
 | dte_dispatch_guide_drafts | R | backend/private/dte_guide_reconciliation.php | 88 |

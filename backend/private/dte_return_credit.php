@@ -6,7 +6,7 @@ use Slim\Routing\RouteCollectorProxy;
 
 function registerDteReturnCreditRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/return-credit/{kind:customer_return|credit_adjustment}/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$biz=(int)$u['business_id'];$id=(int)$args['id'];$kind=$args['kind'];$db=db();
+        $u=returnActor($request);if($args['kind']!=='customer_return'&&$u['role']!=='admin')fail('Solo administrador.',403);$biz=(int)$u['business_id'];$id=(int)$args['id'];$kind=$args['kind'];$db=db();
         if(!dteNcReady($db)||!dteNcDiscardReady($db)||!dteExternalNcReady($db)||!dteVerificationReady($db))fail('Instala SQL 052–056 antes de preparar notas de crédito.',503);
         if($kind==='customer_return'){
             $source=dteOne($db,"SELECT id,sale_id,amount_clp,reason,resolution,refund_status FROM customer_returns WHERE business_id=? AND id=?",[$biz,$id]);
@@ -16,7 +16,7 @@ function registerDteReturnCreditRoutes(RouteCollectorProxy $group):void{
             $eligible=$source&&in_array($source['kind'],['return','void'],true)&&(int)$source['amount_clp']>0;
         }
         if(!$source)fail('Operación comercial no encontrada.',404);
-        $sale=(int)$source['sale_id'];$original=dteOriginalSummary($db,$biz,$sale);
+        $sale=(int)$source['sale_id'];if($u['role']!=='admin'&&!returnTaxAllowed($db,$u,$sale,$id))fail('Sin devolución autorizada.',403);$original=dteOriginalSummary($db,$biz,$sale);
         $attempt=function_exists('dteCommercialAttempt')?dteCommercialAttempt($db,$biz,$sale):null;
         $testOriginal=null;$testNote=null;
         if($kind==='customer_return'&&$eligible&&!$original&&!$attempt&&dteSaleTestReady($db)){
@@ -25,7 +25,7 @@ function registerDteReturnCreditRoutes(RouteCollectorProxy $group):void{
                 elseif((int)$row['document_type']===61){
                     $saved=dteSaleTestAttempt($db,$biz,(int)$row['id']);
                     $snap=json_decode($saved['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
-                    $testNote=$row+['matches_return'=>($snap['source_kind']??null)==='customer_return'&&(int)($snap['source_id']??0)===$id];
+                    if(($snap['source_kind']??null)==='customer_return'&&(int)($snap['source_id']??0)===$id)$testNote=$row+['matches_return'=>true];
                 }
             }
         }
@@ -34,7 +34,7 @@ function registerDteReturnCreditRoutes(RouteCollectorProxy $group):void{
             'original'=>$original?['id'=>(int)$original['id'],'document_type'=>(int)$original['document_type'],'folio'=>$original['folio'],'issue_on'=>$original['issue_on']]:null,
             'attempt'=>$attempt?['status'=>$attempt['status'],'folio'=>$attempt['folio']]:null,
             'test_original'=>$testOriginal,'test_note'=>$testNote,'test_enabled'=>dteSaleTestEnabled($biz),
-            'production_emission_enabled'=>false
+            'manual_test_allowed'=>$u['role']==='admin','production_emission_enabled'=>false
         ]);
     });
 }

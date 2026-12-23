@@ -5,11 +5,13 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/mixed_refunds.php';
+require_once __DIR__.'/return_authorizations.php';
 
 /** Devoluciones de clientes; registro interno, no reversa bancaria ni documento tributario. */
 function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
+    registerReturnAuthorizationRoutes($group);
     $group->get('/returns',static function(Request $request,Response $response): Response {
-        $admin=adminOnly($request);
+        $admin=returnActor($request);
         $st=db()->prepare('SELECT r.id,r.sale_id,r.return_kind,r.item_condition,r.resolution,r.reason,r.amount_clp,r.refund_status,r.created_at,u.email AS created_by_email FROM customer_returns r JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 100');
         $st->execute([(int)$admin['business_id']]);
         return respond($response,['returns'=>$st->fetchAll()]);
@@ -79,7 +81,7 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
     });
 
     $group->get('/returns/search',static function(Request $request,Response $response): Response {
-        $admin=adminOnly($request);$biz=(int)$admin['business_id'];
+        $admin=returnActor($request);$biz=(int)$admin['business_id'];
         $q=$request->getQueryParams()['q']??'';
         if(!is_string($q)||!mb_check_encoding($q,'UTF-8')||mb_strlen(trim($q))<1||mb_strlen(trim($q))>120)fail('Ingresa un código, serie, cliente o número de venta válido.',422);
         $q=trim($q);
@@ -108,7 +110,7 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
     });
 
     $group->get('/sales/{id:[0-9]+}/returns',static function(Request $request,Response $response,array $args): Response {
-        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$saleId=(int)$args['id'];
+        $admin=returnActor($request);$biz=(int)$admin['business_id'];$saleId=(int)$args['id'];
         $st=db()->prepare('SELECT s.id,s.status,s.created_at,s.total_clp,COALESCE(s.client_name_snapshot,ss.client_name) AS client_name FROM sales s LEFT JOIN serial_sale_snapshots ss ON ss.sale_id=s.id AND ss.business_id=s.business_id WHERE s.id=? AND s.business_id=?');
         $st->execute([$saleId,$biz]);$sale=$st->fetch();
         if(!$sale)fail('Venta no encontrada.',404);
@@ -121,10 +123,57 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         return respond($response,['sale_id'=>$saleId,'sale_status'=>$sale['status'],'sale_created_at'=>$sale['created_at'],'sale_total_clp'=>$sale['total_clp'],'mixed_payment_lines'=>mixedPaymentLines(db(),$biz,$saleId),'client_name'=>$sale['client_name'],'items'=>$items,'returns'=>$returns]);
     });
 
-    $group->post('/sales/{id:[0-9]+}/returns',static function(Request $request,Response $response,array $args): Response {
-        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$saleId=(int)$args['id'];
+    $group->post('/sales/{id:[0-9]+}/returns','executeCustomerReturn');
+
+    $group->get('/returns/{id:[0-9]+}/refund-distribution',static function(Request $request,Response $response,array $args):Response{
+        $a=returnRefundActor($request,(int)$args['id']);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();
+        $s=$db->prepare('SELECT id,sale_id,amount_clp,resolution,refund_status FROM customer_returns WHERE business_id=? AND id=?');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();
+        if(!$r)fail('Devolución no encontrada.',404);
+        $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
+        return respond($response,['mixed'=>$mixed,'amount_clp'=>(int)$r['amount_clp'],'status'=>$r['refund_status'],'payments'=>$mixed?mixedRefundAvailable($db,$biz,(int)$r['sale_id'],$id):[],'refund_lines'=>$mixed?mixedRefundStored($db,$biz,$id):[]]);
+    });
+    $group->post('/returns/{id:[0-9]+}/confirm-refund',static function(Request $request,Response $response,array $args): Response {
+        $admin=returnRefundActor($request,(int)$args['id']);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$returnId=(int)$args['id'];
         $body=requestBody($request);
-        if(array_diff(array_keys($body),['request_id','return_kind','item_condition','resolution','reason','inspection_confirmed','items','full_mixed_return']))fail('Campos de devolución no permitidos.',422);
+        $mixedRequest=array_key_exists('refund_lines',$body);
+        if(array_diff(array_keys($body),$mixedRequest?['refund_lines']:['method','reference']))fail('Campos de reembolso no permitidos.',422);
+        $method=$body['method']??null;
+        if(!$mixedRequest&&!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de reembolso inválido.',422);
+        $reference=$body['reference']??'';
+        if(!is_string($reference)||mb_strlen(trim($reference))>120)fail('Referencia inválida.',422);
+        $reference=trim($reference)?:null;
+        $db=db();
+        try{
+            $db->beginTransaction();originLockCompany($db,$biz);
+            $st=$db->prepare('SELECT id,sale_id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
+            $st->execute([$returnId,$biz]);$r=$st->fetch();$st->closeCursor();
+            if(!$r)fail('Devolución no encontrada.',404);
+            if($r['resolution']!=='refund')fail('Este caso no contempla reembolso.',409);
+            $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
+            if($mixed!==$mixedRequest)fail('El reembolso debe corresponder a los medios de la venta original.',422);
+            if($mixed){$result=mixedRefundConfirm($db,$admin,$request,$r,$body['refund_lines']);$db->commit();return respond($response,['ok'=>true,'return_id'=>$returnId]+$result);}
+            if($r['refund_status']==='confirmed'){
+                if((string)$r['refund_method']!==$method||($r['refund_reference']??null)!==$reference)
+                    fail('Reembolso confirmado con medio o referencia distintos; revisa el historial.',409);
+                $db->commit();return respond($response,['ok'=>true,'return_id'=>$returnId,'already_recorded'=>true]);
+            }
+            $cashSessionId=titoCashSessionForReceipt($db,$admin,$request);
+            $st=$db->prepare("UPDATE customer_returns SET refund_status='confirmed',refund_method=?,refund_reference=?,refunded_by=?,refund_cash_session_id=?,refunded_at=UTC_TIMESTAMP() WHERE id=? AND business_id=? AND refund_status='pending'");
+            $st->execute([$method,$reference,$uid,$cashSessionId,$returnId,$biz]);
+            if($st->rowCount()!==1)fail('Estado de reembolso inválido.',409);
+            if($method==='efectivo'&&(int)$r['amount_clp']>0)
+                titoCashRegisterExternal($db,$biz,$uid,$cashSessionId,'customer_refund',$returnId,(int)$r['amount_clp']);
+            $db->commit();
+            return respond($response,['ok'=>true,'return_id'=>$returnId,'refund_status'=>'confirmed'],200);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+}
+
+
+function executeCustomerReturn(Request $request,Response $response,array $args):Response{
+        $admin=returnActor($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$saleId=(int)$args['id'];
+        $body=$request->getAttribute('return_operation_body')??requestBody($request);
+        if(array_diff(array_keys($body),['request_id','return_kind','item_condition','resolution','reason','inspection_confirmed','items','full_mixed_return','approval_request_id']))fail('Campos de devolución no permitidos.',422);
         $rid=$body['request_id']??null;
         if(!is_string($rid)||!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',$rid))fail('Identificador de devolución inválido.',422);
         $rid=strtolower($rid);
@@ -161,6 +210,8 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         $db=db();
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
+            $voidBody=$request->getAttribute('void_request_body');
+            $authId=returnOperationAuthorize($db,$admin,$saleId,$voidBody===null?'return':'void',$voidBody??$body);
             // La fila de la venta serializa devoluciones simultáneas, y también su anulación.
             $st=$db->prepare('SELECT id,status,warehouse_id,total_clp FROM sales WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$saleId,$biz]);$sale=$st->fetch();$st->closeCursor();
@@ -237,55 +288,13 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
                 }
                 $insertItem->execute([$returnId,(int)$line['id'],$pid,$v['qty_formatted'],(int)$line['unit_price_clp'],$v['amount'],$restock?1:0]);
             }
+            returnOperationComplete($db,$admin,$authId,$returnId);
+            if($voidBody!==null){$st=$db->prepare("UPDATE sales SET status='voided',voided_by=?,voided_at=UTC_TIMESTAMP(),void_reason=? WHERE id=? AND business_id=? AND status='completed'");$st->execute([$uid,$reason,$saleId,$biz]);}
             $db->commit();
-            return respond($response,['ok'=>true,'return_id'=>$returnId,'amount_clp'=>$sum,'restocked'=>$kind==='commercial','refund_status'=>$refundStatus,'full_mixed_return'=>$full],201);
+            return respond($response,['sale_id'=>$saleId,'status'=>$voidBody===null?'completed':'voided','ok'=>true,'return_id'=>$returnId,'amount_clp'=>$sum,'restocked'=>$kind==='commercial','refund_status'=>$refundStatus,'full_mixed_return'=>$full],201);
         }catch(Throwable $e){
             if($db->inTransaction())$db->rollBack();
             throw $e;
         }
-    });
 
-    $group->get('/returns/{id:[0-9]+}/refund-distribution',static function(Request $request,Response $response,array $args):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();
-        $s=$db->prepare('SELECT id,sale_id,amount_clp,resolution,refund_status FROM customer_returns WHERE business_id=? AND id=?');$s->execute([$biz,$id]);$r=$s->fetch();$s->closeCursor();
-        if(!$r)fail('Devolución no encontrada.',404);
-        $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
-        return respond($response,['mixed'=>$mixed,'amount_clp'=>(int)$r['amount_clp'],'status'=>$r['refund_status'],'payments'=>$mixed?mixedRefundAvailable($db,$biz,(int)$r['sale_id'],$id):[],'refund_lines'=>$mixed?mixedRefundStored($db,$biz,$id):[]]);
-    });
-    $group->post('/returns/{id:[0-9]+}/confirm-refund',static function(Request $request,Response $response,array $args): Response {
-        $admin=adminOnly($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$returnId=(int)$args['id'];
-        $body=requestBody($request);
-        $mixedRequest=array_key_exists('refund_lines',$body);
-        if(array_diff(array_keys($body),$mixedRequest?['refund_lines']:['method','reference']))fail('Campos de reembolso no permitidos.',422);
-        $method=$body['method']??null;
-        if(!$mixedRequest&&!in_array($method,['efectivo','transferencia','tarjeta','otro'],true))fail('Medio de reembolso inválido.',422);
-        $reference=$body['reference']??'';
-        if(!is_string($reference)||mb_strlen(trim($reference))>120)fail('Referencia inválida.',422);
-        $reference=trim($reference)?:null;
-        $db=db();
-        try{
-            $db->beginTransaction();originLockCompany($db,$biz);
-            $st=$db->prepare('SELECT id,sale_id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
-            $st->execute([$returnId,$biz]);$r=$st->fetch();$st->closeCursor();
-            if(!$r)fail('Devolución no encontrada.',404);
-            if($r['resolution']!=='refund')fail('Este caso no contempla reembolso.',409);
-            $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
-            if($mixed!==$mixedRequest)fail('El reembolso debe corresponder a los medios de la venta original.',422);
-            if($mixed){$result=mixedRefundConfirm($db,$admin,$request,$r,$body['refund_lines']);$db->commit();return respond($response,['ok'=>true,'return_id'=>$returnId]+$result);}
-            if($r['refund_status']==='confirmed'){
-                if((string)$r['refund_method']!==$method||($r['refund_reference']??null)!==$reference)
-                    fail('Reembolso confirmado con medio o referencia distintos; revisa el historial.',409);
-                $db->commit();return respond($response,['ok'=>true,'return_id'=>$returnId,'already_recorded'=>true]);
-            }
-            $cashSessionId=titoCashSessionForReceipt($db,$admin,$request);
-            $st=$db->prepare("UPDATE customer_returns SET refund_status='confirmed',refund_method=?,refund_reference=?,refunded_by=?,refund_cash_session_id=?,refunded_at=UTC_TIMESTAMP() WHERE id=? AND business_id=? AND refund_status='pending'");
-            $st->execute([$method,$reference,$uid,$cashSessionId,$returnId,$biz]);
-            if($st->rowCount()!==1)fail('Estado de reembolso inválido.',409);
-            if($method==='efectivo'&&(int)$r['amount_clp']>0)
-                titoCashRegisterExternal($db,$biz,$uid,$cashSessionId,'customer_refund',$returnId,(int)$r['amount_clp']);
-            $db->commit();
-            return respond($response,['ok'=>true,'return_id'=>$returnId,'refund_status'=>'confirmed'],200);
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-    });
 }
-

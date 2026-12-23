@@ -7,7 +7,7 @@ export default function DteReturnCredit({request,target,onClose,onOpenDte}){
  const [testBusy,setTestBusy]=useState(false),[testError,setTestError]=useState('');
  const testLock=useRef(false);
  async function emitTest(){
-  if(testLock.current||!data?.test_enabled||data.test_note||data.test_original?.status!=='provider_confirmed')return;
+  if(data?.manual_test_allowed===false||testLock.current||!data?.test_enabled||data.test_note||data.test_original?.status!=='provider_confirmed')return;
   testLock.current=true;setTestBusy(true);setTestError('');
   try{
    const original=data.test_original;
@@ -36,7 +36,7 @@ export default function DteReturnCredit({request,target,onClose,onOpenDte}){
  <p>Original de prueba: {Number(data.test_original.document_type)===33?'Factura':'Boleta'} · Folio {data.test_original.folio||'Pendiente'}. Importe a acreditar: {pesos(data.source.amount_clp)}.</p>
  <p className="helper">Se utilizan las líneas de la devolución registrada. No vuelve a modificar stock, caja ni reembolso. Documento no oficial.</p>
  {testError&&<p role="alert" className="warning-box">{testError}</p>}
- {data.test_note?<><p className="warning-box">{data.test_note.matches_return?(data.test_note.status==='provider_confirmed'?'Nota de crédito de prueba confirmada · Folio '+data.test_note.folio:'Nota de crédito pendiente de verificar. No reemitir.'):'Ya existe una nota de crédito de prueba de otra operación de esta venta. Esta versión admite una sola nota por original.'}</p>{data.test_note.matches_return&&<DteSaleTest key={data.sale_id+'-'+data.test_note.id} request={request} saleId={data.sale_id} readOnly/>}</>:<button type="button" className="primary" disabled={testBusy||!data.test_enabled||data.test_original.status!=='provider_confirmed'} onClick={emitTest}>{testBusy?'Procesando…':'Emitir nota de crédito de prueba'}</button>}
+ {data.test_note?<><p className="warning-box">{data.test_note.matches_return?(data.test_note.status==='provider_confirmed'?'Nota de crédito de prueba confirmada · Folio '+data.test_note.folio:'Nota de crédito pendiente de verificar. No reemitir.'):'Existe una nota que requiere revisión.'}</p>{data.test_note.matches_return&&<DteSaleTest returnId={target.kind==='customer_return'?Number(target.id):null} key={data.sale_id+'-'+data.test_note.id} request={request} saleId={data.sale_id} readOnly/>}</>:data.manual_test_allowed===false?<p>Consulta el resultado automático; no reemitir manualmente.</p>:<button type="button" className="primary" disabled={testBusy||!data.test_enabled||data.test_original.status!=='provider_confirmed'} onClick={emitTest}>{testBusy?'Procesando…':'Emitir nota de crédito de prueba'}</button>}
  </div>:!data.original?<><p className="warning-box">{data.attempt?'Existe un intento comercial sin original conciliado. Resuelve ese intento antes de preparar la nota.':'No hay factura o boleta original registrada. Vincula el documento que corresponda antes de preparar la nota.'}</p><button type="button" className="ghost" onClick={()=>onOpenDte(data.sale_id)}>Ver documentos de la venta</button></>:<>
  <p>Documento original: tipo {data.original.document_type} · Folio {data.original.folio} · {data.original.issue_on}</p>
  <DteCreditNotes key={data.original.id+'-'+target.kind+'-'+target.id} request={request} originalId={data.original.id} sourceFilter={{kind:target.kind,id:target.id}}/>

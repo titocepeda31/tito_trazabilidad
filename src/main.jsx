@@ -317,7 +317,7 @@ function App() {
     if(!token||user?.custom_role){setStaffPermissions({can_approve_discounts:false,can_sell_credit:false});return;}
     let alive=true;
     api('/account/staff-permissions',{token}).then(data=>{
-      if(alive)setStaffPermissions({can_approve_discounts:data.can_approve_discounts===true,can_sell_credit:data.can_sell_credit===true});
+      if(alive)setStaffPermissions({can_approve_discounts:data.can_approve_discounts===true,can_sell_credit:data.can_sell_credit===true,can_return_without_approval:data.can_return_without_approval===true,can_approve_returns:data.can_approve_returns===true,can_approve_cancellations:data.can_approve_cancellations===true,can_cancel_without_approval:data.can_cancel_without_approval===true});
     }).catch(()=>{if(alive)setStaffPermissions({can_approve_discounts:false,can_sell_credit:false});});
     return ()=>{alive=false;};
   },[token,page]);
@@ -407,7 +407,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
@@ -494,10 +494,10 @@ function App() {
         {page==='usuarios' && isAdmin && <UsersPanel request={request} notify={notify} ownId={Number(user?.id)} />}
         {page==='roles' && isAdmin && <RolesPanel request={request} />}
         {page==='cuenta' && <AccountPanel user={user} request={request} notify={notify} onPasswordChanged={()=>{endSession();setPage('inicio');notify('Contraseña actualizada. Inicia sesión nuevamente.','success');}} />}
-        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
+        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} canRequestReturns={isAdmin||user?.role==='cashier'} canVoidDirect={isAdmin||staffPermissions.can_cancel_without_approval===true} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify} initialCase={managementTarget?.page==='servicio'?managementTarget.id:null}/>}
-        {page==='devoluciones' && isAdmin && <ReturnsPanel documentScope={String(user?.business_id)+':'+String(user?.id)} sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
+        {page==='devoluciones' && <ReturnsPanel isAdmin={isAdmin} actorId={Number(user?.id)} permissions={staffPermissions} documentScope={String(user?.business_id)+':'+String(user?.id)} sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel initialAlerts={managementTarget?.page==='clientes'&&managementTarget.alerts?managementTarget:null} initialCollection={managementTarget?.page==='clientes'?managementTarget.id:null} request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
         {page==='cotizaciones' && isAdmin && <QuotesPanel initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
         {page==='cotizaciones' && user?.role==='cashier' && !user?.custom_role && <SellerQuotePanel request={request}/> }
@@ -1213,7 +1213,7 @@ function timeChile(raw) {
     : String(raw);
 }
 
-function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte,onStartReturn,businessName}) {
+function SalesPanel({sales,onRefresh,request,notify,canVoid,canRequestReturns,canVoidDirect,onOpenDte,onIssueDte,onStartReturn,businessName}) {
   const [detail,setDetail]=useState(null);
   const [salesSection,setSalesSection]=useState('history');
   const [discountAuthorization,setDiscountAuthorization]=useState(null);
@@ -1254,7 +1254,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
       setDetail(sale);
       setDiscountAuthorization(null);
       setReturnCount(null);
-      if(canVoid){
+      if(canRequestReturns){
         try{const info=await request('/sales/'+id+'/returns');setReturnCount((info.returns||[]).length);}
         catch(e){if(e.status!==404)notify('No se pudo revisar el historial de devoluciones: '+e.message,'error');}
       }
@@ -1276,15 +1276,18 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
     e.preventDefault();
     if(!voidTarget)return;
     if(creditSales[voidTarget.id]){notify('Las ventas a crédito no pueden anularse directamente mientras exista una cuenta por cobrar.','error');return;}
-    if(returnCount===null||returnCount>0){notify('Esta venta tiene devoluciones o no se pudo verificar su estado. No se puede anular por completo.','error');return;}
+    if(returnCount===null){notify('No se pudo verificar el estado de devoluciones.','error');return;}
     const f=new FormData(e.currentTarget);
     const reason=String(f.get('reason')||'').trim();
     if(reason.length<5){notify('El motivo debe contener al menos 5 caracteres.','error');return;}
     if(voidTarget.serial_client_name&&f.get('serial_inspection_confirmed')!=='on'){notify('Confirma la recepción física y estado de todas las series vendidas.','error');return;}
-    if(!window.confirm('¿Anular la venta #'+voidTarget.id+' y reponer todo su stock? No se reembolsará dinero ni se anularán documentos tributarios.'))return;
+    if(!window.confirm((canVoidDirect?'¿Confirmar anulación':'¿Solicitar autorización para anular')+' de la venta #'+voidTarget.id+'? Solo se procesa el saldo no devuelto. Si corresponde, se solicitará NC en desarrollo; el reembolso se registra por separado.'))return;
     setBusy(true);
     try{
-      const result=await request('/sales/'+voidTarget.id+'/void',{method:'POST',body:{reason,...(voidTarget.serial_client_name?{serial_inspection_confirmed:f.get('serial_inspection_confirmed')==='on'}:{})}});
+      const payload={request_id:newId(),reason,serial_inspection_confirmed:f.get('serial_inspection_confirmed')==='on'};
+      const result=await request('/sales/'+voidTarget.id+(canVoidDirect?'/void':'/return-requests'),{method:'POST',body:canVoidDirect?payload:{operation_kind:'void',payload}});
+      if(!canVoidDirect){notify('Solicitud pendiente de aprobación. No se modificó la venta ni el stock.','success');setVoidTarget(null);return;}
+      if(result.return_id){const tax=await emitDevelopmentDocument(request,{saleId:Number(result.sale_id),documentType:61,returnId:Number(result.return_id),requestId:payload.request_id});notify(tax.message,tax.status==='provider_confirmed'?'success':'info');}
       setVoidTarget(null);
       notify('Venta #'+result.sale_id+' anulada. Stock repuesto; comprueba cualquier devolución de dinero por separado.','success');
       await onRefresh();
@@ -1328,8 +1331,8 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
       </div>
       {canVoid&&detail.sale.status!=='voided'&&creditSales[detail.sale.id]&&<p className="warning-box">Esta venta es a crédito. Para registrar una devolución, una anulación completa o un reembolso, usa Más → Clientes → Documentos por cobrar → Ver / gestionar. Allí se ajustan conjuntamente deuda e inventario.</p>}
 
-      {canVoid&&detail.sale.status!=='voided'&&!creditSales[detail.sale.id]&&<div className="sale-return-actions"><button className="primary wide" type="button" disabled={busy} onClick={()=>{setDetail(null);onStartReturn(detail.sale.id);}}>↩ Registrar devolución de productos</button>
-        {returnCount===0?<button className="ghost wide danger-button" disabled={busy} onClick={()=>setVoidTarget(detail.sale)}>Anular esta venta y reponer todo el stock</button>:<p className="helper">{returnCount>0?'Esta venta ya tiene devoluciones: no corresponde una anulación total.': 'La anulación total requiere verificar el historial de devoluciones en la API.'}</p>}
+      {canRequestReturns&&detail.sale.status!=='voided'&&!creditSales[detail.sale.id]&&<div className="sale-return-actions"><button className="primary wide" type="button" disabled={busy} onClick={()=>{setDetail(null);onStartReturn(detail.sale.id);}}>↩ Registrar devolución de productos</button>
+        {returnCount!==null?<button className="ghost wide danger-button" disabled={busy} onClick={()=>setVoidTarget(detail.sale)}>{canVoidDirect?'Anular venta (solo saldo pendiente)':'Solicitar anulación de venta'}</button>:<p className="helper">Comprueba primero las devoluciones de la venta.</p>}
       </div>}
       <p className="helper">Registro interno de venta. No reemplaza boleta o factura del SII.</p>
       </div>
@@ -1337,7 +1340,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
     {voidTarget&&<Modal className="sale-void-dialog" title={'Anular venta #'+voidTarget.id} onClose={()=>setVoidTarget(null)}>
       <div className="warning-box"><strong>Operación irreversible desde Tito POS</strong><p>Se mantendrá el registro y se devolverán las cantidades al inventario una sola vez. No hay reembolso bancario ni anulación de boletas SII.</p></div>
       <form className="formstack" onSubmit={voidSale}>
-        {voidTarget.serial_client_name&&<label className="sales-inspection-check"><input type="checkbox" name="serial_inspection_confirmed" required/> Confirmo que recibí físicamente todas las series de la venta, están completas y aptas para reventa.</label>}
+        {<label className="sales-inspection-check"><input type="checkbox" name="serial_inspection_confirmed" required/> Confirmo que recibí físicamente todos los productos pendientes de devolver, incluidas sus series, y están aptos para reventa.</label>}
         <label>Motivo de anulación<textarea name="reason" required minLength="5" maxLength="250" rows="3" placeholder="Ej. Venta registrada por error"/></label>
         <button className="primary wide" disabled={busy}>{busy?'Procesando…':'Confirmar anulación'}</button>
       </form>
@@ -1430,6 +1433,10 @@ function UsersPanel({request,notify,ownId}) {
     }catch(error){notify('No se actualizaron los permisos: '+error.message,'error');}
     finally{setBusy(false);}
   }
+  async function changeReturnPermission(person,key,enabled){
+    if(!window.confirm((enabled?'¿Habilitar':'¿Revocar')+' este permiso de devolución para '+person.email+'?'))return;
+    setBusy(true);try{const keys=['can_return_without_approval','can_approve_returns','can_approve_cancellations','can_cancel_without_approval'];const body=Object.fromEntries(keys.map(k=>[k,k===key?enabled:Number(person[k])===1]));await request('/staff/return-permissions/'+person.id,{method:'POST',body});await loadStaff();notify('Permisos de devolución actualizados.','success');}catch(e){notify(e.message,'error');}finally{setBusy(false);}
+  }
   async function create(e) {
     e.preventDefault();
     const f=new FormData(e.currentTarget);
@@ -1474,7 +1481,7 @@ function UsersPanel({request,notify,ownId}) {
       {staffError&&<p className="warning-box" role="alert">Permisos: {staffError}</p>}
       <div className="table-wrap"><table className="users-compact-table"><thead><tr><th scope="col">N.º</th><th scope="col">Usuario</th><th>Sucursal de caja</th><th>Comisión</th><th>Permisos especiales</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{filtered.map((u,index)=>{
         const c=commissions.index.get(Number(u.id)),staffUser=staffIndex.get(Number(u.id)),active=Number(u.is_active)===1;
-        const permissionText=u.role==='admin'?'Administrador':!delegationAvailable||!staffUser?'No disponible':!active?'Inactivo':[Number(staffUser.can_approve_discounts)===1?'Descuentos':null,Number(staffUser.can_sell_credit)===1?'Fiados':null].filter(Boolean).join(' · ')||'Sin delegaciones';
+        const permissionText=u.role==='admin'?'Administrador':!delegationAvailable||!staffUser?'No disponible':!active?'Inactivo':[Number(staffUser.can_approve_discounts)===1?'Descuentos':null,Number(staffUser.can_sell_credit)===1?'Fiados':null,Number(staffUser.can_return_without_approval)===1?'Devoluciones':null,Number(staffUser.can_approve_returns)===1?'Aprobar devoluciones':null,Number(staffUser.can_approve_cancellations)===1?'Aprobar anulaciones':null,Number(staffUser.can_cancel_without_approval)===1?'Anular ventas':null].filter(Boolean).join(' · ')||'Sin delegaciones';
         return <tr key={u.id}><td className="users-row-number" data-label="N.º">{index+1}</td><td data-label="Usuario"><strong>{u.email}</strong><small className="sub">{u.role==='admin'?'Administrador':'Cajero / vendedor'}{Number(u.id)===ownId?' · Tu cuenta':''}</small></td><td data-label="Sucursal de caja">{locationLabel(u)}</td><td data-label="Comisión"><button type="button" className="ghost mini users-cell-link" disabled={userBusy} aria-label={'Comisión de '+u.email} onClick={()=>openUser(u.id,'commission')}>{commissions.loading?'…':!commissions.available?'No disponible':commissionPct(c?.commission_bps)}</button></td><td data-label="Permisos especiales"><button type="button" className="ghost mini users-cell-link" disabled={userBusy} aria-label={'Permisos de '+u.email} onClick={()=>openUser(u.id,'permissions')}>{permissionText}</button></td><td data-label="Estado"><span className={'pill '+(active?'green':'amber')}>{active?'Activo':'Desactivado'}</span></td><td data-label="Acciones"><button type="button" className="ghost mini" disabled={userBusy} aria-label={'Gestionar '+u.email} onClick={()=>openUser(u.id)}>Gestionar</button><button type="button" className="ghost mini" disabled={userBusy} aria-label={'Cambiar contraseña de '+u.email} onClick={()=>openUser(u.id,'password')}>Contraseña</button></td></tr>;
       })}</tbody></table>{loading&&<Empty text="Cargando usuarios…"/>}{!loading&&!filtered.length&&<Empty text={users.length?'No hay coincidencias.':'No hay usuarios registrados.'}/>}</div>
     </section>
@@ -1487,7 +1494,7 @@ function UsersPanel({request,notify,ownId}) {
         <label>Sucursal de caja<select value={managed.sales_warehouse_id||''} disabled={userBusy||Number(managed.is_active)!==1||!salesLocations.length} onChange={e=>changeSalesLocation(managed,Number(e.target.value))}><option value="" disabled>Automática si existe una sola ubicación de caja</option>{salesLocations.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select></label></div><div className="inline-actions"><button className="ghost mini" disabled={userBusy||Number(managed.id)===ownId} onClick={()=>update(managed.id,{is_active:!Number(managed.is_active)},'¿Cambiar el estado de '+managed.email+'?')}>{Number(managed.is_active)?'Desactivar usuario':'Activar usuario'}</button></div></section>}
         {detailTab==='password'&&resetUser&&<section><h3>Cambiar contraseña</h3><form className="catalog-form" onSubmit={reset}><PasswordField label="Nueva contraseña" minLength={12} maxLength={72} name="password" required autoComplete="new-password"/><PasswordField label="Repetir nueva contraseña" minLength={12} maxLength={72} name="confirm" required autoComplete="new-password"/><div className="catalog-form-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>selectDetailTab('access')}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Actualizar contraseña'}</button></div></form></section>}
         {detailTab==='commission'&&<section><h3>Comisión de venta</h3>{commissions.error&&<p role="alert" className="warning-box">{commissions.error}</p>}<p>{!commissions.available?'No disponible':commissionPct(managedCommission?.commission_bps)}</p><div className="inline-actions"><button className="ghost mini" disabled={userBusy||commissions.loading||!commissions.available||Number(managed.is_active)!==1} onClick={()=>commissions.openEdit(managed,managedCommission)}>Cambiar porcentaje</button><button className="ghost mini" disabled={userBusy||!commissions.available} onClick={()=>commissions.readHistory(managed)}>Actualizar historial</button></div>{commissions.editor}{commissions.historyView}</section>}
-        {detailTab==='permissions'&&<section><h3>Permisos especiales</h3>{managed.role==='admin'?<p className="muted">El administrador tiene permisos de su rol; no necesita delegaciones de cajero.</p>:!delegationAvailable||!managedStaff?<p className="muted">No se pudieron consultar los permisos de este usuario.</p>:<><div className="user-permission-list"><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_approve_discounts)===1} onChange={e=>changeDelegation(managedStaff,'can_approve_discounts',e.target.checked)}/>Autorizar descuentos propios</label><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_sell_credit)===1} onChange={e=>changeDelegation(managedStaff,'can_sell_credit',e.target.checked)}/>Registrar fiados</label></div><p className="helper">No permite editar catálogo, autorizar clientes nuevos ni modificar límites de crédito.</p></>}</section>}
+        {detailTab==='permissions'&&<section><h3>Permisos especiales</h3>{managed.role==='admin'?<p className="muted">El administrador tiene permisos de su rol; no necesita delegaciones de cajero.</p>:!delegationAvailable||!managedStaff?<p className="muted">No se pudieron consultar los permisos de este usuario.</p>:<><div className="user-permission-list"><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_approve_discounts)===1} onChange={e=>changeDelegation(managedStaff,'can_approve_discounts',e.target.checked)}/>Autorizar descuentos propios</label><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_sell_credit)===1} onChange={e=>changeDelegation(managedStaff,'can_sell_credit',e.target.checked)}/>Registrar fiados</label>{[['can_return_without_approval','Realizar devoluciones sin aprobación'],['can_approve_returns','Aprobar devoluciones de otros'],['can_approve_cancellations','Aprobar anulaciones de otros'],['can_cancel_without_approval','Anular ventas sin aprobación (incluye propias)']].map(([key,label])=><label className="staff-switch" key={key}><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1||!managedStaff.return_permissions_ready} checked={Number(managedStaff[key])===1} onChange={e=>changeReturnPermission(managedStaff,key,e.target.checked)}/>{label}</label>)}{!managedStaff.return_permissions_ready&&<p className="helper">Permisos de devolución pendientes de instalación autorizada de SQL109.</p>}</div><p className="helper">No permite editar catálogo, autorizar clientes nuevos ni modificar límites de crédito.</p></>}</section>}
       </div></section>
     </div>}
     {showActivity&&<section className="panel pad catalog-editor"><h3 ref={detailHeading} tabIndex={-1}>Actividad de autorizaciones</h3>

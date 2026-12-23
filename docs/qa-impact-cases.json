@@ -2534,14 +2534,17 @@
     {
       "id": "DTE-AUTO-DEV",
       "group": "Facturación",
-      "expected": "Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos",
+      "expected": "Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos; permisos de devolución/aprobación/anulación independientes, no autoaprobación, NC sucesivas acumuladas y anulación de saldo restante",
       "routes": [
         "/sales/{id}/dte-test/auto"
       ],
       "tables": [
         "sales",
         "customer_returns",
-        "dte_sale_test_attempts"
+        "dte_sale_test_attempts",
+        "return_staff_permissions",
+        "return_permission_changes",
+        "return_operation_requests"
       ],
       "files": [
         "src/developmentEmission.js",
@@ -2549,7 +2552,9 @@
         "src/ReturnsPanel.jsx",
         "backend/private/dte_sale_test.php",
         "tests/developmentEmission.test.js",
-        "tests/qa/dte-auto.sh"
+        "tests/qa/dte-auto.sh",
+        "backend/private/return_authorizations.php",
+        "tests/qa/return-authorizations.sh"
       ],
       "priority": "sandbox",
       "module_files": [

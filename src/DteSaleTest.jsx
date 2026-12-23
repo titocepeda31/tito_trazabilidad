@@ -9,15 +9,15 @@ function TestDocumentDraft({preview,busy,onCancel,onConfirm}){
  const d=preview.payload?.dte,h=d?.Encabezado;
  return <div className="receipt-item formstack"><h3>Borrador · {names[preview.document_type]}</h3><p className="helper">Sin folio definitivo ni validez tributaria. Solo ambiente de desarrollo; aún no se ha enviado al proveedor.</p><p><strong>Emisor de prueba:</strong> {h?.Emisor?.RznSoc||h?.Emisor?.RznSocEmisor||''} {h?.Emisor?.RUTEmisor||''}</p><p><strong>Receptor de prueba:</strong> {h?.Receptor?.RznSocRecep||'Datos de ensayo configurados'} {h?.Receptor?.RUTRecep||''}</p><div className="table-wrap"><table style={{minWidth:0}}><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio documento</th><th>Monto documento</th></tr></thead><tbody>{(Array.isArray(d?.Detalle)?d.Detalle:[]).map((l,i)=><tr key={i}><td>{l.NmbItem}</td><td>{quantityLabel(l.QtyItem)}</td><td>{l.PrcItem}</td><td>{pesos(l.MontoItem)}</td></tr>)}</tbody></table></div>{[['Neto','MntNeto'],['Exento','MntExe'],['IVA','IVA'],['Total','MntTotal']].map(([label,key])=>h?.Totales?.[key]!=null&&<div className="receipt-total" key={key}><span>{label}</span><strong>{pesos(h.Totales[key])}</strong></div>)}<div className="inline-actions"><button type="button" className="ghost" disabled={busy} onClick={onCancel}>Cancelar borrador</button><button type="button" className="primary" disabled={busy||!preview.enabled} onClick={onConfirm}>Confirmar emisión de prueba</button></div></div>;
 }
-export default function DteSaleTest({request,saleId,checkoutType=null,onBusyChange,readOnly=false,creditOnly=false,automaticResult=null}){
+export default function DteSaleTest({request,saleId,checkoutType=null,onBusyChange,readOnly=false,creditOnly=false,automaticResult=null,returnId=null}){
  const [data,setData]=useState(null),[type,setType]=useState(creditOnly?'61':checkoutType==='39'?'39':'33'),[qty,setQty]=useState({}),[preview,setPreview]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
  const [pdf,setPdf]=useState(null);
 
  const root='/sales/'+saleId+'/dte-test';
- async function load(){const r=await request(root);if(r.environment!=='development'||r.production_enabled!==false)throw Error('Ambiente no reconocido.');setData(r);if(!checkoutType&&r.attempts.some(a=>Number(a.document_type)!==61))setType('61');return r;}
+ async function load(){const r=await request(root);if(r.environment!=='development'||r.production_enabled!==false)throw Error('Ambiente no reconocido.');if(returnId!==null)r.attempts=r.attempts.filter(a=>Number(a.document_type)!==61||Number(a.return_id)===Number(returnId));setData(r);if(!checkoutType&&r.attempts.some(a=>Number(a.document_type)!==61))setType('61');return r;}
  async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);onBusyChange?.(true);setError('');try{await fn();}catch(e){setError(e.message||'No se pudo completar la prueba.');}finally{lock.current=false;setBusy(false);onBusyChange?.(false);}}
- useEffect(()=>{setData(null);setPreview(null);setQty({});setType(creditOnly?'61':checkoutType==='39'?'39':'33');void run(load);},[saleId,checkoutType,creditOnly]);
+ useEffect(()=>{setData(null);setPreview(null);setQty({});setType(creditOnly?'61':checkoutType==='39'?'39':'33');void run(load);},[saleId,checkoutType,creditOnly,returnId]);
  const original=data?.attempts.find(a=>[33,39].includes(Number(a.document_type)));
  const note=data?.attempts.find(a=>Number(a.document_type)===61);
  const canPrepare=automaticResult?.status!=='sending'&&!readOnly&&data?.ready&&!note&&(!creditOnly||!!original&&data.enabled===true)&&(!original||(!checkoutType&&original.status==='provider_confirmed'&&original.xml_sha256));

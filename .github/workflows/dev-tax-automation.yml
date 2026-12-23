@@ -3,6 +3,16 @@ on:
   pull_request:
     paths:
       - 'backend/private/dte_sale_test.php'
+      - 'backend/private/return_authorizations.php'
+      - 'backend/private/customer_returns.php'
+      - 'backend/private/catalog_maintenance.php'
+      - 'backend/private/delegated_permissions.php'
+      - 'database/109_return_authorizations.sql'
+      - 'tests/qa/return-authorizations.sh'
+      - 'scripts/check-sql109.sh'
+      - 'tests/developmentReturn.browser.mjs'
+      - 'tests/development-return.fixture.jsx'
+      - 'src/main.jsx'
       - 'src/developmentEmission.js'
       - 'src/ReturnsPanel.jsx'
       - 'tests/qa/dte-auto.sh'
@@ -22,5 +32,15 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, dom, curl
           coverage: none
+      - run: php tests/qa/return-approval-policy.php
       - name: Existing schema and HTTP regressions with simulated provider
         run: bash tests/qa/check-schema.sh
+
+  mysql-return-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-sql109.sh

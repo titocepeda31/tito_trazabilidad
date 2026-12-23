@@ -35,6 +35,8 @@ sql < database/108_cash_fund_discrepancies.sql
 sql < database/108_cash_fund_discrepancies.sql
 test "$(sql -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies'")" = 4
 test "$(sql -e "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies' AND NON_UNIQUE=0")" = 2
+sql < database/109_return_authorizations.sql
+sql < database/109_return_authorizations.sql
 sql < tests/qa/fixtures/rt014-seed.sql
 test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
 test "$(sql -e "SELECT COUNT(*) FROM users")" = 3
@@ -702,6 +704,7 @@ expect_status 200 "$token" /sales "$pilot_sale"
 echo 'RT011 actual company pilot: cash/transfer isolated, card/discount/reference guards, replay, stock/cash and deactivation passed'
 
 source tests/qa/dte-auto.sh
+source tests/qa/return-authorizations.sh
 
 if [[ "${QA_DTE52:-}" = 1 ]]; then
   php tests/qa/dte52-commercial.php "${auto_sales[5]}"

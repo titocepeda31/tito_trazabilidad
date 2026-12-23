@@ -90,8 +90,8 @@ for i in 0 1; do
   test "$(sql -e "SELECT JSON_EXTRACT(snapshot_json,'$.reference_code') FROM dte_sale_test_attempts WHERE id=$nid")" = "$((i==0?3:1))"
   test "$(auto_invariant)" = "$before_note"
   test "$(sql -e "SELECT refund_status FROM customer_returns WHERE id=$reid")" = pending
-  # One note per original remains a hard restriction, no automatic second partial.
-  expect_status 409 "$token" "/sales/$sid/dte-test/auto" "$(auto_request 61 | jq '.return_id=999999')"
+  # Unknown recorded return cannot reuse a previous note.
+  expect_status 404 "$token" "/sales/$sid/dte-test/auto" "$(auto_request 61 | jq '.return_id=999999')"
 done
 test "$(wc -l < "$QA_DTE_SEND_LOG")" = 4
 # Non-eligible source, foreign source, arbitrary quantities; no provider calls.

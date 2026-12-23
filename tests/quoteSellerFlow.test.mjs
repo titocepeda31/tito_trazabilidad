@@ -3,7 +3,8 @@ import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
-import {unlinkSync} from 'node:fs';
+import {unlinkSync,readFileSync} from 'node:fs';
+import {terminalVerified,cashSessionVerified,mustVerifyTerminalBeforeMutation} from '../src/terminalSalesGate.js';
 import {build} from 'esbuild';
 const root=process.env.QUOTE_UI_TEST_ROOT||process.cwd();
 const output=resolve(root,'.quote-seller-test.cjs');
@@ -45,4 +46,19 @@ test('search and status filters reach server history beyond the first page',asyn
  await act(async()=>{r.root.findByProps({'aria-label':'Buscar cotizaciones'}).props.onChange({target:{value:'Cliente antiguo'}});await new Promise(r=>setTimeout(r,230));});
  await act(async()=>{r.root.findByType('select').props.onChange({target:{value:'accepted'}});await new Promise(r=>setTimeout(r,230));});
  assert.ok(reads.some(p=>p.includes('q=Cliente+antiguo')&&p.includes('status=accepted')));await act(async()=>r.unmount());
+});
+
+// Exercise App's actual preflight function without mounting the unrelated workspace.
+test('App quote gate blocks before POST, never redirects or retries, including a late drawer closure',async()=>{
+ const source=readFileSync('src/main.jsx','utf8');const start=source.indexOf('  async function request(path, options = {}) {');const end=source.indexOf('  async function refresh(',start);assert.ok(start>0&&end>start);
+ const status={feature_ready:true,access_mode:'user',location:{warehouse_id:901}};
+ const openCash={warehouse_id:901,session:{status:'open',id:1,drawer_id:1,warehouse_id:901}};
+ let cash={session:null},calls=[],redirects=0,lateClose=false;
+ class ApiError extends Error{constructor(message,status){super(message);this.status=status;}}
+ const api=async(path,options)=>{calls.push([path,options]);if(path==='/account/terminal-status')return status;if(path==='/cash/current')return cash;if(lateClose){cash={session:null};throw new ApiError('Abre tu turno de caja',409);}return {ok:true};};
+ const deps={api,token:'QA-only',setTerminalStatus:()=>{},setCashStatus:()=>{},terminalVerified,cashSessionVerified,mustVerifyTerminalBeforeMutation,ApiError,goCash:()=>{redirects++;},endSession:()=>{}};
+ const request=new Function(...Object.keys(deps),source.slice(start,end)+';return request;')(...Object.values(deps));
+ await assert.rejects(request('/quotes/41/convert',{method:'POST',body:{}}),e=>e.code==='QUOTE_CASH_CLOSED');assert.equal(redirects,0);assert.equal(calls.filter(([p])=>p==='/quotes/41/convert').length,0);
+ cash=openCash;calls=[];await request('/quotes/41/convert',{method:'POST',body:{}});assert.equal(calls.filter(([p])=>p==='/quotes/41/convert').length,1);
+ lateClose=true;calls=[];await assert.rejects(request('/quotes/41/convert',{method:'POST',body:{}}),e=>e.code==='QUOTE_CASH_CLOSED');assert.equal(calls.filter(([p])=>p==='/quotes/41/convert').length,1);assert.equal(redirects,0);
 });

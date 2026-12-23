@@ -4,7 +4,7 @@ declare(strict_types=1);
 if(getenv('GITHUB_ACTIONS')!=='true')throw new RuntimeException('CI only');
 require __DIR__.'/../../backend/vendor/autoload.php';
 ob_start();require __DIR__.'/../../backend/tests/dte_guide_transport_schema_test.php';ob_end_clean();
-foreach(['dte_tax','quotes','serials','reservations','warehouses','cash_register','warranties','receipt_xml','advance_fulfillment','advance_reservations','advance_reversals','advance_warranties','advance_dispatches','dte_attempt_history','dte_guide_recovery','dte_commercial_emission'] as $m)require_once __DIR__.'/../../backend/private/'.$m.'.php';
+foreach(['origin_catalog','dte_originals','dte_sale_test','dte_tax','quotes','serials','reservations','warehouses','cash_register','warranties','receipt_xml','advance_fulfillment','advance_reservations','advance_reversals','advance_warranties','advance_dispatches','dte_attempt_history','dte_guide_recovery','dte_commercial_emission'] as $m)require_once __DIR__.'/../../backend/private/'.$m.'.php';
 $db=db();if($db->query('SELECT DATABASE()')->fetchColumn()!=='tito_qa')throw new RuntimeException('Disposable QA database required');
 function gc(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
 function gr(callable $fn,int $code=409):void{try{$fn();}catch(HttpError $e){gc($e->status===$code,'Unexpected rejection '.$e->getMessage());return;}throw new RuntimeException('Expected guide rejection');}

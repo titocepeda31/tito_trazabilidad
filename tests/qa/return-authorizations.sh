@@ -37,6 +37,13 @@ expect_status 409 "$cashier" "/sales/$rsale/returns" "$(jq '.items[0].quantity=2
 expect_status 200 "$token" /staff/return-permissions/13 "$(return_permissions false false false)"
 expect_status 403 "$cashier" "/sales/$rsale/returns" "$approved"
 expect_status 200 "$token" /staff/return-permissions/13 "$(return_permissions false true false)"
+# A later custom restricted role also revokes outstanding approval authority.
+expect_status 200 "$token" /access/roles '{"name":"QA restricted approver","permissions":["inventory.view"]}'
+restricted=$(jq -er '.id' "$qa_tmp/response.json")
+expect_status 200 "$token" /access/users/13/role "$(jq -nc --argjson id "$restricted" '{role_id:$id}')"
+expect_status 403 "$cashier" "/sales/$rsale/returns" "$approved"
+expect_status 200 "$token" /access/users/13/role '{"role_id":null}'
+manager=$(login manager-a@example.invalid)
 sql -e "UPDATE return_operation_requests SET decided_at=UTC_TIMESTAMP()-INTERVAL 25 HOUR WHERE id=$req"
 expect_status 409 "$cashier" "/sales/$rsale/returns" "$approved"
 sql -e "UPDATE return_operation_requests SET decided_at=UTC_TIMESTAMP() WHERE id=$req"

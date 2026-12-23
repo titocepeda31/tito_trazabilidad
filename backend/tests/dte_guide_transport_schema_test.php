@@ -31,6 +31,7 @@ transportCheck(dteGuideEmissionEnabled(1)===false);
 echo "OK guía: fechas SII en Transporte, conciliación y bloqueo de emisión\n";
 
 // SII DTE_v10: at most 60 Detalle, Patente and PatenteCarro length <= 8.
+require_once __DIR__.'/../private/currency_units.php';
 require_once __DIR__.'/../private/dte_credit_notes.php';
 require_once __DIR__.'/../private/dte_dispatch_guides.php';
 $sourceLine=['sale_item_id'=>1,'product_id'=>2,'quantity'=>'1.000','subtotal_clp'=>1190,'serial_numbers'=>[],'serial_control'=>0,'product_name'=>'DEMO','sku'=>'QA'];

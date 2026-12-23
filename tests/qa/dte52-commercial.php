@@ -56,3 +56,35 @@ $db->prepare('UPDATE dte_guide_attempts SET payload_json=?,payload_sha256=? WHER
 gc(invariants($db)===$before,'Invalid guide evidence preserves commercial operation');
 gc(!dteGuideEmissionEnabled(1)&&!dteCommercialEmissionEnabled(1)&&!advanceDispatchEnabled(),'All official and advance-dispatch gates remain closed');
 echo "DTE52 COMMERCIAL: dispatch/client/warehouse/lines, foreign company, uncertain/duplicate guards, later invoice reference and zero repeated inventory/cash PASSED\n";
+
+// Exercise the EXISTING advance domain transaction without opening its HTTP gate.
+// Advance flow is invoice-before-delivery; it is not the guide-before-invoice flow above.
+$advanceSale=insertQa($db,'sales',['business_id'=>1,'sold_by'=>$uid,'request_id'=>dteSandboxUuid(),'payment_method'=>'efectivo','total_clp'=>2380,'warehouse_id'=>901,'client_id'=>$client['id'],'client_name_snapshot'=>$client['name'],'client_rut_snapshot'=>$client['rut'],'customer_mode'=>'registered','direct_payload_hash'=>str_repeat('e',64)]);
+$advanceLine=insertQa($db,'sale_items',['sale_id'=>$advanceSale,'product_id'=>901,'product_name_snapshot'=>'Producto QA','quantity'=>'2.000','unit_price_clp'=>1190,'subtotal_clp'=>2380]);
+$db->beginTransaction();$advanceRes=advanceReserveRecordedSale($db,1,$advanceSale,$uid,dteSandboxUuid());advanceWarrantyRecordTerms($db,1,$advanceSale);$db->commit();
+$actor=['id'=>$uid,'business_id'=>1,'role'=>'admin'];$request=(new Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('POST','http://localhost/qa');
+$part=advanceDispatchInput(['request_id'=>dteSandboxUuid(),'warehouse_id'=>901,'items'=>[['product_id'=>901,'quantity'=>'1.000']]]);
+$stockBefore=(float)$db->query('SELECT stock_qty FROM products WHERE id=901')->fetchColumn();
+// No invoice proof -> no physical movement or delivery header.
+gr(fn()=>advancePersistDispatch($db,$actor,$advanceRes,$part,$request));
+gc((float)$db->query('SELECT stock_qty FROM products WHERE id=901')->fetchColumn()===$stockBefore,'Failed advance delivery preserves stock');
+$db->beginTransaction();$built=dteSaleTestBuild($db,1,$advanceSale,33,[]);$db->rollBack();
+$body=dteSandboxJson($built['payload']);$snap=dteSandboxJson($built['snapshot']);$issuer=$built['payload']['dte']['Encabezado']['Emisor']['RUTEmisor'];
+$xml=dteLabFetch(['payload_json'=>$body,'folio'=>990033],'xml','QA-LOCAL-MOCK');
+$invoiceAttempt=insertQa($db,'dte_sale_test_attempts',['business_id'=>1,'actor_id'=>$uid,'sale_id'=>$advanceSale,'source_key'=>'sale:'.$advanceSale,'request_id'=>dteSandboxUuid(),'idempotency_key'=>dteSandboxUuid(),'payload_sha256'=>hash('sha256',$body),'payload_json'=>$body,'snapshot_json'=>$snap,'snapshot_sha256'=>hash('sha256',$snap),'sandbox_rut'=>$issuer,'document_type'=>33,'issue_on'=>$day,'status'=>'provider_confirmed','folio'=>990033,'provider_token'=>'QA-LOCAL-MOCK','xml_bytes'=>$xml,'xml_sha256'=>hash('sha256',$xml)]);
+$commercialBefore=invariants($db);
+$one=advancePersistDispatch($db,$actor,$advanceRes,$part,$request);
+gc(!$one['already_recorded']&&(int)$one['dispatch']['completes_commitment']===0&&$one['items'][0]['pending_after']==='1.000','Partial advance delivery exact pending quantity');
+$internal=advanceGuideDraft($one,$proposal['transport']);$internal['reference']=advanceGuideOriginal($db,1,(int)$one['dispatch']['id']);
+gc(advanceGuideFiscalReference($internal)['FolioRef']==='990033','Advance guide references pre-existing invoice, never a second invoice');
+$again=advancePersistDispatch($db,$actor,$advanceRes,$part,$request);gc($again['already_recorded'],'Partial delivery replay');
+$last=$part;$last['request_id']=dteSandboxUuid();$two=advancePersistDispatch($db,$actor,$advanceRes,$last,$request);
+gc((int)$two['dispatch']['completes_commitment']===1&&$two['items'][0]['pending_after']==='0.000','Final advance delivery closes commitment');
+$done=invariants($db);
+gc((int)$done['sales']===(int)$commercialBefore['sales']&&(int)$done['items']===(int)$commercialBefore['items']&&$done['cash']===$commercialBefore['cash'],'No second sale/payment during advance delivery');
+gc((float)$done['stock']===(float)$commercialBefore['stock']-2&&(int)$done['movements']===(int)$commercialBefore['movements']+2,'Exactly one stock movement per physical partial delivery');
+$replay=advancePersistDispatch($db,$actor,$advanceRes,$part,$request);gc($replay['already_recorded']&&invariants($db)===$done,'Replay after completed commitment does not decrement again');
+$excess=$last;$excess['request_id']=dteSandboxUuid();gr(fn()=>advancePersistDispatch($db,$actor,$advanceRes,$excess,$request),404);
+gc(invariants($db)===$done,'Over-delivery preserves balances');
+gc(!advanceDispatchEnabled(),'Advance HTTP feature gate stays false');
+echo "DTE52 ADVANCE DOMAIN: missing invoice rollback, partial/final delivery, original invoice reference, exact stock/cash/movement conservation and replay PASSED (HTTP activation remains blocked)\n";

@@ -57,6 +57,7 @@ guías, proveedor, operaciones múltiples, despliegues o emisiones externas.
   sustituido solo en checkout CI. Ventas/repeticiones, carreras entre dos procesos,
   boleta/factura, NC total/parcial, origen no elegible, error/timeout e invariantes
   de venta, devoluciones, stock, caja y reembolsos; guard oficial cerrado.
+- `tests/developmentReturn.browser.mjs`: ReturnsPanel real, doble clic, una sola confirmación y solicitud de NC, timeout sin perder el resultado comercial, recarga sin reenvío.
 - CI técnica general incluye PHP, unitarias, build y regresiones Chromium existentes.
 - No confundir mocks aprobados con aceptación de OpenFactura, SII o producción.
 

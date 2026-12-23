@@ -1004,11 +1004,13 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
     try {
       const data=await request('/sales',{method:'POST',body:salePayload});
       const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString(),document_scope:documentScope,test_document_type:isAdmin?pendingDocumentType(salePayload.request_id):null,deferred_delivery:data.deferred_delivery===true,reservation_id:data.reservation_id??null};
+      if(['33','39'].includes(receipt.test_document_type)&&!receipt.deferred_delivery)receipt.automatic_document={status:'sending',message:'Solicitando documento de desarrollo…'};
       recorded=true;
       sessionStorage.removeItem('tito_pending_sale');setPending(null);
       sessionStorage.setItem('tito_last_sale',JSON.stringify(receipt));
       clearPendingDocument(salePayload.request_id);
       setLastSale(receipt);
+      setDispatchReservation(null);setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCheckoutDoc('none');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);
       notify('Venta #'+receipt.id+(receipt.deferred_delivery?' registrada con entrega pendiente. Factura pendiente de emisión.':' registrada correctamente.'),'success');
       if(['33','39'].includes(receipt.test_document_type)&&!receipt.deferred_delivery){
         setSaleDocBusy(true);
@@ -1017,7 +1019,7 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
       }
       await onCashChanged();
       sessionStorage.removeItem('tito_pending_sale');setPending(null);
-      setDispatchReservation(null);setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCheckoutDoc('none');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);refresh();await loadStoreStock();
+      refresh();await loadStoreStock();
     } catch(e) {
       if(recorded){notify('Venta registrada. No la repitas. No se pudo actualizar la vista: '+e.message,'error');return;}
       if (e.status>=400 && e.status<500 && e.status!==408 && e.status!==429) {

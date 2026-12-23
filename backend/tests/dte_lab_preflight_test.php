@@ -30,6 +30,9 @@ foreach([33,34,39,41,52,56,61] as $type){
         $bad=$p;$bad['dte']['Encabezado']['IdDoc']['FchSalida']=$day;
         $blocked=false;try{dteLabValidatePayload($bad,$type,$day);}catch(HttpError $e){$blocked=true;}
         if(!$blocked)throw new RuntimeException('Fecha de traslado aceptada en IdDoc.');
+        $bad=$p;unset($bad['dte']['Encabezado']['Transporte']['FchLlegada']);
+        $blocked=false;try{dteLabValidatePayload($bad,$type,$day);}catch(HttpError $e){$blocked=true;}
+        if(!$blocked)throw new RuntimeException('Guía fija de laboratorio sin llegada aceptada.');
     }
     $p['dte']['Encabezado']['Totales']['MntTotal']++;
     $blocked=false;try{dteLabValidatePayload($p,$type,$day);}catch(HttpError $e){$blocked=true;}

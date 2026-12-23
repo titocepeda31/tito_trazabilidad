@@ -37,7 +37,15 @@ expect_status 409 "$cashier" "/sales/$rsale/returns" "$(jq '.items[0].quantity=2
 expect_status 200 "$token" /staff/return-permissions/13 "$(return_permissions false false false)"
 expect_status 403 "$cashier" "/sales/$rsale/returns" "$approved"
 expect_status 200 "$token" /staff/return-permissions/13 "$(return_permissions false true false)"
-expect_status 201 "$cashier" "/sales/$rsale/returns" "$approved"
+sql -e "UPDATE return_operation_requests SET decided_at=UTC_TIMESTAMP()-INTERVAL 25 HOUR WHERE id=$req"
+expect_status 409 "$cashier" "/sales/$rsale/returns" "$approved"
+sql -e "UPDATE return_operation_requests SET decided_at=UTC_TIMESTAMP() WHERE id=$req"
+return_race(){ curl --max-time 30 -sS -o "$qa_tmp/return-$1.json" -w '%{http_code}' -H "Authorization: Bearer $cashier" -H 'Content-Type: application/json' -d "$approved" "$2/sales/$rsale/returns" > "$qa_tmp/return-$1.status"; }
+return_race a "$base" & rp1=$!
+return_race b "$base2" & rp2=$!
+wait "$rp1";wait "$rp2"
+test "$(sort "$qa_tmp/return-a.status" "$qa_tmp/return-b.status" | tr -d '\n')" = 200201
+cp "$qa_tmp/return-a.json" "$qa_tmp/response.json"
 rfirst=$(jq -er '.return_id' "$qa_tmp/response.json")
 expect_status 200 "$cashier" "/sales/$rsale/returns" "$approved"
 test "$(sql -e "SELECT COUNT(*) FROM customer_return_items WHERE return_id=$rfirst")" = 1
@@ -49,6 +57,21 @@ expect_status 201 "$cashier" "/sales/$rsale/dte-test/auto" "$nb"
 nfirst=$(jq -er '.attempt_id' "$qa_tmp/response.json")
 expect_status 201 "$cashier" "/sales/$rsale/dte-test/auto" "$nb"
 jq -e '.reused' "$qa_tmp/response.json"
+# Historical real-note identity stays intact and repeated request is recovered.
+sql -e "UPDATE dte_sale_test_attempts SET source_key='note:$rsale' WHERE business_id=1 AND id=$nfirst"
+expect_status 201 "$cashier" "/sales/$rsale/dte-test/auto" "$nb"
+jq -e --argjson id "$nfirst" '.reused and .attempt_id==$id' "$qa_tmp/response.json"
+# Database guard still rejects a raw void after a partial return, without consumed auth.
+if sql -e "UPDATE sales SET status='voided',voided_by=11 WHERE id=$rsale AND business_id=1" 2>/dev/null; then echo 'Raw void bypassed return guard';exit 1;fi
+# Approval of returns does not grant approval of cancellations.
+vb=$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,reason:"QA independent cancellation approval",serial_inspection_confirmed:true}')
+expect_status 201 "$cashier" "/sales/$rsale/return-requests" "$(jq -nc --argjson p "$vb" '{operation_kind:"void",payload:$p}')"
+vreq=$(jq -er '.request_id' "$qa_tmp/response.json")
+expect_status 403 "$manager" "/returns/requests/$vreq/decision" '{"approved":true,"reason":"QA separate permission denied"}'
+expect_status 200 "$token" /staff/return-permissions/13 "$(return_permissions false true false true)"
+expect_status 200 "$manager" "/returns/requests/$vreq/decision" '{"approved":true,"reason":"QA separate permission granted"}'
+seller_get 200 "$other" /returns/requests
+jq -e '.requests|length==0' "$qa_tmp/response.json"
 # Direct return permission permits own execution; approval alone never did.
 expect_status 200 "$token" /staff/return-permissions/12 "$(return_permissions true false false)"
 rb2=$(return_body)
@@ -84,6 +107,28 @@ test "$(sql -e 'SELECT COALESCE(SUM(amount_delta_clp),0) FROM cash_movements')" 
 expect_status 200 "$token" /staff/return-permissions/12 "$(return_permissions false false false)"
 expect_status 403 "$cashier" "/sales/$rsale/returns" "$(return_body)"
 test "$(sql -e 'SELECT COUNT(*) FROM return_permission_changes')" -ge 6
+# A provider timeout after a recorded return never resends or repeats commerce.
+b=$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,payment_method:"efectivo",warehouse_id:901,customer_mode:"registered",client_id:101,items:[{product_id:901,quantity:2}]}')
+expect_status 201 "$token" /sales "$b"
+ts=$(jq -er '.sale_id' "$qa_tmp/response.json");tl=$(sql -e "SELECT id FROM sale_items WHERE sale_id=$ts")
+expect_status 201 "$token" "/sales/$ts/dte-test/auto" "$(auto_request 33)"
+ti=$(jq -er '.attempt_id' "$qa_tmp/response.json")
+expect_status 200 "$token" "/dte/sale-test/$ti/files/xml" '{}'
+tr=$(jq -nc --arg rid "$(qa_uuid)" --argjson li "$tl" '{request_id:$rid,return_kind:"commercial",item_condition:"resellable",resolution:"refund",reason:"QA uncertain credit note",inspection_confirmed:true,items:[{sale_item_id:$li,quantity:1}]}')
+expect_status 201 "$token" "/sales/$ts/returns" "$tr"
+trid=$(jq -er '.return_id' "$qa_tmp/response.json")
+stable=$(auto_invariant);sends=$(wc -l < "$QA_DTE_SEND_LOG")
+echo timeout > "$QA_DTE_SEND_MODE"
+tn=$(auto_request 61 | jq --argjson id "$trid" '.return_id=$id')
+expect_status 201 "$token" "/sales/$ts/dte-test/auto" "$tn"
+jq -e '.status=="uncertain"' "$qa_tmp/response.json"
+expect_status 201 "$token" "/sales/$ts/dte-test/auto" "$tn"
+jq -e '.reused and .status=="uncertain"' "$qa_tmp/response.json"
+test "$(wc -l < "$QA_DTE_SEND_LOG")" = "$((sends+1))"
+test "$(auto_invariant)" = "$stable"
+# End isolated fixture; no reemission of the uncertain record.
+sql -e "DELETE FROM dte_sale_test_attempts WHERE business_id=1 AND sale_id=$ts AND status='uncertain'"
+echo success > "$QA_DTE_SEND_MODE"
 # Do not mutate original emitted document rows or their payload/hash.
 test "$(sql -e "SELECT COUNT(*) FROM dte_original_documents WHERE business_id=1 AND sale_id=$rsale")" = 0
 echo 'RETURN AUTHORIZATIONS: pending without effects, self/tenant/revocation/tamper guards, direct roles, two partial NC plus remaining void, note identity, refunds once and audit PASSED'

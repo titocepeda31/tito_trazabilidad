@@ -1,7 +1,5 @@
 name: Quote seller and cash QA
 on:
-  push:
-    branches: [fix/quote-history-cash-alert]
   pull_request:
     branches: [main]
     paths: ['backend/private/quotes.php', 'src/QuotesPanel.jsx', 'src/QuoteConversionPanel.jsx', 'src/RoleQuoteForm.jsx', 'tests/qa/quote-history.sh', 'tests/quoteSellerFlow.test.mjs', '.github/workflows/quote-seller.yml']

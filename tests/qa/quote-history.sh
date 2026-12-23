@@ -3,7 +3,7 @@ quote_history_qa(){
   test "${GITHUB_ACTIONS:-}" = true
   test "$(sql -e 'SELECT DATABASE()')" = tito_qa
   local qa_author qa_operator id drawer_id open_body quote_body id_a id_b id_c body sold session operator_token snapshot_before stock_before cash_before records_before cursor
-  sql -e "INSERT INTO users(id,business_id,email,password_hash,role,sales_warehouse_id) SELECT 16,1,'quote-author@example.invalid',password_hash,'cashier',901 FROM users WHERE id=12; INSERT INTO users(id,business_id,email,password_hash,role,sales_warehouse_id) SELECT 17,1,'quote-operator@example.invalid',password_hash,'cashier',901 FROM users WHERE id=12; UPDATE products SET stock_qty=stock_qty+50,price_clp=1000 WHERE id=901 AND business_id=1; INSERT INTO warehouse_stocks(business_id,warehouse_id,product_id,qty) VALUES(1,901,901,50) ON DUPLICATE KEY UPDATE qty=qty+50;"
+  sql -e "INSERT INTO users(id,business_id,email,password_hash,role,sales_warehouse_id) SELECT 16,1,'quote-author@example.invalid',password_hash,'cashier',901 FROM users WHERE id=12; INSERT INTO users(id,business_id,email,password_hash,role,sales_warehouse_id) SELECT 17,1,'quote-operator@example.invalid',password_hash,'cashier',901 FROM users WHERE id=12; UPDATE products SET stock_qty=stock_qty+50,price_clp=1000 WHERE id=901 AND business_id=1;"
   qa_author=$(login quote-author@example.invalid); qa_operator=$(login quote-operator@example.invalid)
   post /users/16/commission '{"commission_bps":250,"expected_version_id":null,"reason":"QA quote author rate"}' | jq -e '.changed'
   for id in 16 17; do
@@ -16,8 +16,8 @@ quote_history_qa(){
     else quote_operator_drawer=$drawer_id; fi
   done
   quote_new(){
-    local price=${1:-1000}
-    quote_body=$(jq -nc --arg rid "$(qa_uuid)" --arg date "$(TZ=America/Santiago date -d '+7 days' +%F)" --argjson price "$price" '{request_id:$rid,client_id:101,valid_until:$date,items:[{product_id:901,quantity:1,unit_price_clp:$price,discount_reason:(if $price<1000 then "QA agreed discount" else null end)}]}')
+    local price=${1:-1000} quantity=${2:-1}
+    quote_body=$(jq -nc --arg rid "$(qa_uuid)" --arg date "$(TZ=America/Santiago date -d '+7 days' +%F)" --argjson price "$price" --argjson qty "$quantity" '{request_id:$rid,client_id:101,valid_until:$date,items:[{product_id:901,quantity:$qty,unit_price_clp:$price,discount_reason:(if $price<1000 then "QA agreed discount" else null end)}]}')
     if [[ "$price" = 1000 ]]; then expect_status 201 "$qa_author" /quotes "$(jq -c 'del(.items[0].unit_price_clp,.items[0].discount_reason)' <<< "$quote_body")"; else expect_status 201 "$token" /quotes "$quote_body"; fi
     quote_id=$(jq -er '.quote_id' "$qa_tmp/response.json")
     for status in sent accepted; do
@@ -69,12 +69,12 @@ quote_history_qa(){
   test "$(quote_invariant)" = "$snapshot_before"
   post /staff/permissions/17 '{"can_approve_discounts":true,"can_sell_credit":false}' | jq -e '.ok'
   expect_status 201 "$qa_operator" "/quotes/$id/convert" "$body"
-  quote_new; id=$quote_id
-  stock_before=$(sql -e 'SELECT stock_qty FROM products WHERE id=901'); sql -e 'UPDATE products SET stock_qty=0 WHERE id=901'
+  quote_new 1000 99999; id=$quote_id
   snapshot_before=$(quote_invariant)
   expect_status 409 "$qa_operator" "/quotes/$id/convert" "$body"
   test "$(quote_invariant)" = "$snapshot_before"
-  sql -e "UPDATE products SET stock_qty=$stock_before WHERE id=901"
+  quote_new; id=$quote_id
+  stock_before=$(sql -e 'SELECT stock_qty FROM products WHERE id=901')
   # Simultaneous requests to two PHP processes must produce one sale/commission.
   curl -sS -o "$qa_tmp/quote-race-1.json" -w '%{http_code}' -H "Authorization: Bearer $qa_operator" -H 'Content-Type: application/json' -d "$body" "$base/quotes/$id/convert" > "$qa_tmp/quote-race-1.status" & local p1=$!
   curl -sS -o "$qa_tmp/quote-race-2.json" -w '%{http_code}' -H "Authorization: Bearer $qa_operator" -H 'Content-Type: application/json' -d "$body" "$base2/quotes/$id/convert" > "$qa_tmp/quote-race-2.status" & local p2=$!
@@ -83,7 +83,7 @@ quote_history_qa(){
   sold=$(jq -er '.sale_id' "$qa_tmp/quote-race-1.json");test "$(jq -er '.sale_id' "$qa_tmp/quote-race-2.json")" = "$sold"
   test "$(sql -e "SELECT COUNT(*) FROM sale_commission_snapshots WHERE sale_id=$sold AND seller_id=16")" = 1
   test "$(sql -e "SELECT stock_qty=$stock_before-1 FROM products WHERE id=901")" = 1
-  test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE sale_id=$sold AND amount_delta_clp=1000")" = 1
+  test "$(sql -e "SELECT COUNT(*) FROM cash_movements WHERE source_sale_id=$sold AND amount_delta_clp=1000")" = 1
   # Server-side search reaches old quotes past the 100-row page. No business data used.
   sql -e "INSERT INTO quotes(business_id,created_by,request_id,payload_hash,customer_name,valid_until,status,total_clp) SELECT 1,16,UUID(),REPEAT('0',64),'QA page history','2099-01-01','draft',0 FROM information_schema.COLUMNS LIMIT 102"
   get_qa "$qa_operator" /quotes | jq -e '(.quotes|length)==100 and .next_before!=null'

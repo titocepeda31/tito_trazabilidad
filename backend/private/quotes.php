@@ -532,7 +532,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $db->commit();return respond($response,['ok'=>true]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
-    // Conversión sólo administrador: una venta por cotización aceptada, con precios históricos y series cuando corresponda.
+    // Una venta por cotización aceptada: administrador o cajero estándar autorizado, con precios históricos.
     $group->post('/quotes/{id:[0-9]+}/convert',static function(Request $request,Response $response,array $args): Response {
         $admin=quoteSaleActor($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
         $b=requestBody($request);

@@ -172,7 +172,7 @@ export default function ReturnsPanel({isAdmin=false,actorId,permissions={},docum
     setBusy(true);
     let recorded=false;
     try{
-      const direct=isAdmin||permissions.can_process_returns===true;
+      const direct=isAdmin||permissions.can_return_without_approval===true;
       const result=await request('/sales/'+body.sale_id+(direct?'/returns':'/return-requests'),{
         method:'POST',
         body:(()=>{const payload={request_id:body.request_id,return_kind:body.return_kind,item_condition:body.item_condition,resolution:body.resolution,reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})};return direct?payload:{operation_kind:'return',payload};})()

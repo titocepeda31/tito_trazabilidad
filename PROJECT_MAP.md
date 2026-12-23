@@ -79,7 +79,8 @@ en la factura posterior, sin otro movimiento de stock. `advance_dispatches.php` 
 un flujo distinto: factura de desarrollo previa, entregas parciales y guía interna.
 No confundir sus IDs/documentos. Estado, fuentes XSD, límites y pendientes:
 [docs/dte52-validation.md](docs/dte52-validation.md). CI dedicado dte52-validation.yml;
-exportador/checker `scripts/check-dte52-*` no emiten al proveedor.
+exportador/checker `scripts/check-dte52-*` no emiten al proveedor. El checker acepta
+XML completo DTE o EnvioDTE con su XSD oficial; evidencia sandbox105414 en el documento.
 
 
 ## Devoluciones autorizadas y notas sucesivas

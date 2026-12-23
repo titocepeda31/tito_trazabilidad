@@ -93,7 +93,12 @@ def run(payload_path, xml_path=None):
             full = E.parse(xml_path, parser)
             if full.docinfo.doctype:
                 raise ValueError('DOCTYPE rejected')
-            E.XMLSchema(original).assertValid(full)
+            roots = {f'{{{SII}}}DTE': 'DTE_v10.xsd', f'{{{SII}}}EnvioDTE': 'EnvioDTE_v10.xsd'}
+            entry = roots.get(full.getroot().tag)
+            if entry is None:
+                raise ValueError('Expected SII DTE or EnvioDTE root')
+            E.XMLSchema(E.parse(str(target / entry), parser)).assertValid(full)
+            report['full_provider_xml_schema'] = entry
             report['full_provider_xml'] = 'xsd_passed_signature_and_sii_status_not_certified'
         print(json.dumps(report, indent=2))
 

@@ -45,9 +45,10 @@ negativos: fechas en IdDoc y patentes/carros9 caracteres deben ser rechazados.
 
 El ZIP se descarga solo del SII, con tamaño y SHA fijados. Si cambia, CI exige
 revisión explícita. `--xml <archivo>` permite validar el XML completo recuperado
-contra DTE_v10 ORIGINAL sin quitar requisitos, con red/entidades/DOCTYPE bloqueados.
-No se dispone aún de un XML52 confirmado del caso actual: validación completa,
-XML/PDF del proveedor y aceptación externa pendientes de autorización de sandbox.
+contra el XSD ORIGINAL seleccionado por raíz: DTE_v10 para DTE y EnvioDTE_v10
+para EnvioDTE (que incluye DTE_v10), sin quitar requisitos ni extraer el documento
+para omitir el sobre. Rechaza otras raíces/espacios de nombres, red, entidades y DOCTYPE.
+La validación completa de la guía105414 y la recuperación se detallan al final.
 
 ## Dos flujos existentes, sin fusionarlos implícitamente
 
@@ -82,12 +83,39 @@ de asociación/conciliación; no se cambia ni se inventa una segunda venta o fac
 - Se ejecutan además las regresiones existentes de boleta/factura/NC y automatización.
 
 Nuevo comando exacto `/openfactura-sandbox public-guide`: prepara UNA guía52 aislada,
-no suite, con UUID/diario previo y límites del runner existente. No se ejecutó.
-Requiere autorización específica de emisión e integración autorizada del PR.
+no suite, con UUID/diario previo y límites del runner existente. Se ejecutó una vez
+con autorización específica de Alejandro, después de integrar #110.
 Una recuperación posterior debe leer XML/PDF del MISMO folio; no repetir POST ante
 incertidumbre. No usar el comando para eludir conciliación del intento histórico.
 
-Sin migraciones, producción, activación de operaciones múltiples, deploy ni merge.
-Los índices publicados de main se verifican al terminar; regenerar/publicar este
-cambio solo después de una integración autorizada. No declarar guía lista para
-uso fiscal/transporte por el éxito de estas pruebas locales/simuladas.
+Sin migraciones, producción, activación de operaciones múltiples ni despliegue.
+No declarar guía lista para uso fiscal/transporte por el éxito de estas pruebas.
+
+
+## Emisión única autorizada y archivos comprobados
+
+PR #110 integrado con autorización en `395929070e86895c4aa13cd7883189eea805aa73`.
+Technical checks51224104608, Graphify51224105093 y database-index51224104495
+aprobados; ambos SOURCE_COMMIT publicados coinciden con ese commit.
+
+- [Emisión51224144728](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51224144728):
+  una sola solicitud POST de guía52, HTTP200, folio105414 confirmado. GET XML200;
+  primer GET PDF400. El run falla por descarga, no por emisión. No se repite POST.
+- [Recuperación51224385889](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51224385889):
+  solo GET del mismo folio, resultado passed/files_validated. Artefacto17617690858.
+- XML11763bytes, SHA256 `051a56c5aca2b7fc559868c41bb3ff02463f83a6addbd2371ee6fca4377dc01f`.
+  PDF107510bytes, SHA256 `aff1579c1b5f80b50e03340ae98ab24af32df21b6f64d86b1ec533e6fa1bc3ea`.
+  Descargas GET independientes coinciden con los hashes del diario de Actions.
+- XML completo con raíz EnvioDTE pasa EnvioDTE_v10 oficial y sus imports/includes
+  sin quitar firma/TED ni otros elementos. El checker inicialmente usaba DTE_v10
+  para cualquier raíz y rechazó el sobre; se corrige selección estricta de raíz.
+  Regresión local del checker: DTE extraído válido aceptado; raíz desconocida, espacio\n  de nombres ajeno, DOCTYPE y documento interno sin IdDoc rechazados. PDF parseado\n  con pdftotext: folio105414, guía de despacho, marcador PRUEBA TITO y patenteBBBB12\n  presentes. No se valida criptográficamente la firma ni se certifica aceptación SII.
+- El intento histórico OF08 sin folio queda intacto y sin reenvío. Esta guía nueva
+  demuestra aceptación actual del payload fijo de laboratorio; no establece la causa
+  única del rechazo antiguo ni prueba una entrega comercial en la base de la aplicación.
+
+Validación funcional pendiente: prueba de usuario en la versión instalada con
+datos de QA para el flujo comercial. Integración del checker y evidencia final de
+CI se registran en issue109/PR111. Emisión oficial y
+el gate de despacho anticipado continúan deshabilitados. No hay autorización para
+nuevas emisiones externas ni para modificar el orden de los dos flujos existentes.

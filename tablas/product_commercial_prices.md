@@ -21,7 +21,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)
-- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 

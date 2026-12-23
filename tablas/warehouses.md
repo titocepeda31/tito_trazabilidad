@@ -117,7 +117,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
-- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)

@@ -52,7 +52,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | credit_payments | R | backend/private/bank_transfers.php | 95 |
 | manufacturers | R | backend/private/advance_warranties.php | 63 |
 | manufacturers | R | backend/private/warranties.php | 25 |
-| pos_staff_permissions | R | backend/private/delegated_permissions.php | 12 |
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
 | pos_terminals | R | backend/private/warehouses.php | 102 |
 | product_commercial_prices | R | backend/private/commercial_prices.php | 19 |
 | product_origins | R | backend/private/advance_warranties.php | 63 |
@@ -103,7 +103,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | stock_movements | C | backend/private/bootstrap.php | 63 |
 | stock_movements | R | backend/private/advance_reservations.php | 46 |
 | unit_warranties | R | backend/private/warranties.php | 25 |
-| users | R | backend/private/delegated_permissions.php | 12 |
+| users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/discount_approvals.php | 77 |
 | users | R | backend/private/remote_discount_requests.php | 78 |
 | users | R | backend/private/users_sales.php | 103 |

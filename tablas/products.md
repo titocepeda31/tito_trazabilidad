@@ -15,21 +15,21 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/advance_reversals.php | 40 |
 | products | R | backend/private/advance_reversals.php | 132 |
 | products | R | backend/private/catalog_maintenance.php | 22 |
-| products | R | backend/private/catalog_maintenance.php | 80 |
+| products | R | backend/private/catalog_maintenance.php | 93 |
 | products | R | backend/private/commercial_prices.php | 100 |
 | products | R | backend/private/credit_operations.php | 67 |
 | products | R | backend/private/credit_operations.php | 105 |
 | products | R | backend/private/credit_operations.php | 274 |
-| products | R | backend/private/customer_returns.php | 61 |
-| products | R | backend/private/customer_returns.php | 103 |
-| products | R | backend/private/customer_returns.php | 115 |
-| products | R | backend/private/customer_returns.php | 180 |
-| products | R | backend/private/customer_returns.php | 215 |
+| products | R | backend/private/customer_returns.php | 63 |
+| products | R | backend/private/customer_returns.php | 105 |
+| products | R | backend/private/customer_returns.php | 117 |
+| products | R | backend/private/customer_returns.php | 231 |
+| products | R | backend/private/customer_returns.php | 266 |
 | products | R | backend/private/dashboard_operations.php | 37 |
 | products | R | backend/private/discount_approvals.php | 115 |
 | products | R | backend/private/dte.php | 130 |
 | products | R | backend/private/dte_dispatch_guides.php | 47 |
-| products | R | backend/private/dte_sale_test.php | 113 |
+| products | R | backend/private/dte_sale_test.php | 121 |
 | products | R | backend/private/dte_tax.php | 110 |
 | products | R | backend/private/dte_tax.php | 128 |
 | products | R | backend/private/habitual_credit.php | 146 |
@@ -144,7 +144,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /reports/product-families](../procesos/product_families-get-reports-product-families-26.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [GET /serials/available](../procesos/serials-get-serials-available-120.md)
@@ -179,7 +179,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)
-- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)

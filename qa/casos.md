@@ -187,7 +187,7 @@ sandbox: Ejecución manual/main, host fijo, conexión, 33/39/52/61 y plazo30/60,
 
 ## DTE-AUTO-DEV — Facturación
 
-sandbox: Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos
+sandbox: Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos; permisos de devolución/aprobación/anulación independientes, no autoaprobación, NC sucesivas acumuladas y anulación de saldo restante
 
 ## DTE52-SCHEMA-COMMERCIAL — Guías
 

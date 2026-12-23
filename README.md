@@ -54,13 +54,13 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /currency/uf/sync](procesos/currency_units-post-currency-uf-sync-56.md) — backend/private/currency_units.php:56
 - [POST /currency/uf](procesos/currency_units-post-currency-uf-69.md) — backend/private/currency_units.php:69
 - [POST /currency/preview](procesos/currency_units-post-currency-preview-84.md) — backend/private/currency_units.php:84
-- [GET /returns](procesos/customer_returns-get-returns-11.md) — backend/private/customer_returns.php:11
-- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-19.md) — backend/private/customer_returns.php:19
-- [GET /returns/search](procesos/customer_returns-get-returns-search-81.md) — backend/private/customer_returns.php:81
-- [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-40.md) — backend/private/delegated_permissions.php:40
-- [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-45.md) — backend/private/delegated_permissions.php:45
-- [GET /staff/events](procesos/delegated_permissions-get-staff-events-76.md) — backend/private/delegated_permissions.php:76
-- [POST /sales/delegated-discount-approve](procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md) — backend/private/delegated_permissions.php:83
+- [GET /returns](procesos/customer_returns-get-returns-13.md) — backend/private/customer_returns.php:13
+- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-21.md) — backend/private/customer_returns.php:21
+- [GET /returns/search](procesos/customer_returns-get-returns-search-83.md) — backend/private/customer_returns.php:83
+- [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — backend/private/delegated_permissions.php:41
+- [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — backend/private/delegated_permissions.php:47
+- [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — backend/private/delegated_permissions.php:79
+- [POST /sales/delegated-discount-approve](procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md) — backend/private/delegated_permissions.php:86
 - [GET /sales/commercial-settings](procesos/direct_commercial_sales-get-sales-commercial-settings-97.md) — backend/private/direct_commercial_sales.php:97
 - [POST /sales/commercial-preview](procesos/direct_commercial_sales-post-sales-commercial-preview-101.md) — backend/private/direct_commercial_sales.php:101
 - [POST /sales/discount-approve](procesos/discount_approvals-post-sales-discount-approve-87.md) — backend/private/discount_approvals.php:87
@@ -81,7 +81,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — backend/private/dte_originals.php:110
 - [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — backend/private/dte_registry.php:133
 - [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — backend/private/dte_registry.php:137
-- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-167.md) — backend/private/dte_sale_test.php:167
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-183.md) — backend/private/dte_sale_test.php:183
 - [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — backend/private/dte_sandbox.php:75
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — backend/private/dte_sandbox.php:80
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — backend/private/dte_tax.php:107
@@ -148,6 +148,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /warranties/replacements](procesos/replacement_warranties-get-warranties-replacements-20.md) — backend/private/replacement_warranties.php:20
 - [GET /sales/reservations](procesos/reservations-get-sales-reservations-67.md) — backend/private/reservations.php:67
 - [POST /sales/reservations](procesos/reservations-post-sales-reservations-88.md) — backend/private/reservations.php:88
+- [GET /returns/requests](procesos/return_authorizations-get-returns-requests-78.md) — backend/private/return_authorizations.php:78
 - [GET /sales-points](procesos/sales_points-get-sales-points-38.md) — backend/private/sales_points.php:38
 - [POST /serials/opening/preview](procesos/serial_opening-post-serials-opening-preview-25.md) — backend/private/serial_opening.php:25
 - [GET /serials/opening/batches](procesos/serial_opening-get-serials-opening-batches-29.md) — backend/private/serial_opening.php:29
@@ -341,6 +342,9 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [receipt_xml_sources](tablas/receipt_xml_sources.md)
 - [remote_discount_requests](tablas/remote_discount_requests.md)
 - [replacement_coverage_events](tablas/replacement_coverage_events.md)
+- [return_operation_requests](tablas/return_operation_requests.md)
+- [return_permission_changes](tablas/return_permission_changes.md)
+- [return_staff_permissions](tablas/return_staff_permissions.md)
 - [sale_commercial_snapshots](tablas/sale_commercial_snapshots.md)
 - [sale_commission_snapshots](tablas/sale_commission_snapshots.md)
 - [sale_discount_approvals](tablas/sale_discount_approvals.md)

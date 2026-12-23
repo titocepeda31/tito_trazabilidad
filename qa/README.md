@@ -145,6 +145,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [receipt_xml_sources](tablas/receipt_xml_sources.md) — 9 candidatos
 - [remote_discount_requests](tablas/remote_discount_requests.md) — 5 candidatos
 - [replacement_coverage_events](tablas/replacement_coverage_events.md) — 5 candidatos
+- [return_operation_requests](tablas/return_operation_requests.md) — 1 candidatos
+- [return_permission_changes](tablas/return_permission_changes.md) — 1 candidatos
+- [return_staff_permissions](tablas/return_staff_permissions.md) — 1 candidatos
 - [sale_commercial_snapshots](tablas/sale_commercial_snapshots.md) — 14 candidatos
 - [sale_commission_snapshots](tablas/sale_commission_snapshots.md) — 9 candidatos
 - [sale_discount_approvals](tablas/sale_discount_approvals.md) — 5 candidatos
@@ -303,6 +306,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/remote_discount_requests.php](archivos/backend/private/remote_discount_requests.php.md) — 28 candidatos
 - [backend/private/replacement_warranties.php](archivos/backend/private/replacement_warranties.php.md) — 31 candidatos
 - [backend/private/reservations.php](archivos/backend/private/reservations.php.md) — 26 candidatos
+- [backend/private/return_approval_policy.php](archivos/backend/private/return_approval_policy.php.md) — 0 candidatos; sin cobertura detectada
+- [backend/private/return_authorizations.php](archivos/backend/private/return_authorizations.php.md) — 20 candidatos
 - [backend/private/sales_points.php](archivos/backend/private/sales_points.php.md) — 13 candidatos
 - [backend/private/serial_opening.php](archivos/backend/private/serial_opening.php.md) — 23 candidatos
 - [backend/private/serials.php](archivos/backend/private/serials.php.md) — 33 candidatos
@@ -426,6 +431,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/106_quote_mail_response.sql](archivos/database/106_quote_mail_response.sql.md) — 2 candidatos
 - [database/107_company_mail_settings.sql](archivos/database/107_company_mail_settings.sql.md) — 1 candidatos
 - [database/108_cash_fund_discrepancies.sql](archivos/database/108_cash_fund_discrepancies.sql.md) — 1 candidatos
+- [database/109_return_authorizations.sql](archivos/database/109_return_authorizations.sql.md) — 1 candidatos
 - [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
 - [scripts/check-dte52-xsd.py](archivos/scripts/check-dte52-xsd.py.md) — 1 candidatos
 - [scripts/openfactura/command.py](archivos/scripts/openfactura/command.py.md) — 1 candidatos
@@ -610,6 +616,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/qa/dte-auto.sh](archivos/tests/qa/dte-auto.sh.md) — 1 candidatos
 - [tests/qa/dte52-commercial.php](archivos/tests/qa/dte52-commercial.php.md) — 1 candidatos
 - [tests/qa/quote-mail.sh](archivos/tests/qa/quote-mail.sh.md) — 1 candidatos
+- [tests/qa/return-authorizations.sh](archivos/tests/qa/return-authorizations.sh.md) — 1 candidatos
 - [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 2 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
 
@@ -663,13 +670,13 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /currency/uf](procesos/currency_units-post-currency-uf-69.md) — 0 candidatos; sin cobertura detectada
 - [POST /currency/uf/sync](procesos/currency_units-post-currency-uf-sync-56.md) — 0 candidatos; sin cobertura detectada
 - [POST /currency/uf/sync-range](procesos/currency_units-post-currency-uf-sync-range-51.md) — 0 candidatos; sin cobertura detectada
-- [GET /returns](procesos/customer_returns-get-returns-11.md) — 10 candidatos
-- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-19.md) — 5 candidatos
-- [GET /returns/search](procesos/customer_returns-get-returns-search-81.md) — 27 candidatos
-- [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-40.md) — 0 candidatos; sin cobertura detectada
-- [GET /staff/events](procesos/delegated_permissions-get-staff-events-76.md) — 5 candidatos
-- [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-45.md) — 5 candidatos
-- [POST /sales/delegated-discount-approve](procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md) — 32 candidatos
+- [GET /returns](procesos/customer_returns-get-returns-13.md) — 10 candidatos
+- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-21.md) — 5 candidatos
+- [GET /returns/search](procesos/customer_returns-get-returns-search-83.md) — 27 candidatos
+- [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — 6 candidatos
+- [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — 5 candidatos
+- [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — 6 candidatos
+- [POST /sales/delegated-discount-approve](procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md) — 32 candidatos
 - [GET /sales/commercial-settings](procesos/direct_commercial_sales-get-sales-commercial-settings-97.md) — 0 candidatos; sin cobertura detectada
 - [POST /sales/commercial-preview](procesos/direct_commercial_sales-post-sales-commercial-preview-101.md) — 17 candidatos
 - [POST /sales/discount-approve](procesos/discount_approvals-post-sales-discount-approve-87.md) — 32 candidatos
@@ -690,7 +697,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — 5 candidatos
 - [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — 20 candidatos
-- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-167.md) — 1 candidatos
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-183.md) — 1 candidatos
 - [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — 0 candidatos; sin cobertura detectada
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — 1 candidatos
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — 17 candidatos
@@ -767,6 +774,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /warranties/replacements](procesos/replacement_warranties-get-warranties-replacements-20.md) — 23 candidatos
 - [GET /sales/reservations](procesos/reservations-get-sales-reservations-67.md) — 30 candidatos
 - [POST /sales/reservations](procesos/reservations-post-sales-reservations-88.md) — 36 candidatos
+- [GET /returns/requests](procesos/return_authorizations-get-returns-requests-78.md) — 6 candidatos
 - [GET /sales-points](procesos/sales_points-get-sales-points-38.md) — 4 candidatos
 - [GET /serials/opening/batches](procesos/serial_opening-get-serials-opening-batches-29.md) — 17 candidatos
 - [POST /serials/opening](procesos/serial_opening-post-serials-opening-34.md) — 27 candidatos

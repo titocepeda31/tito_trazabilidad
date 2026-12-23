@@ -17,19 +17,20 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/advance_reversals.php | 41 |
 | sale_items | R | backend/private/advance_warranties.php | 63 |
 | sale_items | R | backend/private/advance_warranties.php | 84 |
-| sale_items | R | backend/private/catalog_maintenance.php | 77 |
+| sale_items | R | backend/private/catalog_maintenance.php | 72 |
+| sale_items | R | backend/private/catalog_maintenance.php | 90 |
 | sale_items | R | backend/private/credit_operations.php | 67 |
 | sale_items | R | backend/private/credit_operations.php | 274 |
 | sale_items | R | backend/private/credit_operations.php | 355 |
-| sale_items | R | backend/private/customer_returns.php | 61 |
-| sale_items | R | backend/private/customer_returns.php | 89 |
-| sale_items | R | backend/private/customer_returns.php | 103 |
-| sale_items | R | backend/private/customer_returns.php | 115 |
-| sale_items | R | backend/private/customer_returns.php | 180 |
+| sale_items | R | backend/private/customer_returns.php | 63 |
+| sale_items | R | backend/private/customer_returns.php | 91 |
+| sale_items | R | backend/private/customer_returns.php | 105 |
+| sale_items | R | backend/private/customer_returns.php | 117 |
+| sale_items | R | backend/private/customer_returns.php | 231 |
 | sale_items | R | backend/private/dashboard_profit.php | 50 |
 | sale_items | R | backend/private/dte.php | 130 |
 | sale_items | R | backend/private/dte_dispatch_guides.php | 47 |
-| sale_items | R | backend/private/dte_sale_test.php | 113 |
+| sale_items | R | backend/private/dte_sale_test.php | 121 |
 | sale_items | R | backend/private/habitual_credit.php | 169 |
 | sale_items | R | backend/private/habitual_credit.php | 172 |
 | sale_items | R | backend/private/inventory_reports.php | 65 |
@@ -47,7 +48,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)

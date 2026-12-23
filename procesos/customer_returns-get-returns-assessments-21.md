@@ -1,6 +1,6 @@
-# GET /staff/permissions
+# GET /returns/assessments
 
-backend/private/delegated_permissions.php:45
+backend/private/customer_returns.php:21
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| pos_staff_permissions | R | backend/private/delegated_permissions.php | 47 |
-| users | R | backend/private/delegated_permissions.php | 47 |
+| customer_return_assessments | R | backend/private/customer_returns.php | 23 |
+| users | R | backend/private/customer_returns.php | 23 |
 
 ## Funciones llamadas (aproximación transitiva)
 

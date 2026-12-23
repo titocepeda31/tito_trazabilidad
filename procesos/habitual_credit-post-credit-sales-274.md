@@ -69,9 +69,9 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | customer_returns | R | backend/private/cash_register.php | 194 |
 | habitual_clients | R | backend/private/habitual_credit.php | 76 |
 | manufacturers | R | backend/private/warranties.php | 25 |
-| onesignal_push_subscriptions | R | backend/private/delegated_permissions.php | 30 |
-| pos_staff_events | C | backend/private/delegated_permissions.php | 23 |
-| pos_staff_permissions | R | backend/private/delegated_permissions.php | 12 |
+| onesignal_push_subscriptions | R | backend/private/delegated_permissions.php | 31 |
+| pos_staff_events | C | backend/private/delegated_permissions.php | 24 |
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
 | pos_terminals | R | backend/private/warehouses.php | 102 |
 | product_commercial_prices | R | backend/private/commercial_prices.php | 19 |
 | product_origins | R | backend/private/warranties.php | 25 |
@@ -108,8 +108,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | stock_movements | C | backend/private/bootstrap.php | 63 |
 | unit_warranties | R | backend/private/warranties.php | 25 |
 | users | R | backend/private/credit_approvals.php | 30 |
-| users | R | backend/private/delegated_permissions.php | 12 |
-| users | R | backend/private/delegated_permissions.php | 30 |
+| users | R | backend/private/delegated_permissions.php | 13 |
+| users | R | backend/private/delegated_permissions.php | 31 |
 | users | R | backend/private/habitual_credit.php | 77 |
 | users | R | backend/private/users_sales.php | 103 |
 | users | R | backend/private/warehouses.php | 118 |

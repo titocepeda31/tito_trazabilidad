@@ -14,5 +14,5 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | credit_sale_approvals | R | backend/private/credit_approvals.php | 17 |
-| pos_staff_permissions | R | backend/private/delegated_permissions.php | 12 |
-| users | R | backend/private/delegated_permissions.php | 12 |
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
+| users | R | backend/private/delegated_permissions.php | 13 |

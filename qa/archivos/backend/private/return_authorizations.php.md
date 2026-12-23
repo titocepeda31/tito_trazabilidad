@@ -1,0 +1,26 @@
+# backend/private/return_authorizations.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | tabla candidata: users |
+| ACC-02 | P0 | Accesos | tabla candidata: users |
+| ACC-03 | P0 | Accesos | tabla candidata: users |
+| ACC-04 | P0 | Accesos | tabla candidata: users |
+| ACC-05 | P0 | Accesos | tabla candidata: users |
+| POS-01 | P0 | Ventas POS | tabla candidata: sales |
+| POS-02 | P0 | Ventas POS | tabla candidata: sales |
+| POS-03 | P0 | Ventas POS | tabla candidata: sales |
+| POS-04 | P0 | Ventas POS | tabla candidata: sales |
+| POS-05 | P0 | Ventas POS | tabla candidata: sales |
+| DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA; tabla candidata: customer_returns; tabla candidata: return_operation_requests; tabla candidata: return_permission_changes; tabla candidata: return_staff_permissions; tabla candidata: sales |
+| DASH-01 | P1 | Dashboard | tabla candidata: sales |
+| DASH-02 | P1 | Dashboard | tabla candidata: sales |
+| DASH-03 | P1 | Dashboard | tabla candidata: sales |
+| DASH-04 | P1 | Dashboard | tabla candidata: sales |
+| DASH-05 | P1 | Dashboard | tabla candidata: sales |
+| DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |

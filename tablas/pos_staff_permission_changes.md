@@ -6,7 +6,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| pos_staff_permission_changes | C | backend/private/delegated_permissions.php | 69 |
+| pos_staff_permission_changes | C | backend/private/delegated_permissions.php | 72 |
 
 ## Rutas candidatas
 

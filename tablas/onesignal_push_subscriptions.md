@@ -9,7 +9,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | onesignal_push_subscriptions | C | backend/private/onesignal_push.php | 95 |
 | onesignal_push_subscriptions | D | backend/private/onesignal_push.php | 107 |
 | onesignal_push_subscriptions | R | backend/private/cash_register.php | 236 |
-| onesignal_push_subscriptions | R | backend/private/delegated_permissions.php | 30 |
+| onesignal_push_subscriptions | R | backend/private/delegated_permissions.php | 31 |
 | onesignal_push_subscriptions | R | backend/private/onesignal_push.php | 65 |
 | onesignal_push_subscriptions | R | backend/private/onesignal_push.php | 83 |
 | onesignal_push_subscriptions | R | backend/private/onesignal_push.php | 91 |
@@ -23,7 +23,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 - [POST /account/push-subscriptions/unregister](../procesos/onesignal_push-post-account-push-subscriptions-unregister-103.md)
 - [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 
 ## Relaciones históricas de migraciones

@@ -15,9 +15,9 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| pos_staff_permissions | R | backend/private/delegated_permissions.php | 12 |
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
 | remote_discount_requests | R | backend/private/remote_discount_requests.php | 124 |
 | remote_discount_requests | R | backend/private/remote_discount_requests.php | 131 |
 | remote_discount_requests | R | backend/private/remote_discount_requests.php | 151 |
-| users | R | backend/private/delegated_permissions.php | 12 |
+| users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/remote_discount_requests.php | 132 |

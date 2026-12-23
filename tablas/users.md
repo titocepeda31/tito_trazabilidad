@@ -25,18 +25,18 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/credit_approvals.php | 52 |
 | users | R | backend/private/credit_cheques.php | 61 |
 | users | R | backend/private/credit_operations.php | 270 |
-| users | R | backend/private/customer_returns.php | 13 |
-| users | R | backend/private/customer_returns.php | 21 |
-| users | R | backend/private/customer_returns.php | 118 |
+| users | R | backend/private/customer_returns.php | 15 |
+| users | R | backend/private/customer_returns.php | 23 |
+| users | R | backend/private/customer_returns.php | 120 |
 | users | R | backend/private/dashboard_operations.php | 27 |
 | users | R | backend/private/dashboard_operations.php | 30 |
 | users | R | backend/private/dashboard_operations.php | 33 |
 | users | R | backend/private/dashboard_operations.php | 37 |
-| users | R | backend/private/delegated_permissions.php | 12 |
-| users | R | backend/private/delegated_permissions.php | 30 |
-| users | R | backend/private/delegated_permissions.php | 47 |
-| users | R | backend/private/delegated_permissions.php | 59 |
-| users | R | backend/private/delegated_permissions.php | 78 |
+| users | R | backend/private/delegated_permissions.php | 13 |
+| users | R | backend/private/delegated_permissions.php | 31 |
+| users | R | backend/private/delegated_permissions.php | 49 |
+| users | R | backend/private/delegated_permissions.php | 62 |
+| users | R | backend/private/delegated_permissions.php | 81 |
 | users | R | backend/private/discount_approvals.php | 77 |
 | users | R | backend/private/discount_approvals.php | 104 |
 | users | R | backend/private/discount_approvals.php | 148 |
@@ -75,6 +75,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/remote_discount_requests.php | 200 |
 | users | R | backend/private/remote_discount_requests.php | 268 |
 | users | R | backend/private/replacement_warranties.php | 33 |
+| users | R | backend/private/return_authorizations.php | 20 |
+| users | R | backend/private/return_authorizations.php | 25 |
+| users | R | backend/private/return_authorizations.php | 71 |
 | users | R | backend/private/service_cases.php | 125 |
 | users | R | backend/private/service_cases.php | 284 |
 | users | R | backend/private/traceability.php | 44 |
@@ -106,6 +109,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /access/roles](../procesos/access_roles-get-access-roles-91.md)
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
+- [GET /account/staff-permissions](../procesos/delegated_permissions-get-account-staff-permissions-41.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-415.md)
@@ -131,14 +135,15 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)
-- [GET /returns](../procesos/customer_returns-get-returns-11.md)
-- [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-19.md)
+- [GET /returns](../procesos/customer_returns-get-returns-13.md)
+- [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-21.md)
+- [GET /returns/requests](../procesos/return_authorizations-get-returns-requests-78.md)
 - [GET /sales](../procesos/index-get-sales-280.md)
 - [GET /sales/discount-requests](../procesos/remote_discount_requests-get-sales-discount-requests-193.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
-- [GET /staff/events](../procesos/delegated_permissions-get-staff-events-76.md)
-- [GET /staff/permissions](../procesos/delegated_permissions-get-staff-permissions-45.md)
+- [GET /staff/events](../procesos/delegated_permissions-get-staff-events-79.md)
+- [GET /staff/permissions](../procesos/delegated_permissions-get-staff-permissions-47.md)
 - [GET /users](../procesos/users_sales-get-users-117.md)
 - [GET /users/commissions](../procesos/users_sales-get-users-commissions-44.md)
 - [GET /warehouse-adjustments](../procesos/pilot_completion-get-warehouse-adjustments-42.md)
@@ -156,7 +161,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
-- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 - [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-112.md)
@@ -251,6 +256,13 @@ Origen: migraciones versionadas (declaración o referencia).
 - quote_followups → users (database/023_quote_followups.sql:30)
 - quote_followups → users (database/023_quote_followups.sql:31)
 - quote_mail_deliveries → users (database/106_quote_mail_response.sql:26)
+- return_operation_requests → users (database/109_return_authorizations.sql:51)
+- return_operation_requests → users (database/109_return_authorizations.sql:52)
+- return_operation_requests → users (database/109_return_authorizations.sql:53)
+- return_permission_changes → users (database/109_return_authorizations.sql:26)
+- return_permission_changes → users (database/109_return_authorizations.sql:27)
+- return_staff_permissions → users (database/109_return_authorizations.sql:14)
+- return_staff_permissions → users (database/109_return_authorizations.sql:15)
 - sale_commercial_snapshots → users (database/042_sale_commercial_snapshots.sql:26)
 - sale_commission_snapshots → users (database/087_sale_commission_snapshots.sql:18)
 - sale_payment_lines → users (database/093_sale_payment_lines.sql:19)

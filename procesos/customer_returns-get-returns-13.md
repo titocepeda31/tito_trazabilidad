@@ -1,6 +1,6 @@
-# GET /dte/sale-test
+# GET /returns
 
-backend/private/dte_sale_test.php:167
+backend/private/customer_returns.php:13
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 175 |
+| customer_returns | R | backend/private/customer_returns.php | 15 |
+| users | R | backend/private/customer_returns.php | 15 |
 
 ## Funciones llamadas (aproximación transitiva)
 

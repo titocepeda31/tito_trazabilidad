@@ -11,9 +11,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_snapshots | C | backend/private/quotes.php | 689 |
 | serial_sale_snapshots | C | backend/public/index.php | 404 |
 | serial_sale_snapshots | R | backend/private/advance_dispatches.php | 133 |
-| serial_sale_snapshots | R | backend/private/customer_returns.php | 90 |
-| serial_sale_snapshots | R | backend/private/customer_returns.php | 99 |
-| serial_sale_snapshots | R | backend/private/customer_returns.php | 112 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 92 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 101 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 114 |
 | serial_sale_snapshots | R | backend/private/serials.php | 156 |
 | serial_sale_snapshots | R | backend/private/service_cases.php | 20 |
 | serial_sale_snapshots | R | backend/private/service_cases.php | 69 |
@@ -26,7 +26,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)

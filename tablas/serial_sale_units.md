@@ -9,8 +9,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_units | C | backend/private/serials.php | 67 |
 | serial_sale_units | R | backend/private/advance_reversals.php | 150 |
 | serial_sale_units | R | backend/private/advance_warranties.php | 88 |
-| serial_sale_units | R | backend/private/customer_returns.php | 87 |
-| serial_sale_units | R | backend/private/customer_returns.php | 93 |
+| serial_sale_units | R | backend/private/customer_returns.php | 89 |
+| serial_sale_units | R | backend/private/customer_returns.php | 95 |
 | serial_sale_units | R | backend/private/dashboard_profit.php | 51 |
 | serial_sale_units | R | backend/private/habitual_credit.php | 172 |
 | serial_sale_units | R | backend/private/management_dashboard.php | 56 |
@@ -31,7 +31,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)

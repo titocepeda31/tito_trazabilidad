@@ -11,8 +11,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_units | R | backend/private/advance_dispatches.php | 103 |
 | serial_units | R | backend/private/advance_reservations.php | 110 |
 | serial_units | R | backend/private/advance_reversals.php | 150 |
-| serial_units | R | backend/private/customer_returns.php | 87 |
-| serial_units | R | backend/private/customer_returns.php | 120 |
+| serial_units | R | backend/private/customer_returns.php | 89 |
+| serial_units | R | backend/private/customer_returns.php | 122 |
 | serial_units | R | backend/private/dashboard_operations.php | 37 |
 | serial_units | R | backend/private/dashboard_profit.php | 52 |
 | serial_units | R | backend/private/habitual_credit.php | 146 |
@@ -72,7 +72,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [GET /serials/available](../procesos/serials-get-serials-available-120.md)
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)

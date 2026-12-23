@@ -1,6 +1,6 @@
 # GET /staff/events
 
-backend/private/delegated_permissions.php:76
+backend/private/delegated_permissions.php:79
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| pos_staff_events | R | backend/private/delegated_permissions.php | 78 |
-| users | R | backend/private/delegated_permissions.php | 78 |
+| pos_staff_events | R | backend/private/delegated_permissions.php | 81 |
+| users | R | backend/private/delegated_permissions.php | 81 |
 
 ## Funciones llamadas (aproximación transitiva)
 

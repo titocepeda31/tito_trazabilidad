@@ -27,6 +27,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | credit_uf_accounts | R | backend/private/credit_uf.php | 67 |
 | credit_uf_payment_snapshots | R | backend/private/credit_uf.php | 37 |
 | habitual_clients | R | backend/private/habitual_credit.php | 76 |
-| pos_staff_permissions | R | backend/private/delegated_permissions.php | 12 |
-| users | R | backend/private/delegated_permissions.php | 12 |
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
+| users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/habitual_credit.php | 77 |

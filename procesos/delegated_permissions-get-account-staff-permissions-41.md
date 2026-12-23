@@ -1,6 +1,6 @@
 # GET /account/staff-permissions
 
-backend/private/delegated_permissions.php:40
+backend/private/delegated_permissions.php:41
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -13,3 +13,5 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| return_staff_permissions | R | backend/private/return_authorizations.php | 20 |
+| users | R | backend/private/return_authorizations.php | 20 |

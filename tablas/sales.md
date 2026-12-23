@@ -22,7 +22,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/bank_reconciliation.php | 33 |
 | sales | R | backend/private/bank_reconciliation.php | 43 |
 | sales | R | backend/private/bank_transfers.php | 108 |
-| sales | R | backend/private/catalog_maintenance.php | 69 |
+| sales | R | backend/private/catalog_maintenance.php | 72 |
+| sales | R | backend/private/catalog_maintenance.php | 82 |
 | sales | R | backend/private/client_commercial_summary.php | 38 |
 | sales | R | backend/private/client_commercial_summary.php | 43 |
 | sales | R | backend/private/client_commercial_summary.php | 49 |
@@ -42,15 +43,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/credit_operations.php | 204 |
 | sales | R | backend/private/credit_operations.php | 205 |
 | sales | R | backend/private/credit_operations.php | 206 |
-| sales | R | backend/private/customer_returns.php | 56 |
-| sales | R | backend/private/customer_returns.php | 88 |
-| sales | R | backend/private/customer_returns.php | 99 |
-| sales | R | backend/private/customer_returns.php | 112 |
-| sales | R | backend/private/customer_returns.php | 165 |
+| sales | R | backend/private/customer_returns.php | 58 |
+| sales | R | backend/private/customer_returns.php | 90 |
+| sales | R | backend/private/customer_returns.php | 101 |
+| sales | R | backend/private/customer_returns.php | 114 |
+| sales | R | backend/private/customer_returns.php | 216 |
 | sales | R | backend/private/dashboard_operations.php | 40 |
 | sales | R | backend/private/dashboard_profit.php | 34 |
 | sales | R | backend/private/dashboard_profit.php | 50 |
-| sales | R | backend/private/delegated_permissions.php | 93 |
+| sales | R | backend/private/delegated_permissions.php | 96 |
 | sales | R | backend/private/discount_approvals.php | 136 |
 | sales | R | backend/private/discount_approvals.php | 148 |
 | sales | R | backend/private/dte.php | 99 |
@@ -67,10 +68,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/dte_registry.php | 105 |
 | sales | R | backend/private/dte_sale_issue.php | 14 |
 | sales | R | backend/private/dte_sale_issue.php | 27 |
-| sales | R | backend/private/dte_sale_test.php | 11 |
-| sales | R | backend/private/dte_sale_test.php | 98 |
-| sales | R | backend/private/dte_sale_test.php | 138 |
-| sales | R | backend/private/dte_sale_test.php | 187 |
+| sales | R | backend/private/dte_sale_test.php | 13 |
+| sales | R | backend/private/dte_sale_test.php | 106 |
+| sales | R | backend/private/dte_sale_test.php | 154 |
+| sales | R | backend/private/dte_sale_test.php | 203 |
 | sales | R | backend/private/habitual_credit.php | 166 |
 | sales | R | backend/private/habitual_credit.php | 169 |
 | sales | R | backend/private/habitual_credit.php | 172 |
@@ -94,6 +95,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/product_families.php | 19 |
 | sales | R | backend/private/quotes.php | 236 |
 | sales | R | backend/private/remote_discount_requests.php | 268 |
+| sales | R | backend/private/return_authorizations.php | 88 |
 | sales | R | backend/private/serial_opening.php | 13 |
 | sales | R | backend/private/serials.php | 146 |
 | sales | R | backend/private/service_cases.php | 20 |
@@ -115,8 +117,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/public/index.php | 283 |
 | sales | R | backend/public/index.php | 358 |
 | sales | R | backend/public/index.php | 479 |
-| sales | U | backend/private/catalog_maintenance.php | 101 |
+| sales | U | backend/private/catalog_maintenance.php | 114 |
 | sales | U | backend/private/credit_operations.php | 367 |
+| sales | U | backend/private/customer_returns.php | 292 |
 | sales | U | backend/private/habitual_credit.php | 383 |
 | sales | U | backend/private/quotes.php | 710 |
 | sales | U | backend/public/index.php | 465 |
@@ -132,7 +135,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /sales](../procesos/index-get-sales-280.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
@@ -147,7 +150,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
-- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-83.md)
+- [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
@@ -172,6 +175,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - dte_original_documents → sales (database/052_dte_original_documents.sql:34)
 - dte_sale_test_attempts → sales (database/080_dte_sale_test.sql:38)
 - quote_dispatches → sales (database/021_quote_partial_dispatch.sql:27)
+- return_operation_requests → sales (database/109_return_authorizations.sql:50)
 - sale_commercial_snapshots → sales (database/042_sale_commercial_snapshots.sql:22)
 - sale_commission_snapshots → sales (database/087_sale_commission_snapshots.sql:17)
 - sale_payment_lines → sales (database/093_sale_payment_lines.sql:18)
@@ -181,6 +185,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Triggers declarados
 
+- tito_prevent_void_after_return BEFORE UPDATE (database/109_return_authorizations.sql:62)
 
 ## Schema Map — historial de declaraciones
 

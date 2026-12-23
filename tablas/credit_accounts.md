@@ -13,7 +13,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/bank_reconciliation.php | 51 |
 | credit_accounts | R | backend/private/bank_transfers.php | 108 |
 | credit_accounts | R | backend/private/bank_transfers.php | 184 |
-| credit_accounts | R | backend/private/catalog_maintenance.php | 75 |
+| credit_accounts | R | backend/private/catalog_maintenance.php | 88 |
 | credit_accounts | R | backend/private/credit_operations.php | 60 |
 | credit_accounts | R | backend/private/credit_operations.php | 70 |
 | credit_accounts | R | backend/private/credit_operations.php | 138 |
@@ -25,10 +25,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/credit_operations.php | 274 |
 | credit_accounts | R | backend/private/credit_uf.php | 22 |
 | credit_accounts | R | backend/private/credit_uf.php | 154 |
-| credit_accounts | R | backend/private/customer_returns.php | 60 |
-| credit_accounts | R | backend/private/customer_returns.php | 94 |
-| credit_accounts | R | backend/private/customer_returns.php | 101 |
-| credit_accounts | R | backend/private/customer_returns.php | 178 |
+| credit_accounts | R | backend/private/customer_returns.php | 62 |
+| credit_accounts | R | backend/private/customer_returns.php | 96 |
+| credit_accounts | R | backend/private/customer_returns.php | 103 |
+| credit_accounts | R | backend/private/customer_returns.php | 229 |
 | credit_accounts | R | backend/private/dashboard_profit.php | 46 |
 | credit_accounts | R | backend/private/dte.php | 99 |
 | credit_accounts | R | backend/private/dte.php | 117 |
@@ -43,7 +43,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/dte_return_credit.php | 15 |
 | credit_accounts | R | backend/private/dte_sale_issue.php | 14 |
 | credit_accounts | R | backend/private/dte_sale_issue.php | 27 |
-| credit_accounts | R | backend/private/dte_sale_test.php | 100 |
+| credit_accounts | R | backend/private/dte_sale_test.php | 108 |
 | credit_accounts | R | backend/private/habitual_credit.php | 75 |
 | credit_accounts | R | backend/private/habitual_credit.php | 154 |
 | credit_accounts | R | backend/private/habitual_credit.php | 169 |
@@ -68,7 +68,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-81.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)

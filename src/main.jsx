@@ -484,7 +484,7 @@ function App() {
           <div className="inline-actions" style={{flexWrap:'wrap'}}><button type="button" className="primary" onClick={()=>goCash('turns')}>Abrir caja</button>{isAdmin&&<button type="button" className="ghost" onClick={()=>goCash('drawers')}>Crear o asignar gaveta</button>}</div>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel documentScope={String(user?.business_id)+':'+String(user?.id)} key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel documentScope={String(user?.business_id)+':'+String(user?.id)} key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} canIssueSaleDocs={isAdmin||user?.role==='cashier'&&!user?.custom_role} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='correo' && isAdmin && <CompanyMailPanel key={user?.business_id} request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
@@ -825,7 +825,7 @@ function ImportPanel({request,refresh,notify}) {
     {result&&<div className="success-summary"><strong>Importación finalizada</strong><p>Creados: {result.created} · Actualizados: {result.updated} · Sin cambios: {result.unchanged} · Stock ajustado: {result.stock_adjusted}</p></div>}</section>
   </>;
 }
-function SellPanel({ documentScope, products, request, refresh, notify, canDiscount, canApproveDiscount, canRegisterCredit, isAdmin, terminalStatus, cashStatus, onCashChanged, onOpenCash, onShowSales, onOpenDte, businessName, active, reviewVisible, newSaleRequest, onCreateClient, createdClient, onClientConsumed }) {
+function SellPanel({ documentScope, products, request, refresh, notify, canDiscount, canApproveDiscount, canRegisterCredit, canIssueSaleDocs, isAdmin, terminalStatus, cashStatus, onCashChanged, onOpenCash, onShowSales, onOpenDte, businessName, active, reviewVisible, newSaleRequest, onCreateClient, createdClient, onClientConsumed }) {
   const [localById,setLocalById]=useState(null);
   const [reservedById,setReservedById]=useState({}),[dispatchReservation,setDispatchReservation]=useState(null);
   const [saleLocationId,setSaleLocationId]=useState(null);
@@ -877,7 +877,7 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
   const [saleReviewKey,setSaleReviewKey]=useState(null);
   const [mixedReview,setMixedReview]=useState(null);
   const [saleDocBusy,setSaleDocBusy]=useState(false);
-  const canTestDoc=isAdmin&&['efectivo','transferencia'].includes(payment);
+  const canTestDoc=canIssueSaleDocs&&['efectivo','transferencia'].includes(payment);
   function pendingDocumentType(requestId){try{const d=JSON.parse(sessionStorage.getItem('tito_pending_sale_document')||'null');return d?.request_id===requestId&&d.scope===documentScope&&['33','39'].includes(d.type)?d.type:null;}catch{return null;}}
   function clearPendingDocument(requestId){if(pendingDocumentType(requestId))sessionStorage.removeItem('tito_pending_sale_document');}
   const [remoteBusy,setRemoteBusy]=useState(false);
@@ -1003,7 +1003,7 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
     let recorded=false;
     try {
       const data=await request('/sales',{method:'POST',body:salePayload});
-      const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString(),document_scope:documentScope,test_document_type:isAdmin?pendingDocumentType(salePayload.request_id):null,deferred_delivery:data.deferred_delivery===true,reservation_id:data.reservation_id??null};
+      const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString(),document_scope:documentScope,test_document_type:canIssueSaleDocs?pendingDocumentType(salePayload.request_id):null,deferred_delivery:data.deferred_delivery===true,reservation_id:data.reservation_id??null};
       if(['33','39'].includes(receipt.test_document_type)&&!receipt.deferred_delivery)receipt.automatic_document={status:'sending',message:'Solicitando documento de desarrollo…'};
       recorded=true;
       sessionStorage.removeItem('tito_pending_sale');setPending(null);
@@ -1152,7 +1152,7 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
         </div>
       </div>
       {lastSale.deferred_delivery&&<p className="helper">Entrega pendiente · Reserva #{lastSale.reservation_id}. Factura de desarrollo desde el administrador; no hay salida física.</p>}
-      {isAdmin&&lastSale.document_scope===documentScope&&['33','39'].includes(lastSale.test_document_type)&&<DteSaleTest key={lastSale.id+'-'+(lastSale.automatic_document?.status||'pending')} request={request} saleId={lastSale.id} checkoutType={lastSale.test_document_type} onBusyChange={setSaleDocBusy} automaticResult={lastSale.automatic_document}/>}
+      {canIssueSaleDocs&&lastSale.document_scope===documentScope&&['33','39'].includes(lastSale.test_document_type)&&<DteSaleTest key={lastSale.id+'-'+(lastSale.automatic_document?.status||'pending')} request={request} saleId={lastSale.id} checkoutType={lastSale.test_document_type} readOnly={!isAdmin} onBusyChange={setSaleDocBusy} automaticResult={lastSale.automatic_document}/>}
     </section>}
     {saleLocationId&&<ReservationsPanel compact key={saleLocationId} request={request} notify={notify} warehouseId={saleLocationId} products={reservableProducts} onChanged={loadStoreStock} onDispatch={prepareDispatch} disabled={lock||busy||!!dispatchReservation||cart.length>0}/>}
     {dispatchReservation&&<section className="panel pad"><strong>Preparando reserva #{dispatchReservation.id} · {dispatchReservation.client_name}</strong><p>{dispatchReservation.items.map(i=>i.name+' × '+i.quantity).join(' · ')}</p><button type="button" className="ghost" disabled={lock||busy} onClick={()=>{setDispatchReservation(null);setCart([]);setSerialClient('');}}>Salir de preparación sin cancelar reserva</button></section>}

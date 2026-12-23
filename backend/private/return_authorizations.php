@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/return_approval_policy.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
-const RETURN_PERMISSIONS=['can_process_returns','can_approve_returns','can_void_sales'];
+const RETURN_PERMISSIONS=['can_return_without_approval','can_approve_returns','can_approve_cancellations','can_cancel_without_approval'];
 function returnAuthReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('return_staff_permissions','return_permission_changes','return_operation_requests')");$n=(int)$s->fetchColumn();$s->closeCursor();return $n===3;
 }
@@ -22,12 +23,12 @@ function returnCanonical(mixed $v):mixed{if(!is_array($v))return $v;if(!array_is
 function returnPayload(array $b):string{unset($b['approval_request_id']);return json_encode(returnCanonical($b),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
 function returnRequestApproverValid(PDO $db,array $row):bool{
     $s=dteOne($db,'SELECT id,business_id,role,is_active FROM users WHERE business_id=? AND id=?',[(int)$row['business_id'],(int)$row['decided_by']]);
-    return $s&&(int)$s['is_active']===1&&returnCan($db,$s,'can_approve_returns');
+    return $s&&(int)$s['is_active']===1&&returnCan($db,$s,titoReturnApprovalPermission($row['operation_kind']==='void'?'cancel':'return','approve'));
 }
 // Called INSIDE the existing operation transaction and company lock. Approval is
 // bound to immutable payload and consumed in that same commercial commit.
 function returnOperationAuthorize(PDO $db,array $u,int $sale,string $kind,array $body):?int{
-    $permission=$kind==='void'?'can_void_sales':'can_process_returns';
+    $permission=titoReturnApprovalPermission($kind==='void'?'cancel':'return','direct');
     if(!returnAuthReady($db)){if($u['role']==='admin')return null;fail('Instala y verifica SQL109 para autorizaciones de devolución.',503);}
     $json=returnPayload($body);$hash=hash('sha256',$json);$biz=(int)$u['business_id'];$uid=(int)$u['id'];
     $approval=$body['approval_request_id']??null;
@@ -59,23 +60,23 @@ function returnTaxAllowed(PDO $db,array $u,int $sale,?int $returnId=null):bool{
 function returnRefundActor(Request $request,int $returnId):array{
     $u=returnActor($request);$db=db();$r=dteOne($db,'SELECT sale_id FROM customer_returns WHERE business_id=? AND id=?',[(int)$u['business_id'],$returnId]);
     if(!$r)fail('Devolución no encontrada.',404);
-    if(!returnCan($db,$u,'can_process_returns')&&!returnTaxAllowed($db,$u,(int)$r['sale_id'],$returnId))fail('Sin permiso para reembolsar esta devolución.',403);return $u;
+    if(!returnCan($db,$u,'can_return_without_approval')&&!returnTaxAllowed($db,$u,(int)$r['sale_id'],$returnId))fail('Sin permiso para reembolsar esta devolución.',403);return $u;
 }
 function registerReturnAuthorizationRoutes(RouteCollectorProxy $group):void{
     $group->post('/staff/return-permissions/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$db=db();if(!returnAuthReady($db))fail('Instala y verifica SQL109.',503);$b=requestBody($request);
-        if(count($b)!==3||array_diff(array_keys($b),RETURN_PERMISSIONS))fail('Permisos inválidos.',422);foreach($b as $v)if(!is_bool($v))fail('Permisos booleanos requeridos.',422);
+        if(count($b)!==4||array_diff(array_keys($b),RETURN_PERMISSIONS))fail('Permisos inválidos.',422);foreach($b as $v)if(!is_bool($v))fail('Permisos booleanos requeridos.',422);
         $biz=(int)$a['business_id'];$id=(int)$args['id'];$db->beginTransaction();try{originLockCompany($db,$biz);
             $user=dteOne($db,"SELECT id,is_active FROM users WHERE business_id=? AND id=? AND role='cashier' FOR UPDATE",[$biz,$id]);if(!$user)fail('Usuario no encontrado.',404);
             if((int)$user['is_active']!==1&&in_array(true,$b,true))fail('Usuario inactivo.',409);
-            $old=dteOne($db,'SELECT can_process_returns,can_approve_returns,can_void_sales FROM return_staff_permissions WHERE business_id=? AND user_id=? FOR UPDATE',[$biz,$id])??array_fill_keys(RETURN_PERMISSIONS,0);
-            $s=$db->prepare('INSERT INTO return_staff_permissions(business_id,user_id,can_process_returns,can_approve_returns,can_void_sales,updated_by) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE can_process_returns=VALUES(can_process_returns),can_approve_returns=VALUES(can_approve_returns),can_void_sales=VALUES(can_void_sales),updated_by=VALUES(updated_by)');$s->execute([$biz,$id,(int)$b['can_process_returns'],(int)$b['can_approve_returns'],(int)$b['can_void_sales'],(int)$a['id']]);
+            $old=dteOne($db,'SELECT can_return_without_approval,can_approve_returns,can_approve_cancellations,can_cancel_without_approval FROM return_staff_permissions WHERE business_id=? AND user_id=? FOR UPDATE',[$biz,$id])??array_fill_keys(RETURN_PERMISSIONS,0);
+            $s=$db->prepare('INSERT INTO return_staff_permissions(business_id,user_id,can_return_without_approval,can_approve_returns,can_approve_cancellations,can_cancel_without_approval,updated_by) VALUES(?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE can_return_without_approval=VALUES(can_return_without_approval),can_approve_returns=VALUES(can_approve_returns),can_approve_cancellations=VALUES(can_approve_cancellations),can_cancel_without_approval=VALUES(can_cancel_without_approval),updated_by=VALUES(updated_by)');$s->execute([$biz,$id,(int)$b['can_return_without_approval'],(int)$b['can_approve_returns'],(int)$b['can_approve_cancellations'],(int)$b['can_cancel_without_approval'],(int)$a['id']]);
             $s=$db->prepare('INSERT INTO return_permission_changes(business_id,target_user_id,changed_by,before_json,after_json) VALUES(?,?,?,?,?)');$s->execute([$biz,$id,(int)$a['id'],json_encode($old,JSON_THROW_ON_ERROR),json_encode($b,JSON_THROW_ON_ERROR)]);$db->commit();return respond($response,['ok'=>true]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->get('/returns/requests',static function(Request $request,Response $response):Response{
         $u=returnActor($request);$db=db();if(!returnAuthReady($db))return respond($response,['ready'=>false,'requests'=>[]]);
-        $all=returnCan($db,$u,'can_approve_returns');$sql='SELECT id,sale_id,requested_by,operation_kind,payload_json,status,decided_by,decision_reason,created_at,result_return_id FROM return_operation_requests WHERE business_id=?';$p=[(int)$u['business_id']];if(!$all){$sql.=' AND requested_by=?';$p[]=(int)$u['id'];}$s=$db->prepare($sql.' ORDER BY id DESC LIMIT 100');$s->execute($p);$rows=$s->fetchAll();$s->closeCursor();foreach($rows as &$r){$r['payload']=json_decode($r['payload_json'],true,32,JSON_THROW_ON_ERROR);unset($r['payload_json']);$r['can_decide']=$all&&(int)$r['requested_by']!==(int)$u['id']&&$r['status']==='pending';}unset($r);return respond($response,['ready'=>true,'requests'=>$rows]);
+        $all=returnCan($db,$u,'can_approve_returns')||returnCan($db,$u,'can_approve_cancellations');$sql='SELECT id,sale_id,requested_by,operation_kind,payload_json,status,decided_by,decision_reason,created_at,result_return_id FROM return_operation_requests WHERE business_id=?';$p=[(int)$u['business_id']];if(!$all){$sql.=' AND requested_by=?';$p[]=(int)$u['id'];}$s=$db->prepare($sql.' ORDER BY id DESC LIMIT 100');$s->execute($p);$rows=$s->fetchAll();$s->closeCursor();foreach($rows as &$r){$r['payload']=json_decode($r['payload_json'],true,32,JSON_THROW_ON_ERROR);unset($r['payload_json']);$r['can_decide']=$r['status']==='pending'&&titoReturnApprovalAllowed($r['operation_kind']==='void'?'cancel':'return','approve',(int)$u['id'],(int)$r['requested_by'],returnCan($db,$u,titoReturnApprovalPermission($r['operation_kind']==='void'?'cancel':'return','approve')));}unset($r);return respond($response,['ready'=>true,'requests'=>$rows]);
     });
     $group->post('/sales/{id:[0-9]+}/return-requests',static function(Request $request,Response $response,array $args):Response{
         $u=returnActor($request);$db=db();if(!returnAuthReady($db))fail('Instala y verifica SQL109.',503);$b=requestBody($request);$kind=$b['operation_kind']??null;$p=$b['payload']??null;
@@ -89,8 +90,8 @@ function registerReturnAuthorizationRoutes(RouteCollectorProxy $group):void{
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/returns/requests/{id:[0-9]+}/decision',static function(Request $request,Response $response,array $args):Response{
-        $u=returnActor($request);$db=db();if(!returnCan($db,$u,'can_approve_returns'))fail('Sin permiso para aprobar.',403);$b=requestBody($request);if(array_diff(array_keys($b),['approved','reason'])||!is_bool($b['approved']??null))fail('Decisión inválida.',422);$reason=requireString($b,'reason',250);if(mb_strlen($reason)<5)fail('Explica la decisión.',422);
-        $db->beginTransaction();try{originLockCompany($db,(int)$u['business_id']);$r=dteOne($db,'SELECT * FROM return_operation_requests WHERE business_id=? AND id=? FOR UPDATE',[(int)$u['business_id'],(int)$args['id']]);if(!$r)fail('Solicitud no encontrada.',404);if((int)$r['requested_by']===(int)$u['id'])fail('No puedes aprobar ni rechazar tu propia solicitud.',403);if($r['status']!=='pending')fail('Solicitud ya resuelta.',409);
+        $u=returnActor($request);$db=db();if(!returnCan($db,$u,'can_approve_returns')&&!returnCan($db,$u,'can_approve_cancellations'))fail('Sin permiso para aprobar.',403);$b=requestBody($request);if(array_diff(array_keys($b),['approved','reason'])||!is_bool($b['approved']??null))fail('Decisión inválida.',422);$reason=requireString($b,'reason',250);if(mb_strlen($reason)<5)fail('Explica la decisión.',422);
+        $db->beginTransaction();try{originLockCompany($db,(int)$u['business_id']);$r=dteOne($db,'SELECT * FROM return_operation_requests WHERE business_id=? AND id=? FOR UPDATE',[(int)$u['business_id'],(int)$args['id']]);if(!$r)fail('Solicitud no encontrada.',404);if(!titoReturnApprovalAllowed($r['operation_kind']==='void'?'cancel':'return','approve',(int)$u['id'],(int)$r['requested_by'],returnCan($db,$u,titoReturnApprovalPermission($r['operation_kind']==='void'?'cancel':'return','approve'))))fail('Sin permiso específico o solicitud propia.',403);if($r['status']!=='pending')fail('Solicitud ya resuelta.',409);
             $s=$db->prepare('UPDATE return_operation_requests SET status=?,decided_by=?,decision_reason=?,decided_at=UTC_TIMESTAMP() WHERE business_id=? AND id=?');$s->execute([$b['approved']?'approved':'rejected',(int)$u['id'],$reason,(int)$u['business_id'],(int)$r['id']]);$db->commit();return respond($response,['ok'=>true]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });

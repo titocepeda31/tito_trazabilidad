@@ -14,7 +14,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_product_controls | R | backend/private/pilot_setup.php | 34 |
 | serial_product_controls | R | backend/private/pilot_setup.php | 40 |
 | serial_product_controls | R | backend/private/pilot_setup.php | 41 |
-| serial_product_controls | R | backend/private/quotes.php | 218 |
+| serial_product_controls | R | backend/private/quotes.php | 239 |
 | serial_product_controls | R | backend/private/receipt_xml.php | 179 |
 | serial_product_controls | R | backend/private/reservations.php | 72 |
 | serial_product_controls | R | backend/private/serial_opening.php | 8 |

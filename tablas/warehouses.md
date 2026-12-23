@@ -33,7 +33,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/pilot_setup.php | 23 |
 | warehouses | R | backend/private/pilot_setup.php | 24 |
 | warehouses | R | backend/private/product_labels.php | 27 |
-| warehouses | R | backend/private/quotes.php | 227 |
+| warehouses | R | backend/private/quotes.php | 248 |
 | warehouses | R | backend/private/receipts.php | 169 |
 | warehouses | R | backend/private/sales_points.php | 42 |
 | warehouses | R | backend/private/sales_points.php | 78 |

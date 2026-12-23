@@ -66,10 +66,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/product_labels.php | 27 |
 | products | R | backend/private/product_price_drafts.php | 44 |
 | products | R | backend/private/quote_commercial.php | 43 |
-| products | R | backend/private/quotes.php | 62 |
-| products | R | backend/private/quotes.php | 304 |
-| products | R | backend/private/quotes.php | 449 |
-| products | R | backend/private/quotes.php | 636 |
+| products | R | backend/private/quotes.php | 73 |
+| products | R | backend/private/quotes.php | 325 |
+| products | R | backend/private/quotes.php | 470 |
+| products | R | backend/private/quotes.php | 664 |
 | products | R | backend/private/receipt_xml.php | 102 |
 | products | R | backend/private/receipt_xml.php | 179 |
 | products | R | backend/private/receipts.php | 46 |
@@ -172,7 +172,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)
 - [POST /products](../procesos/index-post-products-241.md)
 - [POST /products/import](../procesos/index-post-products-import-234.md)
-- [POST /quotes](../procesos/quotes-post-quotes-249.md)
+- [POST /quotes](../procesos/quotes-post-quotes-270.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | ruta candidata: POST /quotes; tabla matriz QA |
 | COT-04 | P0 | Cotizaciones | ruta candidata: POST /quotes; tabla matriz QA |
 | COT-05 | P0 | Cotizaciones | ruta candidata: POST /quotes; tabla matriz QA |
+| COT-06 | P0 | Cotizaciones | tabla matriz QA |
 | CAT-01 | P1 | Catálogo | ruta candidata: POST /products |
 | CAT-02 | P1 | Catálogo | ruta candidata: POST /products |
 | CAT-03 | P1 | Catálogo | ruta candidata: POST /products |

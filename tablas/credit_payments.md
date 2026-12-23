@@ -11,8 +11,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | C | backend/private/credit_installments.php | 51 |
 | credit_payments | C | backend/private/credit_mixed_initial.php | 22 |
 | credit_payments | C | backend/private/habitual_credit.php | 454 |
-| credit_payments | C | backend/private/quotes.php | 727 |
-| credit_payments | C | backend/private/quotes.php | 733 |
+| credit_payments | C | backend/private/quotes.php | 755 |
+| credit_payments | C | backend/private/quotes.php | 761 |
 | credit_payments | R | backend/private/bank_reconciliation.php | 51 |
 | credit_payments | R | backend/private/bank_transfers.php | 84 |
 | credit_payments | R | backend/private/bank_transfers.php | 90 |
@@ -40,7 +40,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | R | backend/private/monthly_collections.php | 35 |
 | credit_payments | R | backend/private/monthly_collections.php | 103 |
 | credit_payments | R | backend/private/monthly_collections.php | 120 |
-| credit_payments | R | backend/private/quotes.php | 88 |
+| credit_payments | R | backend/private/quotes.php | 99 |
 
 ## Rutas candidatas
 

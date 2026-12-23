@@ -22,6 +22,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
+| COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions; tabla candidata: warehouse_stocks |
 | INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |

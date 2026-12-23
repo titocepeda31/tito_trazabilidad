@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo); ruta candidata: GET /quotes; ruta candidata: POST /quotes |
 | COT-04 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo); ruta candidata: GET /quotes; ruta candidata: POST /quotes |
 | COT-05 | P0 | Cotizaciones | ruta candidata: GET /quotes; ruta candidata: POST /quotes |
+| COT-06 | P0 | Cotizaciones | ruta candidata: GET /quotes |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

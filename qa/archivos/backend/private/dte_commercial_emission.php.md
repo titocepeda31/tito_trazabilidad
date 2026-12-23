@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COT-06 | P0 | Cotizaciones | tabla candidata: sales |
 | POS-01 | P0 | Ventas POS | tabla candidata: sales |
 | POS-02 | P0 | Ventas POS | tabla candidata: sales |
 | POS-03 | P0 | Ventas POS | tabla candidata: sales |

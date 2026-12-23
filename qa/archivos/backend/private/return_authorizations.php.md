@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: users |
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
+| COT-06 | P0 | Cotizaciones | tabla candidata: sales |
 | POS-01 | P0 | Ventas POS | tabla candidata: sales |
 | POS-02 | P0 | Ventas POS | tabla candidata: sales |
 | POS-03 | P0 | Ventas POS | tabla candidata: sales |

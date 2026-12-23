@@ -37,7 +37,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /products](../procesos/index-post-products-241.md)
 - [POST /products/import](../procesos/index-post-products-import-234.md)
-- [POST /quotes](../procesos/quotes-post-quotes-249.md)
+- [POST /quotes](../procesos/quotes-post-quotes-270.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-290.md)

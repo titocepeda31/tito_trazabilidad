@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quotes | C | backend/private/quotes.php | 301 |
+| quotes | C | backend/private/quotes.php | 322 |
 | quotes | R | backend/private/commercial_prices.php | 37 |
 | quotes | R | backend/private/dashboard_operations.php | 27 |
 | quotes | R | backend/private/dashboard_operations.php | 30 |
@@ -19,36 +19,36 @@ Origen: migraciones versionadas (declaración o referencia).
 | quotes | R | backend/private/management_dashboard.php | 95 |
 | quotes | R | backend/private/quote_mail.php | 78 |
 | quotes | R | backend/private/quote_mail.php | 126 |
-| quotes | R | backend/private/quotes.php | 44 |
-| quotes | R | backend/private/quotes.php | 141 |
-| quotes | R | backend/private/quotes.php | 148 |
-| quotes | R | backend/private/quotes.php | 205 |
-| quotes | R | backend/private/quotes.php | 212 |
-| quotes | R | backend/private/quotes.php | 289 |
-| quotes | R | backend/private/quotes.php | 339 |
+| quotes | R | backend/private/quotes.php | 55 |
+| quotes | R | backend/private/quotes.php | 152 |
+| quotes | R | backend/private/quotes.php | 159 |
+| quotes | R | backend/private/quotes.php | 227 |
+| quotes | R | backend/private/quotes.php | 233 |
+| quotes | R | backend/private/quotes.php | 310 |
+| quotes | R | backend/private/quotes.php | 360 |
 | quotes | R | backend/private/users_sales.php | 96 |
 | quotes | U | backend/private/quote_mail.php | 113 |
 | quotes | U | backend/private/quote_mail.php | 140 |
-| quotes | U | backend/private/quotes.php | 333 |
-| quotes | U | backend/private/quotes.php | 387 |
-| quotes | U | backend/private/quotes.php | 412 |
-| quotes | U | backend/private/quotes.php | 421 |
-| quotes | U | backend/private/quotes.php | 465 |
-| quotes | U | backend/private/quotes.php | 488 |
+| quotes | U | backend/private/quotes.php | 354 |
+| quotes | U | backend/private/quotes.php | 408 |
+| quotes | U | backend/private/quotes.php | 433 |
+| quotes | U | backend/private/quotes.php | 442 |
+| quotes | U | backend/private/quotes.php | 486 |
 | quotes | U | backend/private/quotes.php | 509 |
-| quotes | U | backend/private/quotes.php | 714 |
+| quotes | U | backend/private/quotes.php | 530 |
+| quotes | U | backend/private/quotes.php | 742 |
 
 ## Rutas candidatas
 
-- [GET /quotes](../procesos/quotes-get-quotes-203.md)
-- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-135.md)
+- [GET /quotes](../procesos/quotes-get-quotes-214.md)
+- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-146.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /products](../procesos/index-post-products-241.md)
 - [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
-- [POST /quotes](../procesos/quotes-post-quotes-249.md)
+- [POST /quotes](../procesos/quotes-post-quotes-270.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 
 ## Relaciones históricas de migraciones

@@ -35,13 +35,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/pos_clients.php | 33 |
 | habitual_clients | R | backend/private/quote_mail.php | 35 |
 | habitual_clients | R | backend/private/quote_mail.php | 41 |
-| habitual_clients | R | backend/private/quotes.php | 121 |
-| habitual_clients | R | backend/private/quotes.php | 199 |
-| habitual_clients | R | backend/private/quotes.php | 297 |
-| habitual_clients | R | backend/private/quotes.php | 366 |
-| habitual_clients | R | backend/private/quotes.php | 420 |
-| habitual_clients | R | backend/private/quotes.php | 445 |
-| habitual_clients | R | backend/private/quotes.php | 624 |
+| habitual_clients | R | backend/private/quotes.php | 132 |
+| habitual_clients | R | backend/private/quotes.php | 210 |
+| habitual_clients | R | backend/private/quotes.php | 318 |
+| habitual_clients | R | backend/private/quotes.php | 387 |
+| habitual_clients | R | backend/private/quotes.php | 441 |
+| habitual_clients | R | backend/private/quotes.php | 466 |
+| habitual_clients | R | backend/private/quotes.php | 648 |
 | habitual_clients | R | backend/private/reservations.php | 106 |
 | habitual_clients | R | backend/private/serials.php | 107 |
 | habitual_clients | R | backend/private/service_cases.php | 31 |
@@ -64,7 +64,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /quotes/clients](../procesos/quotes-get-quotes-clients-194.md)
+- [GET /quotes/clients](../procesos/quotes-get-quotes-clients-205.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
@@ -86,7 +86,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
-- [POST /quotes](../procesos/quotes-post-quotes-249.md)
+- [POST /quotes](../procesos/quotes-post-quotes-270.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-290.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)

@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | módulo PROJECT_MAP (orientativo) |
 | CAJ-03 | P0 | Cajas | módulo PROJECT_MAP (orientativo) |
 | CAJ-04 | P0 | Cajas | módulo PROJECT_MAP (orientativo) |
+| COT-06 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | CRE-01 | P0 | Créditos | módulo PROJECT_MAP (orientativo) |
 | INV-01 | P0 | Inventario | módulo PROJECT_MAP (orientativo) |
 | INV-02 | P0 | Inventario | módulo PROJECT_MAP (orientativo) |

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | COT-04 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | COT-05 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
+| COT-06 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | QA-UI-039 | UI | UI-008 | archivo matriz QA |
 | QA-UI-040 | UI | UI-008 | archivo matriz QA |
 | QA-UI-041 | UI | UI-008 | archivo matriz QA |

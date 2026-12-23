@@ -1,6 +1,6 @@
 # POST /quotes
 
-backend/private/quotes.php:249
+backend/private/quotes.php:270
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,13 +8,13 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/private/quotes.php | 297 |
-| products | R | backend/private/quotes.php | 304 |
-| quote_items | C | backend/private/quotes.php | 305 |
-| quotes | C | backend/private/quotes.php | 301 |
-| quotes | R | backend/private/quotes.php | 289 |
-| quotes | R | backend/private/quotes.php | 339 |
-| quotes | U | backend/private/quotes.php | 333 |
+| habitual_clients | R | backend/private/quotes.php | 318 |
+| products | R | backend/private/quotes.php | 325 |
+| quote_items | C | backend/private/quotes.php | 326 |
+| quotes | C | backend/private/quotes.php | 322 |
+| quotes | R | backend/private/quotes.php | 310 |
+| quotes | R | backend/private/quotes.php | 360 |
+| quotes | U | backend/private/quotes.php | 354 |
 
 ## Funciones llamadas (aproximación transitiva)
 
@@ -26,4 +26,4 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | product_commercial_prices | R | backend/private/commercial_prices.php | 19 |
 | products | R | backend/private/quote_commercial.php | 43 |
 | quote_commercial_versions | C | backend/private/quote_commercial.php | 75 |
-| quote_events | C | backend/private/quotes.php | 40 |
+| quote_events | C | backend/private/quotes.php | 51 |

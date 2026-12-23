@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-05 | P0 | Cotizaciones | tabla candidata: quote_events; tabla candidata: quotes |
+| COT-06 | P0 | Cotizaciones | tabla candidata: quote_events; tabla candidata: quotes |

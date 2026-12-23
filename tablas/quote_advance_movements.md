@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quote_advance_movements | C | backend/private/quotes.php | 127 |
+| quote_advance_movements | C | backend/private/quotes.php | 138 |
 | quote_advance_movements | R | backend/private/bank_reconciliation.php | 35 |
 | quote_advance_movements | R | backend/private/bank_reconciliation.php | 36 |
 | quote_advance_movements | R | backend/private/bank_transfers.php | 91 |
@@ -20,9 +20,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_advance_movements | R | backend/private/monthly_collections.php | 121 |
 | quote_advance_movements | R | backend/private/monthly_collections.php | 122 |
 | quote_advance_movements | R | backend/private/quote_advance_uf.php | 32 |
-| quote_advance_movements | R | backend/private/quotes.php | 86 |
-| quote_advance_movements | R | backend/private/quotes.php | 114 |
-| quote_advance_movements | R | backend/private/quotes.php | 241 |
+| quote_advance_movements | R | backend/private/quotes.php | 97 |
+| quote_advance_movements | R | backend/private/quotes.php | 125 |
+| quote_advance_movements | R | backend/private/quotes.php | 262 |
 
 ## Rutas candidatas
 

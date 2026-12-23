@@ -6,18 +6,18 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quote_followups | C | backend/private/quotes.php | 172 |
+| quote_followups | C | backend/private/quotes.php | 183 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |
 | quote_followups | R | backend/private/habitual_credit.php | 157 |
 | quote_followups | R | backend/private/management_dashboard.php | 96 |
-| quote_followups | R | backend/private/quotes.php | 148 |
-| quote_followups | R | backend/private/quotes.php | 167 |
-| quote_followups | R | backend/private/quotes.php | 187 |
-| quote_followups | U | backend/private/quotes.php | 189 |
+| quote_followups | R | backend/private/quotes.php | 159 |
+| quote_followups | R | backend/private/quotes.php | 178 |
+| quote_followups | R | backend/private/quotes.php | 198 |
+| quote_followups | U | backend/private/quotes.php | 200 |
 
 ## Rutas candidatas
 
-- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-135.md)
+- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-146.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 

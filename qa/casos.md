@@ -109,6 +109,10 @@ P0: Vencimiento y liberación de reserva
 
 P0: Enviar cotización vigente por correo con transporte simulado; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido
 
+## COT-06 — Cotizaciones
+
+P0: Historial compartido/paginado por empresa, alerta de caja cerrada y retorno; comisión del autor al convertir con A/B/admin; sin duplicados ni movimientos ante bloqueo. Crédito/anticipos/reservas conservan autorización administrativa.
+
 ## CRE-01 — Créditos
 
 P0: Crear crédito con pie y cuotas; vendedor con crédito simple sin pie/calendario y autorización individual, sin cobro

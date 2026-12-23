@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | tabla matriz QA |
 | CAJ-03 | P0 | Cajas | tabla matriz QA |
 | CAJ-04 | P0 | Cajas | tabla matriz QA |
+| COT-06 | P0 | Cotizaciones | tabla matriz QA |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla matriz QA |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

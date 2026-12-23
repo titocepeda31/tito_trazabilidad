@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | ruta candidata: POST /receipts |
 | COM-03 | P0 | Compras XML | ruta candidata: POST /receipts |
 | COM-04 | P0 | Compras XML | ruta candidata: POST /receipts |
+| COT-06 | P0 | Cotizaciones | tabla matriz QA |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

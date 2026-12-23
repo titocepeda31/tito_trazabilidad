@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | serial_reservation_items | C | backend/private/advance_reservations.php | 49 |
-| serial_reservation_items | C | backend/private/quotes.php | 463 |
+| serial_reservation_items | C | backend/private/quotes.php | 484 |
 | serial_reservation_items | C | backend/private/reservations.php | 110 |
 | serial_reservation_items | R | backend/private/advance_dispatches.php | 87 |
 | serial_reservation_items | R | backend/private/advance_dispatches.php | 90 |
@@ -18,13 +18,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservation_items | R | backend/private/advance_reversals.php | 42 |
 | serial_reservation_items | R | backend/private/dashboard_operations.php | 33 |
 | serial_reservation_items | R | backend/private/habitual_credit.php | 163 |
-| serial_reservation_items | R | backend/private/quotes.php | 233 |
-| serial_reservation_items | R | backend/private/quotes.php | 485 |
-| serial_reservation_items | R | backend/private/quotes.php | 618 |
+| serial_reservation_items | R | backend/private/quotes.php | 254 |
+| serial_reservation_items | R | backend/private/quotes.php | 506 |
+| serial_reservation_items | R | backend/private/quotes.php | 642 |
 | serial_reservation_items | R | backend/private/reservations.php | 58 |
 | serial_reservation_items | R | backend/private/reservations.php | 72 |
 | serial_reservation_items | U | backend/private/advance_dispatches.php | 146 |
-| serial_reservation_items | U | backend/private/quotes.php | 740 |
+| serial_reservation_items | U | backend/private/quotes.php | 768 |
 | serial_reservation_items | U | backend/private/reservations.php | 64 |
 
 ## Rutas candidatas

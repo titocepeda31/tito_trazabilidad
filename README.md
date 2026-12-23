@@ -133,10 +133,10 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /quotes/commercial-preview](procesos/quote_commercial-post-quotes-commercial-preview-90.md) — backend/private/quote_commercial.php:90
 - [POST /public/quote/preview](procesos/quote_mail-post-public-quote-preview-122.md) — backend/private/quote_mail.php:122
 - [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-130.md) — backend/private/quote_mail.php:130
-- [GET /quotes/followups](procesos/quotes-get-quotes-followups-135.md) — backend/private/quotes.php:135
-- [GET /quotes/clients](procesos/quotes-get-quotes-clients-194.md) — backend/private/quotes.php:194
-- [GET /quotes](procesos/quotes-get-quotes-203.md) — backend/private/quotes.php:203
-- [POST /quotes](procesos/quotes-post-quotes-249.md) — backend/private/quotes.php:249
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-146.md) — backend/private/quotes.php:146
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-205.md) — backend/private/quotes.php:205
+- [GET /quotes](procesos/quotes-get-quotes-214.md) — backend/private/quotes.php:214
+- [POST /quotes](procesos/quotes-post-quotes-270.md) — backend/private/quotes.php:270
 - [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — backend/private/receipt_xml.php:149
 - [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — backend/private/receipt_xml.php:171
 - [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-34.md) — backend/private/receipts.php:34

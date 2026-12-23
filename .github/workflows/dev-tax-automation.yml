@@ -29,5 +29,6 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, dom, curl
           coverage: none
+      - run: php tests/qa/return-approval-policy.php
       - name: Existing schema and HTTP regressions with simulated provider
         run: bash tests/qa/check-schema.sh

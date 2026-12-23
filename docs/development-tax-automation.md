@@ -6,12 +6,12 @@ ya integrados en PR105/106. No se duplica ese desarrollo.
 
 ## Venta
 
-Administrador: al elegir boleta39 o factura33 y confirmar el resumen comercial,
+Administrador o vendedor/cajero estándar, sobre su propia venta: al elegir boleta39 o factura33 y confirmar el resumen comercial,
 se registra la venta por la ruta habitual. Después se llama una vez al emisor de
 desarrollo. El resumen explica emisor/receptor ficticios e IVA19% supuesto del
-ensayo. Sin documento seleccionado, vendedores sin permiso, crédito, tarjeta,
+ensayo. Sin documento seleccionado, roles personalizados restringidos, crédito, tarjeta,
 mixtos o entrega posterior conservan sus flujos y restricciones actuales.
-No se amplía su elegibilidad ni sus permisos. Los datos tributarios se reconstruyen
+No se amplía la elegibilidad de medios de pago. Los datos tributarios se reconstruyen
 en servidor; no se acepta un payload fiscal aportado por el cliente.
 
 ## Devolución
@@ -22,12 +22,19 @@ prueba si hace falta; luego se usa el ID de devolución, líneas e importes pers
 No hay cantidades simuladas, un nuevo reembolso ni escrituras de stock/caja.
 Original comercial, ajuste de crédito, original ausente/no conciliado, cambio,
 reparación, nota previa o cualquier restricción del generador conservan su bloqueo.
-Se admite una primera NC parcial o total por original; una segunda parcial queda
-bloqueada por la clave histórica `note:<sale>`, sin cambiar el esquema.
+Se admite una NC por devolución registrada (`return:<id>`), incluidas devoluciones
+parciales sucesivas en distintas fechas, con cantidades/importes acumulados del
+original. Los registros históricos `note:<sale>` no se modifican: se reconocen por
+su snapshot. Una nota simulada o incierta previa requiere conciliación; no reenvío.
 
 ## Resultado y recuperación
 
-La nueva ruta `/sales/{id}/dte-test/auto` es adminOnly. Comparte generador,
+La ruta `/sales/{id}/dte-test/auto` admite vendedor estándar solo para boleta39 o
+factura33 de su venta (sold_by), empresa y contado efectivo/transferencia. La NC requiere devolución autorizada específica;
+preview/emisión manual y listados globales siguen exclusivos del administrador.
+El vendedor consulta estado/XML/PDF de sus documentos33/39; la pantalla no ofrece
+preparar ni reemitir manualmente. Roles personalizados no obtienen permisos nuevos.
+Comparte generador,
 validadores, transacción/bloqueo por empresa, clave source_key única y reserva
 anterior al POST con la emisión manual. Repeticiones recuperan el intento compatible;
 reservado o incierto nunca se transmite nuevamente. Otro tipo/devolución devuelve
@@ -63,3 +70,10 @@ guías, proveedor, operaciones múltiples, despliegues o emisiones externas.
 
 Tras una fusión autorizada, verificar regeneración y SOURCE_COMMIT de los dos
 índices. En PR se revisan artefactos generados, sin publicar las ramas de main.
+
+## Permiso de vendedor — issue112
+
+Sin nuevas tablas, delegaciones ni migraciones: alcance específico del rol cashier
+estándar para sus propias ventas, nunca acceso administrativo. QA HTTP simula proveedor
+y verifica boleta/factura propias, repetición sin segundo envío, XML propio, rechazo
+de otra venta/empresa y NC/emisión manual, con stock/caja/venta conservados.

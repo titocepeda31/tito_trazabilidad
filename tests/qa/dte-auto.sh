@@ -26,7 +26,8 @@ prepend('backend/private/dte_sandbox.php','function dteSandboxSend(string $key,s
     return dteSandboxResult(201,json_encode(['TOKEN'=>'QA-LOCAL-MOCK','FOLIO'=>910000+count(file(getenv('QA_DTE_SEND_LOG'),FILE_IGNORE_NEW_LINES))],JSON_THROW_ON_ERROR));""")
 prepend('backend/private/dte_lab.php','function dteLabKey(int $biz,string $issuer):string{',"""    if($biz!==1||$issuer!=='11111111-1')throw new RuntimeException('QA mock identity');
     return 'QA-LOCAL-MOCK';""")
-prepend('backend/private/dte_lab.php','function dteLabFetch(array $a,string $kind,string $key):string{',"""    if($key!=='QA-LOCAL-MOCK'||$kind!=='xml')throw new RuntimeException('QA mock XML only');
+prepend('backend/private/dte_lab.php','function dteLabFetch(array $a,string $kind,string $key):string{',"""    if($key!=='QA-LOCAL-MOCK'||!in_array($kind,['xml','pdf'],true))throw new RuntimeException('QA mock files only');
+    if($kind==='pdf')return '%PDF-1.4 QA MOCK %%EOF';
     $p=json_decode($a['payload_json'],true,64,JSON_THROW_ON_ERROR);$h=$p['dte']['Encabezado'];$h['IdDoc']['Folio']=(int)$a['folio'];
     $doc=new DOMDocument('1.0','UTF-8');$root=$doc->appendChild($doc->createElement('DTE'));$document=$root->appendChild($doc->createElement('Documento'));
     $append=static function($parent,$name,$value)use(&$append,$doc){$n=$parent->appendChild($doc->createElement($name));if(is_array($value)){foreach($value as $k=>$v)$append($n,$k,$v);}else{$n->appendChild($doc->createTextNode((string)$value));}};
@@ -89,8 +90,8 @@ for i in 0 1; do
   test "$(sql -e "SELECT JSON_EXTRACT(snapshot_json,'$.reference_code') FROM dte_sale_test_attempts WHERE id=$nid")" = "$((i==0?3:1))"
   test "$(auto_invariant)" = "$before_note"
   test "$(sql -e "SELECT refund_status FROM customer_returns WHERE id=$reid")" = pending
-  # One note per original remains a hard restriction, no automatic second partial.
-  expect_status 409 "$token" "/sales/$sid/dte-test/auto" "$(auto_request 61 | jq '.return_id=999999')"
+  # Unknown recorded return cannot reuse a previous note.
+  expect_status 404 "$token" "/sales/$sid/dte-test/auto" "$(auto_request 61 | jq '.return_id=999999')"
 done
 test "$(wc -l < "$QA_DTE_SEND_LOG")" = 4
 # Non-eligible source, foreign source, arbitrary quantities; no provider calls.
@@ -125,6 +126,40 @@ for m in error timeout; do
   sql -e "DELETE FROM dte_sale_test_attempts WHERE business_id=1 AND sale_id=${auto_sales[$i]} AND status='uncertain'"
 done
 test "$(wc -l < "$QA_DTE_SEND_LOG")" = 7
+seller_get(){
+  local expected="$1" auth="$2" path="$3" actual
+  actual=$(curl --max-time 30 -sS -o "$qa_tmp/response.json" -w '%{http_code}' -H "Authorization: Bearer $auth" "$base$path")
+  test "$actual" = "$expected" || { cat "$qa_tmp/response.json"; return 1; }
+}
+# Cashier scope: synthetic commercial sales, assigned to the fixture cashier before emission.
+echo success > "$QA_DTE_SEND_MODE"
+for typ in 39 33; do
+  b=$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,payment_method:"efectivo",warehouse_id:901,customer_mode:"registered",client_id:101,items:[{product_id:901,quantity:1}]}')
+  expect_status 201 "$token" /sales "$b"
+  own=$(jq -er '.sale_id' "$qa_tmp/response.json")
+  sql -e "UPDATE sales SET sold_by=12 WHERE business_id=1 AND id=$own"
+  stable=$(auto_invariant);sends=$(wc -l < "$QA_DTE_SEND_LOG")
+  rb=$(auto_request "$typ")
+  expect_status 201 "$cashier" "/sales/$own/dte-test/auto" "$rb"
+  attempt=$(jq -er '.attempt_id' "$qa_tmp/response.json")
+  jq -e '.status=="provider_confirmed" and .production_enabled==false' "$qa_tmp/response.json"
+  expect_status 201 "$cashier" "/sales/$own/dte-test/auto" "$rb"
+  jq -e '.reused==true' "$qa_tmp/response.json"
+  test "$(wc -l < "$QA_DTE_SEND_LOG")" = "$((sends+1))"
+  seller_get 200 "$cashier" "/sales/$own/dte-test"
+  jq -e '.attempts|length==1' "$qa_tmp/response.json"
+  expect_status 200 "$cashier" "/dte/sale-test/$attempt/files/xml" '{}'
+  expect_status 200 "$cashier" "/dte/sale-test/$attempt/files/pdf" '{}'
+  expect_status 404 "$other" "/dte/sale-test/$attempt/files/xml" '{}'
+  expect_status 403 "$cashier" "/sales/$own/dte-test/auto" "$(auto_request 61 | jq '.return_id=999999')"
+  expect_status 403 "$cashier" "/sales/$own/dte-test/preview" '{"document_type":33}'
+  expect_status 403 "$cashier" "/sales/$own/dte-test/emit" "$rb"
+  test "$(auto_invariant)" = "$stable"
+done
+seller_get 403 "$cashier" "/sales/${auto_sales[0]}/dte-test"
+expect_status 403 "$cashier" "/dte/sale-test/$auto_receipt/files/xml" '{}'
+echo 'SELLER DTE: own receipt/invoice and XML, tenant/other seller denial, no NC/manual permissions, repeated request single send and commercial invariants PASSED'
+
 # Official emission remains false, including with development configuration enabled.
 php -r "require 'backend/private/bootstrap.php';require 'backend/private/dte_commercial_emission.php';if(dteCommercialEmissionEnabled(1)!==false)exit(1);"
 test "$(sql -e 'SELECT COUNT(*) FROM dte_original_documents WHERE business_id=1 AND sale_id IN ('$(IFS=,; echo "${auto_sales[*]}")')')" = 0

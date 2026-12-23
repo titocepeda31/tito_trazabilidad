@@ -22,6 +22,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-04 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: dte_sale_test_attempts; tabla candidata: sales |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |
 | DASH-03 | P1 | Dashboard | tabla candidata: sales |

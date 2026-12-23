@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA |
 | DEV-01 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo) |
 | DEV-02 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo) |
 | DEV-03 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo) |

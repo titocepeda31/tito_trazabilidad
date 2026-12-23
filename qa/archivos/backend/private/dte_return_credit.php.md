@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | tabla candidata: credit_accounts |
 | CRE-03 | P0 | Créditos | tabla candidata: credit_accounts |
 | CRE-04 | P0 | Créditos | tabla candidata: credit_accounts |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |
 | DEV-02 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo); tabla candidata: customer_returns |

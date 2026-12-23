@@ -19,6 +19,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | BAN-01 | P1 | Conciliación | tabla candidata: bank_statement_entries |
 | BAN-02 | P1 | Conciliación | tabla candidata: bank_statement_entries |
 | BAN-03 | P1 | Conciliación | tabla candidata: bank_statement_entries |

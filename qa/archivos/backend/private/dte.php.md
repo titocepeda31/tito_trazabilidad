@@ -31,6 +31,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla candidata: dte_documents |
 | DTE-04 | sandbox | Facturación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla candidata: dte_documents |
 | DTE-05 | sandbox | Facturación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla candidata: dte_documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

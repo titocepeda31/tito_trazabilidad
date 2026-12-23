@@ -185,6 +185,10 @@ sandbox: Selector OpenFactura en PR39: valor desconocido rechazado
 
 sandbox: Ejecución manual/main, host fijo, conexión, 33/39/52/61 y plazo30/60, XML/PDF, diario previo al POST, recuperación GET-only y corte ante incertidumbre sin filtrar secretos; comandos exactos del propietario en issue97 y dispatch fijo en main, sin interpolación de shell; perfil público explícito y perfil privado sin fallback de Secrets; continuar prefijo confirmado de suite sin duplicar folios, NC referencia original y GET PDF acotado sin reintentar POST; Totales boleta sin TasaIVA según SII y modo independiente sin emitir39 ni importar boleta incierta
 
+## DTE-AUTO-DEV — Facturación
+
+sandbox: Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado
+
 ## GAR-01 — Garantías
 
 P1: Cobertura generada al vender

@@ -26,6 +26,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sales |
 | POS-04 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sales |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: users |
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |

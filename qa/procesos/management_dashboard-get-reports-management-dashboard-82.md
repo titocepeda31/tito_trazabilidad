@@ -39,6 +39,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
 | CAT-01 | P1 | Catálogo | tabla candidata: product_categories; tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: product_categories; tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: product_categories; tabla candidata: products |

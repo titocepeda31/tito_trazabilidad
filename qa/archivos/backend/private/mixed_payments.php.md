@@ -19,6 +19,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |
 | DASH-03 | P1 | Dashboard | tabla candidata: sales |

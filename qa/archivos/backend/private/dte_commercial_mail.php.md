@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_original_documents |
 | DTE-04 | sandbox | Facturación | tabla candidata: dte_original_documents |
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | GUI-01 | sandbox | Guías | tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |
 | GUI-02 | sandbox | Guías | tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |
 | GUI-03 | sandbox | Guías | tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |

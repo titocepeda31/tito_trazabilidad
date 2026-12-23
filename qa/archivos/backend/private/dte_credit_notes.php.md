@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_original_documents |
 | DTE-04 | sandbox | Facturación | tabla candidata: dte_original_documents |
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_original_documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: dte_credit_note_drafts |
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: dte_credit_note_drafts |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: dte_credit_note_drafts |

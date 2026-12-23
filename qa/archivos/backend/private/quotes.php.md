@@ -35,6 +35,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | GUI-01 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-02 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-03 | sandbox | Guías | tabla candidata: quote_dispatches |

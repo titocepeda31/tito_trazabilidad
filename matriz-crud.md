@@ -769,7 +769,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_review_folio_checks | R | backend/private/dte_review_folio_checks.php | 43 |
 | dte_review_folio_checks | R | backend/private/dte_review_folio_checks.php | 52 |
 | dte_review_folio_checks | R | backend/private/dte_review_folio_checks.php | 63 |
-| dte_sale_test_attempts | C | backend/private/dte_sale_test.php | 170 |
+| dte_sale_test_attempts | C | backend/private/dte_sale_test.php | 148 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 83 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 260 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 287 |
@@ -779,11 +779,11 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 23 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 100 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 109 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 132 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 165 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 135 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 167 |
 | dte_sale_test_attempts | R | backend/private/inventory_reports.php | 75 |
-| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 174 |
-| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 188 |
+| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 152 |
+| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 213 |
 | dte_sandbox_attempts | C | backend/private/dte_sandbox.php | 104 |
 | dte_sandbox_attempts | R | backend/private/dte_lookup.php | 66 |
 | dte_sandbox_attempts | R | backend/private/dte_sandbox.php | 72 |
@@ -1409,7 +1409,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sales | R | backend/private/dte_sale_issue.php | 14 |
 | sales | R | backend/private/dte_sale_issue.php | 27 |
 | sales | R | backend/private/dte_sale_test.php | 90 |
-| sales | R | backend/private/dte_sale_test.php | 144 |
+| sales | R | backend/private/dte_sale_test.php | 130 |
+| sales | R | backend/private/dte_sale_test.php | 179 |
 | sales | R | backend/private/habitual_credit.php | 166 |
 | sales | R | backend/private/habitual_credit.php | 169 |
 | sales | R | backend/private/habitual_credit.php | 172 |

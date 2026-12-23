@@ -22,6 +22,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla matriz QA |
 | GUI-01 | sandbox | Guías | ruta candidata: GET /dte/dispatch-guides |
 | GUI-02 | sandbox | Guías | ruta candidata: GET /dte/dispatch-guides |
 | GUI-03 | sandbox | Guías | ruta candidata: GET /dte/dispatch-guides |

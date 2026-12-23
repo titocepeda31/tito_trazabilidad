@@ -4,5 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA: backend/private/dte_sale_test.php; tabla candidata: dte_sale_test_attempts |

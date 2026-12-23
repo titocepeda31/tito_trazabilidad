@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla matriz QA |
 | BAN-01 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
 | BAN-02 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
 | BAN-03 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |

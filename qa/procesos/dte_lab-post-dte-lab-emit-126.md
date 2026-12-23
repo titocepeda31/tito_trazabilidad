@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | DTE-ACTIONS-SANDBOX | sandbox | OpenFactura Actions | archivo matriz QA: backend/private/dte_lab.php |
+| DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA: backend/private/dte_sale_test.php; tabla candidata: dte_sale_test_attempts |

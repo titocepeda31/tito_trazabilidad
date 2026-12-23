@@ -64,9 +64,12 @@ check-schema.sh aplica SQL109 exclusivamente en MariaDB desechable y verifica do
 aplicaciones idempotentes. return-authorizations.sh valida permisos separados,
 solicitudes sin efectos, autoaprobación, empresa, revocación, alteración de payload,
 replay, dos NC parciales y saldo final anulado, referencias y reembolso único.
+La política pura mantiene22 comprobaciones; UI prueba cajero solicitante y encargado
+que revisa antes de aprobar/ejecutar. La QA verifica concurrencia, caducidad, rol
+restringido, identidad histórica de NC y fechas distintas en la regresión unitaria.
 DTE AUTO conserva regresiones de concurrencia, timeout/error, conservación comercial
 y bloqueo oficial. Las pruebas no certifican SII ni emiten documentos externos.
 
-Pendientes de entrega: resultados Actions, revisión del PR y autorización separada
-para integración, instalación SQL109 y despliegue. No inferir autorización de esos
+Evidencias y resultados de Actions se registran en el PR115 y la incidencia114.
+Integración, instalación SQL109 y despliegue requieren autorización separada. No inferir autorización de esos
 pasos a partir de la preparación de esta funcionalidad.

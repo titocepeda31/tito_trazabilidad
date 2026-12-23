@@ -114,7 +114,8 @@ aprobados; ambos SOURCE_COMMIT publicados coinciden con ese commit.
   demuestra aceptación actual del payload fijo de laboratorio; no establece la causa
   única del rechazo antiguo ni prueba una entrega comercial en la base de la aplicación.
 
-Pendiente: revisión/integración autorizada de la corrección del checker; prueba
-funcional de usuario con datos de QA para el flujo comercial. Emisión oficial y
+Validación funcional pendiente: prueba de usuario en la versión instalada con
+datos de QA para el flujo comercial. Integración del checker y evidencia final de
+CI se registran en issue109/PR111. Emisión oficial y
 el gate de despacho anticipado continúan deshabilitados. No hay autorización para
 nuevas emisiones externas ni para modificar el orden de los dos flujos existentes.

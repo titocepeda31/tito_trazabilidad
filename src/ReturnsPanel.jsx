@@ -24,7 +24,7 @@ const saleAge=value=>{
   return Math.max(0,Math.round((day(new Date())-day(d))/86400000));
 };
 
-export default function ReturnsPanel({documentScope,sales,request,notify,onChange,initialSaleId,onOpenDte}){
+export default function ReturnsPanel({isAdmin=false,actorId,permissions={},documentScope,sales,request,notify,onChange,initialSaleId,onOpenDte}){
   const [saleId,setSaleId]=useState(initialSaleId?String(initialSaleId):'');
   const [detail,setDetail]=useState(null);
   const [view,setView]=useState('new');
@@ -103,6 +103,7 @@ export default function ReturnsPanel({documentScope,sales,request,notify,onChang
   }
 
   async function loadAssessments(){
+    if(!isAdmin)return;
     try{const data=await request('/returns/assessments');setAssessments(data.assessments||[]);setAssessmentError('');}
     catch(e){setAssessmentError('No se pudo cargar el historial de evaluaciones. Comprueba el despliegue y la migración 014. '+e.message);}
   }
@@ -114,6 +115,7 @@ export default function ReturnsPanel({documentScope,sales,request,notify,onChang
       if(e.status===404)setBackendMissing(true);
       else notify('No se pudieron cargar las devoluciones: '+e.message,'error');
     }finally{setLoading(false);}
+    if(!isAdmin)return;
     try{
       const data=await request('/credit/adjustments');
       setCreditHistory(data.adjustments||[]);
@@ -170,15 +172,13 @@ export default function ReturnsPanel({documentScope,sales,request,notify,onChang
     setBusy(true);
     let recorded=false;
     try{
-      const result=await request('/sales/'+body.sale_id+'/returns',{
+      const direct=isAdmin||permissions.can_process_returns===true;
+      const result=await request('/sales/'+body.sale_id+(direct?'/returns':'/return-requests'),{
         method:'POST',
-        body:{
-          request_id:body.request_id,return_kind:body.return_kind,
-          item_condition:body.item_condition,resolution:body.resolution,
-          reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})
-        }
+        body:(()=>{const payload={request_id:body.request_id,return_kind:body.return_kind,item_condition:body.item_condition,resolution:body.resolution,reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})};return direct?payload:{operation_kind:'return',payload};})()
       });
       recorded=true;
+      if(!direct){sessionStorage.removeItem(pendingKey);setPending(null);notify('Solicitud #'+result.request_id+' pendiente de aprobación. Sin cambios de stock o dinero.','success');setView('requests');return;}
       sessionStorage.removeItem(pendingKey);
       setPending(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);
       notify(result.already_recorded?'Devolución ya registrada; no se duplicó stock.':'Devolución #'+result.return_id+' registrada. '+(result.restocked?'Unidades devueltas al stock del local.':'Producto defectuoso registrado sin reingreso a stock vendible.'),'success');
@@ -221,6 +221,7 @@ export default function ReturnsPanel({documentScope,sales,request,notify,onChang
       }
     }
     if(denied){
+      if(!isAdmin){notify('La evaluación de garantías requiere administrador.','error');return;}
       if(reason.trim().length<10){notify('Describe la evaluación con al menos 10 caracteres.','error');return;}
       if(outcome==='rejected'&&(!evidence.trim()||custody!=='customer')){notify('El rechazo requiere evidencia y confirmar que el producto queda con el cliente.','error');return;}
       if(!window.confirm('¿Registrar la evaluación? No se devolverá dinero ni se modificará el inventario.'))return;
@@ -274,8 +275,10 @@ export default function ReturnsPanel({documentScope,sales,request,notify,onChang
     <SectionNav label="Secciones de devoluciones">
       <SectionNavItem active={view==='new'} onClick={()=>setView('new')}>Nueva devolución</SectionNavItem>
       <SectionNavItem active={view==='history'} onClick={()=>setView('history')}>Historial</SectionNavItem>
-      <SectionNavItem active={view==='assessments'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</SectionNavItem>
+      {isAdmin&&<SectionNavItem active={view==='assessments'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</SectionNavItem>}
+      <SectionNavItem active={view==='requests'} onClick={()=>setView('requests')}>Solicitudes y aprobaciones</SectionNavItem>
     </SectionNav>
+    {view==='requests'&&<ReturnRequests request={request} notify={notify} actorId={actorId} onChanged={async()=>{await loadHistory();await onChange();}}/>}
     {view==='creditNote'&&ncTarget&&<DteReturnCredit key={ncTarget.kind+'-'+ncTarget.id} request={request} target={ncTarget} onClose={()=>{setNcTarget(null);setView('history');}} onOpenDte={onOpenDte}/>}
     {view!=='new'&&pending&&<p className="warning-box">Existe un registro pendiente de confirmar. Revisa el historial y vuelve a Nueva devolución para reintentar el mismo registro.</p>}
     {view==='new'&&<section className="panel pad returns-form-panel">
@@ -467,4 +470,14 @@ export default function ReturnsPanel({documentScope,sales,request,notify,onChang
       </div>
     </div>}
   </div>;
+}
+
+function ReturnRequests({request,notify,actorId,onChanged}){
+ const [reviews,setReviews]=useState({});
+ const [rows,setRows]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function load(){try{const r=await request('/returns/requests');setRows(r.requests||[]);setError(r.ready?'':'Pendiente instalación autorizada de SQL109.');}catch(e){setError(e.message);}}
+ useEffect(()=>{void load();},[]);
+ async function decide(r,approved){const reason=window.prompt('Motivo de la decisión (mínimo 5 caracteres)');if(!reason||reason.trim().length<5)return;setBusy(true);try{await request('/returns/requests/'+r.id+'/decision',{method:'POST',body:{approved,reason}});await load();}catch(e){notify(e.message,'error');}finally{setBusy(false);}}
+ async function execute(r){if(!window.confirm('¿Ejecutar la operación aprobada con los productos recibidos e inspeccionados? Si corresponde, se solicitará NC exclusivamente en desarrollo. No se repite el reembolso.'))return;setBusy(true);try{const result=await request('/sales/'+r.sale_id+(r.operation_kind==='void'?'/void':'/returns'),{method:'POST',body:{...r.payload,approval_request_id:Number(r.id)}});notify('Operación comercial registrada. Reembolso por separado.','success');if(result.return_id){const t=await emitDevelopmentDocument(request,{saleId:Number(r.sale_id),documentType:61,returnId:Number(result.return_id),requestId:r.payload.request_id});notify(t.message,t.status==='provider_confirmed'?'success':'info');}await load();await onChanged();}catch(e){notify(e.message+' Comprueba el estado antes de repetir.','error');}finally{setBusy(false);}}
+ return <section className="panel pad formstack"><h3>Solicitudes y aprobaciones</h3><p>Una solicitud pendiente no modifica inventario ni dinero. La aprobación queda vinculada a sus datos; el ejecutor vuelve a comprobar la recepción física.</p><button type="button" disabled={busy} onClick={load}>Actualizar</button>{error&&<p role="alert">{error}</p>}{rows.map(r=><article className="panel pad formstack" key={r.id}><strong>#{r.id} · Venta #{r.sale_id} · {r.operation_kind==='void'?'Anulación':'Devolución'}</strong><p>{r.status} · {r.payload.reason}</p>{r.payload.items?.map(i=><small key={i.sale_item_id}>Línea {i.sale_item_id}: {i.quantity} unidad(es)</small>)}{r.decision_reason&&<p>Decisión: {r.decision_reason}</p>}<button disabled={busy} onClick={async()=>{try{const d=await request('/sales/'+r.sale_id+'/returns');setReviews(v=>({...v,[r.id]:d}));}catch(e){notify(e.message,'error');}}}>Revisar productos y saldo</button>{reviews[r.id]&&<div>{reviews[r.id].items.map(i=><p key={i.sale_item_id}>{i.product_name_snapshot}: {Number(i.quantity)-Number(i.returned_qty)} pendiente(s) · línea {i.sale_item_id}</p>)}</div>}{r.can_decide&&<div><button disabled={busy||!reviews[r.id]} onClick={()=>decide(r,true)}>Aprobar</button><button disabled={busy} onClick={()=>decide(r,false)}>Rechazar</button></div>}{r.status==='approved'&&[Number(r.requested_by),Number(r.decided_by)].includes(actorId)&&<button disabled={busy} onClick={()=>execute(r)}>Ejecutar operación aprobada</button>}</article>)}</section>;
 }

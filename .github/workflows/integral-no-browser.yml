@@ -1,0 +1,93 @@
+name: Integral QA without browser
+on:
+  push:
+    branches: [qa/integral-no-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  automated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7e6c24d5fe26c0efbda435d47ed8b91acbeaf76d
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, dom, curl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm immutable source and no business configuration
+        run: |
+          test "$(git rev-parse HEAD)" = 7e6c24d5fe26c0efbda435d47ed8b91acbeaf76d
+          test ! -e backend/private/config.php
+          mkdir -p /tmp/integral-qa
+      - name: PHP syntax, unit tests and existing isolated SQL104 checks
+        id: backend
+        continue-on-error: true
+        run: bash scripts/check-backend.sh > /tmp/integral-qa/backend.log 2>&1
+      - name: Pure authorization policy
+        id: policy
+        continue-on-error: true
+        run: php tests/qa/return-approval-policy.php > /tmp/integral-qa/policy.log 2>&1
+      - name: Full HTTP MariaDB fixture, SQL109, provider and SMTP mocks, DTE52
+        id: http
+        continue-on-error: true
+        env:
+          QA_DTE52: '1'
+        run: bash tests/qa/check-schema.sh > /tmp/integral-qa/http.log 2>&1
+      - name: SQL109 MySQL8 guard regression
+        id: sql109
+        continue-on-error: true
+        run: bash scripts/check-sql109.sh > /tmp/integral-qa/sql109.log 2>&1
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: All existing browser-free JavaScript unit tests
+        id: node
+        continue-on-error: true
+        run: node --test tests/*.test.js > /tmp/integral-qa/node.log 2>&1
+      - name: Frontend build
+        id: build
+        continue-on-error: true
+        run: npm run build > /tmp/integral-qa/build.log 2>&1
+      - name: Official SII structural XSD, no provider emission
+        id: xsd
+        continue-on-error: true
+        run: |
+          python -m pip install lxml==6.1.1
+          php scripts/check-dte52-payload.php > /tmp/integral-qa/dte52-payload.json
+          python scripts/check-dte52-xsd.py /tmp/integral-qa/dte52-payload.json > /tmp/integral-qa/xsd.json
+      - name: Save outcomes
+        if: always()
+        env:
+          OUTCOMES: '${{ toJSON(steps) }}'
+        run: |
+          python - <<'PY'
+          import os,json,pathlib
+          s=json.loads(os.environ['OUTCOMES'])
+          r={k:s[k]['outcome'] for k in ['backend','policy','http','sql109','node','build','xsd'] if k in s}
+          pathlib.Path('/tmp/integral-qa/outcomes.json').write_text(json.dumps({'source_commit':'7e6c24d5fe26c0efbda435d47ed8b91acbeaf76d','outcomes':r,'browser_executed':False,'external_emissions':0},indent=2))
+          print(json.dumps(r))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integral-no-browser-evidence
+          path: /tmp/integral-qa/
+          retention-days: 14
+      - name: Fail when any required component failed
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('/tmp/integral-qa/outcomes.json'))
+          assert len(r['outcomes'])==7 and all(v=='success' for v in r['outcomes'].values()),r
+          PY

@@ -6,25 +6,25 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_sale_test_attempts | C | backend/private/dte_sale_test.php | 148 |
+| dte_sale_test_attempts | C | backend/private/dte_sale_test.php | 156 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 83 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 260 |
 | dte_sale_test_attempts | R | backend/private/advance_dispatches.php | 287 |
 | dte_sale_test_attempts | R | backend/private/credit_sale_documents.php | 16 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 15 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 18 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 23 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 100 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 109 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 135 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 167 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 26 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 31 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 108 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 117 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 143 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 175 |
 | dte_sale_test_attempts | R | backend/private/inventory_reports.php | 75 |
-| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 152 |
-| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 213 |
+| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 160 |
+| dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 221 |
 
 ## Rutas candidatas
 
-- [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-159.md)
+- [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-167.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
 - [POST /dte/sandbox/attempts](../procesos/dte_sandbox-post-dte-sandbox-attempts-80.md)

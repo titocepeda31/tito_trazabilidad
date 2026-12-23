@@ -20,4 +20,4 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | business_profiles | R | backend/private/dte.php | 16 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | dte_lab_attempts | R | backend/private/dte_lab.php | 16 |
-| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 15 |
+| dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 23 |

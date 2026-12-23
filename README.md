@@ -81,7 +81,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — backend/private/dte_originals.php:110
 - [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — backend/private/dte_registry.php:133
 - [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — backend/private/dte_registry.php:137
-- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-159.md) — backend/private/dte_sale_test.php:159
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-167.md) — backend/private/dte_sale_test.php:167
 - [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — backend/private/dte_sandbox.php:75
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — backend/private/dte_sandbox.php:80
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — backend/private/dte_tax.php:107

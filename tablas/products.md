@@ -29,7 +29,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/discount_approvals.php | 115 |
 | products | R | backend/private/dte.php | 130 |
 | products | R | backend/private/dte_dispatch_guides.php | 47 |
-| products | R | backend/private/dte_sale_test.php | 105 |
+| products | R | backend/private/dte_sale_test.php | 113 |
 | products | R | backend/private/dte_tax.php | 110 |
 | products | R | backend/private/dte_tax.php | 128 |
 | products | R | backend/private/habitual_credit.php | 146 |

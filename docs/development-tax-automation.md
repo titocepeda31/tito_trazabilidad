@@ -22,13 +22,15 @@ prueba si hace falta; luego se usa el ID de devolución, líneas e importes pers
 No hay cantidades simuladas, un nuevo reembolso ni escrituras de stock/caja.
 Original comercial, ajuste de crédito, original ausente/no conciliado, cambio,
 reparación, nota previa o cualquier restricción del generador conservan su bloqueo.
-Se admite una primera NC parcial o total por original; una segunda parcial queda
-bloqueada por la clave histórica `note:<sale>`, sin cambiar el esquema.
+Se admite una NC por devolución registrada (`return:<id>`), incluidas devoluciones
+parciales sucesivas en distintas fechas, con cantidades/importes acumulados del
+original. Los registros históricos `note:<sale>` no se modifican: se reconocen por
+su snapshot. Una nota simulada o incierta previa requiere conciliación; no reenvío.
 
 ## Resultado y recuperación
 
 La ruta `/sales/{id}/dte-test/auto` admite vendedor estándar solo para boleta39 o
-factura33 de su venta (sold_by), empresa y contado efectivo/transferencia. NC,
+factura33 de su venta (sold_by), empresa y contado efectivo/transferencia. La NC requiere devolución autorizada específica;
 preview/emisión manual y listados globales siguen exclusivos del administrador.
 El vendedor consulta estado/XML/PDF de sus documentos33/39; la pantalla no ofrece
 preparar ni reemitir manualmente. Roles personalizados no obtienen permisos nuevos.

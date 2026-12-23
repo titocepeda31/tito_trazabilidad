@@ -3,6 +3,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 import {inChilePeriod,pageSlice} from './historyFilters.js';
 import DteReturnCredit from './DteReturnCredit.jsx';
+import {emitDevelopmentDocument} from './developmentEmission.js';
 
 const pendingKey='tito_pending_customer_return';
 const kindLabels={commercial:'Devolución comercial',warranty:'Garantía por falla de origen'};
@@ -50,7 +51,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [refundDistribution,setRefundDistribution]=useState(null),[refundParts,setRefundParts]=useState({}),[refundLoading,setRefundLoading]=useState(false),[refundError,setRefundError]=useState('');
   const refundVersion=useRef(0);
   const [ncTarget,setNcTarget]=useState(null);
-  function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale});setView('creditNote');}
+  function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale,automaticResult:row.automaticResult});setView('creditNote');}
   const [refundMethod,setRefundMethod]=useState('efectivo');
   const [refundReference,setRefundReference]=useState('');
   const [pending,setPending]=useState(()=>{
@@ -166,6 +167,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   async function saveReturn(body){
     if(body.assessment)return saveAssessment(body);
     setBusy(true);
+    let recorded=false;
     try{
       const result=await request('/sales/'+body.sale_id+'/returns',{
         method:'POST',
@@ -175,12 +177,17 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
           reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})
         }
       });
+      recorded=true;
       sessionStorage.removeItem(pendingKey);
       setPending(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);
       notify(result.already_recorded?'Devolución ya registrada; no se duplicó stock.':'Devolución #'+result.return_id+' registrada. '+(result.restocked?'Unidades devueltas al stock del local.':'Producto defectuoso registrado sin reingreso a stock vendible.'),'success');
-      if(body.resolution==='refund'&&Number(result.amount_clp)>0&&Number(result.return_id)>0)openNc('customer_return',{id:Number(result.return_id)},Number(body.sale_id));
+      if(body.resolution==='refund'&&Number(result.amount_clp)>0&&Number(result.return_id)>0){
+        const automaticResult=body.confirmed_test_only===true?await emitDevelopmentDocument(request,{saleId:Number(body.sale_id),documentType:61,returnId:Number(result.return_id),requestId:body.request_id}):null;
+        openNc('customer_return',{id:Number(result.return_id),automaticResult},Number(body.sale_id));
+      }
       await Promise.all([loadHistory(),loadSale(body.sale_id),onChange()]);
     }catch(e){
+      if(recorded){notify('Devolución registrada. No la repitas. No se pudo actualizar la vista: '+e.message,'error');return;}
       if(e.status>=400&&e.status<500&&![408,429].includes(e.status)){sessionStorage.removeItem(pendingKey);setPending(null);notify('Devolución rechazada: '+e.message,'error');await loadSale(body.sale_id);}else notify('No se pudo confirmar la devolución: '+e.message+'. Revisa el historial y reintenta con el mismo identificador; no generes otra devolución.', 'error');
     }finally{setBusy(false);}
   }
@@ -221,11 +228,11 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     }
     const kind=returnKind;
     const notice=kind==='commercial'?'Las unidades aptas para reventa volverán al stock del local.':'Las unidades por garantía quedarán registradas fuera del stock vendible.';
-    if(!window.confirm('¿Registrar devolución de la venta #'+saleId+' por un valor de referencia de '+pesos(total)+'? '+notice+' No se efectúa ningún pago ni documento SII automáticamente.'))return;
+    if(!window.confirm('¿Registrar devolución de la venta #'+saleId+' por un valor de referencia de '+pesos(total)+'? '+notice+' No se efectúa ningún pago ni documento SII. Si existe un original de desarrollo elegible, autorizas solicitar automáticamente su nota de crédito de prueba con las cantidades registradas. Si hay restricciones, se conservará la devolución y se mostrará el bloqueo.'))return;
     const body={
       request_id:newId(),sale_id:Number(saleId),return_kind:kind,
       item_condition:kind==='commercial'?'resellable':'defective',
-      resolution,reason:reason.trim(),inspection_confirmed:true,...(fullMixed?{full_mixed_return:true}:{}),
+      resolution,reason:reason.trim(),inspection_confirmed:true,confirmed_test_only:true,...(fullMixed?{full_mixed_return:true}:{}),
       items:selected.map(i=>({sale_item_id:Number(i.sale_item_id),quantity:i.selected_qty,...(i.serials?{serial_numbers:i.serials}:{})}))
     };
     sessionStorage.setItem(pendingKey,JSON.stringify(body));

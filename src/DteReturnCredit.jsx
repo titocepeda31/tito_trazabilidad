@@ -27,6 +27,7 @@ export default function DteReturnCredit({request,target,onClose,onOpenDte}){
  return()=>{active=false;};},[target.kind,target.id,target.saleId,revision]);
  return <section className="panel pad formstack">
  <div className="inline-actions"><h3>Nota de crédito · {target.kind==='customer_return'?'Devolución':'Ajuste'} #{target.id}</h3><button type="button" className="ghost" disabled={testBusy} onClick={onClose}>Cerrar</button></div>
+ {target.automaticResult&&<p role="status" className="warning-box">{target.automaticResult.message}{target.automaticResult.folio?' Folio '+target.automaticResult.folio:''}</p>}
  {loading&&<p role="status">Consultando documento original…</p>}{error&&<p role="alert" className="warning-box">{error}</p>}
  {!loading&&<button type="button" className="ghost" disabled={testBusy} onClick={()=>setRevision(v=>v+1)}>Actualizar contexto</button>}
  {data&&<><p>Venta #{data.sale_id} · {pesos(data.source.amount_clp)} · {data.source.reason}</p>

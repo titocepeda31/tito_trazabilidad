@@ -59,6 +59,7 @@ import useCashierApprovalQueue from './useCashierApprovalQueue.js';
 import CashierRemoteQueue from './CashierRemoteQueue.jsx';
 import useApprovalPushNavigation from './useApprovalPushNavigation.js';
 import PasswordField from './PasswordField.jsx';
+import {saleHistoryDocument,saleHistoryPayment,saleHistoryState} from './saleHistory.js';
 import {terminalVerified,cashSessionVerified,mustVerifyTerminalBeforeMutation} from './terminalSalesGate.js';
 import CashSessionsPanel from './CashSessionsPanel.jsx';
 import {openSaleVoucher} from './saleVoucher.js';
@@ -279,7 +280,7 @@ function App() {
     if (!token) return;
     if (show) setLoading(true);
     try {
-      const [p, s] = await Promise.all([request('/products'), request('/sales')]);
+      const [p, s] = await Promise.all([request('/products'), user?.role==='admin'?request('/sales'):Promise.resolve({sales:[]})]);
       setProducts(p.products || []);
       setSales(s.sales || []);
       setLoaded(true); setServerOk(true);
@@ -413,7 +414,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
@@ -456,7 +457,7 @@ function App() {
       <main className="main-content">
         {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={(p,id)=>{setManagementTarget(p==='clientes'&&id==='alerts'?{page:p,alerts:true}:Number.isSafeInteger(id)&&id>0?{page:p,id}:null);if(p==='dte'){setDteSaleId(Number.isSafeInteger(id)&&id>0?id:null);setDteIssue(true);}if(p==='trazabilidad')setTraceUnitId(null);if(p==='caja')goCash('turns');else setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
         {page==='inicio' && !isAdmin && <><div className="section-intro"><div><p className="eyebrow">RESUMEN GENERAL</p><h2>Tu negocio, en orden.</h2><p className="muted">Productos y movimientos registrados en Tito POS.</p></div><button className="primary" onClick={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}>+ Nueva venta</button></div>
-          <div className="stats-grid"><Stat label="Productos listados" value={products.length} detail="API entrega máximo 1000" ico="▤"/><Stat label="Stock bajo (≤5)" value={critical.length} detail="Productos para revisar" ico="!" warning={critical.length>0}/><Stat label="Valor de inventario" value={pesos(stockValue)} detail="Estimado a precio de venta CLP; excluye UF pendientes" ico="$"/><Stat label="Ventas de hoy" value={salesToday.length} detail="Hora local de Chile (últimas 100 ventas)" ico="✓"/></div>
+          <div className="stats-grid"><Stat label="Productos listados" value={products.length} detail="API entrega máximo 1000" ico="▤"/><Stat label="Stock bajo (≤5)" value={critical.length} detail="Productos para revisar" ico="!" warning={critical.length>0}/><Stat label="Valor de inventario" value={pesos(stockValue)} detail="Estimado a precio de venta CLP; excluye UF pendientes" ico="$"/></div>
           {isAdmin&&<FinancialSummary request={request} notify={notify}/>}
           <section className="panel"><div className="panel-heading"><div><h3>Atención al inventario</h3><p>Productos con cinco unidades o menos</p></div><button className="text-button" onClick={()=>setPage('inventario')}>Ver inventario →</button></div>{!loaded ? <Empty text="Cargando productos…"/> : critical.length===0 ? <Empty text="No se detecta stock bajo en el listado actual."/> : <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Código</th><th>Stock</th></tr></thead><tbody>{critical.slice(0,8).map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td className="mono">{p.sku||p.barcode}</td><td><span className="pill amber">{qtyFormat(p.stock_qty)} {p.sale_unit}</span></td></tr>)}</tbody></table></div>}</section>
         </>}
@@ -490,7 +491,7 @@ function App() {
           <div className="inline-actions" style={{flexWrap:'wrap'}}><button type="button" className="primary" onClick={()=>goCash('turns')}>Abrir caja</button>{isAdmin&&<button type="button" className="ghost" onClick={()=>goCash('drawers')}>Crear o asignar gaveta</button>}</div>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel documentScope={String(user?.business_id)+':'+String(user?.id)} key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} canIssueSaleDocs={isAdmin||user?.role==='cashier'&&!user?.custom_role} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel documentScope={String(user?.business_id)+':'+String(user?.id)} key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} canIssueSaleDocs={isAdmin||user?.role==='cashier'&&!user?.custom_role} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={isAdmin?()=>setPage('ventas'):undefined} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='correo' && isAdmin && <CompanyMailPanel key={user?.business_id} request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
@@ -500,7 +501,7 @@ function App() {
         {page==='usuarios' && isAdmin && <UsersPanel request={request} notify={notify} ownId={Number(user?.id)} />}
         {page==='roles' && isAdmin && <RolesPanel request={request} />}
         {page==='cuenta' && <AccountPanel user={user} request={request} notify={notify} onPasswordChanged={()=>{endSession();setPage('inicio');notify('Contraseña actualizada. Inicia sesión nuevamente.','success');}} />}
-        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} canRequestReturns={isAdmin||user?.role==='cashier'} canVoidDirect={isAdmin||staffPermissions.can_cancel_without_approval===true} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
+        {page==='ventas' && isAdmin && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} canRequestReturns={isAdmin||user?.role==='cashier'} canVoidDirect={isAdmin||staffPermissions.can_cancel_without_approval===true} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify} initialCase={managementTarget?.page==='servicio'?managementTarget.id:null}/>}
         {page==='devoluciones' && <ReturnsPanel isAdmin={isAdmin} actorId={Number(user?.id)} permissions={staffPermissions} documentScope={String(user?.business_id)+':'+String(user?.id)} sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
@@ -875,7 +876,8 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
   const [advanceEnabled,setAdvanceEnabled]=useState(false),[deferredDelivery,setDeferredDelivery]=useState(false);
   useEffect(()=>{let alive=true;request('/sales/advance-settings').then(d=>{if(alive)setAdvanceEnabled(d.enabled===true);}).catch(()=>{if(alive)setAdvanceEnabled(false);});return()=>{alive=false;};},[active]);
   const [search,setSearch]=useState('');const [cart,setCart]=useState([]);const [payment,setPayment]=useState('efectivo');const [busy,setBusy]=useState(false);const [pending,setPending]=useState(()=>{try{const p=JSON.parse(sessionStorage.getItem('tito_pending_sale')||'null');return p?.discount_request_id?null:p;}catch{return null;}});
-  const [lastSale,setLastSale]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('tito_last_sale')||'null');}catch{return null;}});
+  const [lastSale,setLastSale]=useState(()=>{if(!isAdmin)return null;try{return JSON.parse(sessionStorage.getItem('tito_last_sale')||'null');}catch{return null;}});
+  useEffect(()=>{if(isAdmin||!active)return;let alive=true;setLastSale(null);request('/sales/last-current').then(r=>{if(!alive)return;let cached=null;try{cached=JSON.parse(sessionStorage.getItem('tito_last_sale')||'null');}catch{}setLastSale(r.sale?{...(Number(cached?.id)===Number(r.sale.id)&&cached?.document_scope===documentScope?cached:{}),id:Number(r.sale.id),total:Number(r.sale.total_clp),payment:r.sale.payment_method,is_credit:r.sale.is_credit===true}:null);}).catch(()=>{if(alive)setLastSale(null);});return()=>{alive=false;};},[active,isAdmin,cashStatus?.session?.id,documentScope]);
   const [checkoutDoc,setCheckoutDoc]=useState('none');
   const [bankRef,setBankRef]=useState(''),[bankRefSettings,setBankRefSettings]=useState(null);
   useEffect(()=>{if(!active)return;let alive=true;setBankRefSettings(null);request('/sales/bank-transfer-settings').then(r=>{if(alive)setBankRefSettings(r);}).catch(()=>{if(alive)setBankRefSettings(null);});return()=>{alive=false;};},[active]);
@@ -1152,7 +1154,7 @@ function SellPanel({ documentScope, products, request, refresh, notify, canDisco
         <div role="status"><strong style={{color:"#087b5f"}}>✓ {lastSale.is_credit?'Crédito registrado':'Última venta confirmada'} #{lastSale.id} · {pesos(lastSale.total)}</strong><span className="helper"> · {lastSale.is_credit?'Pago pendiente':lastSale.payment}</span></div>
         <div className="inline-actions" style={{flexWrap:"wrap"}}>
           <button type="button" className="ghost mini" onClick={printLastSale} disabled={busy||saleDocBusy}>Voucher</button>
-          <button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={onShowSales}>Historial</button>
+          <button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={onShowSales} hidden={!isAdmin}>Historial</button>
           {isAdmin&&<button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={()=>onOpenDte(lastSale.id)}>Documento</button>}
           <button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={()=>{sessionStorage.removeItem('tito_last_sale');setLastSale(null);}} aria-label="Ocultar resumen de última venta">×</button>
         </div>
@@ -1220,13 +1222,15 @@ function timeChile(raw) {
 }
 
 function SalesPanel({sales,onRefresh,request,notify,canVoid,canRequestReturns,canVoidDirect,onOpenDte,onIssueDte,onStartReturn,businessName}) {
+  const [historyRows,setHistoryRows]=useState(sales),[historyTotals,setHistoryTotals]=useState(null),[historyNext,setHistoryNext]=useState(null),[historyLoading,setHistoryLoading]=useState(false);
+  const historySequence=useRef(0);
   const [detail,setDetail]=useState(null);
   const [salesSection,setSalesSection]=useState('history');
   const [discountAuthorization,setDiscountAuthorization]=useState(null);
   const [voidTarget,setVoidTarget]=useState(null);
   const [returnCount,setReturnCount]=useState(null);
   const [creditSales,setCreditSales]=useState({});
-  const [salesQuery,setSalesQuery]=useState(''); const [salesPeriod,setSalesPeriod]=useState('all'); const [salesStatus,setSalesStatus]=useState('all'); const [salesPage,setSalesPage]=useState(1);
+  const [salesQuery,setSalesQuery]=useState(''); const [salesPeriod,setSalesPeriod]=useState('today'); const [salesStatus,setSalesStatus]=useState('all'); const [salesPage,setSalesPage]=useState(1);
   useEffect(()=>{
     if(!canVoid)return;
     let active=true;
@@ -1234,15 +1238,17 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,canRequestReturns,ca
     return ()=>{active=false;};
   },[sales,canVoid]);
   const [busy,setBusy]=useState(false);
-  const completed=sales.filter(s=>(s.status||'completed')==='completed');
+  async function loadHistory(before=null){const sequence=++historySequence.current;setHistoryLoading(true);try{const p=new URLSearchParams({period:salesPeriod,status:salesStatus,q:salesQuery,...(before?{before}:{})});const d=await request('/sales?'+p);if(sequence===historySequence.current){setHistoryRows(old=>before?[...old,...d.sales]:d.sales||[]);setHistoryTotals(d.totals);setHistoryNext(d.next_before);}}catch(e){notify(e.message,'error');}finally{if(sequence===historySequence.current)setHistoryLoading(false);}}
+  useEffect(()=>{const t=setTimeout(()=>void loadHistory(),200);return()=>clearTimeout(t);},[salesPeriod,salesStatus,salesQuery,sales]);
+  const completed=historyRows.filter(s=>(s.status||'completed')==='completed');
   const total=completed.reduce((sum,s)=>sum+Number(s.total_clp),0);
-  const filteredSales=useMemo(()=>sales.filter(s=>{
+  const filteredSales=useMemo(()=>historyRows.filter(s=>{
     const q=salesQuery.trim().toLocaleLowerCase('es-CL');
     const status=s.status||'completed';
-    return (!q||[s.id,s.seller_email,s.warehouse_name,s.payment_method,creditSales[s.id]?'Crédito':''].some(x=>String(x??'').toLocaleLowerCase('es-CL').includes(q)))
+    return (!q||[s.id,s.client_name,s.seller_email,s.warehouse_name,s.payment_method,creditSales[s.id]?'Crédito':''].some(x=>String(x??'').toLocaleLowerCase('es-CL').includes(q)))
       &&(salesStatus==='all'||status===salesStatus)
       &&inChilePeriod(s.created_at,salesPeriod);
-  }),[sales,salesQuery,salesStatus,salesPeriod,creditSales]);
+  }),[historyRows,salesQuery,salesStatus,salesPeriod,creditSales]);
   const salesPageData=pageSlice(filteredSales,salesPage,20);
   useEffect(()=>setSalesPage(1),[salesQuery,salesPeriod,salesStatus]);
   async function printExistingSale(){
@@ -1306,18 +1312,19 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,canRequestReturns,ca
   const showBreakdown=showSummary&&salesSection==='breakdown';
   return <div className="sales-page">
     <div className="section-intro"><div><p className="eyebrow">HISTORIAL</p><h2>Ventas registradas</h2><p className="muted">{showBreakdown?'Revisa cómo se componen las ventas netas y los cobros registrados.':showSummary?'Consulta los principales indicadores de ventas y cobros.':'Selecciona una venta para revisar sus productos y descuentos.'}</p></div>{!showSummary&&<button type="button" className="ghost" disabled={busy} onClick={onRefresh}>↻ Actualizar</button>}</div>
-    {canVoid&&<SectionNav label="Secciones de ventas"><SectionNavItem active={!showSummary} disabled={busy} onClick={()=>setSalesSection('history')}>Historial de ventas</SectionNavItem><SectionNavItem active={showSummary&&!showBreakdown} disabled={busy} onClick={()=>setSalesSection('summary')}>Resumen financiero</SectionNavItem><SectionNavItem active={showBreakdown} disabled={busy} onClick={()=>setSalesSection('breakdown')}>Desglose financiero</SectionNavItem></SectionNav>}
+    {canVoid&&<SectionNav label="Secciones de ventas"><SectionNavItem active={!showSummary} disabled={busy} onClick={()=>setSalesSection('history')}>Historial de ventas</SectionNavItem><SectionNavItem active={showSummary&&!showBreakdown} disabled={busy} onClick={()=>setSalesSection('summary')}>Libro diario · resumen financiero</SectionNavItem><SectionNavItem active={showBreakdown} disabled={busy} onClick={()=>setSalesSection('breakdown')}>Desglose financiero</SectionNavItem></SectionNav>}
     <div className="sales-history" hidden={showSummary}>
-    <div className="panel stats-grid two sales-stats"><Stat label="Ventas listadas" value={sales.length} detail="Máximo 100 (incluye anuladas)" ico="◷"/><Stat label="Ventas vigentes (bruto)" value={pesos(total)} detail="Sin descontar devoluciones; máximo 100 ventas. NO representa cobros." ico="$"/></div>
+    <div className="panel stats-grid two sales-stats"><Stat label="Ventas listadas" value={historyTotals?.count??historyRows.length} detail="Filtro actual (incluye anuladas)" ico="◷"/><Stat label="Ventas vigentes (bruto)" value={pesos(historyTotals?.gross_clp??total)} detail="Filtro actual, sin descontar devoluciones. No representa cobros." ico="$"/></div>
     <section className="panel pad sales-list">
       <div className="sales-list-heading"><h3>Historial de ventas</h3></div>
       <div className="list-filters sales-filters">
         <label>Buscar venta<input type="search" placeholder="N.º, vendedor o medio de pago…" value={salesQuery} onChange={e=>setSalesQuery(e.target.value)}/></label>
-        <label>Período<select value={salesPeriod} onChange={e=>setSalesPeriod(e.target.value)}><option value="all">Últimas cargadas</option><option value="today">Hoy</option><option value="week">Esta semana</option><option value="month">Este mes</option></select></label>
+        <label>Período<select value={salesPeriod} onChange={e=>setSalesPeriod(e.target.value)}><option value="all">Todo el historial</option><option value="today">Hoy</option><option value="week">Esta semana</option><option value="month">Este mes</option></select></label>
         <label>Estado<select value={salesStatus} onChange={e=>setSalesStatus(e.target.value)}><option value="all">Todas</option><option value="completed">Vigentes</option><option value="voided">Anuladas</option></select></label>
-      </div><p className="list-filter-note">Los filtros y páginas se aplican solo a las últimas {sales.length} ventas descargadas (máximo 100); no consultan el historial completo del servidor.</p>
-      <div className="table-wrap"><table><thead><tr><th>Venta</th><th>Cliente</th><th>Fecha Chile</th><th>Vendedor</th><th>Sucursal</th><th>Medio</th><th>Estado</th><th>Total</th><th>Detalle</th></tr></thead><tbody>{salesPageData.rows.map(s=><tr key={s.id}><td><strong>#{s.id}</strong></td><td>{s.client_name||(s.customer_mode==='consumer_final'?'Consumidor final':'—')}</td><td>{timeChile(s.created_at)}</td><td>{s.seller_email||'—'}</td><td>{s.warehouse_name||'Local original'}</td><td className="capitalize">{creditSales[s.id]?"Crédito":s.payment_method}</td><td><span className={'pill '+((s.status||'completed')==='voided'?'amber':'green')}>{(s.status||'completed')==='voided'?'Anulada':'Vigente'}</span></td><td><strong className={(s.status||'completed')==='voided'?'muted':''}>{pesos(s.total_clp)}</strong></td><td><button className="ghost mini" disabled={busy} onClick={()=>openSale(s.id)}>Ver</button></td></tr>)}</tbody></table>{filteredSales.length===0&&<Empty text={sales.length===0?"Todavía no hay ventas registradas.":"No hay ventas que coincidan con estos filtros en los registros cargados."}/>}</div>
+      </div><p className="list-filter-note">Filtros del servidor · fechas de Chile. Las ventas y los cobros se consultan por separado en Libro diario.</p>
+      <div className="table-wrap"><table><thead><tr><th>Venta</th><th>Cliente</th><th>Fecha Chile</th><th>Vendedor</th><th>Sucursal</th><th>Documento</th><th>Modalidad / pago</th><th>Estado</th><th>Total</th><th>Detalle</th></tr></thead><tbody>{salesPageData.rows.map(s=><tr key={s.id}><td><strong>#{s.id}</strong></td><td>{s.client_name||(s.customer_mode==='consumer_final'?'Consumidor final':'—')}</td><td>{timeChile(s.created_at)}</td><td>{s.seller_email||'—'}</td><td>{s.warehouse_name||'Local original'}</td><td>{saleHistoryDocument(s)}{s.credit_notes?.map((n,i)=><small className="sub" key={i}>NC{n.environment==='development'?' de prueba':''} #{n.folio}</small>)}</td><td>{saleHistoryPayment(s)}<small className="sub">{s.payment_lines?.map(l=>l.method+': '+pesos(l.amount_clp)).join(' + ')}</small></td><td><span className={'pill '+((s.status||'completed')==='voided'?'amber':'green')}>{saleHistoryState(s)}</span></td><td><strong className={(s.status||'completed')==='voided'?'muted':''}>{pesos(s.total_clp)}</strong></td><td><button className="ghost mini" disabled={busy} onClick={()=>openSale(s.id)}>Ver</button></td></tr>)}</tbody></table>{filteredSales.length===0&&<Empty text={sales.length===0?"Todavía no hay ventas registradas.":"No hay ventas que coincidan con estos filtros en los registros cargados."}/>}</div>
       <div className="list-pagination"><span>{salesPageData.total} ventas encontradas · Página {salesPageData.page} de {salesPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={salesPageData.page<=1} onClick={()=>setSalesPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={salesPageData.page>=salesPageData.pages} onClick={()=>setSalesPage(p=>p+1)}>Siguiente →</button></div></div></section>
+      {historyNext&&<button type="button" className="ghost" disabled={historyLoading} onClick={()=>loadHistory(historyNext)}>Cargar más ventas</button>}
     </div>
     {canVoid&&<div className="sales-summary" hidden={!showSummary}><FinancialSummary request={request} notify={notify} variant="compact" view={showBreakdown?'breakdown':'overview'}/></div>}
     {detail&&<Modal className="sale-detail-dialog" title={'Venta #'+detail.sale.id+' · '+(detail.sale.warehouse_name||'Local original')} onClose={()=>setDetail(null)}>

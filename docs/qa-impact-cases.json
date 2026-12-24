@@ -2625,6 +2625,38 @@
         "tests/qa/quote-history.sh",
         "tests/quoteSellerFlow.test.mjs"
       ]
+    },
+    {
+      "id": "SALE-121",
+      "group": "Ventas e historial diario",
+      "priority": "P0",
+      "expected": "Hoy Chile, filtros y paginación administrativa completa; cajero sin historial ni agregados, solo última venta del turno abierto; preservar devoluciones y cotizaciones; documento, pago, estado y cobros separados.",
+      "routes": [
+        "GET /sales",
+        "GET /sales/last-current",
+        "GET /sales/{id}"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "cash_sessions",
+        "credit_accounts",
+        "customer_returns",
+        "dte_original_documents"
+      ],
+      "module_files": [
+        "backend/public/index.php",
+        "backend/private/users_sales.php",
+        "backend/private/sales_history.php",
+        "src/main.jsx",
+        "src/saleHistory.js",
+        "src/FinancialSummary.jsx"
+      ],
+      "files": [
+        "tests/qa/sales-history.sh",
+        "tests/qa/sales-history-policy.php",
+        "tests/saleHistory.test.js"
+      ]
     }
   ]
 }

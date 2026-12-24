@@ -11,7 +11,7 @@ const periods=[
 const periodName=scope=>periods.find(p=>p.key===scope)?.label||'Histórico';
 
 export default function FinancialSummary({request,notify,variant='full',view='all'}){
-  const [period,setPeriod]=useState('all_time');
+  const [period,setPeriod]=useState('today');
   const [summary,setSummary]=useState(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');

@@ -711,3 +711,5 @@ if [[ "${QA_DTE52:-}" = 1 ]]; then
 fi
 
 source tests/qa/quote-history.sh
+
+source tests/qa/sales-history.sh

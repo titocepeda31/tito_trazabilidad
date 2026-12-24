@@ -807,7 +807,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /traceability/units](procesos/traceability-get-traceability-units-48.md) — 22 candidatos
 - [GET /users](procesos/users_sales-get-users-117.md) — 5 candidatos
 - [GET /users/commissions](procesos/users_sales-get-users-commissions-44.md) — 5 candidatos
-- [POST /users](procesos/users_sales-post-users-124.md) — 5 candidatos
+- [POST /users](procesos/users_sales-post-users-124.md) — 6 candidatos
 - [GET /account/sales-location](procesos/warehouses-get-account-sales-location-395.md) — 11 candidatos
 - [GET /account/terminal-status](procesos/warehouses-get-account-terminal-status-247.md) — 11 candidatos
 - [GET /terminals](procesos/warehouses-get-terminals-257.md) — 0 candidatos; sin cobertura detectada

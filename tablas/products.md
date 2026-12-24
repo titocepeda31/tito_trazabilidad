@@ -107,7 +107,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/service_cases.php | 279 |
 | products | R | backend/private/service_cases.php | 283 |
 | products | R | backend/private/traceability.php | 9 |
-| products | R | backend/private/users_sales.php | 194 |
+| products | R | backend/private/users_sales.php | 215 |
 | products | R | backend/private/warehouses.php | 187 |
 | products | R | backend/private/warehouses.php | 474 |
 | products | R | backend/private/warehouses.php | 476 |

@@ -56,7 +56,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_units | R | backend/private/traceability.php | 9 |
 | serial_units | R | backend/private/traceability.php | 63 |
 | serial_units | R | backend/private/traceability.php | 69 |
-| serial_units | R | backend/private/users_sales.php | 196 |
+| serial_units | R | backend/private/users_sales.php | 217 |
 | serial_units | R | backend/private/warehouses.php | 583 |
 | serial_units | R | backend/private/warranties.php | 96 |
 | serial_units | U | backend/private/serials.php | 51 |

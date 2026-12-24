@@ -7,9 +7,11 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | pos_staff_permission_changes | C | backend/private/delegated_permissions.php | 72 |
+| pos_staff_permission_changes | C | backend/private/users_sales.php | 147 |
 
 ## Rutas candidatas
 
+- [POST /users](../procesos/users_sales-post-users-124.md)
 
 ## Relaciones históricas de migraciones
 

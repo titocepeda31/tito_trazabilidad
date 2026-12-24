@@ -10,7 +10,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | sessions | D | backend/private/access_roles.php | 157 |
 | sessions | D | backend/private/access_roles.php | 180 |
 | sessions | D | backend/private/pilot_completion.php | 32 |
-| sessions | D | backend/private/users_sales.php | 178 |
+| sessions | D | backend/private/users_sales.php | 199 |
 | sessions | D | backend/private/warehouses.php | 427 |
 | sessions | D | backend/public/index.php | 224 |
 | sessions | R | backend/private/access_roles.php | 120 |

@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | users | C | backend/private/platform.php | 87 |
-| users | C | backend/private/users_sales.php | 133 |
+| users | C | backend/private/users_sales.php | 142 |
 | users | R | backend/private/access_roles.php | 97 |
 | users | R | backend/private/access_roles.php | 120 |
 | users | R | backend/private/access_roles.php | 147 |
@@ -88,9 +88,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/users_sales.php | 72 |
 | users | R | backend/private/users_sales.php | 103 |
 | users | R | backend/private/users_sales.php | 119 |
-| users | R | backend/private/users_sales.php | 155 |
-| users | R | backend/private/users_sales.php | 170 |
-| users | R | backend/private/users_sales.php | 189 |
+| users | R | backend/private/users_sales.php | 176 |
+| users | R | backend/private/users_sales.php | 191 |
+| users | R | backend/private/users_sales.php | 210 |
 | users | R | backend/private/warehouses.php | 51 |
 | users | R | backend/private/warehouses.php | 118 |
 | users | R | backend/private/warehouses.php | 412 |
@@ -102,7 +102,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/public/index.php | 198 |
 | users | R | backend/public/index.php | 305 |
 | users | U | backend/private/pilot_completion.php | 29 |
-| users | U | backend/private/users_sales.php | 174 |
+| users | U | backend/private/users_sales.php | 195 |
 | users | U | backend/private/warehouses.php | 424 |
 
 ## Rutas candidatas

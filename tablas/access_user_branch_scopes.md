@@ -13,7 +13,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | access_user_branch_scopes | R | backend/private/access_roles.php | 100 |
 | access_user_branch_scopes | R | backend/private/access_roles.php | 130 |
 | access_user_branch_scopes | R | backend/private/access_roles.php | 176 |
-| access_user_branch_scopes | R | backend/private/users_sales.php | 163 |
+| access_user_branch_scopes | R | backend/private/users_sales.php | 184 |
 
 ## Rutas candidatas
 

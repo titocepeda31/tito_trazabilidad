@@ -9,7 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_point_snapshots | C | backend/private/sales_points.php | 34 |
 | sale_point_snapshots | R | backend/private/sales_points.php | 40 |
 | sale_point_snapshots | R | backend/private/traceability.php | 69 |
-| sale_point_snapshots | R | backend/private/users_sales.php | 189 |
+| sale_point_snapshots | R | backend/private/users_sales.php | 210 |
 | sale_point_snapshots | R | backend/public/index.php | 305 |
 
 ## Rutas candidatas

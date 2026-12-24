@@ -6,6 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| return_staff_permissions | C | backend/private/users_sales.php | 150 |
 | return_staff_permissions | C/U | backend/private/return_authorizations.php | 74 |
 | return_staff_permissions | R | backend/private/return_authorizations.php | 20 |
 | return_staff_permissions | R | backend/private/return_authorizations.php | 73 |
@@ -15,6 +16,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /account/staff-permissions](../procesos/delegated_permissions-get-account-staff-permissions-41.md)
 - [GET /returns/requests](../procesos/return_authorizations-get-returns-requests-78.md)
 - [GET /staff/permissions](../procesos/delegated_permissions-get-staff-permissions-47.md)
+- [POST /users](../procesos/users_sales-post-users-124.md)
 
 ## Relaciones históricas de migraciones
 

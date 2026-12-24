@@ -2,7 +2,7 @@
 quote_payments_qa(){
  test "${GITHUB_ACTIONS:-}" = true
  q123_restart(){ kill "$api_pid" "$api_pid_2";wait "$api_pid" || true;wait "$api_pid_2" || true;qa_dte_restart; }
- local qa_author qa_operator quote_id quote_body revision q1 q2 body rid approval sold account before stock_before cash_before snapshot case_id
+ local simple_body simple_rid qa_author qa_operator quote_id quote_body revision q1 q2 body rid approval sold account before stock_before cash_before snapshot case_id
  qa_author=$(login quote-author@example.invalid);qa_operator=$(login quote-operator@example.invalid)
  sql -e 'UPDATE habitual_clients SET credit_enabled=1,credit_limit_clp=10000000 WHERE business_id=1 AND id=101; UPDATE products SET stock_qty=stock_qty+50,price_clp=1000 WHERE business_id=1 AND id=901'
  post /staff/permissions/17 '{"can_approve_discounts":true,"can_sell_credit":true}' | jq -e '.ok'
@@ -70,6 +70,13 @@ quote_payments_qa(){
  test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$cash_before+400 FROM cash_movements")" = 1
  test "$(sql -e "SELECT COUNT(*) FROM credit_sale_approvals WHERE id=$approval AND status='completed' AND used_sale_id=$sold")" = 1
  before=$(q123_invariant);expect_status 200 "$qa_operator" "/quotes/$q1/convert" "$body";test "$(q123_invariant)" = "$before"
+ # Legacy one-medium abono without a calendar must still be disclosed exactly in approval.
+ quote_new;q2=$quote_id;simple_rid=$(qa_uuid)
+ simple_body=$(jq -c --arg rid "$simple_rid" 'del(.installments)|.credit_request_id=$rid|.approval_action="request"' <<< "$body")
+ expect_status 200 "$qa_operator" "/quotes/$q2/convert" "$simple_body"
+ jq -e '.approval.snapshot.initial_payment_clp==400 and .approval.snapshot.financed_clp==600 and .approval.snapshot.plan.initial_payment_method=="efectivo" and (.approval.snapshot.plan.installments|length)==0' "$qa_tmp/response.json"
+ expect_status 200 "$qa_operator" "/credit/approvals/mine/$simple_rid/cancel" '{}'
+ test "$(q123_invariant)" = "$before"
  # Admin uses existing one-medium pie, transfer reference collision guarded across mixed/credit.
  quote_new;q1=$quote_id
  body=$(jq -c 'del(.credit_request_id)|.initial_payment_method="transferencia"|.initial_payment_reference="QA123-MIX-A"' <<< "$body")

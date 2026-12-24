@@ -727,7 +727,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             }
             if($cashierCredit){
                 if($advanceAvailable>0)fail('La aplicación de anticipos requiere administrador.',403);
-                $plan=$installments===null?null:['initial_payment_clp'=>$initial,'initial_payment_method'=>$initialMethod,'initial_payment_reference'=>$initialRef,'installments'=>$installments];
+                $plan=($installments===null&&$initial===0)?null:['initial_payment_clp'=>$initial,'initial_payment_method'=>$initialMethod,'initial_payment_reference'=>$initialRef,'installments'=>$installments??[]];
                 $validated=array_map(static fn($i)=>['pid'=>(int)$i['product_id'],'p'=>['name'=>$i['product_name_snapshot']],'quantity'=>$i['quantity'],'price'=>(int)$i['unit_price_clp'],'list'=>(int)$i['list_price_clp'],'subtotal'=>(int)$i['subtotal_clp'],'reason'=>$i['discount_reason']],$items);
                 $snapshot=creditApprovalSnapshot($client,$expected,$saleLocation,$plan,$due,null,$validated,$series);
                 $snapshot['quote']=['id'=>$qid,'revision'=>(int)$quote['revision'],'conversion_hash'=>$conversionHash];

@@ -6,6 +6,8 @@ sales_history_qa(){
  qa_operator=$(login quote-operator@example.invalid)
  php tests/qa/sales-history-policy.php
  expect_get(){ local want=$1 bearer=$2 path=$3;local got;got=$(curl -sS -o "$qa_tmp/history121.json" -w '%{http_code}' -H "Authorization: Bearer $bearer" "$base$path");if [[ "$got" != "$want" ]]; then cat "$qa_tmp/history121.json";echo "SALES121 $path expected $want got $got";return 1;fi; }
+ expect_get 200 "$token" /sales/last-current
+ jq -e --argjson id "$(sql -e "SELECT MAX(s.id) FROM sales s JOIN cash_sessions c ON c.id=s.cash_session_id AND c.business_id=s.business_id WHERE s.business_id=1 AND s.sold_by=11 AND c.status='open'")" '(.sale.id|tonumber)==$id' "$qa_tmp/history121.json"
  expect_get 403 "$qa_operator" /sales
  expect_get 403 "$qa_operator" '/sales?period=all'
  expect_get 403 "$qa_operator" /reports/financial-summary

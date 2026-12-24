@@ -280,7 +280,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     });
     $group->get('/sales/last-current',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');
-        if(($u['role']??'')!=='cashier'||!array_key_exists('custom_role',$u)||$u['custom_role']!==null)fail('Sin permiso para el POS.',403);
+        if(!in_array($u['role']??'',['admin','cashier'],true)||!array_key_exists('custom_role',$u)||$u['custom_role']!==null)fail('Sin permiso para el POS.',403);
         $id=saleLastCurrentId(db(),$u);if($id===null)return respond($response,['sale'=>null]);
         $st=db()->prepare('SELECT id,total_clp,payment_method,created_at,cash_session_id FROM sales WHERE business_id=? AND id=?');$st->execute([(int)$u['business_id'],$id]);$sale=$st->fetch();$st->closeCursor();$st=db()->prepare('SELECT 1 FROM credit_accounts WHERE business_id=? AND sale_id=?');$st->execute([(int)$u['business_id'],$id]);$sale['is_credit']=(bool)$st->fetchColumn();
         return respond($response,['sale'=>$sale]);

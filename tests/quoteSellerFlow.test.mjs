@@ -37,7 +37,7 @@ test('seller shares existing history/detail/conversion without administrative ac
  let r;await act(async()=>{r=create(React.createElement(Quotes,{products:[],request,notify:()=>{},staffMode:true}));await new Promise(r=>setTimeout(r,220));});
  assert.ok(button(r,'Cargar más cotizaciones'));assert.equal(button(r,'Agenda comercial'),undefined);
  await click(r,'Ver');assert.equal(button(r,'Envío y aceptación'),undefined);assert.equal(button(r,'Anticipos'),undefined);await click(r,'Venta y reservas');assert.equal(button(r,'Reservar para entrega posterior'),undefined);await click(r,'Preparar venta');
- assert.equal(r.root.findByProps({value:'credito'}).props.disabled,true);assert.match(JSON.stringify(r.toJSON()),/Crédito y aplicación de anticipos requieren administrador/);
+ assert.equal(r.root.findByProps({value:'credito'}).props.disabled,true);assert.match(JSON.stringify(r.toJSON()),/El crédito requiere permiso y autorización individual/);
  await act(async()=>r.unmount());
 });
 test('search and status filters reach server history beyond the first page',async()=>{
@@ -61,4 +61,53 @@ test('App quote gate blocks before POST, never redirects or retries, including a
  await assert.rejects(request('/quotes/41/convert',{method:'POST',body:{}}),e=>e.code==='QUOTE_CASH_CLOSED');assert.equal(redirects,0);assert.equal(calls.filter(([p])=>p==='/quotes/41/convert').length,0);
  cash=openCash;calls=[];await request('/quotes/41/convert',{method:'POST',body:{}});assert.equal(calls.filter(([p])=>p==='/quotes/41/convert').length,1);
  lateClose=true;calls=[];await assert.rejects(request('/quotes/41/convert',{method:'POST',body:{}}),e=>e.code==='QUOTE_CASH_CLOSED');assert.equal(calls.filter(([p])=>p==='/quotes/41/convert').length,1);assert.equal(redirects,0);
+});
+
+test('quote mixed payments reuse POS distribution and keep company pilot restrictions',async()=>{
+ let r;const writes=[];const request=async(path,options)=>{
+  if(path==='/sales/mixed-payment-preview'){return {preview_only:true,sale_enabled:false,cash_transfer_review_enabled:true,plan:{total_clp:1000,received_clp:1000,financed_clp:0,cash_clp:400,noncash_clp:600,lines:options.body.payments}};}
+  if(path==='/quotes/41/convert'){writes.push(options.body);return {ok:true,sale_id:123};}return baseRequest(path);
+ };
+ await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,onDone:()=>{}}));});
+ await act(async()=>r.root.findByProps({value:'efectivo'}).props.onChange({target:{value:'mixto'}}));
+ assert.equal(r.root.findAllByProps({value:'mixto'}).filter(n=>n.type==='option').length,1);
+ assert.equal(r.root.findAllByType('input').some(n=>n.props.max===999&&n.props.type==='number'),false,'mixed downpayment not offered');
+ const change=async(label,value)=>act(async()=>r.root.findByProps({'aria-label':label}).props.onChange({target:{value}}));
+ await change('Monto 1','400');await change('Monto 2','600');await change('Referencia opcional 2','QA123-MIX');
+ await click(r,'Validar distribución (sin cobrar)');assert.equal(writes.length,0);
+ await click(r,'Revisar borrador de venta mixta');await click(r,'Confirmar venta');
+ assert.equal(writes.length,1);assert.equal(writes[0].payment_method,'mixto');assert.equal(writes[0].financed_clp,0);assert.equal(writes[0].payments[1].reference,'QA123-MIX');
+ await act(async()=>r.unmount());
+});
+test('credit with one-medium pie reuses individual approval before quote conversion',async()=>{
+ let r,status='pending',sales=0;const writes=[];
+ const request=async(path,options)=>{
+  if(path==='/credit/installment-settings')return {available:true,approval_available:true,approval_required:true};
+  if(path.startsWith('/credit/approvals/mine/')){if(!writes.length)throw Object.assign(Error('Missing'),{status:404});return {approval:{id:1,status,snapshot:{client_name:'QA',total_clp:1000,initial_payment_clp:400,financed_clp:600}}};}
+  if(path==='/quotes/41/convert'){writes.push(options.body);if(options.body.approval_action==='request')return {approval:{id:1,status:'pending'}};sales++;return {ok:true,sale_id:124};}return baseRequest(path);
+ };
+ await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,onDone:()=>{}}));});
+ await act(async()=>r.root.findByProps({value:'efectivo'}).props.onChange({target:{value:'credito'}}));
+ assert.match(JSON.stringify(r.toJSON()),/Crédito interno · pie inicial y cuotas/);
+ const change=async(predicate,value)=>act(async()=>r.root.findAllByType('input').find(predicate).props.onChange({target:{value}}));
+ await change(n=>n.props.type==='number'&&n.props.max===999,'400');
+ await act(async()=>r.root.findAllByType('select').find(n=>n.props.value==='transferencia').props.onChange({target:{value:'efectivo'}}));
+ await change(n=>n.props.type==='number'&&n.props.max==='36','1');
+ await change(n=>n.props.type==='date','2099-01-01');await click(r,'Generar calendario mensual');
+ await click(r,'Revisar borrador de venta');await click(r,'Solicitar autorización');
+ assert.equal(sales,0);assert.equal(writes.length,1);assert.equal(writes[0].approval_action,'request');assert.equal(writes[0].initial_payment_method,'efectivo');assert.ok(writes[0].credit_request_id);
+ status='approved';await click(r,'Consultar / reenviar misma solicitud');await click(r,'Confirmar venta autorizada');
+ assert.equal(sales,1);assert.equal(writes.length,2);assert.equal(writes[1].credit_request_id,writes[0].credit_request_id);assert.equal(writes[1].approval_action,undefined);assert.equal(writes[1].installments[0].amount_clp,600);
+ await act(async()=>r.unmount());
+});
+test('pending quote credit can resume by its scoped saved request after leaving the form',async()=>{
+ const saved={warehouse_id:901,payment_method:'credito',credit_request_id:'QA123-SAVED',due_date:'2099-01-01',initial_payment_clp:400,initial_payment_method:'efectivo',installments:[{due_on:'2099-01-01',amount_clp:600}],serial_items:[]};
+ const storage=new Map([['tito_quote_credit:1:17:41',JSON.stringify(saved)]]);const original=global.sessionStorage;
+ global.sessionStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ const sent=[];let r;
+ try{
+ const request=async(path,options)=>{if(path==='/credit/approvals/mine/QA123-SAVED')return {approval:{id:1,status:'approved'}};if(path==='/quotes/41/convert'){sent.push(options.body);return {ok:true,sale_id:125,already_recorded:true};}return baseRequest(path);};
+ await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,operationScope:'1:17',onDone:()=>{}}));});
+ await click(r,'Confirmar venta autorizada');assert.deepEqual(sent,[saved]);assert.equal(storage.has('tito_quote_credit:1:17:41'),false);
+ }finally{if(r)await act(async()=>r.unmount());global.sessionStorage=original;}
 });

@@ -49,6 +49,20 @@ function mixedCashTransferPilotPlan(array $plan):bool{
     }
     return isset($methods['efectivo'],$methods['transferencia']);
 }
+// Independent opt-in: an existing transfer pilot never enables cards automatically.
+function mixedCashCardPilotEnabled(int $biz):bool{return $biz>0&&getenv('TITO_MIXED_CASH_CARD_QA_'.$biz)==='1';}
+function mixedCashCardPilotPlan(array $plan):bool{
+    if(($plan['financed_clp']??null)!==0)return false;
+    $methods=[];foreach($plan['lines']??[] as $line){
+        $method=$line['method']??null;
+        if(!in_array($method,['efectivo','debito','tarjeta_credito'],true)||($method!=='efectivo'&&empty($line['reference'])))return false;
+        $methods[$method]=true;
+    }
+    return count($methods)===2&&isset($methods['efectivo'])&&(isset($methods['debito'])||isset($methods['tarjeta_credito']));
+}
+function mixedPaymentPilotAllowed(int $biz,array $plan):bool{
+    return (mixedCashTransferPilotEnabled($biz)&&mixedCashTransferPilotPlan($plan))||(mixedCashCardPilotEnabled($biz)&&mixedCashCardPilotPlan($plan));
+}
 function mixedPaymentReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sale_payment_lines' AND COLUMN_NAME IN ('id','business_id','sale_id','line_number','method','amount_clp','reference','created_by','created_at')");
     $ok=(int)$s->fetchColumn()===9;$s->closeCursor();return $ok;
@@ -121,7 +135,7 @@ function registerMixedPaymentPreviewRoutes(RouteCollectorProxy $group):void{
             titoStaffRequire($request,'can_sell_credit');
             $calendar=mixedPaymentPreviewCalendar($plan,$b['installments'],quoteToday());
         }
-        $pilot=mixedCashTransferPilotEnabled((int)$actor['business_id'])&&mixedPaymentReady(db())&&mixedCashTransferPilotPlan($plan);
-        return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'cash_transfer_review_enabled'=>$pilot,'plan'=>$plan,'calendar'=>$calendar]);
+        $pilot=mixedPaymentReady(db())&&mixedPaymentPilotAllowed((int)$actor['business_id'],$plan);
+        return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'cash_transfer_review_enabled'=>$pilot&&mixedCashTransferPilotPlan($plan),'mixed_review_enabled'=>$pilot,'plan'=>$plan,'calendar'=>$calendar]);
     });
 }

@@ -536,14 +536,19 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
     $group->post('/quotes/{id:[0-9]+}/convert',static function(Request $request,Response $response,array $args): Response {
         $admin=quoteSaleActor($request);$biz=(int)$admin['business_id'];$uid=(int)$admin['id'];$qid=(int)$args['id'];
         $b=requestBody($request);
-        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected','installments','bank_reference']))fail('Campos inesperados.',422);
+        if(array_diff(array_keys($b),['payment_method','warehouse_id','serial_items','reservation_id','request_id','revision','dispatch_items','due_date','initial_payment_clp','initial_payment_method','initial_payment_reference','advance_apply_clp','commercial_expected','installments','bank_reference','payments','financed_clp','credit_request_id','approval_action']))fail('Campos inesperados.',422);
         $payment=$b['payment_method']??null;
-        // The existing cashier credit approval flow is not bound to quote conversion.
-        // Keep credit with an administrator until that approval can be reused safely.
-        if($admin['role']!=='admin'&&($payment==='credito'||isset($b['reservation_id'])||isset($b['commercial_expected'])))fail('Crédito, liquidación comercial y despachos de reservas requieren administrador en este flujo.',403);
+        if($admin['role']!=='admin'&&(isset($b['reservation_id'])||isset($b['commercial_expected'])))fail('Liquidación comercial y despachos de reservas requieren administrador en este flujo.',403);
         $bankReference=bankTransferDirectReference($b,is_string($payment)?$payment:'');
-        if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','credito'],true))fail('Medio de pago inválido.',422);
+        if(!in_array($payment,['efectivo','transferencia','tarjeta','otro','credito','mixto'],true))fail('Medio de pago inválido.',422);
         $advance=titoCreditUnsigned($b['advance_apply_clp']??0,'anticipo a aplicar');
+        $mixed=$payment==='mixto';$mixedPlan=null;
+        if(!$mixed&&array_intersect(array_keys($b),['payments','financed_clp']))fail('Componentes mixtos no corresponden al medio seleccionado.',422);
+        $credit=$payment==='credito';
+        $cashierCredit=$credit&&$admin['role']==='cashier';$approval=null;$creditRequest=null;$ask=($b['approval_action']??null)==='request';
+        if($cashierCredit){titoStaffRequire($request,'can_sell_credit');if(!creditApprovalReady(db()))fail('Autorizaciones de crédito no instaladas.',503);$creditRequest=titoCreditUuid($b['credit_request_id']??null);}
+        if(array_key_exists('approval_action',$b)&&(!$cashierCredit||!$ask))fail('Acción de autorización inválida.',422);
+        if(array_key_exists('credit_request_id',$b)&&!$cashierCredit)fail('Solicitud de crédito no corresponde a este operador o medio.',422);
         $credit=$payment==='credito';$due=null;$initial=0;$initialMethod=null;$initialRef=null;$installments=null;
         if($advance>0&&!$credit)fail('Para aplicar anticipo selecciona liquidación con cuenta por cobrar.',422);
         if($credit){
@@ -598,6 +603,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         if($commercialExpected!==null&&(!is_string($commercialExpected)||!preg_match('/^[a-f0-9]{64}$/D',$commercialExpected)))fail('Confirmación comercial inválida.',422);
         if($commercialExpected!==null)$canonical[]=['commercial_expected'=>$commercialExpected];
         if($bankReference!==null)$canonical[]=['bank_reference'=>$bankReference];
+        if($mixed)$canonical[]=['payments'=>$b['payments']??null,'financed_clp'=>$b['financed_clp']??0];
         $conversionHash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $db=db();
         try{
@@ -645,7 +651,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             }
             if($quote['client_id']===null)fail('La cotización debe tener un cliente registrado.',422);
             if($quote['client_id']!==null){
-                $st=$db->prepare('SELECT id FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$st->execute([$biz,(int)$quote['client_id']]);$found=$st->fetchColumn();$st->closeCursor();if(!$found)fail('El cliente de la cotización ya no está activo.',409);
+                $st=$db->prepare('SELECT id,name,rut FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$st->execute([$biz,(int)$quote['client_id']]);$client=$st->fetch();$st->closeCursor();if(!$client)fail('El cliente de la cotización ya no está activo.',409);
             }
             // Reserva confirmada durante vigencia conserva acuerdo hasta su propio vencimiento o cierre.
             if($resId===null&&$quote['valid_until']<quoteToday())fail('La cotización está vencida. Crea una nueva.',409);
@@ -708,11 +714,36 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 creditPlanCheck(['initial_payment_clp'=>$initial+$advance,'installments'=>$installments],$expected,quoteToday());
                 if($initial>0&&$initialMethod==='efectivo'&&$cashSessionId===null)fail('Abre un turno antes de recibir efectivo.',409);
             }
-            if($credit&&($commercial||$installments!==null)&&$expected-$initial-$advance>0)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial-$advance);
+            if($credit&&$expected-$initial-$advance>0)titoCommercialCreditLimit($db,$biz,(int)$quote['client_id'],$expected-$initial-$advance);
+            if($mixed){
+                if(($b['financed_clp']??0)!==0)fail('El pie mixto con financiación no está habilitado.',422);
+                $mixedPlan=mixedPaymentPlan($b['payments']??null,$expected,0);
+                if(!mixedPaymentOperationalEnabled()){
+                    if(!mixedPaymentPilotAllowed($biz,$mixedPlan))fail('Pagos mixtos en revisión: requiere piloto autorizado de efectivo + transferencia o tarjeta, sin financiación.',409);
+                    if($commercial||$resId!==null||$controlledIds||$advanceAvailable>0)fail('Piloto mixto limitado a contado CLP sin series, reservas ni anticipos.',422);
+                    foreach($items as $item)if((int)$item['unit_price_clp']!==(int)$item['list_price_clp'])fail('El piloto mixto no admite descuentos.',422);
+                }
+                if(!mixedPaymentReady($db))fail('Esquema de pagos mixtos no instalado.',503);
+            }
+            if($cashierCredit){
+                if($advanceAvailable>0)fail('La aplicación de anticipos requiere administrador.',403);
+                $plan=($installments===null&&$initial===0)?null:['initial_payment_clp'=>$initial,'initial_payment_method'=>$initialMethod,'initial_payment_reference'=>$initialRef,'installments'=>$installments??[]];
+                $validated=array_map(static fn($i)=>['pid'=>(int)$i['product_id'],'p'=>['name'=>$i['product_name_snapshot']],'quantity'=>$i['quantity'],'price'=>(int)$i['unit_price_clp'],'list'=>(int)$i['list_price_clp'],'subtotal'=>(int)$i['subtotal_clp'],'reason'=>$i['discount_reason']],$items);
+                $snapshot=creditApprovalSnapshot($client,$expected,$saleLocation,$plan,$due,null,$validated,$series);
+                $snapshot['quote']=['id'=>$qid,'revision'=>(int)$quote['revision'],'conversion_hash'=>$conversionHash];
+                $approval=creditApprovalFind($db,$biz,$creditRequest,true);
+                if($approval)creditApprovalAssert($approval,$uid,(int)$quote['client_id'],$saleLocation,(int)$cashSessionId,$conversionHash);
+                if($ask){
+                    if(!$approval){$st=$db->prepare("INSERT INTO credit_sale_approvals(business_id,cashier_id,client_id,warehouse_id,cash_session_id,request_id,payload_hash,snapshot_json,expires_at) VALUES(?,?,?,?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 24 HOUR))");$st->execute([$biz,$uid,$quote['client_id'],$saleLocation,$cashSessionId,$creditRequest,$conversionHash,json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);$approval=creditApprovalFind($db,$biz,$creditRequest,true);}
+                    $db->commit();return respond($response,['approval'=>creditApprovalView($approval,gmdate('Y-m-d H:i:s'))]);
+                }
+                if(!$approval)fail('La venta requiere autorización individual del administrador.',403);
+                creditApprovalCheck($db,$approval,$snapshot);
+            }
             // Cada entrega registra una venta independiente; cotización y reserva están bloqueadas.
             $rid=sprintf('%08x-%04x-4%03x-%04x-%012x',random_int(0,0xffffffff),random_int(0,0xffff),random_int(0,0xfff),random_int(0x8000,0xbfff),random_int(0,0xffffffffffff));
             $st=$db->prepare('INSERT INTO sales(business_id,sold_by,request_id,payment_method,total_clp,warehouse_id,cash_session_id,client_id,client_name_snapshot,client_rut_snapshot,customer_mode) VALUES(?,?,?,?,0,?,?,?,?,?,?)');
-            $st->execute([$biz,$uid,$rid,$credit?'otro':$payment,$saleLocation,$cashSessionId,$quote['client_id'],$quote['client_id']===null?null:$quote['customer_name'],$quote['customer_rut'],$quote['client_id']===null?null:'registered']);$sid=(int)$db->lastInsertId();
+            $st->execute([$biz,$uid,$rid,($credit||$mixed)?'otro':$payment,$saleLocation,$cashSessionId,$quote['client_id'],$quote['client_id']===null?null:$quote['customer_name'],$quote['customer_rut'],$quote['client_id']===null?null:'registered']);$sid=(int)$db->lastInsertId();
             if($controlledIds){
                 $st=$db->prepare('INSERT INTO serial_sale_snapshots(sale_id,business_id,client_id,client_name,payload_hash) VALUES(?,?,?,?,?)');
                 $st->execute([$sid,$biz,(int)$quote['client_id'],$quote['customer_name'],$conversionHash]);
@@ -763,7 +794,8 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                     if($initialMethod==='efectivo')titoCashRegisterExternal($db,$biz,$uid,$cashSessionId,'credit_payment',$paymentId,$initial);
                 }
                 if($installments!==null)creditPlanStoreCalendar($db,$biz,$uid,$accountId,$paymentId??$advancePaymentId,$initial>0?$initial:$advance,$installments);
-            }else titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$sid,$rid,$total,$payment);
+            }elseif($mixed)mixedPaymentStore($db,$biz,$uid,$sid,$cashSessionId,$rid,$total,$mixedPlan);
+            else titoCashRegisterSale($db,$biz,$uid,$cashSessionId,$sid,$rid,$total,$payment);
             if($resId!==null){
                 $s=$db->prepare('UPDATE serial_reservation_items SET dispatched_quantity=dispatched_quantity+? WHERE business_id=? AND reservation_id=? AND product_id=? AND dispatched_quantity+?<=quantity');
                 foreach($items as $item){$s->execute([$item['quantity'],$biz,$resId,$item['product_id'],$item['quantity']]);if($s->rowCount()!==1)fail('Saldo de reserva cambió.',409);}
@@ -773,6 +805,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             }
             warrantyRecordSale($db,$biz,$sid,$quote['client_id']===null?null:(int)$quote['client_id']);
             quoteEvent($db,$biz,$qid,$uid,$isFinal?'converted':'partial_dispatch',$from,$to,null,['sale_id'=>$sid,'reservation_id'=>$resId,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'payment_method'=>$payment,'credit_account_id'=>$accountId,'due_date'=>$due,'initial_payment_clp'=>$initial,'advance_applied_clp'=>$advance,'installments'=>$installments,'commercial_settlement'=>$settlement,'serial_items'=>$series,'items'=>array_map(static fn($i)=>['product_id'=>$i['product_id'],'quantity'=>$i['quantity'],'subtotal_clp'=>$i['subtotal_clp']],$items)],$dispatchRequest,$dispatchHash??$conversionHash);
+            if($cashierCredit){$st=$db->prepare("UPDATE credit_sale_approvals SET status='completed',used_sale_id=?,used_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='approved' AND used_sale_id IS NULL");$st->execute([$sid,$biz,(int)$approval['id']]);if($st->rowCount()!==1)fail('Autorización ya utilizada.',409);titoStaffEvent($db,$biz,$uid,'credit_sale',$sid,(int)$quote['client_id'],$total,'Crédito autorizado desde cotización #'.$qid);}
             titoRecordSaleCommission($db,$biz,$sid,$uid,$total,$qid);
             $db->commit();
             return respond($response,['ok'=>true,'quote_id'=>$qid,'sale_id'=>$sid,'total_clp'=>$total,'warehouse_id'=>$saleLocation,'complete'=>$isFinal,'credit_account_id'=>$accountId,'balance_clp'=>$credit?$total-$initial-$advance:0],201);

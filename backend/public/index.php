@@ -390,7 +390,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             }
             if($mixed){
                 if(!mixedPaymentOperationalEnabled()){
-                    if(!mixedCashTransferPilotEnabled($biz)||!mixedCashTransferPilotPlan($mixedPlan))fail('Pagos mixtos en revisión: solo piloto autorizado de efectivo y transferencia, sin financiación.',409);
+                    if(!mixedPaymentPilotAllowed($biz,$mixedPlan))fail('Pagos mixtos en revisión: solo piloto autorizado de efectivo + transferencia o tarjeta, sin financiación.',409);
                     if($deferred||$commercialRaw!==null||$hasSerial||$reservationId!==null)fail('Piloto mixto limitado a venta directa CLP sin series ni reservas.',422);
                     foreach($wanted as $spec)if($spec['unit_price_clp']!==null||$spec['discount_reason']!==null)fail('Piloto mixto sin descuentos.',422);
                 }

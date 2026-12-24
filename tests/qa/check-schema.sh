@@ -713,3 +713,7 @@ fi
 source tests/qa/quote-history.sh
 
 source tests/qa/sales-history.sh
+
+source tests/qa/quote-payments.sh
+
+source tests/qa/quote-card.sh

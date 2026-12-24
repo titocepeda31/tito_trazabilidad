@@ -2657,6 +2657,42 @@
         "tests/qa/sales-history-policy.php",
         "tests/saleHistory.test.js"
       ]
+    },
+    {
+      "id": "COT-123",
+      "group": "Cotizaciones y pagos",
+      "priority": "P0",
+      "expected": "Conversión contado/mixto con piloto existente, crédito interno pie único/cuotas/autorización individual, suma y referencias únicas, idempotencia, comisión original y caja operador sin duplicados.",
+      "routes": [
+        "POST /quotes/{id}/convert",
+        "POST /sales/mixed-payment-preview",
+        "GET /credit/approvals/mine/{rid}"
+      ],
+      "tables": [
+        "quotes",
+        "quote_events",
+        "sales",
+        "sale_payment_lines",
+        "credit_accounts",
+        "credit_sale_approvals",
+        "credit_payments",
+        "cash_movements",
+        "sale_commission_snapshots"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/CreditApprovalWait.jsx",
+        "src/QuotesPanel.jsx",
+        "backend/private/mixed_payments.php",
+        "backend/private/catalog_maintenance.php"
+      ],
+      "files": [
+        "tests/qa/quote-payments.sh",
+        "tests/quoteSellerFlow.test.mjs",
+        "tests/qa/quote-card.sh",
+        "backend/tests/mixed_card_test.php"
+      ]
     }
   ]
 }

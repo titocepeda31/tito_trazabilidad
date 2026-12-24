@@ -203,6 +203,8 @@ function App() {
   useEffect(()=>{setManagementTarget(old=>old&&old.page!==page?null:old);},[page]);
   useEffect(()=>{setManagementTarget(null);},[token]);
   const [collapsedMenu,setCollapsedMenu]=useState({});
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>{try{return localStorage.getItem('tito.sidebar.collapsed')==='1';}catch{return false;}});
+  useEffect(()=>{try{localStorage.setItem('tito.sidebar.collapsed',sidebarCollapsed?'1':'0');}catch{}},[sidebarCollapsed]);
   const [menuQuery,setMenuQuery]=useState('');
   useEffect(()=>{setMenuQuery('');},[token]);
   const [dteSaleId,setDteSaleId]=useState(null);
@@ -438,20 +440,20 @@ function App() {
         <PasswordField label="Contraseña" name="password" autoComplete="current-password" required placeholder="Tu contraseña" />
         <button className="primary wide" disabled={loginBusy}>{loginBusy ? 'Ingresando…' : 'Entrar al sistema'} <span>→</span></button>
       </form>}<div className="auth-foot">Conectado a tu propia API PHP + MySQL</div>
-    </section></div> : <div className="app-shell">
+    </section></div> : <div className={sidebarCollapsed?"app-shell sidebar-collapsed":"app-shell"}>
       <aside className="sidebar">
-        <div className="brand"><span className="brand-box">T</span><span>Tito <strong>POS</strong><small>Panel comercial</small></span></div>
+        <div className="brand"><span className="brand-box">T</span><span className="sidebar-brand-label">Tito <strong>POS</strong><small>Panel comercial</small></span><button type="button" className="sidebar-toggle" aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expandir menú":"Contraer menú"} title={sidebarCollapsed?"Expandir menú":"Contraer menú"} onClick={()=>{setMenuQuery("");setSidebarCollapsed(v=>!v);}}>{sidebarCollapsed?"»":"«"}</button></div>
         <div className="sidebar-tag">ESPACIO DE TRABAJO</div>
-        <MenuSearch dark value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={visibleGroups}/>
+        {!sidebarCollapsed&&<MenuSearch dark value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={visibleGroups}/>}
         <nav aria-label="Menú principal" className="grouped-navigation">{visibleGroups.map(g=>{
           const activeGroup=g.items.some(m=>m.key===(page==='terminal'?'caja':page))||(page==='auditoria'&&g.key==='inventory');
-          const open=searching||activeGroup||!collapsedMenu[g.key];
+          const open=sidebarCollapsed||searching||activeGroup||!collapsedMenu[g.key];
           return <section key={g.key} aria-label={g.label} style={{display:'grid',gap:3}}>
-            {g.key!=='home'&&<button type="button" aria-expanded={open} disabled={searching||activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
-            {open&&g.items.map(item=><button key={item.key} aria-current={(page==='terminal'?'caja':page)===item.key?'page':undefined} className={'navitem '+((page==='terminal'?'caja':page)===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
+            {!sidebarCollapsed&&g.key!=='home'&&<button type="button" aria-expanded={open} disabled={searching||activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
+            {open&&g.items.map(item=><button key={item.key} title={sidebarCollapsed?item.label:undefined} aria-label={item.label+(item.key==='aprobaciones'&&pendingApprovals>0?` (${pendingApprovals} pendientes)`:"")} aria-current={(page==='terminal'?'caja':page)===item.key?'page':undefined} className={'navitem '+((page==='terminal'?'caja':page)===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span aria-hidden="true">{item.ico}</span><span className="sidebar-item-label">{item.label}</span>{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
           </section>;
         })}</nav>
-        <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link" onClick={logout}>Cerrar sesión ↗</button></div>
+        <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link sidebar-logout" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={logout}><span className="sidebar-item-label">Cerrar sesión </span>↗</button></div>
       </aside>
       <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{isAdmin&&<CreditAlertsIndicator key={user?.business_id} request={request} onOpen={()=>{setCreatingSaleClient(false);setManagementTarget({page:'clientes',alerts:true});setPage('clientes');}}/>}{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>{setApprovalSection('discounts');setPage('aprobaciones');}}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
       <main className="main-content">

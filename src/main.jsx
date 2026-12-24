@@ -1370,6 +1370,7 @@ function UsersPanel({request,notify,ownId}) {
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [showNew,setShowNew]=useState(false);
+  const [newRole,setNewRole]=useState('cashier');
   const [resetUser,setResetUser]=useState(null);
   const [managedId,setManagedId]=useState(null);
   const [detailTab,setDetailTab]=useState('access');
@@ -1458,7 +1459,8 @@ function UsersPanel({request,notify,ownId}) {
     setBusy(true);
     try {
       await request('/users',{method:'POST',body:{
-        email:String(f.get('email')||'').trim(),role:String(f.get('role')||'cashier'),password
+        email:String(f.get('email')||'').trim(),role:String(f.get('role')||'cashier'),password,
+        ...(f.get('role')==='cashier'?{can_sell_credit:f.has('can_sell_credit'),can_return_without_approval:f.has('can_return_without_approval')}:{})
       }});
       notify('Usuario creado correctamente.','success');setShowNew(false);returnFocus.current=true;await refreshUsers();
     }catch(e){notify(e.message,'error');}
@@ -1483,7 +1485,7 @@ function UsersPanel({request,notify,ownId}) {
   }
   return <>
     {!managedId&&!showNew&&<>
-    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div>{!showActivity&&!showCommissionReport&&<button type="button" className="primary" disabled={userBusy} onClick={()=>setShowNew(true)}>+ Nuevo usuario</button>}</div>
+    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div>{!showActivity&&!showCommissionReport&&<button type="button" className="primary" disabled={userBusy} onClick={()=>{setNewRole('cashier');setShowNew(true);}}>+ Nuevo usuario</button>}</div>
     <SectionNav label="Secciones de usuarios"><SectionNavItem active={!showActivity&&!showCommissionReport} disabled={userBusy} onClick={backToUsers}>Usuarios registrados</SectionNavItem><SectionNavItem active={showCommissionReport} disabled={userBusy} onClick={openReport}>Reporte de comisiones</SectionNavItem><SectionNavItem active={showActivity} disabled={userBusy} onClick={openActivity}>Actividad de permisos</SectionNavItem></SectionNav>
     </>}
     {showCommissionReport&&<CommissionMonthlyReport request={request} onBack={backToUsers}/>}
@@ -1517,7 +1519,7 @@ function UsersPanel({request,notify,ownId}) {
       {staffEvents.map(event=><article className="commission-event" key={event.id}><strong>{({discount_authorized:'Descuento propio autorizado',discount_approved:'Solicitud aprobada',discount_rejected:'Solicitud rechazada',credit_sale:'Venta a crédito'})[event.event_type]||event.event_type}</strong><p>{event.actor_email} · {timeChile(event.created_at)}</p><small>{event.sale_id?'Venta #'+event.sale_id:event.description}{event.amount_clp===null?'':' · '+pesos(event.amount_clp)}</small></article>)}
       <p className="helper">Un descuento autorizado no garantiza que la venta haya terminado. Confirma su cierre en Ventas. Los avisos push requieren dispositivo registrado del administrador.</p>
     </section>}
-    {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" defaultValue="cashier"><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label><PasswordField label="Contraseña (mínimo 12 caracteres)" name="password" minLength={12} maxLength={72} required autoComplete="new-password"/><PasswordField label="Repetir contraseña" name="confirm" minLength={12} required autoComplete="new-password"/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
+    {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" value={newRole} onChange={e=>setNewRole(e.target.value)}><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label>{newRole==='cashier'&&<div className="catalog-wide user-permission-list"><label className="staff-switch"><input type="checkbox" name="can_sell_credit" defaultChecked/> Registrar fiados (crédito interno)</label><label className="staff-switch"><input type="checkbox" name="can_return_without_approval" defaultChecked/> Realizar devoluciones sin autorización individual</label><p className="helper">Puedes desmarcar estos permisos. El crédito conserva su autorización por venta.</p></div>}<PasswordField label="Contraseña (mínimo 12 caracteres)" name="password" minLength={12} maxLength={72} required autoComplete="new-password"/><PasswordField label="Repetir contraseña" name="confirm" minLength={12} required autoComplete="new-password"/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
   </>;
 }
 function Modal({title,onClose,children,className=''}) { useEffect(()=>{function esc(e){if(e.key==='Escape')onClose();}document.addEventListener('keydown',esc);return()=>document.removeEventListener('keydown',esc);},[onClose]);return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className={className?`modal ${className}`:"modal"} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h3>{title}</h3><button className="ghost close" onClick={onClose} aria-label="Cerrar">×</button></div>{children}</div></div>}

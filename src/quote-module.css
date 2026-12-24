@@ -93,6 +93,7 @@
 /* Desktop workspace: local to quotes; no sidebar or global form overrides. */
 .quote-module{width:100%;max-width:none}
 .quote-module>.panel{margin:0}
+.quote-mail-controls{display:grid;gap:12px;min-width:0}
 .quote-module .table-wrap{max-width:100%;min-width:0;overflow-x:auto}
 .quote-module input,.quote-module select,.quote-module textarea{max-width:100%;min-width:0}
 .quote-module .inline-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -115,7 +116,10 @@
  .quote-staff-form>button{justify-self:start;width:auto;min-width:180px}
  .quote-staff-form>button[type=submit]{justify-self:end;grid-column:2}
  .quote-module .quote-advance-form>.quote-form-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
- .quote-mail-form{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+ .quote-mail-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+ .quote-mail-controls>label{grid-column:1;grid-row:1}
+ .quote-mail-controls>button{grid-column:2;grid-row:1;min-height:42px}
+ .quote-mail-controls>p{grid-column:1/-1;margin:0}
  .quote-mail-form>h3,.quote-mail-form>h4,.quote-mail-form>p{grid-column:1/-1}
  .quote-mail-form>button{justify-self:start;min-height:42px}
  .quote-followups:has(.quote-followup-form){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}

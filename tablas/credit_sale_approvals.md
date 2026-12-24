@@ -7,12 +7,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | credit_sale_approvals | C | backend/private/habitual_credit.php | 372 |
+| credit_sale_approvals | C | backend/private/quotes.php | 737 |
 | credit_sale_approvals | R | backend/private/credit_approvals.php | 17 |
 | credit_sale_approvals | R | backend/private/credit_approvals.php | 35 |
 | credit_sale_approvals | R | backend/private/credit_approvals.php | 49 |
 | credit_sale_approvals | U | backend/private/credit_approvals.php | 55 |
 | credit_sale_approvals | U | backend/private/credit_approvals.php | 63 |
 | credit_sale_approvals | U | backend/private/habitual_credit.php | 406 |
+| credit_sale_approvals | U | backend/private/quotes.php | 808 |
 
 ## Rutas candidatas
 

@@ -10,3 +10,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes; tabla candidata: serial_reservations |
 | COT-05 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | tabla candidata: quotes |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes |

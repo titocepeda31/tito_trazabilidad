@@ -14,7 +14,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | quote_items | R | backend/private/quotes.php | 239 |
 | quote_items | R | backend/private/quotes.php | 393 |
 | quote_items | R | backend/private/quotes.php | 469 |
-| quote_items | R | backend/private/quotes.php | 652 |
+| quote_items | R | backend/private/quotes.php | 658 |
 
 ## Rutas candidatas
 

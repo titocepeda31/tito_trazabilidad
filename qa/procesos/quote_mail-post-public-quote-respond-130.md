@@ -10,4 +10,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-05 | P0 | Cotizaciones | ruta matriz QA; tabla candidata: habitual_clients; tabla candidata: quote_events; tabla candidata: quote_mail_deliveries; tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | tabla candidata: quote_events; tabla candidata: quotes |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quote_events; tabla candidata: quotes |
 | MAIL-01 | P0 | Configuración de correo | tabla candidata: quote_mail_deliveries |

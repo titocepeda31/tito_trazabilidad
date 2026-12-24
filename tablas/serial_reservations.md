@@ -30,7 +30,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | R | backend/private/quotes.php | 468 |
 | serial_reservations | R | backend/private/quotes.php | 500 |
 | serial_reservations | R | backend/private/quotes.php | 524 |
-| serial_reservations | R | backend/private/quotes.php | 638 |
+| serial_reservations | R | backend/private/quotes.php | 644 |
 | serial_reservations | R | backend/private/reservations.php | 53 |
 | serial_reservations | R | backend/private/reservations.php | 70 |
 | serial_reservations | R | backend/private/reservations.php | 101 |

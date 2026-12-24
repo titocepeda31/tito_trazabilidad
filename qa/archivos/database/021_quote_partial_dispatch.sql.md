@@ -10,6 +10,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-05 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | tabla candidata: quotes |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes |
 | DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-01 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-02 | sandbox | Guías | tabla candidata: quote_dispatches |

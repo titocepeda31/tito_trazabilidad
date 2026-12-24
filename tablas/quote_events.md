@@ -9,7 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_events | C | backend/private/quotes.php | 51 |
 | quote_events | R | backend/private/quotes.php | 65 |
 | quote_events | R | backend/private/quotes.php | 244 |
-| quote_events | R | backend/private/quotes.php | 621 |
+| quote_events | R | backend/private/quotes.php | 627 |
 
 ## Rutas candidatas
 

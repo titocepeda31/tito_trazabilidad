@@ -6,15 +6,15 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sale_payment_lines | C | backend/private/mixed_payments.php | 70 |
+| sale_payment_lines | C | backend/private/mixed_payments.php | 84 |
 | sale_payment_lines | R | backend/private/bank_reconciliation.php | 43 |
 | sale_payment_lines | R | backend/private/bank_reconciliation.php | 47 |
 | sale_payment_lines | R | backend/private/bank_transfers.php | 92 |
 | sale_payment_lines | R | backend/private/bank_transfers.php | 107 |
 | sale_payment_lines | R | backend/private/bank_transfers.php | 108 |
-| sale_payment_lines | R | backend/private/mixed_payments.php | 78 |
-| sale_payment_lines | R | backend/private/mixed_payments.php | 90 |
 | sale_payment_lines | R | backend/private/mixed_payments.php | 92 |
+| sale_payment_lines | R | backend/private/mixed_payments.php | 104 |
+| sale_payment_lines | R | backend/private/mixed_payments.php | 106 |
 | sale_payment_lines | R | backend/private/mixed_refunds.php | 11 |
 | sale_payment_lines | R | backend/private/mixed_refunds.php | 38 |
 | sale_payment_lines | R | backend/private/monthly_collections.php | 87 |

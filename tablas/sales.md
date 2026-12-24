@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | sales | C | backend/private/habitual_credit.php | 380 |
-| sales | C | backend/private/quotes.php | 714 |
+| sales | C | backend/private/quotes.php | 745 |
 | sales | C | backend/public/index.php | 420 |
 | sales | R | backend/private/advance_dispatches.php | 78 |
 | sales | R | backend/private/advance_dispatches.php | 260 |
@@ -22,8 +22,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/bank_reconciliation.php | 33 |
 | sales | R | backend/private/bank_reconciliation.php | 43 |
 | sales | R | backend/private/bank_transfers.php | 108 |
-| sales | R | backend/private/catalog_maintenance.php | 72 |
-| sales | R | backend/private/catalog_maintenance.php | 82 |
+| sales | R | backend/private/catalog_maintenance.php | 73 |
+| sales | R | backend/private/catalog_maintenance.php | 84 |
 | sales | R | backend/private/client_commercial_summary.php | 38 |
 | sales | R | backend/private/client_commercial_summary.php | 43 |
 | sales | R | backend/private/client_commercial_summary.php | 49 |
@@ -84,10 +84,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/management_dashboard.php | 92 |
 | sales | R | backend/private/management_dashboard.php | 109 |
 | sales | R | backend/private/management_dashboard.php | 114 |
-| sales | R | backend/private/mixed_payments.php | 66 |
-| sales | R | backend/private/mixed_payments.php | 85 |
-| sales | R | backend/private/mixed_payments.php | 90 |
-| sales | R | backend/private/mixed_payments.php | 92 |
+| sales | R | backend/private/mixed_payments.php | 80 |
+| sales | R | backend/private/mixed_payments.php | 99 |
+| sales | R | backend/private/mixed_payments.php | 104 |
+| sales | R | backend/private/mixed_payments.php | 106 |
 | sales | R | backend/private/monthly_collections.php | 86 |
 | sales | R | backend/private/monthly_collections.php | 87 |
 | sales | R | backend/private/monthly_collections.php | 115 |
@@ -119,11 +119,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/public/index.php | 305 |
 | sales | R | backend/public/index.php | 378 |
 | sales | R | backend/public/index.php | 499 |
-| sales | U | backend/private/catalog_maintenance.php | 114 |
+| sales | U | backend/private/catalog_maintenance.php | 116 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 292 |
 | sales | U | backend/private/habitual_credit.php | 383 |
-| sales | U | backend/private/quotes.php | 738 |
+| sales | U | backend/private/quotes.php | 769 |
 | sales | U | backend/public/index.php | 485 |
 
 ## Rutas candidatas

@@ -5,6 +5,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | COT-06 | P0 | Cotizaciones | tabla candidata: sales |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sales |
 | INV-01 | P0 | Inventario | tabla candidata: serial_units |
 | INV-02 | P0 | Inventario | tabla candidata: serial_units |
 | INV-03 | P0 | Inventario | tabla candidata: serial_units |

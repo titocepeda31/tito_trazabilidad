@@ -41,7 +41,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/quotes.php | 387 |
 | habitual_clients | R | backend/private/quotes.php | 441 |
 | habitual_clients | R | backend/private/quotes.php | 466 |
-| habitual_clients | R | backend/private/quotes.php | 648 |
+| habitual_clients | R | backend/private/quotes.php | 654 |
 | habitual_clients | R | backend/private/reservations.php | 106 |
 | habitual_clients | R | backend/private/serials.php | 107 |
 | habitual_clients | R | backend/private/service_cases.php | 31 |

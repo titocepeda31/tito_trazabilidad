@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/advance_reversals.php | 40 |
 | products | R | backend/private/advance_reversals.php | 132 |
 | products | R | backend/private/catalog_maintenance.php | 22 |
-| products | R | backend/private/catalog_maintenance.php | 93 |
+| products | R | backend/private/catalog_maintenance.php | 95 |
 | products | R | backend/private/commercial_prices.php | 100 |
 | products | R | backend/private/credit_operations.php | 67 |
 | products | R | backend/private/credit_operations.php | 105 |
@@ -69,7 +69,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/quotes.php | 73 |
 | products | R | backend/private/quotes.php | 325 |
 | products | R | backend/private/quotes.php | 470 |
-| products | R | backend/private/quotes.php | 664 |
+| products | R | backend/private/quotes.php | 670 |
 | products | R | backend/private/receipt_xml.php | 102 |
 | products | R | backend/private/receipt_xml.php | 179 |
 | products | R | backend/private/receipts.php | 46 |

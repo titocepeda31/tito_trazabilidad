@@ -22,6 +22,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-04 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions; tabla candidata: sales; tabla candidata: warehouse_stocks |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sales |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

@@ -99,7 +99,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — backend/private/management_dashboard.php:64
 - [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — backend/private/management_dashboard.php:74
 - [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — backend/private/management_dashboard.php:82
-- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-112.md) — backend/private/mixed_payments.php:112
+- [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-126.md) — backend/private/mixed_payments.php:126
 - [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — backend/private/monthly_closures.php:33
 - [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — backend/private/monthly_closures.php:53
 - [GET /reports/monthly-collections](procesos/monthly_collections-get-reports-monthly-collections-134.md) — backend/private/monthly_collections.php:134

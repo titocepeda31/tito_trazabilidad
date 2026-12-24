@@ -7,7 +7,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | customer_return_items | C | backend/private/customer_returns.php | 265 |
-| customer_return_items | R | backend/private/catalog_maintenance.php | 72 |
+| customer_return_items | R | backend/private/catalog_maintenance.php | 73 |
 | customer_return_items | R | backend/private/customer_returns.php | 63 |
 | customer_return_items | R | backend/private/customer_returns.php | 117 |
 | customer_return_items | R | backend/private/customer_returns.php | 234 |

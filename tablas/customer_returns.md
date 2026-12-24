@@ -12,8 +12,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/bank_reconciliation.php | 47 |
 | customer_returns | R | backend/private/cash_register.php | 194 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 68 |
-| customer_returns | R | backend/private/catalog_maintenance.php | 70 |
-| customer_returns | R | backend/private/catalog_maintenance.php | 87 |
+| customer_returns | R | backend/private/catalog_maintenance.php | 71 |
+| customer_returns | R | backend/private/catalog_maintenance.php | 89 |
 | customer_returns | R | backend/private/credit_operations.php | 137 |
 | customer_returns | R | backend/private/credit_operations.php | 150 |
 | customer_returns | R | backend/private/credit_operations.php | 204 |

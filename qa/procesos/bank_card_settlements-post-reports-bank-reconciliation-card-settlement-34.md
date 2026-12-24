@@ -5,6 +5,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | COT-06 | P0 | Cotizaciones | tabla candidata: sales |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: credit_accounts; tabla candidata: credit_payments; tabla candidata: sale_payment_lines; tabla candidata: sales |
 | CRE-01 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | CRE-02 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | CRE-03 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |

@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sale_payment_lines |
 | RT011-UI-RELEASE | P0 | Pagos mixtos | tabla candidata: sale_payment_lines |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |

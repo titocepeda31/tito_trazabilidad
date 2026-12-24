@@ -19,7 +19,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-04 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo); ruta candidata: GET /quotes; ruta candidata: POST /quotes; tabla candidata: quote_items; tabla candidata: quotes; tabla candidata: serial_reservations |
 | COT-05 | P0 | Cotizaciones | ruta candidata: GET /quotes; ruta candidata: POST /public/quote/respond; ruta candidata: POST /quotes; tabla candidata: habitual_clients; tabla candidata: quote_events; tabla candidata: quote_items; tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo); ruta candidata: GET /quotes; tabla candidata: quote_events; tabla candidata: quote_items; tabla candidata: quotes; tabla candidata: sales |
-| CRE-01 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| COT-123 | P0 | Cotizaciones y pagos | módulo PROJECT_MAP (orientativo); tabla candidata: credit_accounts; tabla candidata: credit_payments; tabla candidata: credit_sale_approvals; tabla candidata: quote_events; tabla candidata: quotes; tabla candidata: sales |
+| CRE-01 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments; tabla candidata: credit_sale_approvals |
 | CRE-02 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | CRE-03 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | CRE-04 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_payments |

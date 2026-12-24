@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | COT-06 | P0 | Cotizaciones | tabla candidata: sale_commission_snapshots |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sale_commission_snapshots |

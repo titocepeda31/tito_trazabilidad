@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: credit_sale_approvals |
 | CRE-01 | P0 | Créditos | tabla candidata: credit_sale_approvals |

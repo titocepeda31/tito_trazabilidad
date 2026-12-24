@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COT-123 | P0 | Cotizaciones y pagos | módulo PROJECT_MAP (orientativo) |
 | CRE-01 | P0 | Créditos | módulo PROJECT_MAP (orientativo) |

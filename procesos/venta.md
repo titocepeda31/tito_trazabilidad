@@ -72,13 +72,13 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_items | R | backend/private/advance_reservations.php | 40 |
 | sale_items | R | backend/private/advance_warranties.php | 63 |
 | sale_items | R | backend/private/warranties.php | 25 |
-| sale_payment_lines | C | backend/private/mixed_payments.php | 70 |
+| sale_payment_lines | C | backend/private/mixed_payments.php | 84 |
 | sale_payment_lines | R | backend/private/bank_transfers.php | 92 |
 | sale_point_snapshots | C | backend/private/sales_points.php | 34 |
 | sale_warranty_coverages | C | backend/private/warranties.php | 27 |
 | sales | R | backend/private/advance_reservations.php | 36 |
 | sales | R | backend/private/advance_warranties.php | 63 |
-| sales | R | backend/private/mixed_payments.php | 66 |
+| sales | R | backend/private/mixed_payments.php | 80 |
 | sales | R | backend/private/warranties.php | 25 |
 | sales_point_terminals | R | backend/private/sales_points.php | 29 |
 | sales_points | R | backend/private/sales_points.php | 17 |

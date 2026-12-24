@@ -7,13 +7,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | credit_accounts | C | backend/private/habitual_credit.php | 401 |
-| credit_accounts | C | backend/private/quotes.php | 748 |
+| credit_accounts | C | backend/private/quotes.php | 779 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 33 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 43 |
 | credit_accounts | R | backend/private/bank_reconciliation.php | 51 |
 | credit_accounts | R | backend/private/bank_transfers.php | 108 |
 | credit_accounts | R | backend/private/bank_transfers.php | 184 |
-| credit_accounts | R | backend/private/catalog_maintenance.php | 88 |
+| credit_accounts | R | backend/private/catalog_maintenance.php | 90 |
 | credit_accounts | R | backend/private/credit_operations.php | 60 |
 | credit_accounts | R | backend/private/credit_operations.php | 70 |
 | credit_accounts | R | backend/private/credit_operations.php | 138 |

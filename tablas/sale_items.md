@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | sale_items | C | backend/private/habitual_credit.php | 393 |
-| sale_items | C | backend/private/quotes.php | 722 |
+| sale_items | C | backend/private/quotes.php | 753 |
 | sale_items | C | backend/public/index.php | 429 |
 | sale_items | R | backend/private/advance_dispatches.php | 87 |
 | sale_items | R | backend/private/advance_dispatches.php | 92 |
@@ -17,8 +17,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/advance_reversals.php | 41 |
 | sale_items | R | backend/private/advance_warranties.php | 63 |
 | sale_items | R | backend/private/advance_warranties.php | 84 |
-| sale_items | R | backend/private/catalog_maintenance.php | 72 |
-| sale_items | R | backend/private/catalog_maintenance.php | 90 |
+| sale_items | R | backend/private/catalog_maintenance.php | 73 |
+| sale_items | R | backend/private/catalog_maintenance.php | 92 |
 | sale_items | R | backend/private/credit_operations.php | 67 |
 | sale_items | R | backend/private/credit_operations.php | 274 |
 | sale_items | R | backend/private/credit_operations.php | 355 |

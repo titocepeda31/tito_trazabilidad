@@ -36,7 +36,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | quotes | U | backend/private/quotes.php | 486 |
 | quotes | U | backend/private/quotes.php | 509 |
 | quotes | U | backend/private/quotes.php | 530 |
-| quotes | U | backend/private/quotes.php | 742 |
+| quotes | U | backend/private/quotes.php | 773 |
 
 ## Rutas candidatas
 

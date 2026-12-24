@@ -20,11 +20,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservation_items | R | backend/private/habitual_credit.php | 163 |
 | serial_reservation_items | R | backend/private/quotes.php | 254 |
 | serial_reservation_items | R | backend/private/quotes.php | 506 |
-| serial_reservation_items | R | backend/private/quotes.php | 642 |
+| serial_reservation_items | R | backend/private/quotes.php | 648 |
 | serial_reservation_items | R | backend/private/reservations.php | 58 |
 | serial_reservation_items | R | backend/private/reservations.php | 72 |
 | serial_reservation_items | U | backend/private/advance_dispatches.php | 146 |
-| serial_reservation_items | U | backend/private/quotes.php | 768 |
+| serial_reservation_items | U | backend/private/quotes.php | 800 |
 | serial_reservation_items | U | backend/private/reservations.php | 64 |
 
 ## Rutas candidatas

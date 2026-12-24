@@ -42,7 +42,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | products | R | backend/private/dte.php | 130 |
 | sale_commercial_snapshots | R | backend/private/dte.php | 25 |
 | sale_items | R | backend/private/dte.php | 130 |
-| sale_payment_lines | R | backend/private/mixed_payments.php | 78 |
+| sale_payment_lines | R | backend/private/mixed_payments.php | 92 |
 | sales | R | backend/private/dte.php | 99 |
 | serial_reservations | R | backend/private/advance_reservations.php | 73 |
 | serial_sale_reversals | R | backend/private/serials.php | 80 |

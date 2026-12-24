@@ -1,7 +1,11 @@
-import React from 'react';
+import React,{useState} from 'react';
+import RoleQuoteForm from '../src/RoleQuoteForm.jsx';
+import QuoteFollowupsPanel from '../src/QuoteFollowupsPanel.jsx';
+import QuoteMailPanel from '../src/QuoteMailPanel.jsx';
 import {createRoot} from 'react-dom/client';
 import QuotesPanel from '../src/QuotesPanel.jsx';
 import '../src/styles.css';
+import '../src/roles.css';
 let quote={id:41,client_id:1,customer_name:'Cliente QA',customer_rut:'11111111-1',customer_email:'qa@example.invalid',total_clp:380000,status:'draft',revision:1,created_at:'2026-12-20 12:00:00',valid_until:'2099-12-31'};
 const scenario=new URLSearchParams(window.location.search).get('scenario');
 if(scenario){quote={...quote,status:scenario==='expired-draft'?'draft':'accepted',valid_until:'2000-01-01'};}
@@ -10,6 +14,8 @@ const advances={received_clp:scenario==='expired-blocked'?100:0,refunded_clp:0,a
 const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:1,unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
 let writes=0;
 async function request(path,options){
+ if(path==='/products')return {products:[{id:1,name:'Equipo QA',price_clp:380000,sale_unit:'unidad'}]};
+ if(path.startsWith('/quotes/followups?'))return {rows:[],assignees:[{id:1,email:'qa@example.invalid'}],actor_id:1,today:'2026-12-24',more:false};
  if(path==='/quotes'||path.startsWith('/quotes?'))return {quotes:[quote]};
  if(path.startsWith('/quotes/clients?q=')){const q=decodeURIComponent(path.split('=')[1]).toLowerCase();return {clients:[{id:1,name:'Cliente QA',rut:'11111111-1'},{id:2,name:'Otro cliente',rut:'22222222-2'}].filter(c=>(c.name+' '+c.rut).toLowerCase().includes(q))};}
  if(path==='/quotes/41/mail')return {ready:true,configured:Boolean(scenario),eligible:!scenario,recipient:'qa@example.invalid',history:[],can_send:false};
@@ -24,4 +30,7 @@ async function request(path,options){
  throw Error('Solicitud inesperada: '+path);
 }
 window.quoteWrites=()=>writes;
-createRoot(document.getElementById('root')).render(<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>);
+const layout=new URLSearchParams(window.location.search).get('layout');
+const workspace=layout==='staff'?<RoleQuoteForm request={request} onSaved={()=>{}}/>:layout==='followups'?<QuoteFollowupsPanel quote={{...quote,status:'accepted'}} request={request} notify={()=>{}} onBack={()=>{}}/>:layout==='mail'?<div className="quote-module"><QuoteMailPanel quote={quote} request={request} notify={()=>{}}/></div>:<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>;
+function Workspace(){const [collapsed,setCollapsed]=useState(false);return <div className={collapsed?'app-shell sidebar-collapsed':'app-shell'}><aside className="sidebar"><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label="Alternar menú">Menú</button></aside><div className="content-shell"><main className="main-content">{workspace}</main></div></div>;}
+createRoot(document.getElementById('root')).render(<Workspace/>);

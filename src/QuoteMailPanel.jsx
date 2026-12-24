@@ -16,7 +16,7 @@ export default function QuoteMailPanel({quote,request,notify,onDone}){
    catch(e){setError(e.message);try{setInfo(await request('/quotes/'+quote.id+'/mail'))}catch{}}
    finally{lock.current=false;setBusy(false)}
  }
- return <section className="panel pad formstack"><h3>Enviar desde el sistema</h3>
+ return <section className="panel pad formstack quote-mail-form"><h3>Enviar desde el sistema</h3>
  {error&&<p role="alert" className="warning-box">{error}</p>}
  {!info?<p className="helper">Consultando disponibilidad del correo…</p>:<>
  <label>Destinatario registrado<input type="email" readOnly value={info.recipient||''} placeholder="Sin correo en la cotización"/></label>

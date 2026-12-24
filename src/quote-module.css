@@ -89,3 +89,54 @@
 .quote-expiry-warning button{align-self:flex-start}
 @media(max-width:680px){.quote-expiry-warning button{width:100%}}
 @media print{.quote-expiry-warning{display:none!important}}
+
+/* Desktop workspace: local to quotes; no sidebar or global form overrides. */
+.quote-module{width:100%;max-width:none}
+.quote-module>.panel{margin:0}
+.quote-module .table-wrap{max-width:100%;min-width:0;overflow-x:auto}
+.quote-module input,.quote-module select,.quote-module textarea{max-width:100%;min-width:0}
+.quote-module .inline-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.quote-module .inline-actions>button{min-height:40px}
+.quote-followups>.section-intro,.quote-followups>.warning-box{grid-column:1/-1}
+.quote-staff-form>.role-quote-line,.quote-staff-form>h3,.quote-staff-form>p,.quote-staff-form>.role-error{grid-column:1/-1}
+.quote-module .quote-sale-products table{min-width:540px}
+.quote-module .quote-sale-products td:first-child{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:1000px){
+ .quote-module .quote-list-panel .compact-filters{display:grid;grid-template-columns:minmax(260px,1fr) minmax(180px,240px);gap:16px;align-items:end}
+ .quote-module .quote-list-panel .compact-filters input{width:100%}
+ .quote-workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .quote-workflow-grid>section:last-child{grid-column:1/-1}
+ .quote-module .quote-form-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quote-module .quote-editor-client .quote-client-picker{grid-column:span 2}
+ .quote-module .quote-editor-client .quote-wide-field{grid-column:1/-1}
+ .quote-staff-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .quote-staff-form>.quote-client-picker,.quote-staff-form>label:has(input[name=notes]){grid-column:1/-1}
+ .quote-staff-form>.helper{align-self:center}
+ .quote-staff-form>button{justify-self:start;width:auto;min-width:180px}
+ .quote-staff-form>button[type=submit]{justify-self:end;grid-column:2}
+ .quote-module .quote-advance-form>.quote-form-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quote-mail-form{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+ .quote-mail-form>h3,.quote-mail-form>h4,.quote-mail-form>p{grid-column:1/-1}
+ .quote-mail-form>button{justify-self:start;min-height:42px}
+ .quote-followups:has(.quote-followup-form){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}
+ .quote-followup-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .quote-followup-form>h3,.quote-followup-form>p,.quote-followup-form>label:has(textarea),.quote-followup-form>.inline-actions{grid-column:1/-1}
+ .quote-followup-history>label{max-width:300px}
+}
+@media(min-width:1200px){
+ .quote-conversion{grid-template-columns:minmax(320px,.85fr) minmax(0,1.15fr);align-items:start}
+ .quote-conversion>*{grid-column:1/-1}
+ .quote-conversion>.quote-sale-conditions{grid-column:1}
+ .quote-conversion>.quote-sale-products{grid-column:2}
+ .quote-conversion .quote-sale-conditions .quote-form-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quote-editor .receipt-item-values{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quote-editor .receipt-line-total{grid-column:auto;display:grid;justify-content:start;gap:8px;align-self:stretch}
+}
+@media(max-width:760px){
+ .quote-module .inline-actions>button{flex:1 1 auto;min-height:44px}
+ .quote-staff-form>.role-quote-line{grid-template-columns:minmax(0,1fr)}
+ .quote-followups .quote-followup-form,.quote-followups .quote-followup-history{width:100%}
+}
+@media print{
+ .quote-conversion,.quote-followups,.quote-workflow-grid,.quote-staff-form{display:block}
+}

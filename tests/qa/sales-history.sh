@@ -41,6 +41,12 @@ sales_history_qa(){
  jq -e '(.sales|length)==5 and .next_before==null and (.totals.count|tonumber)==105' "$qa_tmp/history121.json"
  expect_get 200 "$other" '/sales?period=all&q=QA121-PAGE'
  jq -e '(.sales|length)==0 and (.totals.count|tonumber)==0' "$qa_tmp/history121.json"
+ expect_get 200 "$token" '/sales?period=all&q=credito'
+ jq -e '(.sales|length)>0 and all(.sales[];.credit!=null)' "$qa_tmp/history121.json"
+ expect_get 200 "$token" '/sales?period=all&q=mixto'
+ jq -e '(.sales|length)>0 and all(.sales[];.payment_mode=="mixed")' "$qa_tmp/history121.json"
+ expect_get 422 "$token" '/sales?period=yesterday'
+ expect_get 422 "$token" '/sales?before=bad'
  # Existing provider-mock, mixed payment, credit and successive return fixtures remain available.
  local all='[]' page
  cursor=''

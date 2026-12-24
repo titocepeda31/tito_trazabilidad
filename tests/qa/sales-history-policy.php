@@ -11,3 +11,6 @@ shcheck(saleHistoryWindow('all')===null);
 $w=saleHistoryWindow('week',new DateTimeImmutable('2026-12-23T12:00:00Z'));shcheck(gmdate('Y-m-d',$w[0])==='2026-12-21');
 $w=saleHistoryWindow('month',new DateTimeImmutable('2026-12-23T12:00:00Z'));shcheck(gmdate('Y-m-d',$w[0])==='2026-12-01');
 echo "SALES121 Chile summer/winter/midnight/week/month policy PASS\n";
+
+function fail(string $message,int $status):never{throw new RuntimeException($message,$status);}
+try{saleHistoryWindow('yesterday');throw new LogicException('Invalid period accepted');}catch(RuntimeException $e){shcheck($e->getCode()===422);}

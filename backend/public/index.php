@@ -293,11 +293,16 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $status=$q['status']??'all';if(!in_array($status,['all','completed','voided'],true))fail('Estado inválido.',422);
         if($status!=='all'){$where.=' AND s.status=?';$params[]=$status;}
         $search=$q['q']??'';if(!is_string($search)||strlen($search)>150)fail('Búsqueda inválida.',422);
-        if(trim($search)!==''){$where.=' AND (CAST(s.id AS CHAR) LIKE ? OR u.email LIKE ? OR w.name LIKE ? OR s.payment_method LIKE ? OR s.client_name_snapshot LIKE ?)';array_push($params,...array_fill(0,5,'%'.trim($search).'%'));}
+        if(trim($search)!==''){
+            $mode=mb_strtolower(trim($search),'UTF-8');
+            if(in_array($mode,['credito','crédito','crédito interno','credito interno'],true))$where.=' AND EXISTS(SELECT 1 FROM credit_accounts a WHERE a.business_id=s.business_id AND a.sale_id=s.id)';
+            elseif($mode==='mixto')$where.=' AND EXISTS(SELECT 1 FROM sale_payment_lines l WHERE l.business_id=s.business_id AND l.sale_id=s.id)';
+            else {$where.=' AND (CAST(s.id AS CHAR) LIKE ? OR u.email LIKE ? OR w.name LIKE ? OR s.payment_method LIKE ? OR s.client_name_snapshot LIKE ?)';array_push($params,...array_fill(0,5,'%'.trim($search).'%'));}
+        }
         $joins=' FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id';
         $st=db()->prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN s.status='completed' THEN s.total_clp ELSE 0 END),0) AS gross_clp".$joins.' WHERE '.$where);$st->execute($params);$totals=$st->fetch();$st->closeCursor();
         if(isset($q['before'])){$before=filter_var($q['before'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($before===false)fail('Página inválida.',422);$where.=' AND s.id<?';$params[]=$before;}
-        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id';
+        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id';
         $st=db()->prepare($sql.' WHERE '.$where.' ORDER BY s.id DESC LIMIT 101');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();$more=count($rows)>100;if($more)array_pop($rows);
         $next=$more?(int)end($rows)['id']:null;
         return respond($response,['sales'=>saleHistoryEnrich(db(),$biz,$rows),'next_before'=>$next,'totals'=>$totals,'period'=>$period]);

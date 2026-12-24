@@ -1245,7 +1245,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,canRequestReturns,ca
   const filteredSales=useMemo(()=>historyRows.filter(s=>{
     const q=salesQuery.trim().toLocaleLowerCase('es-CL');
     const status=s.status||'completed';
-    return (!q||[s.id,s.client_name,s.seller_email,s.warehouse_name,s.payment_method,creditSales[s.id]?'Crédito':''].some(x=>String(x??'').toLocaleLowerCase('es-CL').includes(q)))
+    return (!q||[s.id,s.client_name,s.seller_email,s.warehouse_name,s.payment_method,saleHistoryPayment(s),creditSales[s.id]?'Crédito':''].some(x=>String(x??'').toLocaleLowerCase('es-CL').includes(q)||(q==='credito'&&Boolean(s.credit))))
       &&(salesStatus==='all'||status===salesStatus)
       &&inChilePeriod(s.created_at,salesPeriod);
   }),[historyRows,salesQuery,salesStatus,salesPeriod,creditSales]);

@@ -1,7 +1,5 @@
 name: Sales daily history QA
 on:
-  push:
-    branches: [fix/121-sales-daily-access]
   pull_request:
     branches: [main]
     paths: ['backend/private/sales_history.php', 'backend/private/users_sales.php', 'backend/public/index.php', 'src/main.jsx', 'src/saleHistory.js', 'src/FinancialSummary.jsx', 'tests/qa/sales-history*', 'tests/saleHistory.test.js', '.github/workflows/sales-history.yml']

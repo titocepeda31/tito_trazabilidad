@@ -58,6 +58,14 @@ test('cotizaciones: pestañas, aceptación manual, impresión, motivos e histori
     await page.getByRole('button',{name:'Preparar venta'}).waitFor();
     await page.getByRole('button',{name:'Preparar venta'}).click();
     await page.getByRole('heading',{name:'Productos y total'}).waitFor();
+    if(viewport.width>=1200){
+      const left=await page.locator('.quote-sale-conditions').boundingBox(),right=await page.locator('.quote-sale-products').boundingBox();
+      assert.ok(right.x>left.x+left.width-1,'Conditions and products use separate desktop columns');
+      const initial=await page.locator('.quote-conversion').boundingBox();
+      await page.getByRole('button',{name:'Alternar menú'}).click();
+      const expanded=await page.locator('.quote-conversion').boundingBox();assert.ok(expanded.width>initial.width,'Retracting menu gives quotes more space');
+      await page.getByRole('button',{name:'Alternar menú'}).click();
+    }
     await page.screenshot({path:'test-results/quote-workspace/venta-'+viewport.width+'.png',fullPage:true});
     await page.getByRole('button',{name:'← Volver a cotización'}).click();
     await nav.getByRole('button',{name:'Anticipos',exact:true}).click();
@@ -124,4 +132,18 @@ test('cotización vencida: alerta, motivo, reapertura y bloqueo con anticipos',a
    }
   }
  }finally{await browser?.close();await server.close();}
+});
+
+test('cotizaciones: formularios de vendedor, seguimiento y correo en escritorio y móvil',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});for(const width of [1440,834,390])for(const layout of ['staff','followups','mail']){
+  const page=await browser.newPage({viewport:{width,height:1000}});
+  try{await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?layout='+layout);
+   await page.getByRole('heading',{name:layout==='staff'?'Nueva cotización · precio de lista':layout==='followups'?'Registrar gestión':'Enviar desde el sistema',exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   if(width>=1200&&layout==='followups'){const a=await page.locator('.quote-followup-form').boundingBox(),b=await page.locator('.quote-followup-history').boundingBox();assert.ok(b.x>a.x+a.width-1);}
+   if(width>=1200&&layout==='staff'){const labels=page.locator('.quote-staff-form>label');const a=await labels.nth(0).boundingBox(),b=await labels.nth(1).boundingBox();assert.ok(b.x>a.x);}
+   await page.screenshot({path:'test-results/quote-workspace/'+layout+'-'+width+'.png',fullPage:true});
+  }finally{await page.close();}
+ }}finally{if(browser)await browser.close();await server.close();}
 });

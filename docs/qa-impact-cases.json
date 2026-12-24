@@ -2693,6 +2693,28 @@
         "tests/qa/quote-card.sh",
         "backend/tests/mixed_card_test.php"
       ]
+    },
+    {
+      "id": "COT-UI-130",
+      "group": "Cotizaciones UI",
+      "priority": "UI",
+      "expected": "Escritorio aprovecha ancho: columnas de conversión/seguimiento, formularios de vendedor/correo, móvil sin desbordamiento y menú retráctil; sin cambios funcionales de pagos/crédito.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx",
+        "src/QuoteMailPanel.jsx",
+        "src/RoleQuoteForm.jsx",
+        "src/quote-module.css"
+      ],
+      "files": [
+        "tests/quoteWorkspace.browser.mjs",
+        "tests/quote-workspace-fixture.jsx",
+        "tests/quoteSellerFlow.test.mjs"
+      ]
     }
   ]
 }

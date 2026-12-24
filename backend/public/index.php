@@ -14,6 +14,7 @@ require __DIR__ . '/../private/http.php';
 require __DIR__ . '/../private/import_products.php';
 require __DIR__ . '/../private/product_labels.php';
 require __DIR__ . '/../private/users_sales.php';
+require __DIR__ . '/../private/sales_history.php';
 require __DIR__ . '/../private/commission_monthly_report.php';
 require __DIR__ . '/../private/pos_clients.php';
 require __DIR__ . '/../private/advance_fulfillment.php';
@@ -277,15 +278,34 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             throw $e;
         }
     });
+    $group->get('/sales/last-current',static function(Request $request,Response $response): Response {
+        $u=$request->getAttribute('currentUser');
+        if(!in_array($u['role']??'',['admin','cashier'],true)||!array_key_exists('custom_role',$u)||$u['custom_role']!==null)fail('Sin permiso para el POS.',403);
+        $id=saleLastCurrentId(db(),$u);if($id===null)return respond($response,['sale'=>null]);
+        $st=db()->prepare('SELECT id,total_clp,payment_method,created_at,cash_session_id FROM sales WHERE business_id=? AND id=?');$st->execute([(int)$u['business_id'],$id]);$sale=$st->fetch();$st->closeCursor();$st=db()->prepare('SELECT 1 FROM credit_accounts WHERE business_id=? AND sale_id=?');$st->execute([(int)$u['business_id'],$id]);$sale['is_credit']=(bool)$st->fetchColumn();
+        return respond($response,['sale'=>$sale]);
+    });
     $group->get('/sales',static function(Request $request,Response $response): Response {
-        $user=$request->getAttribute('currentUser');
-        $biz=(int)$user['business_id'];
-        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id WHERE s.business_id=?';
-        $params=[$biz];
-        if(($user['role']??'')!=='admin'){$sql.=' AND s.sold_by=?';$params[]=(int)$user['id'];}
-        $st=db()->prepare($sql.' ORDER BY s.id DESC LIMIT 100');
-        $st->execute($params);
-        return respond($response,['sales'=>$st->fetchAll()]);
+        $user=adminOnly($request);$biz=(int)$user['business_id'];$q=$request->getQueryParams();
+        $period=$q['period']??'today';if(!is_string($period))fail('Período inválido.',422);
+        $window=saleHistoryWindow($period);$where='s.business_id=?';$params=[$biz];
+        if($window){$where.=' AND UNIX_TIMESTAMP(s.created_at)>=? AND UNIX_TIMESTAMP(s.created_at)<?';array_push($params,...$window);}
+        $status=$q['status']??'all';if(!in_array($status,['all','completed','voided'],true))fail('Estado inválido.',422);
+        if($status!=='all'){$where.=' AND s.status=?';$params[]=$status;}
+        $search=$q['q']??'';if(!is_string($search)||strlen($search)>150)fail('Búsqueda inválida.',422);
+        if(trim($search)!==''){
+            $mode=mb_strtolower(trim($search),'UTF-8');
+            if(in_array($mode,['credito','crédito','crédito interno','credito interno'],true))$where.=' AND EXISTS(SELECT 1 FROM credit_accounts a WHERE a.business_id=s.business_id AND a.sale_id=s.id)';
+            elseif($mode==='mixto')$where.=' AND EXISTS(SELECT 1 FROM sale_payment_lines l WHERE l.business_id=s.business_id AND l.sale_id=s.id)';
+            else {$where.=' AND (CAST(s.id AS CHAR) LIKE ? OR u.email LIKE ? OR w.name LIKE ? OR s.payment_method LIKE ? OR s.client_name_snapshot LIKE ?)';array_push($params,...array_fill(0,5,'%'.trim($search).'%'));}
+        }
+        $joins=' FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id';
+        $st=db()->prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN s.status='completed' THEN s.total_clp ELSE 0 END),0) AS gross_clp".$joins.' WHERE '.$where);$st->execute($params);$totals=$st->fetch();$st->closeCursor();
+        if(isset($q['before'])){$before=filter_var($q['before'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($before===false)fail('Página inválida.',422);$where.=' AND s.id<?';$params[]=$before;}
+        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id';
+        $st=db()->prepare($sql.' WHERE '.$where.' ORDER BY s.id DESC LIMIT 101');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();$more=count($rows)>100;if($more)array_pop($rows);
+        $next=$more?(int)end($rows)['id']:null;
+        return respond($response,['sales'=>saleHistoryEnrich(db(),$biz,$rows),'next_before'=>$next,'totals'=>$totals,'period'=>$period]);
     });
     $group->post('/sales',static function(Request $request,Response $response): Response {
         $user=$request->getAttribute('currentUser');

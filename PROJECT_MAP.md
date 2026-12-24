@@ -97,3 +97,7 @@ no se aplica a entornos existentes sin autorización. Estado y límites en
 [docs/return-authorizations.md](docs/return-authorizations.md). La clave fiscal de
 cada devolución es `return:<id>`; notas históricas se conservan y concilian con
 el historial del original. No hay emisión oficial ni reenvío de resultados inciertos.
+
+## Historial diario y acceso del POS (#121)
+
+`backend/private/sales_history.php` prepara límites Chile y referencias de documento/crédito/devoluciones mediante funciones existentes. GET `/sales` es administrativo, por defecto Hoy, filtros en servidor y cursor; GET `/sales/last-current` devuelve solo la última venta propia del turno abierto al operador estándar (administrador o cajero). GET `/sales/{id}` limita al cajero a esa venta. Devoluciones conservan su búsqueda y permisos independientes; cotizaciones no cambian. `src/saleHistory.js` presenta documento/modalidad/estado; FinancialSummary existente es el libro diario/resumen de ventas y cobros, por defecto Hoy, sin nuevo libro contable. QA: tests/qa/sales-history.sh y sales-history-policy.php, tests/saleHistory.test.js.

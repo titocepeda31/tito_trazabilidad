@@ -2683,11 +2683,15 @@
         "backend/private/quotes.php",
         "src/QuoteConversionPanel.jsx",
         "src/CreditApprovalWait.jsx",
-        "src/QuotesPanel.jsx"
+        "src/QuotesPanel.jsx",
+        "backend/private/mixed_payments.php",
+        "backend/private/catalog_maintenance.php"
       ],
       "files": [
         "tests/qa/quote-payments.sh",
-        "tests/quoteSellerFlow.test.mjs"
+        "tests/quoteSellerFlow.test.mjs",
+        "tests/qa/quote-card.sh",
+        "backend/tests/mixed_card_test.php"
       ]
     }
   ]

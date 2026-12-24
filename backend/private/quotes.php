@@ -719,7 +719,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 if(($b['financed_clp']??0)!==0)fail('El pie mixto con financiación no está habilitado.',422);
                 $mixedPlan=mixedPaymentPlan($b['payments']??null,$expected,0);
                 if(!mixedPaymentOperationalEnabled()){
-                    if(!mixedCashTransferPilotEnabled($biz)||!mixedCashTransferPilotPlan($mixedPlan))fail('Pagos mixtos en revisión: requiere piloto autorizado de efectivo + transferencia, sin financiación.',409);
+                    if(!mixedPaymentPilotAllowed($biz,$mixedPlan))fail('Pagos mixtos en revisión: requiere piloto autorizado de efectivo + transferencia o tarjeta, sin financiación.',409);
                     if($commercial||$resId!==null||$controlledIds||$advanceAvailable>0)fail('Piloto mixto limitado a contado CLP sin series, reservas ni anticipos.',422);
                     foreach($items as $item)if((int)$item['unit_price_clp']!==(int)$item['list_price_clp'])fail('El piloto mixto no admite descuentos.',422);
                 }

@@ -123,3 +123,12 @@ test('failed authorized credit confirmation shows the blocking error and status 
  await click(r,'Consultar estado de cotización');assert.equal(lookups,1);assert.equal(posts.length,1);
  }finally{if(r)await act(async()=>r.unmount());global.sessionStorage=original;}
 });
+test('cash/card preview uses its independent authorization result and submits the card instrument',async()=>{
+ let r;const sent=[];const request=async(path,options)=>{if(path==='/sales/mixed-payment-preview')return {preview_only:true,sale_enabled:false,cash_transfer_review_enabled:false,mixed_review_enabled:true,plan:{total_clp:1000,received_clp:1000,financed_clp:0,cash_clp:400,noncash_clp:600,lines:options.body.payments}};if(path==='/quotes/41/convert'){sent.push(options.body);return {ok:true,sale_id:126};}return baseRequest(path);};
+ await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,onDone:()=>{}}));});
+ await act(async()=>r.root.findByProps({value:'efectivo'}).props.onChange({target:{value:'mixto'}}));
+ const change=async(label,value)=>act(async()=>r.root.findByProps({'aria-label':label}).props.onChange({target:{value}}));
+ await change('Medio 2','debito');await change('Monto 1','400');await change('Monto 2','600');await change('Referencia opcional 2','QA-CARD-REF');
+ await click(r,'Validar distribución (sin cobrar)');assert.equal(sent.length,0);await click(r,'Revisar borrador de venta mixta');await click(r,'Confirmar venta');
+ assert.equal(sent[0].payments[1].method,'debito');assert.equal(sent[0].financed_clp,0);await act(async()=>r.unmount());
+});

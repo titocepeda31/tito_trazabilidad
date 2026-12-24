@@ -33,10 +33,8 @@ quote_payments_qa(){
  test "$(sql -e "SELECT COALESCE(SUM(amount_delta_clp),0)=$cash_before+400 FROM cash_movements")" = 1
  before=$(q123_invariant);expect_status 200 "$qa_operator" "/quotes/$q1/convert" "$body";test "$(q123_invariant)" = "$before"
  expect_status 409 "$qa_operator" "/quotes/$q1/convert" "$(jq -c '.payments[0].amount_clp=500|.payments[1].amount_clp=500' <<< "$body")"
- sql -e "UPDATE quotes SET revision=revision+1 WHERE business_id=1 AND id=$q1"
- expect_status 409 "$qa_operator" "/quotes/$q1/convert" "$body"
- sql -e "UPDATE quotes SET revision=revision-1 WHERE business_id=1 AND id=$q1"
  quote_new;q2=$quote_id;expect_status 409 "$qa_operator" "/quotes/$q2/convert" "$body";test "$(q123_invariant)" = "$before"
+ echo 'QUOTE123 cash and restricted mixed payment validation/replay passed'
  # Credit: individual authorization is mandatory, bound to quote/revision, operator and turn.
  quote_new;q1=$quote_id;rid=$(qa_uuid)
  body=$(jq -nc --arg rid "$rid" --arg date "$(TZ=America/Santiago date -d '+30 days' +%F)" '{warehouse_id:901,payment_method:"credito",serial_items:[],credit_request_id:$rid,due_date:$date,initial_payment_clp:400,initial_payment_method:"efectivo",installments:[{due_on:$date,amount_clp:600}]}')
@@ -51,6 +49,9 @@ quote_payments_qa(){
  expect_status 404 "$other" "/credit/approvals/$approval/decision" '{"decision":"approved"}'
  expect_status 200 "$token" "/credit/approvals/$approval/decision" '{"decision":"approved"}'
  expect_status 409 "$qa_operator" "/quotes/$q1/convert" "$(jq -c '.initial_payment_clp=500|.installments[0].amount_clp=500' <<< "$body")"
+ sql -e "UPDATE quotes SET revision=revision+1 WHERE business_id=1 AND id=$q1"
+ expect_status 409 "$qa_operator" "/quotes/$q1/convert" "$body"
+ sql -e "UPDATE quotes SET revision=revision-1 WHERE business_id=1 AND id=$q1"
  quote_new;q2=$quote_id;expect_status 409 "$qa_operator" "/quotes/$q2/convert" "$body"
  post /staff/permissions/17 '{"can_approve_discounts":true,"can_sell_credit":false}' | jq -e '.ok'
  expect_status 403 "$qa_operator" "/quotes/$q1/convert" "$body"

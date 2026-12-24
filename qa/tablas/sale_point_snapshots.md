@@ -13,3 +13,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
+| SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /sales |

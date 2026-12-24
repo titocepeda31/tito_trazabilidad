@@ -29,6 +29,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_adjustments | R | backend/private/habitual_credit.php | 79 |
 | credit_adjustments | R | backend/private/habitual_credit.php | 154 |
 | credit_adjustments | R | backend/private/habitual_credit.php | 169 |
+| credit_adjustments | R | backend/private/sales_history.php | 24 |
 
 ## Rutas candidatas
 

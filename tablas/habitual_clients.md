@@ -52,7 +52,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/service_cases.php | 283 |
 | habitual_clients | R | backend/private/traceability.php | 76 |
 | habitual_clients | R | backend/private/warranties.php | 96 |
-| habitual_clients | R | backend/public/index.php | 395 |
+| habitual_clients | R | backend/public/index.php | 415 |
 | habitual_clients | U | backend/private/habitual_credit.php | 204 |
 | habitual_clients | U | backend/private/habitual_credit.php | 241 |
 
@@ -88,7 +88,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 - [POST /quotes](../procesos/quotes-post-quotes-270.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 

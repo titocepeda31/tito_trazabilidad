@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | tabla candidata: sales |
 | POS-04 | P0 | Ventas POS | tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: sales |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA; tabla candidata: customer_returns; tabla candidata: return_operation_requests; tabla candidata: return_permission_changes; tabla candidata: return_staff_permissions; tabla candidata: sales |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |

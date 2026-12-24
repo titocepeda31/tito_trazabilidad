@@ -27,6 +27,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: credit_accounts; tabla candidata: customer_returns; tabla candidata: sale_items; tabla candidata: sales |
 | DTE-01 | sandbox | Facturación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla candidata: dte_documents |
 | DTE-02 | sandbox | Facturación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla candidata: dte_documents |
 | DTE-03 | sandbox | Facturación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla candidata: dte_documents |

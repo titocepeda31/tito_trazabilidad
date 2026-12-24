@@ -15,6 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_external_credit_notes | R | backend/private/dte_nc_reconciliation.php | 49 |
 | dte_external_credit_notes | R | backend/private/dte_nc_recovery.php | 51 |
 | dte_external_credit_notes | R | backend/private/dte_review_folio_checks.php | 34 |
+| dte_external_credit_notes | R | backend/private/sales_history.php | 31 |
 
 ## Rutas candidatas
 

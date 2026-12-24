@@ -42,6 +42,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/monthly_collections.php | 100 |
 | customer_returns | R | backend/private/monthly_collections.php | 124 |
 | customer_returns | R | backend/private/return_authorizations.php | 62 |
+| customer_returns | R | backend/private/sales_history.php | 24 |
 | customer_returns | R | backend/private/service_cases.php | 69 |
 | customer_returns | R | backend/private/service_cases.php | 105 |
 | customer_returns | R | backend/private/service_cases.php | 223 |

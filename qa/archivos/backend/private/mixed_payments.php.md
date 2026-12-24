@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: sales |
 | RT011-UI-RELEASE | P0 | Pagos mixtos | ruta candidata: POST /sales/mixed-payment-preview; tabla candidata: sale_payment_lines |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: sales |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |

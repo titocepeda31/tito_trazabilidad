@@ -11,7 +11,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 
 ## Relaciones históricas de migraciones
 

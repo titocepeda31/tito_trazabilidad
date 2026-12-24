@@ -21,6 +21,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | RT011-UI-RELEASE | P0 | Pagos mixtos | tabla candidata: sale_payment_lines |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions; tabla candidata: customer_returns; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |

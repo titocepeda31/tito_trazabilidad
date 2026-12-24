@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-002 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-003 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |

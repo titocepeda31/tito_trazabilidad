@@ -18,6 +18,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
 | RT014-03 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
 | RT014-04 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
+| SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /sales; ruta candidata: GET /sales/last-current; tabla matriz QA |
 | DTE-01 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents |

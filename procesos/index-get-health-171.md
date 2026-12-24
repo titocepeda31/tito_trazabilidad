@@ -1,6 +1,6 @@
-# GET /products
+# GET /health
 
-backend/public/index.php:227
+backend/public/index.php:171
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | R | backend/public/index.php | 229 |
-| serial_product_controls | R | backend/public/index.php | 229 |
 
 ## Funciones llamadas (aproximación transitiva)
 

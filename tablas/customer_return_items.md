@@ -13,6 +13,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | customer_return_items | R | backend/private/customer_returns.php | 234 |
 | customer_return_items | R | backend/private/dte_credit_notes.php | 29 |
 | customer_return_items | R | backend/private/habitual_credit.php | 169 |
+| customer_return_items | R | backend/private/sales_history.php | 24 |
 
 ## Rutas candidatas
 

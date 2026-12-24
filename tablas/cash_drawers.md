@@ -46,7 +46,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)

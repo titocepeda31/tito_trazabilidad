@@ -14,7 +14,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [POST /dte/config](../procesos/dte-post-dte-config-158.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /products/import](../procesos/index-post-products-import-234.md)
+- [POST /products/import](../procesos/index-post-products-import-235.md)
 
 ## Relaciones históricas de migraciones
 

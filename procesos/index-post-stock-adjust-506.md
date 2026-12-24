@@ -1,6 +1,6 @@
 # POST /stock/adjust
 
-backend/public/index.php:486
+backend/public/index.php:506
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | R | backend/public/index.php | 494 |
-| products | U | backend/public/index.php | 504 |
+| products | R | backend/public/index.php | 514 |
+| products | U | backend/public/index.php | 524 |
 
 ## Funciones llamadas (aproximación transitiva)
 

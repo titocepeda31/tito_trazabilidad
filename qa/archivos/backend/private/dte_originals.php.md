@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: dte_original_documents |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents; tabla candidata: dte_documents; tabla candidata: dte_original_documents; tabla candidata: dte_tax_reviews |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents; tabla candidata: dte_documents; tabla candidata: dte_original_documents; tabla candidata: dte_tax_reviews |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents; tabla candidata: dte_documents; tabla candidata: dte_original_documents; tabla candidata: dte_tax_reviews |

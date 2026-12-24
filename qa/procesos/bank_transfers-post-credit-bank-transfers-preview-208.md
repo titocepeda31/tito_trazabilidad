@@ -18,6 +18,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: credit_accounts; tabla candidata: dte_original_documents; tabla candidata: sales |
 | DTE-01 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-02 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |

@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | tabla candidata: sale_items; tabla candidata: sales |
 | POS-04 | P0 | Ventas POS | tabla candidata: sale_items; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: sale_items; tabla candidata: sales |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: sale_items; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | tabla candidata: advance_dispatch_items; tabla candidata: advance_dispatches |
 | DASH-01 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |

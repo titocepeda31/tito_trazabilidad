@@ -15,6 +15,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-04 | P0 | Compras XML | tabla candidata: products |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | COT-06 | P0 | Cotizaciones | tabla candidata: sales |
+| CRE-01 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-02 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-03 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-04 | P0 | Créditos | tabla candidata: credit_accounts |
 | INV-01 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
 | INV-02 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
 | INV-03 | P0 | Inventario | ruta candidata: POST /stock/adjust; tabla candidata: products |
@@ -24,6 +28,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales |
+| SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /sales; ruta candidata: GET /sales/last-current; tabla candidata: credit_accounts; tabla candidata: sale_items; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | CAT-01 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
 | CAT-02 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |

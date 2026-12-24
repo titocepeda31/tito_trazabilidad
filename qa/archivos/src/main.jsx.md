@@ -24,6 +24,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo) |
 | POS-04 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo) |
 | POS-05 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo) |
+| SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo) |
 | DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA |
 | CAT-01 | P1 | Catálogo | módulo PROJECT_MAP (orientativo) |
 | CAT-02 | P1 | Catálogo | módulo PROJECT_MAP (orientativo) |

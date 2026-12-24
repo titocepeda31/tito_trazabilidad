@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| SALE-121 | P0 | Ventas e historial diario | tabla matriz QA |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |

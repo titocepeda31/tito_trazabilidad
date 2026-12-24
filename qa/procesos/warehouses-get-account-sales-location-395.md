@@ -14,3 +14,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |

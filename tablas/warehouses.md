@@ -76,7 +76,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/warehouses.php | 572 |
 | warehouses | R | backend/private/warehouses.php | 577 |
 | warehouses | R | backend/private/warehouses.php | 617 |
-| warehouses | R | backend/public/index.php | 283 |
+| warehouses | R | backend/public/index.php | 305 |
 | warehouses | U | backend/private/warehouses.php | 509 |
 | warehouses | U | backend/private/warehouses.php | 529 |
 
@@ -92,7 +92,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [GET /sales](../procesos/index-get-sales-280.md)
+- [GET /sales](../procesos/index-get-sales-288.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
@@ -113,9 +113,9 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
-- [POST /products/import](../procesos/index-post-products-import-234.md)
+- [POST /products/import](../procesos/index-post-products-import-235.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
@@ -124,7 +124,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-486.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-506.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)

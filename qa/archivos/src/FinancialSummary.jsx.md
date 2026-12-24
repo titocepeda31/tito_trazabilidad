@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo) |
 | DASH-01 | P1 | Dashboard | módulo PROJECT_MAP (orientativo) |
 | DASH-02 | P1 | Dashboard | módulo PROJECT_MAP (orientativo) |
 | DASH-03 | P1 | Dashboard | módulo PROJECT_MAP (orientativo) |

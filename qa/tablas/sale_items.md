@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla matriz QA |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla matriz QA |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla matriz QA |
+| SALE-121 | P0 | Ventas e historial diario | tabla matriz QA |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |

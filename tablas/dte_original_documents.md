@@ -26,6 +26,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_original_documents | R | backend/private/dte_originals.php | 138 |
 | dte_original_documents | R | backend/private/dte_registry.php | 106 |
 | dte_original_documents | R | backend/private/dte_review_folio_checks.php | 33 |
+| dte_original_documents | R | backend/private/sales_history.php | 31 |
 
 ## Rutas candidatas
 

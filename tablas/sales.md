@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sales | C | backend/private/habitual_credit.php | 380 |
 | sales | C | backend/private/quotes.php | 714 |
-| sales | C | backend/public/index.php | 400 |
+| sales | C | backend/public/index.php | 420 |
 | sales | R | backend/private/advance_dispatches.php | 78 |
 | sales | R | backend/private/advance_dispatches.php | 260 |
 | sales | R | backend/private/advance_dispatches.php | 287 |
@@ -96,6 +96,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/quotes.php | 257 |
 | sales | R | backend/private/remote_discount_requests.php | 268 |
 | sales | R | backend/private/return_authorizations.php | 88 |
+| sales | R | backend/private/sales_history.php | 14 |
 | sales | R | backend/private/serial_opening.php | 13 |
 | sales | R | backend/private/serials.php | 146 |
 | sales | R | backend/private/service_cases.php | 20 |
@@ -114,15 +115,16 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/warranties.php | 96 |
 | sales | R | backend/private/warranties.php | 108 |
 | sales | R | backend/private/warranties.php | 160 |
-| sales | R | backend/public/index.php | 283 |
-| sales | R | backend/public/index.php | 358 |
-| sales | R | backend/public/index.php | 479 |
+| sales | R | backend/public/index.php | 285 |
+| sales | R | backend/public/index.php | 305 |
+| sales | R | backend/public/index.php | 378 |
+| sales | R | backend/public/index.php | 499 |
 | sales | U | backend/private/catalog_maintenance.php | 114 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 292 |
 | sales | U | backend/private/habitual_credit.php | 383 |
 | sales | U | backend/private/quotes.php | 738 |
-| sales | U | backend/public/index.php | 465 |
+| sales | U | backend/public/index.php | 485 |
 
 ## Rutas candidatas
 
@@ -136,7 +138,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
-- [GET /sales](../procesos/index-get-sales-280.md)
+- [GET /sales](../procesos/index-get-sales-288.md)
+- [GET /sales/last-current](../procesos/index-get-sales-last-current-281.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
@@ -149,7 +152,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

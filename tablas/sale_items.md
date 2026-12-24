@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sale_items | C | backend/private/habitual_credit.php | 393 |
 | sale_items | C | backend/private/quotes.php | 722 |
-| sale_items | C | backend/public/index.php | 409 |
+| sale_items | C | backend/public/index.php | 429 |
 | sale_items | R | backend/private/advance_dispatches.php | 87 |
 | sale_items | R | backend/private/advance_dispatches.php | 92 |
 | sale_items | R | backend/private/advance_reservations.php | 40 |
@@ -38,6 +38,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/inventory_reports.php | 88 |
 | sale_items | R | backend/private/management_dashboard.php | 114 |
 | sale_items | R | backend/private/product_families.php | 19 |
+| sale_items | R | backend/private/sales_history.php | 24 |
 | sale_items | R | backend/private/serial_opening.php | 13 |
 | sale_items | R | backend/private/serials.php | 146 |
 | sale_items | R | backend/private/users_sales.php | 194 |
@@ -53,7 +54,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 

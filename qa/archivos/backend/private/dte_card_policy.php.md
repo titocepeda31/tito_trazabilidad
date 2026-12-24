@@ -14,6 +14,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | tabla candidata: sales |
 | POS-04 | P0 | Ventas POS | tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: sales |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: credit_accounts; tabla candidata: dte_original_documents; tabla candidata: sales |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents; tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents; tabla candidata: dte_documents; tabla candidata: dte_original_documents |

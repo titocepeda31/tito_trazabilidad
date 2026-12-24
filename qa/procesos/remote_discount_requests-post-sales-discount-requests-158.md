@@ -27,6 +27,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | tabla candidata: products |
 | POS-04 | P0 | Ventas POS | tabla candidata: products |
 | POS-05 | P0 | Ventas POS | tabla candidata: products |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

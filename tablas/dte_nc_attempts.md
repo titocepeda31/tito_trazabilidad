@@ -15,6 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_nc_attempts | R | backend/private/dte_nc_recovery.php | 36 |
 | dte_nc_attempts | R | backend/private/dte_nc_recovery.php | 42 |
 | dte_nc_attempts | R | backend/private/dte_nc_recovery.php | 50 |
+| dte_nc_attempts | R | backend/private/sales_history.php | 31 |
 | dte_nc_attempts | U | backend/private/dte_nc_emission.php | 98 |
 | dte_nc_attempts | U | backend/private/dte_nc_recovery.php | 54 |
 

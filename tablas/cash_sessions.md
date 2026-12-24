@@ -20,6 +20,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_sessions | R | backend/private/cash_register.php | 572 |
 | cash_sessions | R | backend/private/cash_register.php | 609 |
 | cash_sessions | R | backend/private/management_dashboard.php | 116 |
+| cash_sessions | R | backend/private/sales_history.php | 14 |
 | cash_sessions | R | backend/private/warehouses.php | 57 |
 | cash_sessions | R | backend/private/warehouses.php | 66 |
 | cash_sessions | R | backend/private/warehouses.php | 101 |
@@ -38,13 +39,14 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-282.md)
 - [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /sales/last-current](../procesos/index-get-sales-last-current-281.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
 - [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)

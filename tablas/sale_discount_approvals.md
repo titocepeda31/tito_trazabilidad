@@ -14,7 +14,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 ## Rutas candidatas
 
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 

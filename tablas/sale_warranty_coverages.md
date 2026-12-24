@@ -30,7 +30,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
-- [POST /sales](../procesos/index-post-sales-290.md)
+- [POST /sales](../procesos/index-post-sales-310.md)
 
 ## Relaciones históricas de migraciones
 

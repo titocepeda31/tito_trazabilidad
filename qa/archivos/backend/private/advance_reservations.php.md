@@ -26,6 +26,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | POS-04 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | POS-05 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo); ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: sale_items; tabla candidata: sales |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |

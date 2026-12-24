@@ -129,14 +129,35 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $role=$b['role']??null;
         if (!in_array($role,['admin','cashier'],true)) fail('Rol inválido.',422);
         $hash=newPasswordHash($b['password']??null);
+        // Explicit opt-in from the new-user form; legacy API clients retain their permissions.
+        foreach(['can_sell_credit','can_return_without_approval'] as $key){
+            if(array_key_exists($key,$b)&&!is_bool($b[$key]))fail('Permisos booleanos requeridos.',422);
+        }
+        $credit=$role==='cashier'&&($b['can_sell_credit']??false);
+        $returns=$role==='cashier'&&($b['can_return_without_approval']??false);
+        $db=db();$biz=(int)$admin['business_id'];$actor=(int)$admin['id'];
+        if($returns&&!returnAuthReady($db))fail('Instala y verifica SQL109.',503);
         try {
-            $st=db()->prepare('INSERT INTO users(business_id,email,password_hash,role,is_active) VALUES(?,?,?,?,1)');
-            $st->execute([(int)$admin['business_id'],$email,$hash,$role]);
-        } catch(PDOException $e) {
-            if((int)($e->errorInfo[1]??0)===1062)fail('El correo ya está registrado.',409);
+            $db->beginTransaction();
+            $st=$db->prepare('INSERT INTO users(business_id,email,password_hash,role,is_active) VALUES(?,?,?,?,1)');
+            $st->execute([$biz,$email,$hash,$role]);
+            $id=(int)$db->lastInsertId();
+            if($credit){
+                $db->prepare('INSERT INTO pos_staff_permissions(business_id,user_id,can_approve_discounts,can_sell_credit,updated_by) VALUES(?,?,0,1,?)')->execute([$biz,$id,$actor]);
+                $db->prepare('INSERT INTO pos_staff_permission_changes(business_id,target_user_id,changed_by,old_discounts,new_discounts,old_credit,new_credit,changed_at) VALUES(?,?,?,0,0,0,1,UTC_TIMESTAMP())')->execute([$biz,$id,$actor]);
+            }
+            if($returns){
+                $db->prepare('INSERT INTO return_staff_permissions(business_id,user_id,can_return_without_approval,can_approve_returns,can_approve_cancellations,can_cancel_without_approval,updated_by) VALUES(?,?,1,0,0,0,?)')->execute([$biz,$id,$actor]);
+                $before=array_fill_keys(RETURN_PERMISSIONS,0);$after=$before;$after['can_return_without_approval']=1;
+                $db->prepare('INSERT INTO return_permission_changes(business_id,target_user_id,changed_by,before_json,after_json) VALUES(?,?,?,?,?)')->execute([$biz,$id,$actor,json_encode($before,JSON_THROW_ON_ERROR),json_encode($after,JSON_THROW_ON_ERROR)]);
+            }
+            $db->commit();
+        } catch(Throwable $e) {
+            if($db->inTransaction())$db->rollBack();
+            if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('El correo ya está registrado.',409);
             throw $e;
         }
-        return respond($response,['ok'=>true,'user_id'=>(int)db()->lastInsertId()],201);
+        return respond($response,['ok'=>true,'user_id'=>$id],201);
     });
 
     // Operación POST para no requerir nuevos métodos CORS en el hosting compartido.

@@ -117,6 +117,10 @@ P0: Historial compartido/paginado por empresa, alerta de caja cerrada y retorno;
 
 P0: Conversión contado/mixto con piloto existente, crédito interno pie único/cuotas/autorización individual, suma y referencias únicas, idempotencia, comisión original y caja operador sin duplicados.
 
+## COT-UI-130 — Cotizaciones UI
+
+UI: Escritorio aprovecha ancho: columnas de conversión/seguimiento, formularios de vendedor/correo, móvil sin desbordamiento y menú retráctil; sin cambios funcionales de pagos/crédito.
+
 ## CRE-01 — Créditos
 
 P0: Crear crédito con pie y cuotas; vendedor con crédito simple sin pie/calendario y autorización individual, sin cobro

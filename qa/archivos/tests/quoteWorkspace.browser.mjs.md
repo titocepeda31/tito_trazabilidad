@@ -4,5 +4,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COT-UI-130 | UI | Cotizaciones UI | archivo matriz QA |
 | QA-UI-044 | UI | UI-008 | archivo matriz QA |
 | QA-UI-045 | UI | UI-008 | archivo matriz QA |

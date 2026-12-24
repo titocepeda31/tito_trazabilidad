@@ -6,3 +6,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 |---|---|---|---|
 | COT-06 | P0 | Cotizaciones | archivo matriz QA |
 | COT-123 | P0 | Cotizaciones y pagos | archivo matriz QA |
+| COT-UI-130 | UI | Cotizaciones UI | archivo matriz QA |

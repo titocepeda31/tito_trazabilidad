@@ -523,14 +523,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/ProductPriceDraftPanel.jsx](archivos/src/ProductPriceDraftPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/PublicQuoteResponse.jsx](archivos/src/PublicQuoteResponse.jsx.md) — 1 candidatos
 - [src/PushNotificationsPanel.jsx](archivos/src/PushNotificationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/QuoteAdvancesPanel.jsx](archivos/src/QuoteAdvancesPanel.jsx.md) — 5 candidatos
+- [src/QuoteAdvancesPanel.jsx](archivos/src/QuoteAdvancesPanel.jsx.md) — 6 candidatos
 - [src/QuoteClientPicker.jsx](archivos/src/QuoteClientPicker.jsx.md) — 3 candidatos
-- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 7 candidatos
-- [src/QuoteFollowupsPanel.jsx](archivos/src/QuoteFollowupsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/QuoteMailPanel.jsx](archivos/src/QuoteMailPanel.jsx.md) — 1 candidatos
+- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 8 candidatos
+- [src/QuoteFollowupsPanel.jsx](archivos/src/QuoteFollowupsPanel.jsx.md) — 1 candidatos
+- [src/QuoteMailPanel.jsx](archivos/src/QuoteMailPanel.jsx.md) — 2 candidatos
 - [src/QuotePrint.jsx](archivos/src/QuotePrint.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/QuoteVatSummary.jsx](archivos/src/QuoteVatSummary.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/QuotesPanel.jsx](archivos/src/QuotesPanel.jsx.md) — 14 candidatos
+- [src/QuotesPanel.jsx](archivos/src/QuotesPanel.jsx.md) — 15 candidatos
 - [src/ReceiptSupplierPicker.jsx](archivos/src/ReceiptSupplierPicker.jsx.md) — 7 candidatos
 - [src/ReceiptXmlImport.jsx](archivos/src/ReceiptXmlImport.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/RemoteApprovalsPanel.jsx](archivos/src/RemoteApprovalsPanel.jsx.md) — 11 candidatos
@@ -539,7 +539,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/ReservationsPanel.jsx](archivos/src/ReservationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/RestrictedWorkspace.jsx](archivos/src/RestrictedWorkspace.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/ReturnsPanel.jsx](archivos/src/ReturnsPanel.jsx.md) — 17 candidatos
-- [src/RoleQuoteForm.jsx](archivos/src/RoleQuoteForm.jsx.md) — 5 candidatos
+- [src/RoleQuoteForm.jsx](archivos/src/RoleQuoteForm.jsx.md) — 6 candidatos
 - [src/RolesPanel.jsx](archivos/src/RolesPanel.jsx.md) — 5 candidatos
 - [src/SaleDraftReview.jsx](archivos/src/SaleDraftReview.jsx.md) — 5 candidatos
 - [src/SalesPointsPanel.jsx](archivos/src/SalesPointsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -587,7 +587,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/platformValidation.js](archivos/src/platformValidation.js.md) — 0 candidatos; sin cobertura detectada
 - [src/pos-client-create.css](archivos/src/pos-client-create.css.md) — 0 candidatos; sin cobertura detectada
 - [src/product-life.css](archivos/src/product-life.css.md) — 0 candidatos; sin cobertura detectada
-- [src/quote-module.css](archivos/src/quote-module.css.md) — 3 candidatos
+- [src/quote-module.css](archivos/src/quote-module.css.md) — 4 candidatos
 - [src/quote-print.css](archivos/src/quote-print.css.md) — 0 candidatos; sin cobertura detectada
 - [src/quoteCurrency.js](archivos/src/quoteCurrency.js.md) — 0 candidatos; sin cobertura detectada
 - [src/quoteDates.js](archivos/src/quoteDates.js.md) — 4 candidatos
@@ -625,8 +625,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/qa/return-authorizations.sh](archivos/tests/qa/return-authorizations.sh.md) — 1 candidatos
 - [tests/qa/sales-history-policy.php](archivos/tests/qa/sales-history-policy.php.md) — 1 candidatos
 - [tests/qa/sales-history.sh](archivos/tests/qa/sales-history.sh.md) — 1 candidatos
-- [tests/quoteSellerFlow.test.mjs](archivos/tests/quoteSellerFlow.test.mjs.md) — 2 candidatos
-- [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 2 candidatos
+- [tests/quote-workspace-fixture.jsx](archivos/tests/quote-workspace-fixture.jsx.md) — 1 candidatos
+- [tests/quoteSellerFlow.test.mjs](archivos/tests/quoteSellerFlow.test.mjs.md) — 3 candidatos
+- [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 3 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
 - [tests/saleHistory.test.js](archivos/tests/saleHistory.test.js.md) — 1 candidatos
 

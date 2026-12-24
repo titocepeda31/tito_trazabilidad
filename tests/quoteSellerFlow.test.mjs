@@ -111,3 +111,15 @@ test('pending quote credit can resume by its scoped saved request after leaving 
  await click(r,'Confirmar venta autorizada');assert.deepEqual(sent,[saved]);assert.equal(storage.has('tito_quote_credit:1:17:41'),false);
  }finally{if(r)await act(async()=>r.unmount());global.sessionStorage=original;}
 });
+test('failed authorized credit confirmation shows the blocking error and status lookup',async()=>{
+ const saved={warehouse_id:901,payment_method:'credito',credit_request_id:'QA123-BLOCKED',due_date:'2099-01-01',initial_payment_clp:400,initial_payment_method:'efectivo',installments:[{due_on:'2099-01-01',amount_clp:600}],serial_items:[]};
+ const storage=new Map([['tito_quote_credit:1:17:41',JSON.stringify(saved)]]),original=global.sessionStorage;
+ global.sessionStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ let r,lookups=0,completed=0;const posts=[];
+ try{
+ const request=async(path,options)=>{if(path==='/credit/approvals/mine/QA123-BLOCKED')return {approval:{id:1,status:'approved'}};if(path==='/quotes/41/convert'){posts.push(options.body);throw Object.assign(Error('Cambió la revisión de la cotización. Solicita una nueva autorización.'),{status:409});}return baseRequest(path);};
+ await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,operationScope:'1:17',onDone:()=>{completed++;},onCheck:()=>{lookups++;}}));});
+ await click(r,'Confirmar venta autorizada');assert.match(JSON.stringify(r.toJSON()),/Cambió la revisión de la cotización/);assert.deepEqual(posts,[saved]);assert.equal(completed,0);
+ await click(r,'Consultar estado de cotización');assert.equal(lookups,1);assert.equal(posts.length,1);
+ }finally{if(r)await act(async()=>r.unmount());global.sessionStorage=original;}
+});

@@ -746,3 +746,24 @@ body:has(.sale-draft-modal[open]){overflow:hidden}
 .sale-draft-actions{position:sticky;bottom:0;background:white;border-top:1px solid #e1e8ea;padding:12px 0 4px;justify-content:flex-end}
 .sale-draft-actions button{min-height:44px}
 @media(max-width:640px){.sale-draft-content{padding:16px;gap:10px}.sale-draft-actions{display:grid;grid-template-columns:1fr;gap:8px}.sale-draft-actions button{width:100%}}
+
+
+/* Desktop sidebar collapse: mobile bottom navigation is unchanged. */
+.sidebar .brand { position:relative; padding-right:30px; }
+.sidebar .brand-box { flex-shrink:0; }
+.sidebar-toggle { position:absolute; right:0; top:7px; width:25px; height:25px; border:1px solid #58717e; border-radius:6px; background:transparent; color:#fff; font-size:18px; line-height:1; }
+.sidebar-toggle:focus-visible { outline:2px solid #73e4bc; outline-offset:2px; }
+.sidebar .navitem .sidebar-item-label { font-size:inherit; width:auto; text-align:left; flex:1 1 auto; }
+@media(min-width:761px) {
+  .sidebar-collapsed .sidebar { width:64px; padding-left:7px; padding-right:7px; }
+  .sidebar-collapsed .content-shell { margin-left:64px; }
+  .sidebar-collapsed .sidebar .brand { justify-content:center; padding:0 0 34px; }
+  .sidebar-collapsed .sidebar-toggle { top:auto; bottom:4px; right:12px; }
+  .sidebar-collapsed .sidebar-brand-label,
+  .sidebar-collapsed .sidebar-tag,
+  .sidebar-collapsed .sidebar-item-label,
+  .sidebar-collapsed .shop-card { display:none; }
+  .sidebar-collapsed .sidebar .navitem { position:relative; justify-content:center; padding:10px 0!important; gap:0!important; min-height:38px; }
+  .sidebar-collapsed .sidebar .approval-count { position:absolute; right:0; top:0; font-size:9px; width:auto; min-width:14px; padding:1px 3px; }
+  .sidebar-collapsed .sidebar-logout { width:100%; text-align:center; }
+}

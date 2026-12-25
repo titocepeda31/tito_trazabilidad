@@ -1,0 +1,8 @@
+/* #134: use the existing page width for blind cash counts. */
+.cash-management .formstack.cash-close-form{width:100%;max-width:none;min-width:0}
+.cash-management .cash-close-form .cash-count-groups{min-width:0}
+@media(min-width:1000px){
+ .cash-management .cash-close-form .cash-count-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cash-management .cash-close-form>label:has(select){max-width:360px}
+ .cash-management .cash-close-form>button{justify-self:end;min-width:200px}
+}

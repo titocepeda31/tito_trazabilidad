@@ -221,6 +221,10 @@ P1: Caso de servicio y eventos
 
 P1: Cambio de serie conserva historial
 
+## GAR-UI-132 — Garantías
+
+UI: Garantías:1920x1080,1366x768,390x844, menú expandido/contraído, formularios/checkboxes y cero escrituras.
+
 ## GUI-01 — Guías
 
 sandbox: Preview y borrador sin emisión
@@ -260,6 +264,10 @@ P0: Rollback ante fallo intermedio
 ## MAIL-01 — Configuración de correo
 
 P0: Configuración SMTP cifrada por empresa, prueba al administrador, activación posterior, envío de cotización y revisión de enlace; sin credenciales en respuestas
+
+## OPS-UI-134 — Auditoría visual operativa
+
+UI: 1920x1080,1366x768,390x844 y menú expandido/contraído: pantallas prioritarias sin desbordamiento de página, controles proporcionados, formularios de servicio/DTE en columnas, arqueo ancho, importes legibles; cero escrituras ni red externa.
 
 ## POS-01 — Ventas POS
 

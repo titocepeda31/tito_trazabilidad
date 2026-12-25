@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | módulo PROJECT_MAP (orientativo) |
 | COM-03 | P0 | Compras XML | módulo PROJECT_MAP (orientativo) |
 | COM-04 | P0 | Compras XML | módulo PROJECT_MAP (orientativo) |
+| OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |
 | QA-UI-017 | UI | UI-004 | archivo matriz QA |
 | QA-UI-018 | UI | UI-004 | archivo matriz QA |
 | QA-UI-019 | UI | UI-004 | archivo matriz QA |

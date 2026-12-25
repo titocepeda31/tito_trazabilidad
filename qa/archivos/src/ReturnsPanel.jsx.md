@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo) |
 | DEV-03 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo) |
 | DEV-04 | P1 | Devoluciones y NC | módulo PROJECT_MAP (orientativo) |
+| OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |
 | QA-UI-027 | UI | UI-007 | archivo matriz QA |
 | QA-UI-028 | UI | UI-007 | archivo matriz QA |
 | QA-UI-029 | UI | UI-007 | archivo matriz QA |

@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GUI-02 | sandbox | Guías | módulo PROJECT_MAP (orientativo) |
 | GUI-03 | sandbox | Guías | módulo PROJECT_MAP (orientativo) |
 | GUI-04 | sandbox | Guías | módulo PROJECT_MAP (orientativo) |
+| OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |
 | QA-UI-027 | UI | UI-007 | archivo matriz QA |
 | QA-UI-028 | UI | UI-007 | archivo matriz QA |
 | QA-UI-029 | UI | UI-007 | archivo matriz QA |

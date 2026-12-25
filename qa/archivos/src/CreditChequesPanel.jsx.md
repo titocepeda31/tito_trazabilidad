@@ -4,5 +4,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |
 | QA-UI-048 | UI | UI-010 | archivo matriz QA |
 | QA-UI-049 | UI | UI-010 | archivo matriz QA |

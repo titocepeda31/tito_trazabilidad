@@ -8,5 +8,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | módulo PROJECT_MAP (orientativo) |
 | RT014-03 | P0 | Transferencias múltiples | módulo PROJECT_MAP (orientativo) |
 | RT014-04 | P0 | Transferencias múltiples | módulo PROJECT_MAP (orientativo) |
+| OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |
 | QA-UI-050 | UI | UI-011 | archivo matriz QA |
 | QA-UI-051 | UI | UI-011 | archivo matriz QA |

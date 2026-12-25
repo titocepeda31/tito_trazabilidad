@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | módulo PROJECT_MAP (orientativo) |
 | GAR-03 | P1 | Garantías | módulo PROJECT_MAP (orientativo) |
 | GAR-04 | P1 | Garantías | módulo PROJECT_MAP (orientativo) |
+| GAR-UI-132 | UI | Garantías | módulo PROJECT_MAP (orientativo) |
 | QA-UI-027 | UI | UI-007 | archivo matriz QA |
 | QA-UI-028 | UI | UI-007 | archivo matriz QA |
 | QA-UI-029 | UI | UI-007 | archivo matriz QA |

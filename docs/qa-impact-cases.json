@@ -2715,6 +2715,22 @@
         "tests/quote-workspace-fixture.jsx",
         "tests/quoteSellerFlow.test.mjs"
       ]
+    },
+    {
+      "id": "GAR-UI-132",
+      "group": "Garantías",
+      "priority": "UI",
+      "expected": "Garantías:1920x1080,1366x768,390x844, menú expandido/contraído, formularios/checkboxes y cero escrituras.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "src/WarrantiesPanel.jsx",
+        "src/warranty-module.css"
+      ],
+      "files": [
+        "tests/warrantyWorkspace.browser.mjs",
+        "tests/warranty-workspace-fixture.jsx"
+      ]
     }
   ]
 }

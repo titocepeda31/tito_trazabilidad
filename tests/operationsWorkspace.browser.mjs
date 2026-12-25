@@ -7,12 +7,12 @@ const sizes=[{width:1920,height:1080},{width:1366,height:768},{width:390,height:
 const modules=['service','dte','returns','creditNote','cash','drawers','inventory','receipts','pos','sales','clients','cheques','transfers','roles','users'];
 // Expose existing components only in Vite's fixture request. Production source/build is untouched.
 const qaComponents={name:'qa-existing-components',enforce:'pre',transform(code,id){if(id.endsWith('/src/main.jsx?qa-components'))return code.replace(/if \(import.meta.env.DEV\) installOneSignalDevVerification\(\);/,'').replace(/if \(typeof navigator[^]*?\n}\n\nconst menu/,'const menu').replace(/^createRoot\(document.getElementById\('root'\)\).*$/m,'export {Inventory,SalesPanel,SellPanel,UsersPanel};');}};
-test('auditoría módulos operativos: componentes reales, tres resoluciones y menú',async()=>{
+for(const module of modules)test('auditoría visual: '+module,async()=>{
  const server=await createServer({plugins:[qaComponents],server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
  const dir='test-results/operations-workspace';mkdirSync(dir,{recursive:true});const report=[];
  try{browser=await chromium.launch({headless:true});
- for(const viewport of sizes)for(const collapsed of [false,true])for(const module of modules){
-  const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const viewport of sizes)for(const collapsed of [false,true]){
+  const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   try{
    await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/operations-workspace.html?module='+module+'&collapsed='+(collapsed?'1':'0'));
@@ -41,5 +41,5 @@ test('auditoría módulos operativos: componentes reales, tres resoluciones y me
    assert.equal((await page.evaluate(()=>window.qaState().calls)).filter(c=>c.method!=='GET').length,0,module+' sin escrituras');
   }finally{await page.close();}
  }
- }finally{writeFileSync(dir+'/layout-report.json',JSON.stringify(report,null,2));await browser?.close();await server.close();}
+ }finally{writeFileSync(dir+'/layout-report-'+module+'.json',JSON.stringify(report,null,2));await browser?.close();await server.close();}
 });

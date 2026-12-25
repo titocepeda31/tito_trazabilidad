@@ -116,9 +116,10 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
     registerSellerCommissionRoutes($group);
     $group->get('/users',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);
-        $st=db()->prepare('SELECT id,email,role,is_active,sales_warehouse_id,created_at FROM users WHERE business_id=? ORDER BY id DESC LIMIT 200');
+        $db=db();
+        $st=$db->prepare('SELECT id,email,'.userFullNameSql($db).' AS full_name,role,is_active,sales_warehouse_id,created_at FROM users WHERE business_id=? ORDER BY id DESC LIMIT 200');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['users'=>$st->fetchAll()]);
+        return respond($response,['users'=>$st->fetchAll(),'full_name_ready'=>userFullNameReady($db)]);
     });
 
     $group->post('/users',static function(Request $request,Response $response): Response {
@@ -136,11 +137,15 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $credit=$role==='cashier'&&($b['can_sell_credit']??false);
         $returns=$role==='cashier'&&($b['can_return_without_approval']??false);
         $db=db();$biz=(int)$admin['business_id'];$actor=(int)$admin['id'];
+        $hasName=array_key_exists('full_name',$b);
+        $fullName=$hasName?userFullNameValue($b['full_name']):null;
+        if($hasName&&!userFullNameReady($db))fail('Nombre pendiente de instalación autorizada de SQL110.',503);
         if($returns&&!returnAuthReady($db))fail('Instala y verifica SQL109.',503);
         try {
             $db->beginTransaction();
-            $st=$db->prepare('INSERT INTO users(business_id,email,password_hash,role,is_active) VALUES(?,?,?,?,1)');
-            $st->execute([$biz,$email,$hash,$role]);
+            $st=$db->prepare('INSERT INTO users(business_id,email,password_hash,role,is_active'.($hasName?',full_name':'').') VALUES(?,?,?,?,1'.($hasName?',?':'').')');
+            $params=[$biz,$email,$hash,$role];if($hasName)$params[]=$fullName;
+            $st->execute($params);
             $id=(int)$db->lastInsertId();
             if($credit){
                 $db->prepare('INSERT INTO pos_staff_permissions(business_id,user_id,can_approve_discounts,can_sell_credit,updated_by) VALUES(?,?,0,1,?)')->execute([$biz,$id,$actor]);
@@ -166,11 +171,14 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $biz=(int)$admin['business_id'];
         $id=(int)$args['id'];
         $b=requestBody($request);
-        if (!array_key_exists('is_active',$b) && !array_key_exists('role',$b) && !array_key_exists('password',$b)) fail('No hay cambios.',422);
+        if (!array_key_exists('is_active',$b) && !array_key_exists('role',$b) && !array_key_exists('password',$b) && !array_key_exists('full_name',$b)) fail('No hay cambios.',422);
         if (array_key_exists('role',$b) && !in_array($b['role'],['admin','cashier'],true))fail('Rol inválido.',422);
         if (array_key_exists('is_active',$b) && !is_bool($b['is_active']))fail('Estado inválido.',422);
         $hash=array_key_exists('password',$b)?newPasswordHash($b['password']):null;
         $db=db();
+        $hasName=array_key_exists('full_name',$b);
+        $fullName=$hasName?userFullNameValue($b['full_name']):null;
+        if($hasName&&!userFullNameReady($db))fail('Nombre pendiente de instalación autorizada de SQL110.',503);
         try {
             $db->beginTransaction();
             $st=$db->prepare('SELECT id,role,is_active FROM users WHERE id=? AND business_id=? FOR UPDATE');
@@ -192,8 +200,8 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
                 $st->execute([$biz]);
                 if(count($st->fetchAll())<=1)fail('No se puede desactivar el último administrador.',409);
             }
-            $st=$db->prepare('UPDATE users SET role=?,is_active=?'.($hash!==null?',password_hash=?':'').' WHERE id=? AND business_id=?');
-            $params=[$newRole,$newActive];if($hash!==null)$params[]=$hash;
+            $st=$db->prepare('UPDATE users SET role=?,is_active=?'.($hash!==null?',password_hash=?':'').($hasName?',full_name=?':'').' WHERE id=? AND business_id=?');
+            $params=[$newRole,$newActive];if($hash!==null)$params[]=$hash;if($hasName)$params[]=$fullName;
             array_push($params,$id,$biz);$st->execute($params);
             if (!$newActive || $hash!==null || $newRole!==$target['role']) {
                 $st=$db->prepare('DELETE FROM sessions WHERE user_id=?');$st->execute([$id]);

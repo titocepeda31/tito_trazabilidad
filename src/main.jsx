@@ -284,13 +284,13 @@ function App() {
   }
   async function refreshIdentity(){
     if(!token)return;
-    const data=await api('/me',{token});
+    const data=await request('/me');
     if(sessionStorage.getItem('tito_token')===token){setUser(data.user);sessionStorage.setItem('tito_user',JSON.stringify(data.user));}
   }
   useEffect(()=>{
     if(!token)return;
     let alive=true;
-    api('/me',{token}).then(data=>{if(alive&&sessionStorage.getItem('tito_token')===token){setUser(data.user);sessionStorage.setItem('tito_user',JSON.stringify(data.user));}}).catch(e=>{if(alive&&e.status===401)endSession();});
+    api('/me',{token}).then(data=>{if(alive&&sessionStorage.getItem('tito_token')===token){setUser(data.user);sessionStorage.setItem('tito_user',JSON.stringify(data.user));}}).catch(e=>{if(alive&&sessionStorage.getItem('tito_token')===token&&e.status===401)endSession();});
     return()=>{alive=false;};
   },[token]);
   async function refresh(show = false) {

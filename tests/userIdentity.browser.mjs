@@ -11,10 +11,11 @@ test('actual application header: roles, restored sessions, pending names and col
  try{browser=await chromium.launch({headless:true});
  for(const viewport of sizes)for(const kind of ['admin','cashier','custom','pending']){
   const user={id:11,business_id:1,business_name:'Empresa ficticia QA',email:'never-in-header@example.invalid',role:kind==='admin'?'admin':'cashier',full_name:kind==='pending'?null:'María José Muñoz de la Fuente',...(kind==='custom'?{custom_role:{id:1,name:'Encargada de bodega'},permissions:['inventory.view']}: {})};
-  const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);const errors=[];let expired=false;page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(u=>{sessionStorage.setItem('tito_token','qa-session');const cached={...u};delete cached.full_name;sessionStorage.setItem('tito_user',JSON.stringify(cached));},user);
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
+   if(expired&&url.pathname==='/qa-api/me')return route.fulfill({status:401,json:{error:'Sesión expirada QA'}});
    if(url.pathname.startsWith('/qa-api/'))return route.fulfill({json:url.pathname==='/qa-api/me'?{user}:{products:[],sales:[],requests:[],alerts:[],accounts:[],ready:true,users:[],warehouses:[],enabled:false,session:null}});
    return route.continue();
   });
@@ -32,6 +33,11 @@ test('actual application header: roles, restored sessions, pending names and col
    assert.deepEqual(errors,[]);
    report.push({viewport,kind,collapsed,identity:await identity.textContent(),box});
    await page.screenshot({path:`${dir}/${kind}-${viewport.width}-${collapsed?'collapsed':'expanded'}.png`,fullPage:true});
+  }
+  if(kind==='admin'){
+   expired=true;await page.locator('header').getByRole('button',{name:/Actualizar/}).click();
+   await page.waitForFunction(()=>sessionStorage.getItem('tito_token')===null);
+   assert.equal(await page.getByRole('group',{name:'Usuario conectado'}).count(),0);
   }
   await page.close();
  }

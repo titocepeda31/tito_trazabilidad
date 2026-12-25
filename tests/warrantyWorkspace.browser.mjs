@@ -34,6 +34,8 @@ test('garantías: pantallas reales, formularios y menú en PC y móvil sin escri
    await page.getByRole('button',{name:'Ver',exact:true}).click();await page.getByRole('combobox',{name:/^Acción/}).waitFor();await page.getByRole('combobox',{name:/^Acción/}).selectOption('restock');await snapshot('liberacion');
    assert.equal(await page.getByRole('button',{name:'Registrar evento',exact:true}).isDisabled(),true);
    await page.getByRole('button',{name:'Garantías de sustitutos',exact:true}).click();await page.getByRole('heading',{name:'Garantías de equipos sustitutos'}).waitFor();await snapshot('sustitutos');
+   await page.getByRole('button',{name:'Cambios y reemplazos',exact:true}).click();await page.getByRole('heading',{name:'Cambios y reemplazos de equipos'}).waitFor();await snapshot('cambios');
+   await page.getByRole('button',{name:'Cambio gratuito desde inventario',exact:true}).click();await page.getByRole('heading',{name:'Cambio gratuito desde inventario',exact:true}).waitFor();await snapshot('cambio-gratuito');
    await page.getByRole('button',{name:'Venta histórica',exact:true}).click();await page.getByLabel('Número de venta').waitFor();await snapshot('historica');
    assert.equal(await page.evaluate(()=>window.qaCalls().filter(c=>c.method!=='GET').length),0);
   }finally{await page.close();}

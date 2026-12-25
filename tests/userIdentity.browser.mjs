@@ -62,7 +62,7 @@ test('administrator creates/edits names only; pending migration disables only na
   assert.equal(created.body.full_name,'Ángela Pérez');assert.equal(created.body.role,'cashier');assert.equal(created.body.can_sell_credit,true);assert.equal(created.body.can_return_without_approval,true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.goto(base+'&ready=0');await page.getByRole('button',{name:/Nuevo usuario/}).click();
-  assert.equal(await page.getByLabel('Nombre completo',{exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole('textbox',{name:/^Nombre completo/}).isDisabled(),true);
   assert.equal(await page.getByLabel('Correo',{exact:true}).isEnabled(),true);assert.deepEqual(errors,[]);
   await page.close();
  }

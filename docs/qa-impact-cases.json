@@ -2695,6 +2695,37 @@
       ]
     },
     {
+      "id": "OPS-UI-134",
+      "group": "Auditoría visual operativa",
+      "priority": "UI",
+      "expected": "1920x1080,1366x768,390x844 y menú expandido/contraído: pantallas prioritarias sin desbordamiento de página, controles proporcionados, formularios de servicio/DTE en columnas, arqueo ancho, importes legibles; cero escrituras ni red externa.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "src/ServiceCasesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/main.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/DteReturnCredit.jsx",
+        "src/receipts.jsx",
+        "src/ClientsPanel.jsx",
+        "src/CreditChequesPanel.jsx",
+        "src/CreditBankTransfersPanel.jsx",
+        "src/RolesPanel.jsx",
+        "src/service-workspace.css",
+        "src/dte-workspace.css",
+        "src/cash-workspace.css",
+        "src/inventory-sales-layout.css"
+      ],
+      "files": [
+        "tests/operationsWorkspace.browser.mjs",
+        "tests/operations-workspace-fixture.jsx",
+        "tests/desktop-shell.jsx",
+        "tests/quoteSellerFlow.test.mjs"
+      ]
+    },
+    {
       "id": "COT-UI-130",
       "group": "Cotizaciones UI",
       "priority": "UI",

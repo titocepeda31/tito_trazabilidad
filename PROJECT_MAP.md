@@ -110,6 +110,8 @@ La solicitud individual de crédito desde cotización conserva el pie real tambi
 
 Ampliación autorizada #123: efectivo + débito o tarjeta de crédito usa habilitación independiente TITO_MIXED_CASH_CARD_QA_<empresa>=1; no se activa por el flag anterior de transferencias. Misma persistencia POS/cotización; solo efectivo mueve gaveta. Anulación mixta usa devolución existente para registrar reembolso por medio, sin anulación monetaria automática. Pie mixto y financiación combinada siguen bloqueados. QA: tests/qa/quote-card.sh y backend/tests/mixed_card_test.php.
 
+Auditoría visual operativa (#134): service-workspace.css, dte-workspace.css, cash-workspace.css e inventory-sales-layout.css contienen correcciones locales de presentación. main.jsx solo importa el estilo de inventario/ventas y asigna una clase al modal existente. tests/operationsWorkspace.browser.mjs usa componentes reales y respuestas ficticias, sin escrituras, para revisar los módulos prioritarios a1920x1080,1366x768 y390x844, con ambos estados del menú. Alcance/evidencias y módulos conservados en docs/desktop-visual-audit.md.
+
 Presentación de Cotizaciones (#130): quote-module.css delimita grillas de escritorio, formularios, tablas y adaptación móvil. Clases locales en los seis paneles; no se modifican main.jsx, estilos globales, API, permisos ni lógica comercial. QA visual de escritorio/tablet/móvil y menú retráctil en tests/quoteWorkspace.browser.mjs; regresiones PR128 conservadas.
 
 Garantías (#132/PR133): estilos locales en warranty-module.css; pruebas de pantallas, formularios, checkboxes y menú en tests/warrantyWorkspace.browser.mjs, a1920x1080,1366x768 y390x844 con datos ficticios y cero escrituras.

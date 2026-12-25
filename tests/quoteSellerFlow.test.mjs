@@ -50,7 +50,7 @@ test('search and status filters reach server history beyond the first page',asyn
 
 // Exercise App's actual preflight function without mounting the unrelated workspace.
 test('App quote gate blocks before POST, never redirects or retries, including a late drawer closure',async()=>{
- const source=readFileSync('src/main.jsx','utf8');const start=source.indexOf('  async function request(path, options = {}) {');const end=source.indexOf('  async function refresh(',start);assert.ok(start>0&&end>start);
+ const source=readFileSync('src/main.jsx','utf8');const start=source.indexOf('  async function request(path, options = {}) {');const end=source.indexOf('\n  async function ',start+1);assert.ok(start>0&&end>start);
  const status={feature_ready:true,access_mode:'user',location:{warehouse_id:901}};
  const openCash={warehouse_id:901,session:{status:'open',id:1,drawer_id:1,warehouse_id:901}};
  let cash={session:null},calls=[],redirects=0,lateClose=false;

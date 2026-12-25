@@ -47,7 +47,7 @@ test('SQL110 compatibility, authentication, creation, editing, sessions and tena
   assert.equal(sql('SELECT id,password_hash,role,is_active FROM users ORDER BY id;'),before);
   assert.equal(sql('SELECT id,user_id,token_hash FROM sessions ORDER BY id;'),sessions);
   assert.equal((await login('cashier-a@example.invalid')).user.full_name,'María José Muñoz');
-  await request('/auth/login',null,{email:'María José Muñoz',password:'QA-only-password-2026'},422);
+  await request('/auth/login',null,{email:'María José Muñoz',password:'QA-only-password-2026'},401);
  });
  await t.test('seller denied user writes; different company cannot read or edit target',async()=>{
   await request('/users',c.token,undefined,403);

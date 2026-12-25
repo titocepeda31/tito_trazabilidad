@@ -26,12 +26,12 @@ test('garantías: pantallas reales, formularios y menú en PC y móvil sin escri
    await page.getByRole('button',{name:'Ver',exact:true}).click();await page.getByRole('heading',{name:'Registrar evento',exact:true}).waitFor();await snapshot('evento');
    await page.getByRole('button',{name:'Configurar políticas',exact:true}).click();await page.getByRole('heading',{name:'Nueva versión de política'}).waitFor();
    const checkbox=page.getByRole('checkbox',{name:'Se ofrece cobertura'});let box=await checkbox.boundingBox();assert.ok(box.width<=24&&box.height<=24);
-   if(viewport.width>=1366){const a=await page.getByLabel('Tipo',{exact:true}).boundingBox(),b=await page.getByLabel(/ID del producto/).boundingBox();assert.ok(b.x>a.x+a.width-1,'Campos en columnas');}
+   if(viewport.width>=1366){const a=await page.getByRole('combobox',{name:/^Tipo/}).boundingBox(),b=await page.getByLabel(/ID del producto/).boundingBox();assert.ok(b.x>a.x+a.width-1,'Campos en columnas');}
    await snapshot('politicas');
    await checkbox.uncheck();assert.equal(await page.getByLabel('Duración',{exact:true}).count(),0);await checkbox.check();
    await page.getByRole('button',{name:'Garantías de reparación',exact:true}).click();await page.getByRole('heading',{name:'Garantías de reparación entregada'}).waitFor();await snapshot('reparacion');
    await page.getByRole('button',{name:'Equipos retenidos',exact:true}).click();await page.getByRole('button',{name:'Ver',exact:true}).waitFor();await snapshot('retenidos');
-   await page.getByRole('button',{name:'Ver',exact:true}).click();await page.getByLabel('Acción',{exact:true}).waitFor();await page.getByLabel('Acción',{exact:true}).selectOption('restock');await snapshot('liberacion');
+   await page.getByRole('button',{name:'Ver',exact:true}).click();await page.getByRole('combobox',{name:/^Acción/}).waitFor();await page.getByRole('combobox',{name:/^Acción/}).selectOption('restock');await snapshot('liberacion');
    assert.equal(await page.getByRole('button',{name:'Registrar evento',exact:true}).isDisabled(),true);
    await page.getByRole('button',{name:'Garantías de sustitutos',exact:true}).click();await page.getByRole('heading',{name:'Garantías de equipos sustitutos'}).waitFor();await snapshot('sustitutos');
    await page.getByRole('button',{name:'Venta histórica',exact:true}).click();await page.getByLabel('Número de venta').waitFor();await snapshot('historica');

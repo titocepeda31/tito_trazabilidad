@@ -3,7 +3,7 @@
     "ref": "docs/mapa-procesos",
     "path": "docs/procesos/matriz-qa.md",
     "blob_sha": "bbf219ff6eb9cb765545906b557b2aecbdf9175d",
-    "project_map_blob_sha": "f150afeb392cbf215ce2dbc084b4c6816639e4b6"
+    "project_map_blob_sha": "aa75692498118d51d3b319d6f7c896404c559577"
   },
   "cases": [
     {
@@ -11,19 +11,27 @@
       "group": "Transferencias múltiples",
       "expected": "Distribuir un recibo entre tres deudas; remanente correcto",
       "routes": [
-        "/credit/bank-transfers"
+        "/credit/bank-transfers",
+        "/reports/financial-movements"
       ],
       "tables": [
         "bank_transfer_receipts",
         "bank_transfer_allocations",
         "credit_payments"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/ClientsPanel.jsx",
         "src/CreditBankTransfersPanel.jsx",
-        "backend/private/bank_transfers.php"
+        "backend/private/bank_transfers.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -371,19 +379,27 @@
       "expected": "Abono parcial y total",
       "routes": [
         "/credit/sales",
-        "/credit/accounts/{id}/payments"
+        "/credit/accounts/{id}/payments",
+        "/reports/financial-movements"
       ],
       "tables": [
         "credit_accounts",
         "credit_payments",
         "credit_installment_plans"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/ClientsPanel.jsx",
         "src/CreditInstallmentForm.jsx",
-        "backend/private/credit_operations.php"
+        "backend/private/credit_operations.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -1312,7 +1328,8 @@
       "expected": "Rol restringido rechaza operación",
       "routes": [
         "/auth/login",
-        "/access/roles"
+        "/access/roles",
+        "/reports/financial-movements"
       ],
       "tables": [
         "users",
@@ -1320,7 +1337,11 @@
         "access_roles",
         "access_user_branches"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/main.jsx",
@@ -1328,7 +1349,10 @@
         "src/AccountPanel.jsx",
         "backend/private/users_sales.php",
         "backend/private/access_roles.php",
-        "backend/private/delegated_permissions.php"
+        "backend/private/delegated_permissions.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -1337,7 +1361,8 @@
       "expected": "Aislamiento entre empresas",
       "routes": [
         "/auth/login",
-        "/access/roles"
+        "/access/roles",
+        "/reports/financial-movements"
       ],
       "tables": [
         "users",
@@ -1345,7 +1370,11 @@
         "access_roles",
         "access_user_branches"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/main.jsx",
@@ -1353,7 +1382,10 @@
         "src/AccountPanel.jsx",
         "backend/private/users_sales.php",
         "backend/private/access_roles.php",
-        "backend/private/delegated_permissions.php"
+        "backend/private/delegated_permissions.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -1470,7 +1502,8 @@
       "group": "Dashboard",
       "expected": "Períodos Chile y aislamiento",
       "routes": [
-        "/reports/management-dashboard"
+        "/reports/management-dashboard",
+        "/reports/financial-movements"
       ],
       "tables": [
         "sales",
@@ -1478,12 +1511,20 @@
         "serial_units",
         "receipt_xml_sources"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php",
+        "tests/financialMovements.ui.mjs"
+      ],
       "priority": "P1",
       "module_files": [
         "src/ManagementDashboard.jsx",
         "src/FinancialSummary.jsx",
-        "backend/private/management_dashboard.php"
+        "backend/private/management_dashboard.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -2634,7 +2675,8 @@
       "routes": [
         "GET /sales",
         "GET /sales/last-current",
-        "GET /sales/{id}"
+        "GET /sales/{id}",
+        "/reports/financial-movements"
       ],
       "tables": [
         "sales",
@@ -2650,12 +2692,19 @@
         "backend/private/sales_history.php",
         "src/main.jsx",
         "src/saleHistory.js",
-        "src/FinancialSummary.jsx"
+        "src/FinancialSummary.jsx",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ],
       "files": [
         "tests/qa/sales-history.sh",
         "tests/qa/sales-history-policy.php",
-        "tests/saleHistory.test.js"
+        "tests/saleHistory.test.js",
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php",
+        "tests/financialMovements.ui.mjs"
       ]
     },
     {

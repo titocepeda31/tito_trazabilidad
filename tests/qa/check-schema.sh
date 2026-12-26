@@ -717,3 +717,5 @@ source tests/qa/sales-history.sh
 source tests/qa/quote-payments.sh
 
 source tests/qa/quote-card.sh
+
+source tests/qa/financial-movements.sh

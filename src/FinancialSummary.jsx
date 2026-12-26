@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {pesos} from './api.js';
 import MonthlyCollections from './MonthlyCollections.jsx';
+import FinancialMovements from './FinancialMovements.jsx';
+import {summaryPath,requireFinancialScope} from './financialMovements.js';
 
 const periods=[
   {key:'today',label:'Hoy'},
@@ -20,32 +22,24 @@ export default function FinancialSummary({request,notify,variant='full',view='al
   async function refresh(selected=period){
     const current=++serial.current;
     setLoading(true);
+    setSummary(null);
     setError('');
     try{
-      const url='/reports/financial-summary'+(selected==='all_time'?'':'?period='+encodeURIComponent(selected));
-      const result=await request(url);
+      const result=await request(summaryPath(selected));
       if(current!==serial.current)return;
-      if(!result?.summary)throw new Error('La API no entregó un resumen financiero.');
-      if(selected!=='all_time'&&result.summary.scope!==selected){
-        // La API antigua ignora el parámetro period y devuelve el acumulado.
-        // Nunca presentar esas cifras como si correspondieran a "Hoy".
-        setPeriod('all_time');
-        setError('La API todavía no admite filtros por fecha. Se mantiene el histórico hasta actualizar cPanel.');
-        setSummary(result.summary);
-        return;
-      }
-      setSummary(result.summary);
+      setSummary(requireFinancialScope(result?.summary,selected));
     }catch(e){
       if(current!==serial.current)return;
-      setError('No se pudo consultar este período. Se conservan los últimos valores cargados.');
+      setSummary(null);
+      setError(e.message||'No se pudo consultar este período. Reintenta la consulta.');
       if(e?.status!==404)notify('Error en resumen financiero: '+e.message,'error');
     }finally{
       if(current===serial.current)setLoading(false);
     }
   }
-  useEffect(()=>{void refresh('all_time');return()=>{serial.current++;};},[]);
+  useEffect(()=>{void refresh('today');return()=>{serial.current++;};},[]);
 
-  const actualScope=summary?.scope||'all_time';
+  const actualScope=summary?.scope||period;
   const isHistoric=actualScope==='all_time';
   const owed=Number(summary?.receivables_clp||0);
   const refundDue=Number(summary?.credit_refund_due_clp||0);
@@ -60,7 +54,7 @@ export default function FinancialSummary({request,notify,variant='full',view='al
   const moneyBreakdown=summary&&<>
           <h4>Dinero registrado en el período</h4>
           <div className="finance-breakdown-row"><span>Cobros inmediatos declarados</span><strong>{pesos(summary.immediate_declared_clp)}</strong></div>
-          <div className="finance-breakdown-row"><span>Abonos de clientes a crédito</span><strong>{pesos(summary.credit_payments_clp)}</strong></div><div className="finance-breakdown-row"><span>Anticipos recibidos</span><strong>{pesos(summary.advances_received_clp||0)}</strong></div><div className="finance-breakdown-row"><span>Anticipos aún no aplicados (saldo actual)</span><strong>{pesos(summary.advances_available_clp||0)}</strong></div>
+          <div className="finance-breakdown-row"><span>Abonos de clientes a crédito (sin depósitos múltiples)</span><strong>{pesos(summary.credit_payments_clp)}</strong></div><div className="finance-breakdown-row"><span>Transferencias bancarias múltiples recibidas</span><strong>{pesos(summary.bank_transfer_received_clp||0)}</strong></div><div className="finance-breakdown-row"><span>Anticipos recibidos</span><strong>{pesos(summary.advances_received_clp||0)}</strong></div><div className="finance-breakdown-row"><span>Anticipos aún no aplicados (saldo actual)</span><strong>{pesos(summary.advances_available_clp||0)}</strong></div>
           <div className="finance-breakdown-row"><span>Reembolsos confirmados</span><strong>−{pesos(summary.refunds_confirmed_clp)}</strong></div>
           <div className="finance-breakdown-row finance-breakdown-total"><span>Cobros netos registrados</span><strong>{pesos(summary.net_collections_declared_clp)}</strong></div>
           <div className="finance-breakdown-row"><span>Saldo a favor de clientes a crédito · ahora</span><strong>{pesos(refundDue)}</strong></div>
@@ -109,10 +103,12 @@ export default function FinancialSummary({request,notify,variant='full',view='al
         <summary>Ver detalle de ventas, devoluciones y cobros</summary>
         <div className="finance-breakdown-body">{salesBreakdown}{moneyBreakdown}</div>
       </details>}
-      {view==='breakdown'&&<div className="finance-breakdown-body finance-breakdown-grid">
+      {view==='breakdown'&&<><div className="finance-period-kpis" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,180px),1fr))',gap:12,padding:'0 16px 16px'}}>
+        {[['Ventas netas',summary.net_sales_clp],['Abonos y depósitos recibidos',Number(summary.credit_payments_clp||0)+Number(summary.bank_transfer_received_clp||0)],['Cobros netos',summary.net_collections_declared_clp],['Devoluciones asociadas a ventas',summary.accepted_returns_clp]].map(([label,value])=><article className="finance-secondary-card" key={label}><span>{label} · {selectedLabel}</span><strong>{pesos(value)}</strong></article>)}
+      </div><div className="finance-breakdown-body finance-breakdown-grid">
         <section className="finance-breakdown-group">{salesBreakdown}</section>
         <section className="finance-breakdown-group">{moneyBreakdown}</section>
-      </div>}
+      </div><FinancialMovements request={request} summary={summary}/></>}
     </div>}
     {variant!=='compact'&&<MonthlyCollections request={request}/>}
     <p className="finance-footnote">

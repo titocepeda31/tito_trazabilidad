@@ -4,7 +4,7 @@ Complementos del PR142; no modifican módulos comerciales, permisos de aplicaci�
 
 ## Paquetes por tarea
 
-En `graphsnip-index:README.md`, cuando se publique tras una fusión autorizada, elegir un paquete **en lugar de** volver a leer sus fichas individuales. En el PR, usar el artefacto `graphsnip-context-index`.
+La integración está publicada desde el [PR142](https://github.com/titocepeda31/tito_trazabilidad/pull/142), commit `36cdcfe2329e748abca4ab0382ecc693e700e773`. Abrir el [índice compacto](https://github.com/titocepeda31/tito_trazabilidad/blob/graphsnip-index/README.md) y elegir un paquete **en lugar de** volver a leer sus fichas individuales. Comprobar siempre SOURCE_COMMIT; las ramas generadas avanzan con las nuevas versiones. Los artefactos de Actions sirven como evidencia de cada ejecución.
 
 - `paquetes/clientes-gestion.md`: guardar, filtrar y comprobar cupo.
 - `paquetes/cotizaciones-conversion.md`: listado, permiso, fecha y confirmación.
@@ -33,7 +33,7 @@ No inventa cantidades de casos funcionales ni gravedad comercial desde un estado
 ## Activación y seguridad de Actions
 
 - En PR se prueban datos sintéticos y una consulta real de metadatos del SHA del PR; ese snapshot puede mostrar otros workflows todavía en curso.
-- El refresco automático tras cada workflow QA requiere que el archivo exista en la rama predeterminada: queda pendiente de una fusión autorizada. Después se dispara por `workflow_run: completed` de los workflows QA enumerados, sin dispararse a sí mismo.
+- El refresco automático ya está activo desde la fusión del PR142. Se dispara por `workflow_run: completed` de los workflows QA enumerados, sin dispararse a sí mismo. La [primera ejecución automática verificada](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51994859207) terminó correctamente.
 - En `workflow_run` se hace checkout solo de código confiable de la rama predeterminada, **nunca** del head/artefactos del PR que terminó. No ejecuta datos recibidos ni descarga código desde esos metadatos. Permisos explícitos: `contents: read` y `actions: read`, sin Secrets del negocio ni permisos de escritura.
 - API fija `api.github.com`, HTTPS y redirects al mismo host; token efímero no se imprime ni se guarda. Entorno de producción no utilizado. Errores de API producen un resumen incompleto y salida de error, sin declarar aprobación.
 - La concurrencia se agrupa por SHA y cancela snapshots superados. No se reutiliza una aprobación de otro commit. Al añadir workflows nuevos, revisar la lista de disparadores; un workflow desconocido no se presupone probado.
@@ -55,3 +55,26 @@ python3 scripts/qa_summary.py --repository owner/repository --source-commit SHA_
 ```
 
 Sin `--snapshot`, usa la API con `GH_TOKEN` de lectura; no pegar credenciales en comandos o documentos. Para pruebas unitarias no se requiere token.
+
+## Cierre de publicación y evidencia
+
+Verificación inicial del commit `36cdcfe2329e748abca4ab0382ecc693e700e773`:
+
+| Elemento | Resultado / enlace |
+|---|---|
+| Publicación Graphify y contexto | [Aprobada](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51994684700) |
+| Publicación database-index | [Aprobada](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51994684641) |
+| Controles técnicos | [Aprobados](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51994684736) |
+| Resumen automático real | [Aprobado](https://github.com/titocepeda31/tito_trazabilidad/actions/runs/51994859207): 3 workflows y 8 jobs aprobados, sin fallos ni pendientes para ese SHA |
+| Procedencia | Los tres SOURCE_COMMIT coincidían exactamente con el commit publicado |
+
+Accesos de uso habitual:
+
+- [Paquete de Clientes](https://github.com/titocepeda31/tito_trazabilidad/blob/graphsnip-index/paquetes/clientes-gestion.md).
+- [Paquete de Cotizaciones](https://github.com/titocepeda31/tito_trazabilidad/blob/graphsnip-index/paquetes/cotizaciones-conversion.md).
+- [Ejecuciones del resumen QA](https://github.com/titocepeda31/tito_trazabilidad/actions/workflows/qa-summary.yml): elegir el SHA y la ejecución más reciente; leer Job Summary o el job `snapshot`.
+- [Mediciones](https://github.com/titocepeda31/tito_trazabilidad/blob/graphsnip-index/MEASUREMENTS.md) y [benchmark reproducible](https://github.com/titocepeda31/tito_trazabilidad/blob/graphsnip-index/benchmark.json).
+
+La validación previa incluyó 43 pruebas de contexto/resumen y 12 regresiones de índices. Las mediciones previas de paquetes (3566 → 3046 tokens) e índice inicial (746 → 319) corresponden a esa muestra y revisión; no son una estimación de cuota/dinero real ni deben sumarse como porcentajes. Para nuevas revisiones leer el benchmark de su SOURCE_COMMIT.
+
+Se activó infraestructura de GitHub Actions/índices. No fue necesaria una instalación en cPanel ni Python en producción, y no se ejecutaron migraciones ni emisiones tributarias. Resta observar utilidad en tareas reales y verificar vigencia después de cambios futuros; no queda pendiente la activación inicial. Esta infraestructura no certifica por sí sola la marcha blanca funcional del POS.

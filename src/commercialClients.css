@@ -10,4 +10,6 @@
 .client-editor-actions button{min-width:140px}
 @media(max-width:760px){.client-editor-grid{grid-template-columns:minmax(0,1fr);gap:14px}.client-editor-section{gap:14px}.client-editor-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}.client-editor-actions button{min-width:0;padding:12px 9px}.client-editor-breadcrumb{margin-bottom:14px}}
 
-.clients-page .client-list-debt{color:#b91c1c;font-weight:700;text-align:left;white-space:normal}
+.clients-page button.client-list-debt{display:inline-flex;align-items:center;justify-content:center;background:#b91c1c;color:#fff;border:1px solid #b91c1c;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;line-height:1.4;min-height:28px;white-space:normal;cursor:pointer}
+.clients-page button.client-list-debt:hover{background:#991b1b;border-color:#991b1b}
+.clients-page button.client-list-debt:focus-visible{outline:2px solid #991b1b;outline-offset:3px}

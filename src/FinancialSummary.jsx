@@ -110,10 +110,12 @@ export default function FinancialSummary({request,notify,variant='full',view='al
         <summary>Ver detalle de ventas, devoluciones y cobros</summary>
         <div className="finance-breakdown-body">{salesBreakdown}{moneyBreakdown}</div>
       </details>}
-      {view==='breakdown'&&<div className="finance-breakdown-body finance-breakdown-grid">
+      {view==='breakdown'&&<><div className="finance-period-kpis" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,180px),1fr))',gap:12,padding:'0 16px 16px'}}>
+        {[['Ventas netas',summary.net_sales_clp],['Abonos recibidos',summary.credit_payments_clp],['Cobros netos',summary.net_collections_declared_clp],['Devoluciones asociadas a ventas',summary.accepted_returns_clp]].map(([label,value])=><article className="finance-secondary-card" key={label}><span>{label} · {selectedLabel}</span><strong>{pesos(value)}</strong></article>)}
+      </div><div className="finance-breakdown-body finance-breakdown-grid">
         <section className="finance-breakdown-group">{salesBreakdown}</section>
         <section className="finance-breakdown-group">{moneyBreakdown}</section>
-      </div>}
+      </div></>}
     </div>}
     {variant!=='compact'&&<MonthlyCollections request={request}/>}
     <p className="finance-footnote">

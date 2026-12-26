@@ -37,13 +37,14 @@ export default function FinancialSummary({request,notify,variant='full',view='al
       setSummary(result.summary);
     }catch(e){
       if(current!==serial.current)return;
-      setError('No se pudo consultar este período. Se conservan los últimos valores cargados.');
+      setSummary(null);
+      setError('No se pudo consultar este período. Reintenta la consulta.');
       if(e?.status!==404)notify('Error en resumen financiero: '+e.message,'error');
     }finally{
       if(current===serial.current)setLoading(false);
     }
   }
-  useEffect(()=>{void refresh('all_time');return()=>{serial.current++;};},[]);
+  useEffect(()=>{void refresh('today');return()=>{serial.current++;};},[]);
 
   const actualScope=summary?.scope||'all_time';
   const isHistoric=actualScope==='all_time';

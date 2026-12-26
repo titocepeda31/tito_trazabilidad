@@ -65,6 +65,18 @@ class GraphSnipPilotTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             stage(self.root, self.root / 'inside', self.commit)
 
+    def test_reviewed_financial_dependency_is_tracked_and_literal_only(self):
+        self.write('backend/public/index.php', "<?php require __DIR__.'/../private/credit_operations.php';")
+        self.write('backend/private/credit_operations.php', "<?php require_once __DIR__.'/financial_movements.php'; require_once __DIR__.'/config.php';")
+        self.write('backend/private/financial_movements.php', '<?php function titoFinancialWindow() {}')
+        self.assertNotIn('backend/private/financial_movements.php', {str(p) for p in source_paths(self.root)})
+        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
+        paths = {str(p) for p in source_paths(self.root)}
+        self.assertIn('backend/private/financial_movements.php', paths)
+        self.assertNotIn('backend/private/config.php', paths)
+        self.write('backend/private/credit_operations.php', '<?php /* no financial include */')
+        self.assertNotIn('backend/private/financial_movements.php', {str(p) for p in source_paths(self.root)})
+
     def test_valid_manifest_and_indices(self):
         self.assertEqual(self.validate()['nodes'][0]['id'], 'test')
 

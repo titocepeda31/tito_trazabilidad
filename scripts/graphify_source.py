@@ -18,6 +18,15 @@ def source_paths(root):
     if str(entry) not in tracked or entry_path.is_symlink():
         raise ValueError('Missing tracked application entry')
     modules = set(re.findall(r"['\"]\/\.\.\/private\/([A-Za-z0-9_]+\.php)['\"]", entry_path.read_text()))
+    # One reviewed indirect dependency needed by the financial context cases.
+    # Do not recursively follow arbitrary includes or weaken the denylist.
+    parent = Path('backend/private/credit_operations.php')
+    if parent.name in modules and str(parent) in tracked:
+        actual_parent = root / parent
+        if (actual_parent.is_file() and not actual_parent.is_symlink()
+                and actual_parent.resolve().is_relative_to(root)
+                and re.search(r"require_once\s+__DIR__\s*\.\s*['\"]/financial_movements\.php['\"]\s*;", actual_parent.read_text())):
+            modules.add('financial_movements.php')
     selected = []
     for raw in filter(None, tracked):
         p = Path(raw)

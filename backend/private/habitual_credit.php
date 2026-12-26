@@ -119,7 +119,10 @@ function registerHabitualCreditRoutes(RouteCollectorProxy $group): void {
         $db=db();$st=$db->prepare('SELECT COUNT(*) FROM habitual_clients'.$where);$st->execute($params);$total=(int)$st->fetchColumn();$st->closeCursor();
         $page=min($page,max(1,(int)ceil($total/25)));$offset=($page-1)*25;
         $st=$db->prepare('SELECT id,name,phone,notes,client_type,rut,business_activity,address,commune,contact_name,billing_email,is_active,created_at FROM habitual_clients'.$where.' ORDER BY name,id LIMIT 25 OFFSET '.$offset);
-        $st->execute($params);return respond($response,['clients'=>$st->fetchAll(),'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/25))]);
+        $st->execute($params);$clients=$st->fetchAll();$st->closeCursor();
+        $byClient=[];if($clients){$ids=array_fill_keys(array_map(static fn($c)=>(int)$c['id'],$clients),true);foreach(creditPortfolioRows($db,$biz) as $row){$cid=(int)$row['client_id'];if(isset($ids[$cid]))$byClient[$cid][]=$row;}}
+        foreach($clients as &$c)$c['debt']=clientDebtMetrics($byClient[(int)$c['id']]??[],quoteToday());unset($c);
+        return respond($response,['clients'=>$clients,'total'=>$total,'page'=>$page,'pages'=>max(1,(int)ceil($total/25))]);
     });
     registerClientCommercialSummaryRoutes($group);
     // Historial por identidad de cliente; nunca inferir vínculos por nombre o RUT.

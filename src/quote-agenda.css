@@ -1,0 +1,17 @@
+.quote-agenda-reminders{min-width:0;grid-column:1/-1}
+.quote-agenda-reminders .panel-heading{gap:12px;flex-wrap:wrap;align-items:flex-start}
+.quote-agenda-filter{max-width:320px}
+.quote-agenda-table{width:100%;min-width:0}
+.quote-agenda-table td{vertical-align:middle;white-space:normal}
+.quote-agenda-table .sub{display:block}
+.quote-agenda-state{display:inline-block;padding:4px 9px;border-radius:6px;font-size:.85rem;font-weight:600;background:#e7eff9;color:#24476d}
+.quote-agenda-state.expired{background:#fce5e3;color:#8e2925}
+.quote-agenda-state.soon{background:#fff1cf;color:#785000}
+@media(max-width:680px){
+ .quote-module .quote-agenda-table{min-width:0}
+ .quote-agenda-table,.quote-agenda-table tbody,.quote-agenda-table tr,.quote-agenda-table td{display:block;width:100%;box-sizing:border-box}
+ .quote-agenda-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .quote-agenda-table tr{padding:10px;border:1px solid #dce3eb;border-radius:8px;margin-bottom:10px}
+ .quote-agenda-table td{padding:6px 0;border:0}
+ .quote-agenda-table td::before{content:attr(data-label);display:block;font-size:.78rem;font-weight:600}
+}

@@ -15,6 +15,13 @@ const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'uni
 let writes=0;
 async function request(path,options){
  if(path==='/products')return {products:[{id:1,name:'Equipo QA',price_clp:380000,sale_unit:'unidad'}]};
+ if(path.startsWith('/quotes/agenda?')){
+  const f=new URLSearchParams(path.split('?')[1]);
+  const reminders=[{...quote,id:41,status:'sent',valid_until:'2026-12-23',reason:'expired'},{...quote,id:42,status:'sent',valid_until:'2026-12-27',reason:'soon'},{...quote,id:43,status:'sent',valid_until:'2026-12-31',reason:'awaiting'}];
+  const selected=reminders.filter(r=>f.get('filter')==='all'||r.reason===f.get('filter'));
+  const page=Number(f.get('page'));
+  return {rows:page===1?selected:[{...quote,id:44,status:'sent',reason:'awaiting'}],more:page===1&&f.get('filter')==='all',today:'2026-12-24'};
+ }
  if(path.startsWith('/quotes/followups?'))return {rows:[],assignees:[{id:1,email:'qa@example.invalid'}],actor_id:1,today:'2026-12-24',more:false};
  if(path==='/quotes'||path.startsWith('/quotes?'))return {quotes:[quote]};
  if(path.startsWith('/quotes/clients?q=')){const q=decodeURIComponent(path.split('=')[1]).toLowerCase();return {clients:[{id:1,name:'Cliente QA',rut:'11111111-1'},{id:2,name:'Otro cliente',rut:'22222222-2'}].filter(c=>(c.name+' '+c.rut).toLowerCase().includes(q))};}

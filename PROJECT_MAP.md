@@ -137,3 +137,7 @@ El staging incorpora solo la dependencia indirecta revisada `credit_operations.p
 ## Agenda comercial automática (#129)
 
 `QuoteFollowupsPanel.jsx` mantiene las gestiones manuales y monta `QuoteAgendaReminders.jsx` (`quote-agenda.css`) para `GET /quotes/agenda` en `quotes.php`. Acceso directo «Agenda comercial» en Ventas y clientes (menú lateral y Más móvil), además del acceso desde Cotizar. Regreso al origen desde el detalle; si hay conversión pendiente se retoma antes de abrir otra. Solo administrador de la empresa; consulta de cotizaciones enviadas y aceptadas próximas a vencer o vencidas; tres días corridos en Chile, sin escrituras ni mensajes. Paginación y filtros independientes de las gestiones manuales. Pruebas: `tests/qa/quote-agenda.sh`, `tests/quoteWorkspace.browser.mjs`.
+
+## Gestión comercial manual (#161)
+
+`QuoteFollowupsPanel.jsx` integra formulario y listado; reutiliza `QuoteClientPicker.jsx`. `backend/private/quote_manual_agenda.php` registra rutas de alta, edición y cierre independientes de cotización; SQL112 amplía `quote_followups` y registra revisiones en `quote_followup_edits`. La lectura y rutas antiguas de cotización se conservan; sin SQL112 el alta general permanece desactivada. Historial del cliente y panel operativo incluyen gestiones sin cotización. QA: `tests/qa/manual-agenda.sh` y `tests/quoteWorkspace.browser.mjs`.

@@ -158,7 +158,7 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    const automatic=page.locator('.quote-agenda-reminders');
    await automatic.getByText('#41',{exact:true}).waitFor();
    assert.equal(await automatic.locator('tbody tr').count(),3);
-   await page.getByText('Sin gestiones manuales para este filtro.',{exact:false}).waitFor();
+   await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
    await automatic.getByRole('button',{name:'Siguiente cotizaciones'}).click();
    await automatic.getByText('#44',{exact:true}).waitFor();
    await automatic.getByRole('button',{name:'Anterior cotizaciones'}).click();
@@ -167,7 +167,7 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    await automatic.getByText('#42',{exact:true}).waitFor();
    assert.equal(await automatic.locator('tbody tr').count(),1);
    await page.locator('.quote-followup-history').getByLabel('Estado').selectOption('overdue');
-   await page.getByText('Sin gestiones manuales para este filtro.',{exact:false}).waitFor();
+   await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
    assert.equal(await automatic.getByLabel('Estado de cotización').inputValue(),'soon');
    await automatic.getByLabel('Estado de cotización').selectOption('expired');
    await automatic.getByText('#41',{exact:true}).waitFor();
@@ -231,4 +231,36 @@ test('agenda comercial: menú real administrativo, acceso móvil y retorno al de
   }finally{await page.close();}
  }
  }finally{await browser?.close();await server.close();}
+});
+
+test('agenda manual: nueva tarea sin cotización, reprogramar y cerrar en escritorio y móvil',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+   await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
+   await page.getByRole('button',{name:'+ Nueva gestión',exact:true}).click();
+   await page.getByRole('combobox',{name:'Cliente registrado (obligatorio)'}).fill('Cliente QA');
+   await page.getByRole('option',{name:/Cliente QA/}).click();
+   await page.getByLabel('Tipo',{exact:true}).selectOption('task');
+   await page.getByLabel('Fecha de próxima acción').fill('2026-12-24');
+   await page.getByLabel('Hora (opcional, Chile)').fill('10:30');
+   await page.getByLabel('Acción a realizar').fill('Llamar a cliente QA');
+   await page.screenshot({path:'test-results/quote-workspace/manual-form-'+width+'.png',fullPage:true});
+   await page.getByRole('button',{name:'Guardar gestión'}).click();
+   await page.getByText('Llamar a cliente QA',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Editar / reprogramar'}).click();
+   await page.getByLabel('Acción a realizar').fill('Reprogramar llamada QA');
+   await page.getByRole('button',{name:'Guardar cambios'}).click();
+   await page.getByText('Reprogramar llamada QA',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Cerrar acción'}).click();
+   await page.getByLabel('Resultado o motivo').fill('Cliente contactado');
+   await page.getByRole('button',{name:'Confirmar cierre'}).click();
+   await page.getByText(/Resultado: Cliente contactado/).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   await page.screenshot({path:'test-results/quote-workspace/manual-closed-'+width+'.png',fullPage:true});
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),3);
+  }finally{await page.close();}
+ }}finally{await browser?.close();await server.close();}
 });

@@ -13,6 +13,7 @@ let events=[{id:1,event_type:'created',created_at:'2026-12-20 12:00:00',actor_em
 const advances={received_clp:scenario==='expired-blocked'?100:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]};
 const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:1,unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
 let writes=0;
+let manualRows=[];
 async function request(path,options){
  if(path==='/products')return {products:[{id:1,name:'Equipo QA',price_clp:380000,sale_unit:'unidad'}]};
  if(path.startsWith('/quotes/agenda?')){
@@ -22,7 +23,11 @@ async function request(path,options){
   const page=Number(f.get('page'));
   return {rows:page===1?selected:[{...quote,id:44,status:'sent',reason:'awaiting'}],more:page===1&&f.get('filter')==='all',today:'2026-12-24'};
  }
- if(path.startsWith('/quotes/followups?'))return {rows:[],assignees:[{id:1,email:'qa@example.invalid'}],actor_id:1,today:'2026-12-24',more:false};
+ if(path==='/quotes/followups/quotes?client_id=1')return {rows:[{id:41,valid_until:'2026-12-31'}]};
+ if(path==='/quotes/followups'&&options?.method==='POST'){writes++;manualRows.push({...options.body,id:1,customer_name:'Cliente QA',status:options.body.kind==='task'?'pending':'recorded',assigned_email:'qa@example.invalid',created_at:'2026-12-24 12:00:00',revision:0});return {ok:true};}
+ if(path==='/quotes/followups/1/edit'){writes++;manualRows=manualRows.map(r=>({...r,...options.body,revision:1}));return {ok:true};}
+ if(path==='/quotes/followups/1/close'){writes++;manualRows=manualRows.map(r=>({...r,status:options.body.status,close_note:options.body.note}));return {ok:true};}
+ if(path.startsWith('/quotes/followups?'))return {rows:manualRows.filter(r=>new URLSearchParams(path.split('?')[1]).get('filter')===r.status),manual_ready:true,counts:{today:manualRows.filter(r=>r.status==='pending').length,overdue:0},assignees:[{id:1,email:'qa@example.invalid'}],actor_id:1,today:'2026-12-24',more:false};
  if(path==='/quotes'||path.startsWith('/quotes?'))return {quotes:[quote]};
  if(path.startsWith('/quotes/clients?q=')){const q=decodeURIComponent(path.split('=')[1]).toLowerCase();return {clients:[{id:1,name:'Cliente QA',rut:'11111111-1'},{id:2,name:'Otro cliente',rut:'22222222-2'}].filter(c=>(c.name+' '+c.rut).toLowerCase().includes(q))};}
  if(path==='/quotes/41/mail')return {ready:true,configured:Boolean(scenario),eligible:!scenario,recipient:'qa@example.invalid',history:[],can_send:false};

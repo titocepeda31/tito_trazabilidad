@@ -24,7 +24,7 @@ function dashboardOperations(PDO $db,int $biz,DateTimeImmutable $now):array{
     $groups=[];
     $queries=[
         'followups'=>fn()=>dashboardOperationGroup($db,
-            "SELECT f.id,f.quote_id,q.customer_name AS customer,f.due_on,f.status,u.email AS responsible FROM quote_followups f JOIN quotes q ON q.id=f.quote_id AND q.business_id=f.business_id JOIN users u ON u.id=f.assigned_to AND u.business_id=f.business_id WHERE f.business_id=? AND f.kind='task' AND f.status='pending' AND f.due_on<=?",
+            "SELECT f.id,f.quote_id,COALESCE(q.customer_name,h.name) AS customer,f.due_on,f.status,u.email AS responsible FROM quote_followups f LEFT JOIN quotes q ON q.id=f.quote_id AND q.business_id=f.business_id JOIN habitual_clients h ON h.id=f.client_id AND h.business_id=f.business_id JOIN users u ON u.id=f.assigned_to AND u.business_id=f.business_id WHERE f.business_id=? AND f.kind='task' AND f.status='pending' AND f.due_on<=?",
             [$biz,$until],'due_on ASC,id ASC'),
         'quotes'=>fn()=>dashboardOperationGroup($db,
             "SELECT q.id,q.customer_name AS customer,q.valid_until AS due_on,q.status,u.email AS responsible FROM quotes q JOIN users u ON u.id=q.created_by AND u.business_id=q.business_id WHERE q.business_id=? AND q.status IN ('sent','accepted') AND q.valid_until<=?",

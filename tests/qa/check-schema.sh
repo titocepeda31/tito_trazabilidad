@@ -721,3 +721,4 @@ source tests/qa/quote-card.sh
 source tests/qa/financial-movements.sh
 
 source tests/qa/quote-agenda.sh
+source tests/qa/manual-agenda.sh

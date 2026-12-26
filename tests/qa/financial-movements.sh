@@ -39,12 +39,39 @@ financial_movements_qa(){
     ' "$qa_tmp/financial144.json"
   done
   # A real credit payment from existing QA operations must carry the client and sale identity.
-  q=$(sql -e "SELECT p.id FROM credit_payments p WHERE p.business_id=1 AND p.advance_quote_id IS NULL AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id) ORDER BY p.id DESC LIMIT 1")
+  q=$(sql -e "SELECT p.id FROM credit_payments p JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id JOIN habitual_clients h ON h.id=c.client_id AND h.business_id=c.business_id WHERE p.business_id=1 AND h.rut IS NOT NULL AND h.rut<>'' AND p.advance_quote_id IS NULL AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id) ORDER BY p.id DESC LIMIT 1")
   test -n "$q"
   local credit_sale
   credit_sale=$(sql -e "SELECT c.sale_id FROM credit_payments p JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id WHERE p.id=$q")
   fm_get 200 "$token" "/reports/financial-movements?period=all_time&kind=credit_payment&q=$credit_sale"
   jq -e --argjson id "$q" 'any(.movements[];.source_id==$id and .client_name!=null and .operator!=null and .sales_delta_clp==0 and .cash_delta_clp==.amount_clp)' "$qa_tmp/financial144.json"
+  # RUT without punctuation resolves the registered customer.
+  local rut original_epoch start_epoch
+  rut=$(sql -e "SELECT REPLACE(REPLACE(h.rut,'.',''),'-','') FROM credit_payments p JOIN credit_accounts c ON c.id=p.account_id AND c.business_id=p.business_id JOIN habitual_clients h ON h.id=c.client_id AND h.business_id=c.business_id WHERE p.id=$q")
+  fm_get 200 "$token" "/reports/financial-movements?period=all_time&kind=credit_payment&q=$rut"
+  jq -e --argjson id "$q" 'any(.movements[];.source_id==$id)' "$qa_tmp/financial144.json"
+  # Change only the timestamp of a disposable QA payment; restore it before leaving.
+  original_epoch=$(sql -e "SELECT UNIX_TIMESTAMP(created_at) FROM credit_payments WHERE business_id=1 AND id=$q")
+  start_epoch=$(php -r 'require "backend/private/financial_movements.php";echo titoFinancialWindow("today")[0]->getTimestamp();')
+  sql -e "UPDATE credit_payments SET created_at=FROM_UNIXTIME($start_epoch-1) WHERE business_id=1 AND id=$q"
+  fm_get 200 "$token" "/reports/financial-movements?period=today&kind=credit_payment&q=$credit_sale"
+  jq -e --argjson id "$q" 'all(.movements[];.source_id!=$id)' "$qa_tmp/financial144.json"
+  sql -e "UPDATE credit_payments SET created_at=FROM_UNIXTIME($start_epoch) WHERE business_id=1 AND id=$q"
+  fm_get 200 "$token" "/reports/financial-movements?period=today&kind=credit_payment&q=$credit_sale"
+  jq -e --argjson id "$q" 'any(.movements[];.source_id==$id)' "$qa_tmp/financial144.json"
+  sql -e "UPDATE credit_payments SET created_at=FROM_UNIXTIME($original_epoch) WHERE business_id=1 AND id=$q"
+  local folio folio_sale ref bank_id
+  folio_sale=$(sql -e "SELECT s.id FROM dte_sale_test_attempts d JOIN sales s ON s.id=d.sale_id AND s.business_id=d.business_id WHERE d.business_id=1 AND s.status='completed' AND d.status='provider_confirmed' AND d.document_type IN (33,39) AND d.folio>0 ORDER BY d.id DESC LIMIT 1")
+  test -n "$folio_sale"
+  folio=$(sql -e "SELECT folio FROM dte_sale_test_attempts WHERE business_id=1 AND sale_id=$folio_sale AND status='provider_confirmed' AND document_type IN (33,39) AND folio>0 ORDER BY id DESC LIMIT 1")
+  fm_get 200 "$token" "/reports/financial-movements?period=all_time&kind=sale&q=%23$folio"
+  jq -e --argjson id "$folio_sale" 'any(.movements[];.sale_id==$id)' "$qa_tmp/financial144.json"
+  bank_id=$(sql -e "SELECT id FROM bank_transfer_receipts WHERE business_id=1 ORDER BY id DESC LIMIT 1")
+  test -n "$bank_id"
+  ref=$(sql -e "SELECT bank_reference FROM bank_transfer_receipts WHERE business_id=1 AND id=$bank_id" | jq -Rr @uri)
+  fm_get 200 "$token" "/reports/financial-movements?period=all_time&kind=bank_transfer&q=$ref"
+  jq -e --argjson id "$bank_id" 'any(.movements[];.source_id==$id)' "$qa_tmp/financial144.json"
+
   # Bank deposits count once; applications never show as another credit receipt.
   fm_get 200 "$token" '/reports/financial-movements?period=all_time&kind=bank_transfer'
   count=$(sql -e "SELECT COUNT(*) FROM bank_transfer_receipts WHERE business_id=1")

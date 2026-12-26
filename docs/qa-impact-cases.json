@@ -2797,6 +2797,35 @@
         "tests/userIdentity.http.mjs",
         "tests/userIdentity.browser.mjs"
       ]
+    },
+    {
+      "id": "CRE-144",
+      "group": "Cobranza",
+      "priority": "P0",
+      "expected": "Referencia de transferencia obligatoria, normalizada y única por empresa entre orígenes; concurrencia entre cuentas, reintento exacto, permisos y libro diario, sin duplicar venta, inventario ni caja; otros medios opcionales.",
+      "routes": [
+        "POST /credit/accounts/{id}/payments",
+        "GET /credit/accounts/{id}",
+        "GET /reports/financial-summary"
+      ],
+      "tables": [
+        "credit_payments",
+        "credit_accounts",
+        "bank_transfer_receipts",
+        "bank_transfer_sale_references",
+        "quote_advance_movements",
+        "sale_payment_lines"
+      ],
+      "module_files": [
+        "src/ClientReceivablePanel.jsx",
+        "backend/private/habitual_credit.php",
+        "backend/private/bank_transfers.php"
+      ],
+      "files": [
+        "tests/qa/receivable-references.sh",
+        "tests/qa/qa01-references.sh",
+        "tests/receivableReferences.browser.mjs"
+      ]
     }
   ]
 }

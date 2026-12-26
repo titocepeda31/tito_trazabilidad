@@ -12,9 +12,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | quotes | R | backend/private/dashboard_operations.php | 30 |
 | quotes | R | backend/private/dashboard_operations.php | 33 |
 | quotes | R | backend/private/dte_dispatch_guides.php | 40 |
-| quotes | R | backend/private/habitual_credit.php | 157 |
 | quotes | R | backend/private/habitual_credit.php | 160 |
-| quotes | R | backend/private/habitual_credit.php | 166 |
+| quotes | R | backend/private/habitual_credit.php | 163 |
+| quotes | R | backend/private/habitual_credit.php | 169 |
 | quotes | R | backend/private/management_dashboard.php | 93 |
 | quotes | R | backend/private/management_dashboard.php | 95 |
 | quotes | R | backend/private/quote_mail.php | 78 |
@@ -44,7 +44,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /quotes/followups](../procesos/quotes-get-quotes-followups-146.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products](../procesos/index-post-products-242.md)
 - [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)

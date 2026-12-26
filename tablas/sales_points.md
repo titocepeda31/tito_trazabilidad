@@ -18,7 +18,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 
 ## Relaciones históricas de migraciones

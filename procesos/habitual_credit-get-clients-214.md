@@ -1,6 +1,6 @@
-# GET /credit/accounts
+# GET /clients
 
-backend/private/habitual_credit.php:248
+backend/private/habitual_credit.php:214
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,6 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| habitual_clients | R | backend/private/habitual_credit.php | 216 |
 
 ## Funciones llamadas (aproximación transitiva)
 
@@ -26,4 +27,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | credit_uf_accounts | R | backend/private/credit_uf.php | 67 |
 | credit_uf_payment_snapshots | R | backend/private/credit_uf.php | 37 |
 | habitual_clients | R | backend/private/habitual_credit.php | 76 |
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
+| users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/habitual_credit.php | 77 |

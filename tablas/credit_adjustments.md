@@ -27,14 +27,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_adjustments | R | backend/private/dte_nd_emission.php | 47 |
 | credit_adjustments | R | backend/private/dte_return_credit.php | 15 |
 | credit_adjustments | R | backend/private/habitual_credit.php | 79 |
-| credit_adjustments | R | backend/private/habitual_credit.php | 154 |
-| credit_adjustments | R | backend/private/habitual_credit.php | 169 |
+| credit_adjustments | R | backend/private/habitual_credit.php | 157 |
+| credit_adjustments | R | backend/private/habitual_credit.php | 172 |
 | credit_adjustments | R | backend/private/sales_history.php | 24 |
 
 ## Rutas candidatas
 
-- [GET /clients](../procesos/habitual_credit-get-clients-211.md)
-- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
+- [GET /clients](../procesos/habitual_credit-get-clients-214.md)
+- [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
@@ -42,7 +43,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 
 ## Relaciones históricas de migraciones

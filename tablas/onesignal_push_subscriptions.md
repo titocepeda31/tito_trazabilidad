@@ -22,7 +22,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 - [POST /account/push-subscriptions/test](../procesos/onesignal_push-post-account-push-subscriptions-test-111.md)
 - [POST /account/push-subscriptions/unregister](../procesos/onesignal_push-post-account-push-subscriptions-unregister-103.md)
 - [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
 

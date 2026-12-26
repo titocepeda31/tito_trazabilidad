@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-10.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products](../procesos/index-post-products-242.md)
 - [POST /products/import](../procesos/index-post-products-import-235.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)

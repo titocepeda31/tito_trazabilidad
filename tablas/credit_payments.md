@@ -10,7 +10,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | C | backend/private/credit_cheque_collections.php | 20 |
 | credit_payments | C | backend/private/credit_installments.php | 51 |
 | credit_payments | C | backend/private/credit_mixed_initial.php | 22 |
-| credit_payments | C | backend/private/habitual_credit.php | 454 |
+| credit_payments | C | backend/private/habitual_credit.php | 457 |
 | credit_payments | C | backend/private/quotes.php | 786 |
 | credit_payments | C | backend/private/quotes.php | 792 |
 | credit_payments | R | backend/private/bank_reconciliation.php | 51 |
@@ -34,9 +34,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | R | backend/private/credit_uf.php | 37 |
 | credit_payments | R | backend/private/dte.php | 114 |
 | credit_payments | R | backend/private/habitual_credit.php | 78 |
-| credit_payments | R | backend/private/habitual_credit.php | 154 |
-| credit_payments | R | backend/private/habitual_credit.php | 266 |
-| credit_payments | R | backend/private/habitual_credit.php | 442 |
+| credit_payments | R | backend/private/habitual_credit.php | 157 |
+| credit_payments | R | backend/private/habitual_credit.php | 269 |
+| credit_payments | R | backend/private/habitual_credit.php | 445 |
 | credit_payments | R | backend/private/monthly_collections.php | 35 |
 | credit_payments | R | backend/private/monthly_collections.php | 103 |
 | credit_payments | R | backend/private/monthly_collections.php | 120 |
@@ -44,8 +44,9 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /clients](../procesos/habitual_credit-get-clients-211.md)
-- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
+- [GET /clients](../procesos/habitual_credit-get-clients-214.md)
+- [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-191.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
@@ -55,7 +56,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)

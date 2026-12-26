@@ -1,6 +1,6 @@
-# POST /clients/commercial
+# GET /credit/installment-settings
 
-backend/private/habitual_credit.php:193
+backend/private/habitual_credit.php:274
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,9 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | C | backend/private/habitual_credit.php | 196 |
 
 ## Funciones llamadas (aproximación transitiva)
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
+| users | R | backend/private/delegated_permissions.php | 13 |

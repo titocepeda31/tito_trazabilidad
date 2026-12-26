@@ -11,13 +11,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_commercial_snapshots | R | backend/private/credit_uf.php | 22 |
 | sale_commercial_snapshots | R | backend/private/credit_uf.php | 154 |
 | sale_commercial_snapshots | R | backend/private/dte.php | 25 |
-| sale_commercial_snapshots | R | backend/private/habitual_credit.php | 263 |
+| sale_commercial_snapshots | R | backend/private/habitual_credit.php | 266 |
 | sale_commercial_snapshots | R | backend/private/quote_sale_commercial.php | 72 |
 | sale_commercial_snapshots | R | backend/private/users_sales.php | 227 |
 
 ## Rutas candidatas
 
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 

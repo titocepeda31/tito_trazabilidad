@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | serial_sale_snapshots | C | backend/private/advance_dispatches.php | 138 |
-| serial_sale_snapshots | C | backend/private/habitual_credit.php | 388 |
+| serial_sale_snapshots | C | backend/private/habitual_credit.php | 391 |
 | serial_sale_snapshots | C | backend/private/quotes.php | 748 |
 | serial_sale_snapshots | C | backend/public/index.php | 424 |
 | serial_sale_snapshots | R | backend/private/advance_dispatches.php | 133 |
@@ -30,7 +30,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)

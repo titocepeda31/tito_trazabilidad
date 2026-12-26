@@ -12,7 +12,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_units | R | backend/private/customer_returns.php | 89 |
 | serial_sale_units | R | backend/private/customer_returns.php | 95 |
 | serial_sale_units | R | backend/private/dashboard_profit.php | 51 |
-| serial_sale_units | R | backend/private/habitual_credit.php | 172 |
+| serial_sale_units | R | backend/private/habitual_credit.php | 175 |
 | serial_sale_units | R | backend/private/management_dashboard.php | 56 |
 | serial_sale_units | R | backend/private/serials.php | 80 |
 | serial_sale_units | R | backend/private/serials.php | 85 |
@@ -35,7 +35,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)

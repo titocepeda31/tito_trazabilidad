@@ -18,15 +18,16 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /clients](../procesos/habitual_credit-get-clients-211.md)
-- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
+- [GET /clients](../procesos/habitual_credit-get-clients-214.md)
+- [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /currency/uf](../procesos/currency_units-get-currency-uf-43.md)
 - [GET /currency/uf/coverage](../procesos/currency_units-get-currency-uf-coverage-47.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /currency/operation-preview](../procesos/commercial_prices-post-currency-operation-preview-91.md)
 - [POST /currency/preview](../procesos/currency_units-post-currency-preview-84.md)
 - [POST /currency/product-drafts](../procesos/product_price_drafts-post-currency-product-drafts-88.md)

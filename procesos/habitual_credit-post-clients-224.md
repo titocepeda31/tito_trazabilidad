@@ -1,6 +1,6 @@
 # POST /clients
 
-backend/private/habitual_credit.php:221
+backend/private/habitual_credit.php:224
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | C | backend/private/habitual_credit.php | 229 |
+| habitual_clients | C | backend/private/habitual_credit.php | 232 |
 
 ## Funciones llamadas (aproximación transitiva)
 

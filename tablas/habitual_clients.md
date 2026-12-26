@@ -7,8 +7,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | habitual_clients | C | backend/private/client_import.php | 63 |
-| habitual_clients | C | backend/private/habitual_credit.php | 196 |
-| habitual_clients | C | backend/private/habitual_credit.php | 229 |
+| habitual_clients | C | backend/private/habitual_credit.php | 199 |
+| habitual_clients | C | backend/private/habitual_credit.php | 232 |
 | habitual_clients | C | backend/private/pos_clients.php | 37 |
 | habitual_clients | R | backend/private/bank_transfers.php | 183 |
 | habitual_clients | R | backend/private/bank_transfers.php | 242 |
@@ -24,11 +24,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/habitual_credit.php | 76 |
 | habitual_clients | R | backend/private/habitual_credit.php | 119 |
 | habitual_clients | R | backend/private/habitual_credit.php | 121 |
-| habitual_clients | R | backend/private/habitual_credit.php | 130 |
-| habitual_clients | R | backend/private/habitual_credit.php | 206 |
-| habitual_clients | R | backend/private/habitual_credit.php | 213 |
-| habitual_clients | R | backend/private/habitual_credit.php | 243 |
-| habitual_clients | R | backend/private/habitual_credit.php | 302 |
+| habitual_clients | R | backend/private/habitual_credit.php | 133 |
+| habitual_clients | R | backend/private/habitual_credit.php | 209 |
+| habitual_clients | R | backend/private/habitual_credit.php | 216 |
+| habitual_clients | R | backend/private/habitual_credit.php | 246 |
+| habitual_clients | R | backend/private/habitual_credit.php | 305 |
 | habitual_clients | R | backend/private/monthly_collections.php | 35 |
 | habitual_clients | R | backend/private/pilot_setup.php | 35 |
 | habitual_clients | R | backend/private/pos_clients.php | 21 |
@@ -53,14 +53,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/traceability.php | 76 |
 | habitual_clients | R | backend/private/warranties.php | 96 |
 | habitual_clients | R | backend/public/index.php | 415 |
-| habitual_clients | U | backend/private/habitual_credit.php | 204 |
-| habitual_clients | U | backend/private/habitual_credit.php | 241 |
+| habitual_clients | U | backend/private/habitual_credit.php | 207 |
+| habitual_clients | U | backend/private/habitual_credit.php | 244 |
 
 ## Rutas candidatas
 
-- [GET /clients](../procesos/habitual_credit-get-clients-211.md)
+- [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
-- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
@@ -77,12 +77,12 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
-- [POST /clients](../procesos/habitual_credit-post-clients-221.md)
-- [POST /clients/commercial](../procesos/habitual_credit-post-clients-commercial-193.md)
+- [POST /clients](../procesos/habitual_credit-post-clients-224.md)
+- [POST /clients/commercial](../procesos/habitual_credit-post-clients-commercial-196.md)
 - [POST /clients/import](../procesos/client_import-post-clients-import-53.md)
 - [POST /clients/import/preview](../procesos/client_import-post-clients-import-preview-41.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)

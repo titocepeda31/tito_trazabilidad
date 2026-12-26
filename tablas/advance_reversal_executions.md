@@ -17,7 +17,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /products/import](../procesos/index-post-products-import-235.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)

@@ -10,7 +10,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_dispatches | R | backend/private/dte_dispatch_guides.php | 40 |
 | quote_dispatches | R | backend/private/dte_dispatch_guides.php | 65 |
 | quote_dispatches | R | backend/private/dte_dispatch_guides.php | 70 |
-| quote_dispatches | R | backend/private/habitual_credit.php | 166 |
+| quote_dispatches | R | backend/private/habitual_credit.php | 169 |
 | quote_dispatches | R | backend/private/quotes.php | 109 |
 | quote_dispatches | R | backend/private/quotes.php | 257 |
 | quote_dispatches | R | backend/private/quotes.php | 618 |

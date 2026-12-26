@@ -9,7 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_return_assessments | C | backend/private/customer_returns.php | 77 |
 | customer_return_assessments | R | backend/private/customer_returns.php | 23 |
 | customer_return_assessments | R | backend/private/customer_returns.php | 59 |
-| customer_return_assessments | R | backend/private/habitual_credit.php | 178 |
+| customer_return_assessments | R | backend/private/habitual_credit.php | 181 |
 
 ## Rutas candidatas
 

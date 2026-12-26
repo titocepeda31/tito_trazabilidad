@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /service/held-units](../procesos/service_cases-get-service-held-units-115.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

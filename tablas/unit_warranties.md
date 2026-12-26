@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
 - [POST /service/warranties](../procesos/service_cases-post-service-warranties-261.md)

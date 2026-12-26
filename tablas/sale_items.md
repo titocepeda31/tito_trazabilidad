@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sale_items | C | backend/private/habitual_credit.php | 393 |
+| sale_items | C | backend/private/habitual_credit.php | 396 |
 | sale_items | C | backend/private/quotes.php | 753 |
 | sale_items | C | backend/public/index.php | 429 |
 | sale_items | R | backend/private/advance_dispatches.php | 87 |
@@ -31,8 +31,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/dte.php | 130 |
 | sale_items | R | backend/private/dte_dispatch_guides.php | 47 |
 | sale_items | R | backend/private/dte_sale_test.php | 121 |
-| sale_items | R | backend/private/habitual_credit.php | 169 |
 | sale_items | R | backend/private/habitual_credit.php | 172 |
+| sale_items | R | backend/private/habitual_credit.php | 175 |
 | sale_items | R | backend/private/inventory_reports.php | 65 |
 | sale_items | R | backend/private/inventory_reports.php | 75 |
 | sale_items | R | backend/private/inventory_reports.php | 88 |
@@ -52,7 +52,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

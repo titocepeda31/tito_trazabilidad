@@ -32,10 +32,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/dte_sale_test.php | 121 |
 | products | R | backend/private/dte_tax.php | 110 |
 | products | R | backend/private/dte_tax.php | 128 |
-| products | R | backend/private/habitual_credit.php | 146 |
-| products | R | backend/private/habitual_credit.php | 169 |
+| products | R | backend/private/habitual_credit.php | 149 |
 | products | R | backend/private/habitual_credit.php | 172 |
-| products | R | backend/private/habitual_credit.php | 336 |
+| products | R | backend/private/habitual_credit.php | 175 |
+| products | R | backend/private/habitual_credit.php | 339 |
 | products | R | backend/private/import_products.php | 145 |
 | products | R | backend/private/import_products.php | 167 |
 | products | R | backend/private/inventory_reports.php | 18 |
@@ -164,7 +164,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [GET /warranties/policies](../procesos/warranties-get-warranties-policies-122.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /currency/operation-preview](../procesos/commercial_prices-post-currency-operation-preview-91.md)
 - [POST /currency/product-drafts](../procesos/product_price_drafts-post-currency-product-drafts-88.md)
 - [POST /currency/product-drafts/preview](../procesos/product_price_drafts-post-currency-product-drafts-preview-83.md)

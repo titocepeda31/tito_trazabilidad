@@ -734,13 +734,13 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — 1 candidatos
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — 17 candidatos
 - [POST /dte/tax/products](procesos/dte_tax-post-dte-tax-products-114.md) — 17 candidatos
-- [GET /clients](procesos/habitual_credit-get-clients-211.md) — 17 candidatos
-- [GET /clients/commercial](procesos/habitual_credit-get-clients-commercial-108.md) — 1 candidatos
-- [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-248.md) — 17 candidatos
-- [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-271.md) — 6 candidatos
-- [POST /clients](procesos/habitual_credit-post-clients-221.md) — 1 candidatos
-- [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-193.md) — 1 candidatos
-- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-274.md) — 74 candidatos
+- [GET /clients](procesos/habitual_credit-get-clients-214.md) — 17 candidatos
+- [GET /clients/commercial](procesos/habitual_credit-get-clients-commercial-108.md) — 17 candidatos
+- [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-251.md) — 17 candidatos
+- [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-274.md) — 6 candidatos
+- [POST /clients](procesos/habitual_credit-post-clients-224.md) — 1 candidatos
+- [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-196.md) — 1 candidatos
+- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-277.md) — 74 candidatos
 - [GET /health](procesos/index-get-health-171.md) — 0 candidatos; sin cobertura detectada
 - [GET /me](procesos/index-get-me-219.md) — 1 candidatos
 - [GET /products](procesos/index-get-products-228.md) — 17 candidatos

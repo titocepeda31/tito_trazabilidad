@@ -19,8 +19,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | R | backend/private/advance_reversals.php | 34 |
 | serial_reservations | R | backend/private/client_commercial_summary.php | 36 |
 | serial_reservations | R | backend/private/dashboard_operations.php | 33 |
-| serial_reservations | R | backend/private/habitual_credit.php | 160 |
 | serial_reservations | R | backend/private/habitual_credit.php | 163 |
+| serial_reservations | R | backend/private/habitual_credit.php | 166 |
 | serial_reservations | R | backend/private/management_dashboard.php | 47 |
 | serial_reservations | R | backend/private/management_dashboard.php | 95 |
 | serial_reservations | R | backend/private/quotes.php | 107 |
@@ -50,7 +50,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /products/import](../procesos/index-post-products-import-235.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)

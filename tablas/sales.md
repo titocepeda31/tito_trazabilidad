@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sales | C | backend/private/habitual_credit.php | 380 |
+| sales | C | backend/private/habitual_credit.php | 383 |
 | sales | C | backend/private/quotes.php | 745 |
 | sales | C | backend/public/index.php | 420 |
 | sales | R | backend/private/advance_dispatches.php | 78 |
@@ -72,11 +72,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/dte_sale_test.php | 106 |
 | sales | R | backend/private/dte_sale_test.php | 154 |
 | sales | R | backend/private/dte_sale_test.php | 203 |
-| sales | R | backend/private/habitual_credit.php | 166 |
 | sales | R | backend/private/habitual_credit.php | 169 |
 | sales | R | backend/private/habitual_credit.php | 172 |
 | sales | R | backend/private/habitual_credit.php | 175 |
 | sales | R | backend/private/habitual_credit.php | 178 |
+| sales | R | backend/private/habitual_credit.php | 181 |
 | sales | R | backend/private/inventory_reports.php | 65 |
 | sales | R | backend/private/inventory_reports.php | 75 |
 | sales | R | backend/private/inventory_reports.php | 88 |
@@ -122,7 +122,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | U | backend/private/catalog_maintenance.php | 116 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 292 |
-| sales | U | backend/private/habitual_credit.php | 383 |
+| sales | U | backend/private/habitual_credit.php | 386 |
 | sales | U | backend/private/quotes.php | 769 |
 | sales | U | backend/public/index.php | 485 |
 
@@ -147,7 +147,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)

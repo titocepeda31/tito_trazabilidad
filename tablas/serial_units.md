@@ -15,8 +15,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_units | R | backend/private/customer_returns.php | 122 |
 | serial_units | R | backend/private/dashboard_operations.php | 37 |
 | serial_units | R | backend/private/dashboard_profit.php | 52 |
-| serial_units | R | backend/private/habitual_credit.php | 146 |
-| serial_units | R | backend/private/habitual_credit.php | 172 |
+| serial_units | R | backend/private/habitual_credit.php | 149 |
+| serial_units | R | backend/private/habitual_credit.php | 175 |
 | serial_units | R | backend/private/management_dashboard.php | 45 |
 | serial_units | R | backend/private/management_dashboard.php | 56 |
 | serial_units | R | backend/private/pilot_setup.php | 37 |
@@ -87,7 +87,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /traceability/units](../procesos/traceability-get-traceability-units-48.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
 - [POST /sales](../procesos/index-post-sales-310.md)

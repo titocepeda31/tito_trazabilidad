@@ -15,8 +15,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/cash_register.php | 319 |
 | warehouses | R | backend/private/dashboard_operations.php | 33 |
 | warehouses | R | backend/private/dte_dispatch_guides.php | 40 |
-| warehouses | R | backend/private/habitual_credit.php | 163 |
 | warehouses | R | backend/private/habitual_credit.php | 166 |
+| warehouses | R | backend/private/habitual_credit.php | 169 |
 | warehouses | R | backend/private/import_products.php | 133 |
 | warehouses | R | backend/private/import_products.php | 136 |
 | warehouses | R | backend/private/management_dashboard.php | 32 |
@@ -111,7 +111,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
 - [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /products/import](../procesos/index-post-products-import-235.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)

@@ -41,9 +41,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/discount_approvals.php | 104 |
 | users | R | backend/private/discount_approvals.php | 148 |
 | users | R | backend/private/habitual_credit.php | 77 |
-| users | R | backend/private/habitual_credit.php | 154 |
 | users | R | backend/private/habitual_credit.php | 157 |
-| users | R | backend/private/habitual_credit.php | 266 |
+| users | R | backend/private/habitual_credit.php | 160 |
+| users | R | backend/private/habitual_credit.php | 269 |
 | users | R | backend/private/inventory_reports.php | 18 |
 | users | R | backend/private/inventory_reports.php | 35 |
 | users | R | backend/private/inventory_reports.php | 62 |
@@ -110,14 +110,15 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-415.md)
 - [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
-- [GET /clients](../procesos/habitual_credit-get-clients-211.md)
+- [GET /clients](../procesos/habitual_credit-get-clients-214.md)
+- [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /clients/import/batches](../procesos/client_import-get-clients-import-batches-48.md)
 - [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
-- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-248.md)
+- [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /credit/approvals](../procesos/credit_approvals-get-credit-approvals-33.md)
 - [GET /credit/approvals/mine/{rid}](../procesos/credit_approvals-get-credit-approvals-mine-rid-39.md)
-- [GET /credit/installment-settings](../procesos/habitual_credit-get-credit-installment-settings-271.md)
+- [GET /credit/installment-settings](../procesos/habitual_credit-get-credit-installment-settings-274.md)
 - [GET /incidents](../procesos/qa_incidents-get-incidents-30.md)
 - [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-29.md)
 - [GET /inventory/creations](../procesos/product_creations-get-inventory-creations-23.md)
@@ -149,7 +150,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
 - [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)

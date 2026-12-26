@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | quote_followups | C | backend/private/quotes.php | 183 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |
-| quote_followups | R | backend/private/habitual_credit.php | 157 |
+| quote_followups | R | backend/private/habitual_credit.php | 160 |
 | quote_followups | R | backend/private/management_dashboard.php | 96 |
 | quote_followups | R | backend/private/quotes.php | 159 |
 | quote_followups | R | backend/private/quotes.php | 178 |

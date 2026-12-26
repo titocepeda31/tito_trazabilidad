@@ -12,7 +12,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_reversals | R | backend/private/customer_returns.php | 94 |
 | serial_sale_reversals | R | backend/private/customer_returns.php | 122 |
 | serial_sale_reversals | R | backend/private/dashboard_profit.php | 48 |
-| serial_sale_reversals | R | backend/private/habitual_credit.php | 172 |
+| serial_sale_reversals | R | backend/private/habitual_credit.php | 175 |
 | serial_sale_reversals | R | backend/private/management_dashboard.php | 56 |
 | serial_sale_reversals | R | backend/private/serials.php | 80 |
 | serial_sale_reversals | R | backend/private/serials.php | 90 |

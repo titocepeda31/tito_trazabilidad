@@ -1,6 +1,6 @@
 # POST /credit/sales
 
-backend/private/habitual_credit.php:274
+backend/private/habitual_credit.php:277
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,16 +8,16 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| credit_accounts | C | backend/private/habitual_credit.php | 401 |
-| credit_accounts | R | backend/private/habitual_credit.php | 305 |
-| credit_sale_approvals | C | backend/private/habitual_credit.php | 372 |
-| credit_sale_approvals | U | backend/private/habitual_credit.php | 406 |
-| habitual_clients | R | backend/private/habitual_credit.php | 302 |
-| products | R | backend/private/habitual_credit.php | 336 |
-| sale_items | C | backend/private/habitual_credit.php | 393 |
-| sales | C | backend/private/habitual_credit.php | 380 |
-| sales | U | backend/private/habitual_credit.php | 383 |
-| serial_sale_snapshots | C | backend/private/habitual_credit.php | 388 |
+| credit_accounts | C | backend/private/habitual_credit.php | 404 |
+| credit_accounts | R | backend/private/habitual_credit.php | 308 |
+| credit_sale_approvals | C | backend/private/habitual_credit.php | 375 |
+| credit_sale_approvals | U | backend/private/habitual_credit.php | 409 |
+| habitual_clients | R | backend/private/habitual_credit.php | 305 |
+| products | R | backend/private/habitual_credit.php | 339 |
+| sale_items | C | backend/private/habitual_credit.php | 396 |
+| sales | C | backend/private/habitual_credit.php | 383 |
+| sales | U | backend/private/habitual_credit.php | 386 |
+| serial_sale_snapshots | C | backend/private/habitual_credit.php | 391 |
 
 ## Funciones llamadas (aproximación transitiva)
 

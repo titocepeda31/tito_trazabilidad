@@ -35,8 +35,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/dte_nd_emission.php | 47 |
 | customer_returns | R | backend/private/dte_return_credit.php | 12 |
 | customer_returns | R | backend/private/dte_sale_test.php | 120 |
-| customer_returns | R | backend/private/habitual_credit.php | 169 |
-| customer_returns | R | backend/private/habitual_credit.php | 175 |
+| customer_returns | R | backend/private/habitual_credit.php | 172 |
+| customer_returns | R | backend/private/habitual_credit.php | 178 |
 | customer_returns | R | backend/private/mixed_refunds.php | 11 |
 | customer_returns | R | backend/private/monthly_collections.php | 99 |
 | customer_returns | R | backend/private/monthly_collections.php | 100 |
@@ -58,7 +58,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /returns](../procesos/customer_returns-get-returns-13.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
-- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-274.md)
+- [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)

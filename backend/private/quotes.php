@@ -142,6 +142,31 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
             $db->commit();return respond($response,['ok'=>true,'movement_id'=>$id],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
+    // Recordatorios calculados al consultar; no crean tareas ni cambian estados.
+    $group->get('/quotes/agenda',static function(Request $request,Response $response): Response {
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();
+        $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
+        $filter=$p['filter']??'all';
+        if($page===false||!in_array($filter,['all','expired','soon','awaiting'],true))fail('Filtro inválido.',422);
+        $today=quoteToday();
+        $soon=(new DateTimeImmutable($today,new DateTimeZone('America/Santiago')))->modify('+3 days')->format('Y-m-d');
+        // Las aceptadas solo requieren recordatorio si su vigencia está por terminar o terminó.
+        $where=" WHERE q.business_id=? AND q.converted_sale_id IS NULL AND (q.status='sent' OR (q.status='accepted' AND q.valid_until<=?))";
+        $params=[$biz,$soon];
+        if($filter==='expired'){$where.=' AND q.valid_until<?';$params[]=$today;}
+        elseif($filter==='soon'){$where.=' AND q.valid_until BETWEEN ? AND ?';$params[]=$today;$params[]=$soon;}
+        elseif($filter==='awaiting'){$where.=" AND q.status='sent' AND q.valid_until>?";$params[]=$soon;}
+        $offset=($page-1)*25;
+        $s=db()->prepare("SELECT q.id,q.client_id,q.customer_name,q.status,q.valid_until,q.total_clp FROM quotes q".$where." ORDER BY q.valid_until ASC,q.id ASC LIMIT 26 OFFSET ".$offset);
+        $s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
+        $more=count($rows)>25;
+        $rows=array_slice($rows,0,25);
+        foreach($rows as &$row){
+            $row['reason']=$row['valid_until']<$today?'expired':($row['valid_until']<=$soon?'soon':'awaiting');
+        }
+        unset($row);
+        return respond($response,['rows'=>$rows,'more'=>$more,'page'=>$page,'today'=>$today,'soon_until'=>$soon]);
+    });
     // Agenda comercial: solo administradores de la empresa en esta fase.
     $group->get('/quotes/followups',static function(Request $request,Response $response): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();$p=$request->getQueryParams();

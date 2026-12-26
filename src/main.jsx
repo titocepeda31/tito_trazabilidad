@@ -21,6 +21,7 @@ import InventoryHistory from './InventoryHistory.jsx';
 import ProductLife from './ProductLife.jsx';
 import ProductsPricesPanel from './ProductsPricesPanel.jsx';
 import QuotesPanel from './QuotesPanel.jsx';
+import QuoteFollowupsPanel from './QuoteFollowupsPanel.jsx';
 import SaleDraftReview from './SaleDraftReview.jsx';
 import MixedPaymentPreview from './MixedPaymentPreview.jsx';
 import CreditAlertsIndicator from './CreditAlertsIndicator.jsx';
@@ -99,6 +100,7 @@ const menu = [
   { key: 'servicio', label: 'Servicio técnico', ico: '⚒' },
   { key: 'clientes', label: 'Clientes', ico: '♧' },
   { key: 'cotizaciones', label: 'Cotizar', ico: '▤' },
+  { key: 'agenda', label: 'Agenda comercial', ico: '◷' },
   { key: 'aprobaciones', label: 'Autorizaciones', ico: '✓' },
   { key: 'organizacion', label: 'Empresas y sucursales', ico: '▦' },
   { key: 'correo', label: 'Correo electrónico', ico: '✉' },
@@ -126,6 +128,7 @@ const menuGroups = [
       "vender",
       "ventas",
       "cotizaciones",
+      "agenda",
       "clientes",
       "aprobaciones",
       "dte"
@@ -183,7 +186,7 @@ const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
 function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
 
 const menuSearchAliases={
- inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',correo:'smtp correo email remitente configuración',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
+ inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',agenda:'seguimiento cotizacion vencimiento tareas comerciales',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',correo:'smtp correo email remitente configuración',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
 };
 function normalizeMenuSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function filterMenuGroups(groups,query){
@@ -435,11 +438,11 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['productos','ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['productos','agenda','ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
-  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
+  function selectMenuModule(key){if(key==='cotizaciones'&&!quoteResume&&page!=='cotizaciones')setManagementTarget(null);if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -528,8 +531,9 @@ function App() {
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify} initialCase={managementTarget?.page==='servicio'?managementTarget.id:null}/>}
         {page==='devoluciones' && <ReturnsPanel isAdmin={isAdmin} actorId={Number(user?.id)} permissions={staffPermissions} documentScope={String(user?.business_id)+':'+String(user?.id)} sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel initialAlerts={managementTarget?.page==='clientes'&&managementTarget.alerts?managementTarget:null} initialCollection={managementTarget?.page==='clientes'?managementTarget.id:null} request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
+        {page==='agenda'&&isAdmin&&<QuoteFollowupsPanel key={user?.business_id} request={request} notify={notify} backLabel="Volver a cotizaciones" onBack={()=>{if(!quoteResume)setManagementTarget(null);setPage('cotizaciones');}} onQuote={id=>{if(quoteResume){notify('Retoma primero la conversión pendiente de tu cotización.','error');setPage('cotizaciones');return;}setManagementTarget({page:'cotizaciones',id,fromAgenda:true});setPage('cotizaciones');}}/>}
         {page==='caja'&&quoteResume&&<section className="panel pad formstack"><p>La conversión de tu cotización está pendiente. Abre la caja y retoma la operación.</p><button type="button" className="primary" onClick={()=>setPage('cotizaciones')}>Retomar cotización</button></section>}
-        {(isAdmin||(user?.role==='cashier'&&!user?.custom_role))&&<div hidden={page!=='cotizaciones'}>{(page==='cotizaciones'||quoteResume)&&<QuotesPanel operationScope={String(user?.business_id)+':'+String(user?.id)} initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>{setQuoteResume(false);return refresh(true);}} businessName={user?.business_name||'Tito POS'} staffMode={!isAdmin} onOpenCash={()=>{setQuoteResume(true);goCash('turns');}}/>}</div>}
+        {(isAdmin||(user?.role==='cashier'&&!user?.custom_role))&&<div hidden={page!=='cotizaciones'}>{(page==='cotizaciones'||quoteResume)&&<QuotesPanel operationScope={String(user?.business_id)+':'+String(user?.id)} initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} onBackToAgenda={isAdmin&&managementTarget?.fromAgenda?()=>{setManagementTarget(null);setQuoteResume(false);setPage('agenda');}:undefined} onOpenAgenda={isAdmin?()=>setPage('agenda'):undefined} products={products} request={request} notify={notify} onSale={()=>{setQuoteResume(false);return refresh(true);}} businessName={user?.business_name||'Tito POS'} staffMode={!isAdmin} onOpenCash={()=>{setQuoteResume(true);goCash('turns');}}/>}</div>}
         {page==='aprobaciones' && (isAdmin||canApproveDiscounts) && <section className="approvals-module">
           <div className="section-intro"><div><p className="eyebrow">SUPERVISIÓN</p><h2>Autorizaciones</h2><p className="muted">{isAdmin?'Solicitudes de descuento y crédito, y su historial.':'Solicitudes de descuento y su historial.'}</p></div></div>
           <SectionNav label="Secciones de autorizaciones">

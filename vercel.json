@@ -14,7 +14,8 @@
       "pilot-external-invoice-xml": false,
       "pilot-dte-sales-review": false,
       "rt003-pos-anticipado-pruebas": false,
-      "fix/144-financial-movements": false
+      "fix/144-financial-movements": false,
+      "fix/129-quote-agenda": false
     }
   }
 }

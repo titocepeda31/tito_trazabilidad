@@ -1,4 +1,4 @@
-.finance-movement-panel{border-top:1px solid var(--border,#dce2e8);margin-top:12px;min-width:0}
+.finance-movement-panel{background:#fff;border:1px solid var(--border,#dce2e8);border-radius:12px;margin:16px;padding:20px;min-width:0;box-shadow:0 2px 8px #13233006}
 .finance-movement-heading h4{margin:0 0 4px}
 .finance-movement-heading p{margin:0 0 12px}
 .finance-movement-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(135px,1fr) minmax(135px,1fr) auto;align-items:end;gap:10px}
@@ -29,3 +29,9 @@
 .finance-movement-totals>span:last-child strong{color:var(--primary,#047857)}
 @media(max-width:1000px){.finance-movement-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-movement-actions{justify-content:flex-end}}
 @media(max-width:580px){.finance-movement-filters,.finance-movement-totals{grid-template-columns:minmax(0,1fr)}.finance-movement-actions button{flex:1}}
+
+/* Keep the entire movement section framed, including empty states and notes. */
+.finance-movement-panel>.helper{margin:12px 0 0;line-height:1.6;overflow-wrap:anywhere}
+.finance-movement-panel>.helper:last-child{padding-top:14px;border-top:1px solid var(--border,#dce2e8);font-size:.85rem}
+.finance-movement-pages{padding-top:12px;border-top:1px solid var(--border,#dce2e8)}
+@media(max-width:580px){.finance-movement-panel{margin:12px;padding:14px}.finance-movement-pages{gap:8px}.finance-movement-pages span{font-size:.85rem}}

@@ -11,3 +11,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-05 | P0 | Cotizaciones | tabla candidata: quote_events; tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | tabla candidata: quote_events; tabla candidata: quotes |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quote_events; tabla candidata: quotes |
+| COT-129 | P0 | Agenda comercial | tabla candidata: quotes |

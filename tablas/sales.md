@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | sales | C | backend/private/habitual_credit.php | 383 |
-| sales | C | backend/private/quotes.php | 745 |
+| sales | C | backend/private/quotes.php | 770 |
 | sales | C | backend/public/index.php | 420 |
 | sales | R | backend/private/advance_dispatches.php | 78 |
 | sales | R | backend/private/advance_dispatches.php | 260 |
@@ -93,7 +93,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/monthly_collections.php | 115 |
 | sales | R | backend/private/monthly_collections.php | 116 |
 | sales | R | backend/private/product_families.php | 19 |
-| sales | R | backend/private/quotes.php | 257 |
+| sales | R | backend/private/quotes.php | 282 |
 | sales | R | backend/private/remote_discount_requests.php | 268 |
 | sales | R | backend/private/return_authorizations.php | 88 |
 | sales | R | backend/private/sales_history.php | 14 |
@@ -123,7 +123,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 292 |
 | sales | U | backend/private/habitual_credit.php | 386 |
-| sales | U | backend/private/quotes.php | 769 |
+| sales | U | backend/private/quotes.php | 794 |
 | sales | U | backend/public/index.php | 485 |
 
 ## Rutas candidatas

@@ -8,13 +8,13 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | quote_events | C | backend/private/quotes.php | 51 |
 | quote_events | R | backend/private/quotes.php | 65 |
-| quote_events | R | backend/private/quotes.php | 244 |
-| quote_events | R | backend/private/quotes.php | 627 |
+| quote_events | R | backend/private/quotes.php | 269 |
+| quote_events | R | backend/private/quotes.php | 652 |
 
 ## Rutas candidatas
 
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
-- [POST /quotes](../procesos/quotes-post-quotes-270.md)
+- [POST /quotes](../procesos/quotes-post-quotes-295.md)
 
 ## Relaciones históricas de migraciones
 

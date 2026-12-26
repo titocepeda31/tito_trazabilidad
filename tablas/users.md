@@ -63,11 +63,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/qa_incidents.php | 35 |
 | users | R | backend/private/qa_incidents.php | 45 |
 | users | R | backend/private/qa_incidents.php | 46 |
-| users | R | backend/private/quotes.php | 159 |
-| users | R | backend/private/quotes.php | 161 |
-| users | R | backend/private/quotes.php | 182 |
-| users | R | backend/private/quotes.php | 233 |
-| users | R | backend/private/quotes.php | 244 |
+| users | R | backend/private/quotes.php | 184 |
+| users | R | backend/private/quotes.php | 186 |
+| users | R | backend/private/quotes.php | 207 |
+| users | R | backend/private/quotes.php | 258 |
+| users | R | backend/private/quotes.php | 269 |
 | users | R | backend/private/receipts.php | 55 |
 | users | R | backend/private/receipts.php | 63 |
 | users | R | backend/private/remote_discount_requests.php | 78 |
@@ -127,7 +127,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /organization](../procesos/organization-get-organization-41.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
-- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-146.md)
+- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-171.md)
 - [GET /receipts](../procesos/receipts-get-receipts-52.md)
 - [GET /reports/financial-movements](../procesos/credit_operations-get-reports-financial-movements-257.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)

@@ -16,4 +16,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-05 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes |
+| COT-129 | P0 | Agenda comercial | ruta matriz QA; tabla candidata: quote_followups; tabla candidata: quotes |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

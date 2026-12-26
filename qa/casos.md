@@ -117,6 +117,10 @@ P0: Historial compartido/paginado por empresa, alerta de caja cerrada y retorno;
 
 P0: Conversión contado/mixto con piloto existente, crédito interno pie único/cuotas/autorización individual, suma y referencias únicas, idempotencia, comisión original y caja operador sin duplicados.
 
+## COT-129 — Agenda comercial
+
+P0: Seguimiento automático de cotizaciones enviadas sin respuesta y próximas a vencer/vencidas; día Chile y umbral tres días; filtros, paginación, separación de gestiones manuales, permisos/empresa y lectura sin efectos. Acceso directo administrativo y regreso desde el detalle.
+
 ## COT-UI-130 — Cotizaciones UI
 
 UI: Escritorio aprovecha ancho: columnas de conversión/seguimiento, formularios de vendedor/correo, móvil sin desbordamiento y menú retráctil; sin cambios funcionales de pagos/crédito.

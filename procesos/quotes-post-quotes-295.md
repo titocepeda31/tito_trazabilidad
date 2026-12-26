@@ -1,6 +1,6 @@
 # POST /quotes
 
-backend/private/quotes.php:270
+backend/private/quotes.php:295
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,13 +8,13 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/private/quotes.php | 318 |
-| products | R | backend/private/quotes.php | 325 |
-| quote_items | C | backend/private/quotes.php | 326 |
-| quotes | C | backend/private/quotes.php | 322 |
-| quotes | R | backend/private/quotes.php | 310 |
-| quotes | R | backend/private/quotes.php | 360 |
-| quotes | U | backend/private/quotes.php | 354 |
+| habitual_clients | R | backend/private/quotes.php | 343 |
+| products | R | backend/private/quotes.php | 350 |
+| quote_items | C | backend/private/quotes.php | 351 |
+| quotes | C | backend/private/quotes.php | 347 |
+| quotes | R | backend/private/quotes.php | 335 |
+| quotes | R | backend/private/quotes.php | 385 |
+| quotes | U | backend/private/quotes.php | 379 |
 
 ## Funciones llamadas (aproximación transitiva)
 

@@ -17,7 +17,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /currency/operation-preview](../procesos/commercial_prices-post-currency-operation-preview-91.md)
 - [POST /products](../procesos/index-post-products-242.md)
 - [POST /products/import](../procesos/index-post-products-import-235.md)
-- [POST /quotes](../procesos/quotes-post-quotes-270.md)
+- [POST /quotes](../procesos/quotes-post-quotes-295.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)

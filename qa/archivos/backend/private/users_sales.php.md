@@ -20,6 +20,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-05 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-06 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo); tabla candidata: quotes; tabla candidata: sale_commission_snapshots; tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes; tabla candidata: sale_commission_snapshots; tabla candidata: sales |
+| COT-129 | P0 | Agenda comercial | tabla candidata: quotes |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

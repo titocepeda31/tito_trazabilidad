@@ -6,20 +6,20 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quote_items | C | backend/private/quotes.php | 326 |
-| quote_items | C | backend/private/quotes.php | 411 |
-| quote_items | D | backend/private/quotes.php | 410 |
+| quote_items | C | backend/private/quotes.php | 351 |
+| quote_items | C | backend/private/quotes.php | 436 |
+| quote_items | D | backend/private/quotes.php | 435 |
 | quote_items | R | backend/private/commercial_prices.php | 37 |
 | quote_items | R | backend/private/quote_mail.php | 47 |
-| quote_items | R | backend/private/quotes.php | 239 |
-| quote_items | R | backend/private/quotes.php | 393 |
-| quote_items | R | backend/private/quotes.php | 469 |
-| quote_items | R | backend/private/quotes.php | 658 |
+| quote_items | R | backend/private/quotes.php | 264 |
+| quote_items | R | backend/private/quotes.php | 418 |
+| quote_items | R | backend/private/quotes.php | 494 |
+| quote_items | R | backend/private/quotes.php | 683 |
 
 ## Rutas candidatas
 
 - [POST /products](../procesos/index-post-products-242.md)
-- [POST /quotes](../procesos/quotes-post-quotes-270.md)
+- [POST /quotes](../procesos/quotes-post-quotes-295.md)
 
 ## Relaciones históricas de migraciones
 

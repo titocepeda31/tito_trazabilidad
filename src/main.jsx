@@ -19,6 +19,7 @@ import PosCustomerRut from './PosCustomerRut.jsx';
 import ReceiptsPanel from './receipts.jsx';
 import InventoryHistory from './InventoryHistory.jsx';
 import ProductLife from './ProductLife.jsx';
+import ProductsPricesPanel from './ProductsPricesPanel.jsx';
 import QuotesPanel from './QuotesPanel.jsx';
 import SaleDraftReview from './SaleDraftReview.jsx';
 import MixedPaymentPreview from './MixedPaymentPreview.jsx';
@@ -81,6 +82,7 @@ const menu = [
   { key: 'inicio', label: 'Inicio', ico: '▦' },
   { key: 'incidencias', label: 'Incidencias', ico: '!' },
   { key: 'preparacion', label: 'Puesta en marcha', ico: '✓' },
+  { key: 'productos', label: 'Productos / Precios', ico: '＄' },
   { key: 'inventario', label: 'Inventario', ico: '▤' },
   { key: 'importar', label: 'Importar', ico: '⇧' },
   { key: 'etiquetas', label: 'Etiquetas', ico: '▤' },
@@ -141,6 +143,7 @@ const menuGroups = [
     "key": "inventory",
     "label": "Inventario y compras",
     "keys": [
+      "productos",
       "inventario",
       "recepciones",
       "bodegas",
@@ -432,7 +435,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['productos','ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
@@ -479,7 +482,8 @@ function App() {
           {isAdmin&&<FinancialSummary request={request} notify={notify}/>}
           <section className="panel"><div className="panel-heading"><div><h3>Atención al inventario</h3><p>Productos con cinco unidades o menos</p></div><button className="text-button" onClick={()=>setPage('inventario')}>Ver inventario →</button></div>{!loaded ? <Empty text="Cargando productos…"/> : critical.length===0 ? <Empty text="No se detecta stock bajo en el listado actual."/> : <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Código</th><th>Stock</th></tr></thead><tbody>{critical.slice(0,8).map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td className="mono">{p.sku||p.barcode}</td><td><span className="pill amber">{qtyFormat(p.stock_qty)} {p.sale_unit}</span></td></tr>)}</tbody></table></div>}</section>
         </>}
-        {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} />}
+        {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} onOpenProduct={()=>setPage('productos')} />}
+        {page==='productos' && isAdmin && <ProductsPricesPanel key={String(user?.business_id)+':'+String(user?.id)} request={request} onChange={()=>refresh(false)} notify={notify} canManage={isAdmin}/>}
         {page==='auditoria' && isAdmin && <InventoryHistory request={request} notify={notify} products={products} onBack={()=>setPage('inventario')} />}
         {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage} initialSale={dteSaleId} initialIssue={dteIssue}/>}
         {page==='incidencias' && isAdmin && <IncidentsPanel request={request}/>}
@@ -544,11 +548,10 @@ function App() {
 }
 function Stat({ label, value, detail, ico, warning }) { return <div className="stat-card"><div className="stat-head"><span>{label}</span><span className={'stat-icon '+(warning?'warn':'')}>{ico}</span></div><strong>{value}</strong><small>{detail}</small></div>; }
 function Empty({text}) { return <div className="empty">{text}</div>; }
-function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
+function Inventory({products,request,onChange,notify,canManage,onOpenHistory,onOpenProduct}) {
   const [lifeProduct,setLifeProduct]=useState(null);
-  const [commercialSettings,setCommercialSettings]=useState(null),[commercialSettingsError,setCommercialSettingsError]=useState('');
-  useEffect(()=>{if(!canManage)return;let active=true;request('/currency/settings').then(r=>{if(active)setCommercialSettings({...r.settings,commercial_enabled:r.catalog_commercial_enabled===true});}).catch(e=>{if(active)setCommercialSettingsError(e.message);});return()=>{active=false;};},[request,canManage]);
-  const [query,setQuery]=useState(''); const [showNew,setShowNew]=useState(false); const [adjust,setAdjust]=useState(null); const [edit,setEdit]=useState(null); const [saving,setSaving]=useState(false);
+  const [catalogProduct,setCatalogProduct]=useState(null);
+  const [query,setQuery]=useState(''); const [adjust,setAdjust]=useState(null); const [saving,setSaving]=useState(false);
   const [stockView,setStockView]=useState('all'); const [stockOrder,setStockOrder]=useState('name'); const [inventoryPage,setInventoryPage]=useState(1);
   const [localById,setLocalById]=useState(null);
   const [locationById,setLocationById]=useState({});
@@ -595,31 +598,6 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
   const inventoryPageData=pageSlice(visible,inventoryPage,30);
   const zeroStockCount=products.filter(p=>stockFor(p)<=0).length;
   useEffect(()=>setInventoryPage(1),[query,stockView,stockOrder,stockLocation]);
-  async function add(e) {
-    e.preventDefault(); const f=new FormData(e.currentTarget); setSaving(true);
-    try { await request('/products',{method:'POST',body:{name:String(f.get('name')).trim(),sku:String(f.get('sku')).trim()||null,barcode:String(f.get('barcode')).trim()||null,generate_missing_sku:f.get('auto_sku')==='on',...commercialPayload(f),stock_qty:Number(f.get('stock')),sale_unit:String(f.get('unit'))}}); notify('Producto creado correctamente.','success');setShowNew(false);onChange(); }
-    catch(err){notify(err.message,'error');} finally{setSaving(false);}
-  }
-  async function editProduct(e) {
-    e.preventDefault();
-    if(!edit)return;
-    const f=new FormData(e.currentTarget);
-    const body={
-      name:String(f.get('name')||'').trim(),
-      sku:String(f.get('sku')||'').trim()||null,
-      barcode:String(f.get('barcode')||'').trim()||null,
-      ...commercialPayload(f),
-      generate_missing_sku:f.get('auto_sku')==='on'
-    };
-    if(!body.sku&&!body.barcode&&!body.generate_missing_sku){notify('Debes ingresar un SKU o código de barras.','error');return;}
-    setSaving(true);
-    try{
-      await request('/products/'+edit.id+'/update',{method:'POST',body});
-      notify('Producto actualizado; cambio registrado en auditoría.','success');
-      setEdit(null);onChange();
-    }catch(error){notify(error.message,'error');}
-    finally{setSaving(false);}
-  }
   async function sendStockAdjustment(body){
     setSaving(true);
     try{
@@ -661,8 +639,9 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
     const body={request_id:newId(),product_id:Number(adjust.id),warehouse_code:adjustCode,delta_qty:delta,reason:String(f.get('reason')).trim()};
     sessionStorage.setItem('tito_pending_adjust',JSON.stringify(body));setPendingAdjustment(body);sendStockAdjustment(body);
   }
+  if(catalogProduct&&canManage)return <ProductsPricesPanel request={request} onChange={onChange} notify={notify} canManage={canManage} initialProduct={catalogProduct} onReturnInventory={()=>setCatalogProduct(null)}/>;
   if(lifeProduct&&canManage)return <ProductLife key={lifeProduct.id} product={lifeProduct} request={request} onBack={()=>setLifeProduct(null)}/>;
-  return <><div className="section-intro"><div><p className="eyebrow">GESTIÓN DE PRODUCTOS</p><h2>Inventario</h2><p className="muted">Busca por nombre, SKU o código de barras.</p></div>{canManage&&<div className="inline-actions"><button className="ghost" onClick={onOpenHistory}>◷ Historial y exportación</button><button className="primary" onClick={()=>setShowNew(true)}>+ Agregar producto</button></div>}</div>
+  return <><div className="section-intro"><div><p className="eyebrow">EXISTENCIAS Y MOVIMIENTOS</p><h2>Inventario</h2><p className="muted">Busca por nombre, SKU o código de barras.</p></div>{canManage&&<div className="inline-actions"><button className="ghost" onClick={onOpenHistory}>◷ Historial y exportación</button><button className="ghost" onClick={()=>onOpenProduct?.(null)}>Productos / Precios</button></div>}</div>
     <section className="panel">
       <div className="inventory-status-summary"><strong>{products.length} productos cargados</strong><span>{stocksReady?zeroStockCount:'—'} sin stock · {stocksReady?products.length-zeroStockCount:'—'} con existencias</span><small>{chosenLocation?'Disponibilidad en '+chosenLocation.name:'Stock global de la empresa'}; unidades, kilos o litros según producto.</small></div>
       <div className="list-filters inventory-filters">
@@ -675,19 +654,9 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
         <label>Ordenar<select value={stockOrder} onChange={e=>setStockOrder(e.target.value)}><option value="name">Nombre A–Z</option><option value="stock_desc">Mayor stock primero</option><option value="stock_asc">Menor stock primero</option></select></label>
       </div>
       {stockLocation!=='total'&&!stocksReady&&<p className="warning-box">Cargando saldos de la ubicación… No se mostrarán existencias cero hasta verificar el servidor.</p>}
-      <div className="table-wrap"><table><thead><tr><th>Producto</th><th>SKU / Código</th><th>Precio</th><th>{chosenLocation?'Stock en '+chosenLocation.name:'Stock total'}</th><th></th></tr></thead><tbody>{inventoryPageData.rows.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small className="sub">{p.sale_unit}</small></td><td className="mono">{p.sku||'—'}<small className="sub">{p.barcode||'Sin código de barras'}</small></td><td>{p.price_unit==='UF'&&p.commercial_price?<><strong>{Number(p.commercial_price.final_amount).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</strong><small className="sub">Ref. {pesos(p.price_clp)} · {p.commercial_price.reference_date}</small><small className="sub">Precio original en UF</small></>:pesos(p.price_clp)}</td><td><span className={'pill '+(stockFor(p)===0?'red':stockFor(p)<=5?'amber':'green')}>{qtyFormat(stockFor(p))} {p.sale_unit}</span>{stockLocation==='total'&&locationById[Number(p.id)]&&<small className="sub">Local original: {qtyFormat(locationById[Number(p.id)].local)} · Bodega original: {qtyFormat(locationById[Number(p.id)].bodega)}</small>}</td><td>{canManage&&<div className="inline-actions"><button className="ghost mini" onClick={()=>setLifeProduct(p)}>Hoja de vida</button><button className="ghost mini" onClick={()=>setEdit(p)}>Editar</button><button className="ghost mini" onClick={()=>{setAdjustCode('local');setAdjust(p);}}>Ajustar stock</button></div>}</td></tr>)}</tbody></table>{stocksReady&&visible.length===0&&<Empty text="No hay productos que coincidan con estos filtros."/>}</div>
+      <div className="table-wrap"><table><thead><tr><th>Producto</th><th>SKU / Código</th><th>Precio</th><th>{chosenLocation?'Stock en '+chosenLocation.name:'Stock total'}</th><th></th></tr></thead><tbody>{inventoryPageData.rows.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small className="sub">{p.sale_unit}</small></td><td className="mono">{p.sku||'—'}<small className="sub">{p.barcode||'Sin código de barras'}</small></td><td>{p.price_unit==='UF'&&p.commercial_price?<><strong>{Number(p.commercial_price.final_amount).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</strong><small className="sub">Ref. {pesos(p.price_clp)} · {p.commercial_price.reference_date}</small><small className="sub">Precio original en UF</small></>:pesos(p.price_clp)}</td><td><span className={'pill '+(stockFor(p)===0?'red':stockFor(p)<=5?'amber':'green')}>{qtyFormat(stockFor(p))} {p.sale_unit}</span>{stockLocation==='total'&&locationById[Number(p.id)]&&<small className="sub">Local original: {qtyFormat(locationById[Number(p.id)].local)} · Bodega original: {qtyFormat(locationById[Number(p.id)].bodega)}</small>}</td><td>{canManage&&<div className="inline-actions"><button className="ghost mini" onClick={()=>setLifeProduct(p)}>Hoja de vida</button><button className="ghost mini" onClick={()=>setCatalogProduct(p)}>Gestionar producto</button><button className="ghost mini" onClick={()=>{setAdjustCode('local');setAdjust(p);}}>Ajustar stock</button></div>}</td></tr>)}</tbody></table>{stocksReady&&visible.length===0&&<Empty text="No hay productos que coincidan con estos filtros."/>}</div>
       <div className="list-pagination"><span>Mostrando {inventoryPageData.rows.length} de {inventoryPageData.total} productos filtrados · Página {inventoryPageData.page} de {inventoryPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={inventoryPageData.page<=1} onClick={()=>setInventoryPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={inventoryPageData.page>=inventoryPageData.pages} onClick={()=>setInventoryPage(p=>p+1)}>Siguiente →</button></div></div>
     </section>
-    {showNew && <Modal title="Nuevo producto" className="inventory-product-dialog" onClose={()=>setShowNew(false)}><form className="formstack" onSubmit={add}><label>Nombre<input required name="name" maxLength="120" placeholder="Ej. Tornillo 2 pulgadas"/></label><div className="field-row"><label>SKU<input name="sku" maxLength="50" placeholder="FER-001"/></label><label>Código de barras<input name="barcode" maxLength="50" placeholder="780…"/></label></div>{commercialSettings?.commercial_enabled?<CommercialPriceFields settings={commercialSettings}/>:<><label>Precio (CLP)<input name="price" type="number" min="0" max="1000000000" step="1" required/></label><p className="helper">{commercialSettingsError||'UF disponible cuando esté instalado SQL 040 y actualizado el backend.'}</p></>}<div className="field-row"><label>Stock inicial<input name="stock" type="number" min="0" max="1000000000" step="0.001" defaultValue="0" required /></label></div><label>Unidad<select name="unit"><option value="unidad">Unidad</option><option value="kg">Kg</option><option value="litro">Litro</option></select></label><label><input type="checkbox" name="auto_sku"/> Generar SKU interno si queda vacío</label><p className="helper">Conserva los códigos del proveedor. Si no hay SKU ni código de barras, activa la generación automática.</p><button className="primary wide" disabled={saving}>{saving?'Guardando…':'Guardar producto'}</button></form></Modal>}
-    {edit&&<Modal title={'Editar producto · '+edit.name} onClose={()=>setEdit(null)}>
-      <form className="formstack" onSubmit={editProduct}>
-        <label>Nombre<input name="name" required maxLength="120" defaultValue={edit.name}/></label>
-        <div className="field-row"><label>SKU<input name="sku" maxLength="50" defaultValue={edit.sku||''}/></label><label>Código de barras<input name="barcode" maxLength="50" defaultValue={edit.barcode||''}/></label></div>
-        {!edit.sku&&<label><input type="checkbox" name="auto_sku"/> Asignar SKU interno si queda vacío</label>}{commercialSettings?.commercial_enabled?<CommercialPriceFields key={edit.id} product={edit} settings={commercialSettings} request={request}/>:edit.uf_sale_blocked?<p role="alert">Actualiza el backend para editar precios UF.</p>:<label>Precio de lista (CLP)<input name="price" type="number" min="0" max="1000000000" step="1" defaultValue={edit.price_clp} required/></label>}
-        <p className="helper">Stock actual: {qtyFormat(edit.stock_qty)} {edit.sale_unit}. Para cambiar existencias, usa «Ajustar stock» y selecciona la ubicación. Las ventas anteriores conservan sus precios registrados.</p>
-        <button className="primary wide" disabled={saving||(edit.uf_sale_blocked&&!commercialSettings?.commercial_enabled)}>{saving?'Guardando…':'Guardar cambios'}</button>
-      </form>
-    </Modal>}
     {adjust && <Modal title={'Ajustar stock · '+adjust.name} onClose={()=>{if(!saving)setAdjust(null);}}>
       <form className="formstack" onSubmit={adjustStock}>
         <p className="muted">Stock total empresa: <strong>{qtyFormat(adjust.stock_qty)} {adjust.sale_unit}</strong>. El ajuste modifica la ubicación seleccionada y cambia también el total.</p>

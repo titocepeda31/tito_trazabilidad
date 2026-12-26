@@ -227,10 +227,16 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     });
     $group->get('/products',static function(Request $request,Response $response): Response {
         $biz=(int)$request->getAttribute('currentUser')['business_id'];
-        $st=db()->prepare('SELECT p.id,p.name,p.sku,p.barcode,p.price_clp,p.sale_unit,p.stock_qty,p.is_active,(c.product_id IS NOT NULL) AS serial_control FROM products p LEFT JOIN serial_product_controls c ON c.product_id=p.id AND c.business_id=p.business_id WHERE p.business_id=? AND p.is_active=1 ORDER BY p.name,p.id LIMIT 1000');
-        $st->execute([$biz]);
-        $rows=$st->fetchAll();$st->closeCursor();
-        return respond($response,['products'=>titoCommercialAttach(db(),$biz,$rows)]);
+        $q=$request->getQueryParams();$paged=array_key_exists('after_id',$q);$after=0;
+        if($paged){$after=filter_var($q['after_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);if($after===false)fail('Cursor de catálogo inválido.',422);}
+        $sql='SELECT p.id,p.name,p.sku,p.barcode,p.price_clp,p.sale_unit,p.stock_qty,p.is_active,(c.product_id IS NOT NULL) AS serial_control FROM products p LEFT JOIN serial_product_controls c ON c.product_id=p.id AND c.business_id=p.business_id WHERE p.business_id=? AND p.is_active=1';
+        $params=[$biz];if($paged){$sql.=' AND p.id>?';$params[]=$after;}
+        $st=db()->prepare($sql.($paged?' ORDER BY p.id LIMIT 1001':' ORDER BY p.name,p.id LIMIT 1000'));
+        $st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
+        $more=$paged&&count($rows)>1000;if($more)array_pop($rows);
+        $result=['products'=>titoCommercialAttach(db(),$biz,$rows)];
+        if($paged)$result['next_after_id']=$more?(int)end($rows)['id']:null;
+        return respond($response,$result);
     });
     $group->post('/products/import',static function(Request $request,Response $response): Response {
         $user=adminOnly($request);

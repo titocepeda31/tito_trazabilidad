@@ -719,3 +719,5 @@ source tests/qa/quote-payments.sh
 source tests/qa/quote-card.sh
 
 source tests/qa/financial-movements.sh
+
+if [[ "${QA_PRODUCTS_PRICES:-}" = 1 ]]; then source tests/qa/products-prices.sh; fi

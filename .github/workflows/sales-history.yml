@@ -1,8 +1,8 @@
 name: Sales daily history QA
 on:
   pull_request:
-    branches: [main]
-    paths: ['backend/private/sales_history.php', 'backend/private/users_sales.php', 'backend/public/index.php', 'src/main.jsx', 'src/saleHistory.js', 'src/FinancialSummary.jsx', 'tests/qa/sales-history*', 'tests/saleHistory.test.js', '.github/workflows/sales-history.yml']
+    branches: [main, ux/144-financial-breakdown]
+    paths: ['backend/private/sales_history.php', 'backend/private/users_sales.php', 'backend/public/index.php', 'src/main.jsx', 'src/saleHistory.js', 'src/FinancialSummary.jsx', 'src/FinancialMovements.jsx', 'src/financialMovements.js', 'src/financial-movements.css', 'backend/private/financial_movements.php', 'backend/private/credit_operations.php', 'tests/qa/financial-movements*', 'tests/financialMovements.test.js', 'tests/financialMovements.ui.mjs', 'tests/qa/check-schema.sh', 'tests/qa/sales-history*', 'tests/saleHistory.test.js', '.github/workflows/sales-history.yml']
 permissions:
   contents: read
 jobs:
@@ -36,5 +36,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false react-test-renderer@18.3.1
       - run: node --test tests/*.test.js
+      - run: node --test tests/financialMovements.ui.mjs
       - run: npm run build

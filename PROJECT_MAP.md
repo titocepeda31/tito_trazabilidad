@@ -7,7 +7,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 
 | Módulo | Frontend (en src/) | Backend (en backend/private/) |
 |---|---|---|
-| Inicio / resumen | ManagementDashboard.jsx, FinancialSummary.jsx | management_dashboard.php |
+| Inicio / resumen | ManagementDashboard.jsx, FinancialSummary.jsx, FinancialMovements.jsx, financialMovements.js | management_dashboard.php, credit_operations.php, financial_movements.php |
 | Inventario | main.jsx: Inventory; InventoryHistory.jsx, ProductLife.jsx | inventory_reports.php, catalog_maintenance.php, traceability.php |
 | Importación | main.jsx: ImportPanel; import-utils | import_products.php, product_price_drafts.php |
 | Recepción y bodegas | receipts.jsx, WarehousesPanel.jsx | receipts.php, receipt_xml.php, warehouses.php |
@@ -119,3 +119,7 @@ Garantías (#132/PR133): estilos locales en warranty-module.css; pruebas de pant
 ## Nombre personal de sesión (#136)
 
 `users.full_name` es opcional (SQL110 preparada: `database/110_user_full_name.sql`, no ejecutada en el negocio). `/auth/login`, `/me` y el listado administrativo exponen `full_name`; sin columna devuelven null y mantienen los clientes anteriores. `/users` también informa `full_name_ready`; solo el administrador de la empresa guarda nombres. Editar solo el nombre conserva contraseña, correo, permisos y sesiones. La cabecera usa «Nombre pendiente» cuando falta, muestra el rol personalizado o estándar y permanece fuera del menú retráctil. Al restaurar sesión se consulta `/me`. QA: `tests/userIdentity.test.js`, `tests/user_identity_test.php`, `tests/qa/user-identity.sh`, `tests/userIdentity.http.mjs`, `tests/userIdentity.browser.mjs`; workflow `user-identity.yml` usa MariaDB temporal y datos ficticios. No hay despliegue ni migración automática. Los índices generados se regeneran tras una eventual fusión autorizada.
+
+## Movimientos del desglose financiero (#144)
+
+GET `/reports/financial-movements` es administrativo, de solo lectura y aislado por empresa. Usa la misma ventana Chile que `/reports/financial-summary`; sus filtros por cliente/RUT/folio/referencia, tipo y medio y sus páginas de 50 filas son del servidor. Ventas/devoluciones de la cohorte y cobros/reembolsos efectivos tienen columnas separadas; las recepciones bancarias múltiples se cuentan una sola vez y las aplicaciones de anticipos no son cobros nuevos. `FinancialMovements.jsx` muestra importes, cliente, referencias y operador sin modificar pagos ni saldos. Los totales de la tabla abarcan la búsqueda completa. QA: `tests/financialMovements.test.js`, `tests/qa/financial-movements.sh`, `tests/qa/financial-movements-policy.php`. Sin SQL nuevo.

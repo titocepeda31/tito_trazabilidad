@@ -2909,6 +2909,38 @@
         "tests/quoteWorkspace.browser.mjs",
         "tests/quote-workspace-fixture.jsx"
       ]
+    },
+    {
+      "id": "COT-161",
+      "group": "Agenda comercial",
+      "priority": "P0",
+      "expected": "Crear contacto o tarea sin cotización o vinculada a cliente, editar con revisión auditada, cerrar con resultado, idempotencia, permisos y empresa; continuidad SQL023 y migración SQL112.",
+      "routes": [
+        "POST /quotes/followups",
+        "POST /quotes/followups/{fid}/edit",
+        "POST /quotes/followups/{fid}/close",
+        "GET /quotes/followups/quotes",
+        "GET /quotes/followups"
+      ],
+      "tables": [
+        "quote_followups",
+        "quote_followup_edits",
+        "habitual_clients",
+        "quotes",
+        "users"
+      ],
+      "files": [
+        "tests/qa/manual-agenda.sh",
+        "tests/quoteWorkspace.browser.mjs"
+      ],
+      "module_files": [
+        "backend/private/quote_manual_agenda.php",
+        "backend/private/quotes.php",
+        "backend/private/habitual_credit.php",
+        "backend/private/dashboard_operations.php",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/ManagementOperations.jsx"
+      ]
     }
   ]
 }

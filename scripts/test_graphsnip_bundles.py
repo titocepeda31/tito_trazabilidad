@@ -43,6 +43,24 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(result['unique_symbols'], 2)
         self.assertEqual(text.count('function alpha()'), 2)
 
+    def test_same_file_original_is_counted_once(self):
+        self.parts['b'] = {**self.b, 'file': 'src/a.js', 'start': 3, 'end': 4}
+        self.rows = {k: {'file': 'src/a.js', 'target_file_tokens': 100, 'selected_tokens': 80} for k in ['a','b']}
+        result, text = self.build()
+        self.assertEqual(result['baseline_tokens'], 100)
+        self.assertIsNone(text)
+        self.assertEqual(result['fallback_originals'], ['src/a.js'])
+        self.assertEqual(result['reason'], 'original_files_cheaper')
+
+    def test_mixed_files_choose_original_or_symbols_per_file(self):
+        self.parts['c'] = {**self.b, 'start': 3, 'end': 4, 'code_sha256': 'c'}
+        self.spec['cases'].append('c')
+        self.rows = {'a': {'file': 'src/a.js', 'target_file_tokens': 1000, 'selected_tokens': 80},
+                     'b': {'file': 'src/b.js', 'target_file_tokens': 100, 'selected_tokens': 80},
+                     'c': {'file': 'src/b.js', 'target_file_tokens': 100, 'selected_tokens': 80}}
+        result, _ = self.build()
+        self.assertEqual(result['baseline_tokens'], 180)
+
     def test_mixed_commit_rejected(self):
         self.parts['b'] = {**self.b, 'source_commit': '2' * 40}
         with self.assertRaisesRegex(ValueError, 'Mixed'):

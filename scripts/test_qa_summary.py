@@ -47,6 +47,13 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(report['workflow_counts'].get('aprobada', 0), 0)
         self.assertIn('en curso', report['outcome'])
 
+    def test_cancelled_job_is_visible_even_when_workflow_is_successful(self):
+        job = {'id': 5, 'run_id': 1, 'name': 'optional', 'status': 'completed', 'conclusion': 'cancelled', 'steps': []}
+        report = summarize(snapshot([run()], {'1': [job]}))
+        self.assertIn('sin aprobación', report['outcome'])
+        self.assertIn('1 cancelados', render(report))
+        self.assertEqual(report['job_counts'].get('aprobada', 0), 0)
+
     def test_missing_expected_execution_is_not_approved(self):
         report = summarize(snapshot([]))
         self.assertEqual(report['missing_expected'], ['Technical checks'])

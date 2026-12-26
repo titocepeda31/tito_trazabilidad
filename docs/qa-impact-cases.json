@@ -2762,6 +2762,41 @@
         "tests/warrantyWorkspace.browser.mjs",
         "tests/warranty-workspace-fixture.jsx"
       ]
+    },
+    {
+      "id": "USR-NAME-136",
+      "group": "Usuarios e identidad",
+      "priority": "P1",
+      "expected": "Nombre personal: login/me antes y después de SQL110 idempotente; crear/editar sin alterar permisos, contraseña ni sesiones; aislamiento multiempresa; cabecera admin/vendedor/rol personalizado y Nombre pendiente en PC/móvil con menú contraído.",
+      "routes": [
+        "/auth/login",
+        "/me",
+        "/users",
+        "/users/{id}/update"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_user_roles"
+      ],
+      "module_files": [
+        "src/main.jsx",
+        "src/RestrictedWorkspace.jsx",
+        "src/SessionIdentity.jsx",
+        "src/UserFullNameForm.jsx",
+        "src/userIdentity.js",
+        "backend/private/user_identity.php",
+        "backend/private/http.php",
+        "backend/private/users_sales.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "tests/userIdentity.test.js",
+        "tests/user_identity_test.php",
+        "tests/qa/user-identity.sh",
+        "tests/userIdentity.http.mjs",
+        "tests/userIdentity.browser.mjs"
+      ]
     }
   ]
 }

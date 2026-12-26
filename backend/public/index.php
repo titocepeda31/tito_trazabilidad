@@ -180,7 +180,7 @@ $app->post('/auth/login',static function(Request $request,Response $response): R
     if(!is_string($password)||strlen($password)>512)fail('Credenciales incorrectas.',401);
     throttleLogin($email,false);
     $db=db();
-    $st=$db->prepare('SELECT users.id,users.business_id,users.email,users.role,users.password_hash,businesses.name AS business_name FROM users JOIN businesses ON businesses.id=users.business_id WHERE users.email=? AND users.is_active=1 LIMIT 1');
+    $st=$db->prepare('SELECT users.id,users.business_id,users.email,users.role,users.password_hash,'.userFullNameSql($db,true).' AS full_name,businesses.name AS business_name FROM users JOIN businesses ON businesses.id=users.business_id WHERE users.email=? AND users.is_active=1 LIMIT 1');
     $st->execute([$email]);$user=$st->fetch();
     if(!$user||!password_verify($password,$user['password_hash'])){
         throttleLogin($email,true);
@@ -195,10 +195,10 @@ $app->post('/auth/login',static function(Request $request,Response $response): R
         $st=$db->prepare('SELECT is_active FROM business_access_state WHERE business_id=? FOR UPDATE');$st->execute([(int)$user['business_id']]);
         $state=$st->fetchColumn();
         if($state!==false&&(int)$state!==1)fail('Empresa desactivada. Contacta al administrador de la plataforma.',403);
-        $st=$db->prepare('SELECT password_hash,is_active,role,email FROM users WHERE id=? AND business_id=? FOR UPDATE');
+        $st=$db->prepare('SELECT password_hash,is_active,role,email,'.userFullNameSql($db).' AS full_name FROM users WHERE id=? AND business_id=? FOR UPDATE');
         $st->execute([(int)$user['id'],(int)$user['business_id']]);$current=$st->fetch();
         if(!$current||(int)$current['is_active']!==1||!hash_equals($user['password_hash'],$current['password_hash']))fail('Credenciales incorrectas.',401);
-        $user['role']=$current['role'];$user['email']=$current['email'];
+        $user['role']=$current['role'];$user['email']=$current['email'];$user['full_name']=$current['full_name'];
         $token=bin2hex(random_bytes(32));
         $st=$db->prepare('INSERT INTO sessions(user_id,token_hash,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 4 HOUR))');
         $st->execute([(int)$user['id'],hash('sha256',$token)]);

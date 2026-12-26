@@ -1,0 +1,14 @@
+/* Identity remains in the topbar, independent from collapsed navigation. */
+.session-identity{display:grid;gap:3px;min-width:0;max-width:280px;line-height:1.35;overflow-wrap:anywhere}
+.session-identity>strong{font-size:13px;font-weight:800}
+.session-identity>span{font-size:12px;color:#5e7480}
+.topbar.session-topbar{height:auto;min-height:83px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap;row-gap:12px}
+.session-topbar>.top-right{min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:12px}
+.user-name-form{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid #e1e8eb}
+.user-name-form>.helper{align-self:center}
+@media(max-width:760px){
+ .topbar.session-topbar{min-height:65px;gap:10px}
+ .session-topbar>.top-right{width:100%;justify-content:space-between}
+ .session-topbar .session-identity{flex:1 1 180px;max-width:none}
+ .session-topbar>.session-identity{flex:1 1 170px;max-width:none}
+}

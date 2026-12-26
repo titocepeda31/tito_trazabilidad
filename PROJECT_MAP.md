@@ -28,7 +28,7 @@ Cotizaciones (#118/#119): cajero estándar sin rol personalizado consulta histor
 | Empresas y sucursales / POS | OrganizationPanel.jsx, SalesPointsPanel.jsx | organization.php, sales_points.php |
 | Fabricantes y proveedores | OriginCatalogPanel.jsx, originCatalog.css | origin_catalog.php |
 | Series / trazabilidad | SerialsPanel.jsx, TraceabilityPanel.jsx | serials.php, traceability.php |
-| Usuarios, roles y cuenta | main.jsx: UsersPanel; RolesPanel.jsx, AccountPanel.jsx | users_sales.php, access_roles.php, delegated_permissions.php |
+| Usuarios, roles y cuenta | main.jsx: UsersPanel; RolesPanel.jsx, AccountPanel.jsx, UserFullNameForm.jsx; cabecera: SessionIdentity.jsx, userIdentity.js, session-identity.css (también RestrictedWorkspace.jsx) | users_sales.php, user_identity.php, http.php y public/index.php (login y /me), access_roles.php, delegated_permissions.php |
 | Autorizaciones | RemoteApprovalsPanel.jsx, CreditApprovalsPanel.jsx; navegación en main.jsx | discount_approvals.php, remote_discount_requests.php, credit_operations.php |
 | Comisiones | SellerCommissionsPanel.jsx, CommissionMonthlyReport.jsx | users_sales.php, commission_monthly_report.php |
 | Puesta en marcha e incidencias | PilotSetupPanel.jsx, IncidentsPanel.jsx | pilot_setup.php, qa_incidents.php |
@@ -115,3 +115,7 @@ Auditoría visual operativa (#134): service-workspace.css, dte-workspace.css, ca
 Presentación de Cotizaciones (#130): quote-module.css delimita grillas de escritorio, formularios, tablas y adaptación móvil. Clases locales en los seis paneles; no se modifican main.jsx, estilos globales, API, permisos ni lógica comercial. QA visual de escritorio/tablet/móvil y menú retráctil en tests/quoteWorkspace.browser.mjs; regresiones PR128 conservadas.
 
 Garantías (#132/PR133): estilos locales en warranty-module.css; pruebas de pantallas, formularios, checkboxes y menú en tests/warrantyWorkspace.browser.mjs, a1920x1080,1366x768 y390x844 con datos ficticios y cero escrituras.
+
+## Nombre personal de sesión (#136)
+
+`users.full_name` es opcional (SQL110 preparada: `database/110_user_full_name.sql`, no ejecutada en el negocio). `/auth/login`, `/me` y el listado administrativo exponen `full_name`; sin columna devuelven null y mantienen los clientes anteriores. `/users` también informa `full_name_ready`; solo el administrador de la empresa guarda nombres. Editar solo el nombre conserva contraseña, correo, permisos y sesiones. La cabecera usa «Nombre pendiente» cuando falta, muestra el rol personalizado o estándar y permanece fuera del menú retráctil. Al restaurar sesión se consulta `/me`. QA: `tests/userIdentity.test.js`, `tests/user_identity_test.php`, `tests/qa/user-identity.sh`, `tests/userIdentity.http.mjs`, `tests/userIdentity.browser.mjs`; workflow `user-identity.yml` usa MariaDB temporal y datos ficticios. No hay despliegue ni migración automática. Los índices generados se regeneran tras una eventual fusión autorizada.

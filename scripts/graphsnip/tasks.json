@@ -1,0 +1,62 @@
+{
+  "native_budget": 1500,
+  "card_budget": 2500,
+  "cases": [
+    {
+      "id": "clientes-guardar",
+      "module": "Clientes",
+      "query": "LegacyCreditPanel saveClient",
+      "file": "src/ClientsPanel.jsx",
+      "symbol": "saveClient",
+      "data_file": "backend/private/habitual_credit.php"
+    },
+    {
+      "id": "clientes-filtrar",
+      "module": "Clientes",
+      "query": "filterCollections",
+      "file": "src/collections.js",
+      "symbol": "filterCollections",
+      "data_file": "backend/private/habitual_credit.php"
+    },
+    {
+      "id": "clientes-cupo",
+      "module": "Clientes",
+      "query": "titoCommercialCreditLimit",
+      "file": "backend/private/habitual_credit.php",
+      "symbol": "titoCommercialCreditLimit",
+      "data_file": "backend/private/habitual_credit.php"
+    },
+    {
+      "id": "cotizaciones-listar",
+      "module": "Cotizaciones",
+      "query": "QuotesPanel refresh",
+      "file": "src/QuotesPanel.jsx",
+      "symbol": "refresh",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "cotizaciones-permiso",
+      "module": "Cotizaciones",
+      "query": "quoteSaleActor",
+      "file": "backend/private/quotes.php",
+      "symbol": "quoteSaleActor",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "cotizaciones-fecha",
+      "module": "Cotizaciones",
+      "query": "quoteDateInChile",
+      "file": "src/quoteDates.js",
+      "symbol": "quoteDateInChile",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "cotizaciones-conversion",
+      "module": "Cotizaciones",
+      "query": "QuoteConversionPanel submit",
+      "file": "src/QuoteConversionPanel.jsx",
+      "symbol": "submit",
+      "data_file": "backend/private/quotes.php"
+    }
+  ]
+}

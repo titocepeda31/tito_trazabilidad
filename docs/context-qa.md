@@ -1,0 +1,57 @@
+# Contexto agrupado y resumen de QA (#138)
+
+Complementos del PR142; no modifican módulos comerciales, permisos de aplicación, API ni base de datos. No instalan modelos, MCP o plataformas adicionales. Los paquetes se generan con GraphSnip existente y el resumen usa metadatos de GitHub Actions.
+
+## Paquetes por tarea
+
+En `graphsnip-index:README.md`, cuando se publique tras una fusión autorizada, elegir un paquete **en lugar de** volver a leer sus fichas individuales. En el PR, usar el artefacto `graphsnip-context-index`.
+
+- `paquetes/clientes-gestion.md`: guardar, filtrar y comprobar cupo.
+- `paquetes/cotizaciones-conversion.md`: listado, permiso, fecha y confirmación.
+
+Las consultas individuales originales no se cambian. Los dos conjuntos se definen en `scripts/graphsnip/bundles.json`. Son las funciones solicitadas, no un cierre automático de todas sus dependencias ni una validación funcional del proceso completo.
+
+`scripts/graphsnip_bundles.py` comparte cabecera, SOURCE_COMMIT y referencias; solo incluye una vez cada símbolo identificado por archivo, rango y hash de código. Funciones iguales en archivos distintos conservan su identidad. Si hay rangos solapados diferentes no recorta funciones para simular deduplicación: recomienda lectura individual. Rechaza mezcla de commits o identidad conflictiva. Si falta un símbolo, el paquete supera 2500 tokens o cuesta más, no publica un paquete redundante ni atribuye ahorro.
+
+La referencia de medición son **las respuestas individuales ya optimizadas**, no los packs amplios antiguos. Solicitudes idénticas o alias no inflan la referencia: el símbolo se cuenta una vez, con la respuesta individual más barata. Se mide el paquete entero, con enlaces/avisos, y el coste de leer el índice inicial se registra aparte.
+
+El README habitual es ahora una navegación compacta; las tablas largas y el método se trasladan a `MEASUREMENTS.md`, de lectura opcional. `benchmark.json` conserva las referencias y costes anteriores/actuales. No sumar porcentajes ni interpretar esta muestra como factura/cuota real: el ahorro depende de qué se lea y reutilice en cada conversación. Los candidatos de datos/QA siguen siendo obligatorios cuando corresponda; su información no se sustituye por este paquete.
+
+## Resumen de QA
+
+El workflow **QA concise summary** publica `QA_SUMMARY.md` (máximo 7000 bytes UTF-8), `summary.json` y un Job Summary. La etapa **QA snapshot — read this summary before full logs** imprime solo ese resumen para poder consultarlo desde GitHub sin abrir logs de compilación o pruebas enteros.
+
+1. Identificar el SHA exacto y la ejecución más reciente del resumen.
+2. Leer estado, fecha UTC, fallos/pasos y pendientes. Solo se consideran las ejecuciones más recientes de cada workflow para ese SHA.
+3. Abrir enlaces de errores concretos cuando haga falta. No descargar los demás logs por rutina.
+4. Si no hay ejecución registrada, está cancelada/omitida, hay metadatos incompletos o ejecuciones en curso, no declararlas aprobadas.
+
+El script `scripts/qa_summary.py` consulta únicamente GET de listados de runs/jobs/steps de Actions. No descarga logs, artefactos ni código de aplicación, no rerunnea pruebas, no manda correos y no escribe comentarios automáticos ni cambia controles de CI. Los fallos de jobs sin paso identificado también se muestran. Un paso fallido con workflow oficialmente aprobado conserva su incidencia para revisión.
+
+No inventa cantidades de casos funcionales ni gravedad comercial desde un estado de workflow. Los jobs omitidos (por ejemplo publicación desde PR) no se cuentan como pruebas aprobadas. El resumen puede terminar de generarse correctamente y mostrar fallos reales: su propio estado verde **no equivale a que el sistema haya aprobado QA**. Los totales conservan incidencias aunque el detalle se limite; se indican omisiones. Nombres de jobs/pasos se tratan como datos, se limpian y acotan; las URLs se construyen para el repositorio verificado.
+
+## Activación y seguridad de Actions
+
+- En PR se prueban datos sintéticos y una consulta real de metadatos del SHA del PR; ese snapshot puede mostrar otros workflows todavía en curso.
+- El refresco automático tras cada workflow QA requiere que el archivo exista en la rama predeterminada: queda pendiente de una fusión autorizada. Después se dispara por `workflow_run: completed` de los workflows QA enumerados, sin dispararse a sí mismo.
+- En `workflow_run` se hace checkout solo de código confiable de la rama predeterminada, **nunca** del head/artefactos del PR que terminó. No ejecuta datos recibidos ni descarga código desde esos metadatos. Permisos explícitos: `contents: read` y `actions: read`, sin Secrets del negocio ni permisos de escritura.
+- API fija `api.github.com`, HTTPS y redirects al mismo host; token efímero no se imprime ni se guarda. Entorno de producción no utilizado. Errores de API producen un resumen incompleto y salida de error, sin declarar aprobación.
+- La concurrencia se agrupa por SHA y cancela snapshots superados. No se reutiliza una aprobación de otro commit. Al añadir workflows nuevos, revisar la lista de disparadores; un workflow desconocido no se presupone probado.
+- La ejecución manual permite elegir un SHA completo. El resumen es un snapshot con fecha/hora y enlaces, no una autorización de fusión/despliegue/piloto.
+
+Referencia oficial del evento y sus límites de confianza: [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run).
+
+## Pruebas
+
+- `scripts/test_graphsnip_bundles.py`: deduplicación, identidad por archivo, mezcla de commits, solapamientos, límites, coste y referencia sin alias inflados.
+- `scripts/test_qa_summary.py`: estados aprobados/fallidos/pendientes/cancelados/omitidos, metadatos de otro SHA/job, último intento, fallos sin paso, límites, limpieza de etiquetas, ausencia de ejecución y uso exclusivo de metadatos.
+- El workflow Graphify conserva las 18 pruebas anteriores, ejecuta las pruebas de paquetes, las siete consultas y dos generaciones idénticas. Verifica paquetes contra respuestas ya optimizadas.
+- Las pruebas existentes no se eliminan ni saltan por la creación de un resumen.
+
+Reproducción del resumen con snapshot de metadatos (sin acceder a red):
+
+```bash
+python3 scripts/qa_summary.py --repository owner/repository --source-commit SHA_COMPLETO --snapshot snapshot.json --output /tmp/qa-summary-nuevo
+```
+
+Sin `--snapshot`, usa la API con `GH_TOKEN` de lectura; no pegar credenciales en comandos o documentos. Para pruebas unitarias no se requiere token.

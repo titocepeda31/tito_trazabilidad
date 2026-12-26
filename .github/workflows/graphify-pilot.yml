@@ -1,9 +1,12 @@
 name: Graphify pilot
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['AGENTS.md', 'PROJECT_MAP.md', 'docs/graphsnip.md', 'scripts/graphify_source.py', 'scripts/graphsnip*', 'scripts/graphsnip/**', 'scripts/test_graphsnip.py', 'scripts/test_graphsnip_bundles.py', '.github/workflows/graphify-pilot.yml']
   push:
     branches: [main, docs/graphify-pilot, docs/graphify-dependency-index]
-    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml', 'scripts/graphify_file_index.py']
+    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml', 'scripts/graphify_file_index.py', 'scripts/graphify_source.py', 'scripts/graphsnip*', 'scripts/graphsnip/**', 'scripts/test_graphsnip.py', 'scripts/test_graphsnip_bundles.py', 'docs/graphsnip.md', 'AGENTS.md', 'PROJECT_MAP.md']
 
 concurrency:
   group: graphify-${{ github.ref }}
@@ -28,43 +31,17 @@ jobs:
           python -m venv "$RUNNER_TEMP/graphify-venv"
           "$RUNNER_TEMP/graphify-venv/bin/python" -m pip install "graphifyy==0.9.131"
       - name: Stage tracked source only
-        run: |
-          python - <<'PY'
-          import os, re, shutil, subprocess
-          from pathlib import Path
-          root = Path.cwd()
-          dst = Path(os.environ["RUNNER_TEMP"]) / "graphify-source"
-          entry = Path("backend/public/index.php")
-          modules = set(re.findall(r"['\"]\/\.\.\/private\/([A-Za-z0-9_]+\.php)['\"]", entry.read_text()))
-          tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "src", "backend/public/index.php", "backend/private"]).decode().split("\0")
-          deny = re.compile(r"(^|[._-])(env|config|secret|credentials?|passwords?|tokens?|keys?|bootstrap|settings)([._-]|$)", re.I)
-          count = {"frontend": 0, "backend": 0}
-          for raw in filter(None, tracked):
-              p = Path(raw)
-              if any(part.startswith(".") or part in {"node_modules", "vendor"} for part in p.parts):
-                  continue
-              if deny.search(p.name) or p.is_symlink() or not p.is_file():
-                  continue
-              if p.parts[0] == "src" and p.suffix in {".js", ".jsx", ".ts", ".tsx"}:
-                  kind = "frontend"
-              elif p == entry or (p.parent == Path("backend/private") and p.name in modules):
-                  kind = "backend"
-              else:
-                  continue
-              target = dst / p
-              target.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copyfile(p, target)
-              count[kind] += 1
-          if not all(count.values()):
-              raise SystemExit("Source scope is empty")
-          print("Staged file counts:", count)
-          PY
+        run: python scripts/graphify_source.py stage "$RUNNER_TEMP/graphify-source" "$RUNNER_TEMP/graphify-source-manifest.json" "$GITHUB_SHA"
       - name: Generate code-only graph
         run: |
           mkdir -p "$RUNNER_TEMP/graphify-home" "$RUNNER_TEMP/graphify-result"
           cd "$RUNNER_TEMP/graphify-source"
           env -i PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" HOME="$RUNNER_TEMP/graphify-home" GRAPHIFY_QUERY_LOG_DISABLE=1 graphify extract . --code-only --out "$RUNNER_TEMP/graphify-result"
           env -i PATH="$RUNNER_TEMP/graphify-venv/bin:/usr/bin:/bin" HOME="$RUNNER_TEMP/graphify-home" GRAPHIFY_QUERY_LOG_DISABLE=1 graphify cluster-only "$RUNNER_TEMP/graphify-result" --no-label
+      - name: Bind graph to source manifest
+        run: |
+          python scripts/graphify_source.py seal "$RUNNER_TEMP/graphify-source-manifest.json" "$RUNNER_TEMP/graphify-result/graphify-out/graph.json"
+          cp "$RUNNER_TEMP/graphify-source-manifest.json" "$RUNNER_TEMP/graphify-result/graphify-out/SOURCE_MANIFEST.json"
       - name: Validate outputs
         run: |
           cd "$RUNNER_TEMP/graphify-result/graphify-out"
@@ -99,6 +76,7 @@ jobs:
             ${{ runner.temp }}/graphify-result/graphify-out/graph.json
             ${{ runner.temp }}/graphify-result/graphify-out/GRAPH_REPORT.md
             ${{ runner.temp }}/graphify-result/graphify-out/graph.html
+            ${{ runner.temp }}/graphify-result/graphify-out/SOURCE_MANIFEST.json
           retention-days: 7
           if-no-files-found: error
 
@@ -127,3 +105,123 @@ jobs:
           auth=$(printf "x-access-token:%s" "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/graphify-index
+
+  graphsnip:
+    needs: graph
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: graphify-pilot-${{ github.sha }}
+          path: ${{ runner.temp }}/graphsnip-graph
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: graphify-file-index
+          path: ${{ runner.temp }}/graphsnip-graphify-index
+      - name: Test infrastructure guards
+        run: python -m unittest discover -s scripts -p test_graphsnip.py -v
+      - name: Test context bundle deduplication
+        run: python -m unittest discover -s scripts -p test_graphsnip_bundles.py -v
+      - name: Install pinned temporary dependencies and tokenizer
+        run: |
+          python -m venv "$RUNNER_TEMP/graphsnip-venv"
+          "$RUNNER_TEMP/graphsnip-venv/bin/python" -m pip install -r scripts/graphsnip/requirements.txt
+          TIKTOKEN_CACHE_DIR="$RUNNER_TEMP/graphsnip-token-cache" "$RUNNER_TEMP/graphsnip-venv/bin/python" -c 'import tiktoken; tiktoken.get_encoding("cl100k_base")'
+      - name: Stage same source and reuse data impact generator
+        run: |
+          python scripts/graphify_source.py stage "$RUNNER_TEMP/graphsnip-source" "$RUNNER_TEMP/graphsnip-current-manifest.json" "$GITHUB_SHA"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          r = Path(os.environ['RUNNER_TEMP'])
+          current = json.loads((r/'graphsnip-current-manifest.json').read_text())
+          original = json.loads((r/'graphsnip-graph/SOURCE_MANIFEST.json').read_text())
+          assert current['source_commit'] == original['source_commit']
+          assert current['files'] == original['files'], 'Source changed between graph and context jobs'
+          PY
+          python scripts/database_impact.py
+      - name: Generate offline cards twice and verify reproducibility
+        run: |
+          mkdir -p "$RUNNER_TEMP/graphsnip-home"
+          for variant in graphsnip-index graphsnip-repeat; do
+            env -i PATH="$RUNNER_TEMP/graphsnip-venv/bin:/usr/bin:/bin" HOME="$RUNNER_TEMP/graphsnip-home" TIKTOKEN_CACHE_DIR="$RUNNER_TEMP/graphsnip-token-cache" GRAPHIFY_QUERY_LOG_DISABLE=1 "$RUNNER_TEMP/graphsnip-venv/bin/python" scripts/graphsnip_context.py \
+              --source "$RUNNER_TEMP/graphsnip-source" --manifest "$RUNNER_TEMP/graphsnip-graph/SOURCE_MANIFEST.json" \
+              --graph "$RUNNER_TEMP/graphsnip-graph/graph.json" --graphify-index "$RUNNER_TEMP/graphsnip-graphify-index" \
+              --database-index database-impact-output --output "$RUNNER_TEMP/$variant" --source-commit "$GITHUB_SHA"
+          done
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          r = Path(os.environ['RUNNER_TEMP'])
+          def hashes(root):
+              return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert hashes(r/'graphsnip-index') == hashes(r/'graphsnip-repeat'), 'Context output is not reproducible'
+          print('Both context generations are byte-identical')
+          import json
+          report = json.loads((r/'graphsnip-index/benchmark.json').read_text())
+          assert len(report['cases']) == 7, 'Keep all seven original questions'
+          for case in report['cases']:
+              assert case['found'] and case['complete'], 'Expected function missing or truncated'
+              assert case['selected_tokens'] <= case['legacy_card_tokens'], 'Context regression vs raw-pack control'
+              if case['route'] == 'original':
+                  assert case['selected_tokens'] == case['target_file_tokens'], 'Count the original file, not only its link'
+                  assert case['artifact_path'] is None
+              else:
+                  assert case['selected_tokens'] <= report['card_budget']
+          print('Seven complete functions; no token regressions; original reads fully counted')
+          assert len(report['bundles']) == 2
+          for bundle in report['bundles']:
+              assert bundle['selected_tokens'] <= bundle['baseline_tokens']
+              if bundle['recommended']:
+                  assert bundle['candidate_tokens'] <= report['card_budget']
+          print('Task bundles compared against optimized individual responses')
+          PY
+          git diff --exit-code -- src backend database
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: graphsnip-context-index
+          path: ${{ runner.temp }}/graphsnip-index/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-graphsnip:
+    if: github.ref == 'refs/heads/main'
+    needs: graphsnip
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: graphsnip-context-index
+          path: ${{ runner.temp }}/graphsnip-index
+      - name: Publish only generated cards to dedicated branch
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/graphsnip-index"
+          test "$(cat "$stage/SOURCE_COMMIT.txt")" = "$GITHUB_SHA"
+          if git ls-remote --exit-code --heads origin refs/heads/graphsnip-index >/dev/null; then
+            git fetch origin graphsnip-index
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan graphsnip-index
+          fi
+          git rm -rf --ignore-unmatch . >/dev/null
+          git clean -fd >/dev/null
+          cp -a "$stage/." .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git diff --cached --quiet && exit 0
+          git commit -m "GraphSnip context for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/graphsnip-index

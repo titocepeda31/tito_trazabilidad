@@ -133,3 +133,7 @@ GET `/reports/financial-movements` es administrativo, de solo lectura y aislado 
 Ampliación de contexto #138: `scripts/graphsnip/tasks.json` conserva las siete consultas originales y añade siete de historial de ventas y desglose financiero; `bundles.json` evalúa tres agrupaciones nuevas. Se reutiliza el mismo grafo, aislamiento y selección por coste, sin cambios en src/backend. No certifica el flujo completo de ventas ni cálculos; lectura original obligatoria cuando falten dependencias. Evidencias en Graphify pilot / graphsnip-context-index.
 
 El staging incorpora solo la dependencia indirecta revisada `credit_operations.php` → `financial_movements.php`, cuando ambos están rastreados y existe el require_once literal; no sigue includes arbitrarios ni modifica la denylist. Graphify y GraphSnip reutilizan el mismo staging/manifiesto.
+
+## Agenda comercial automática (#129)
+
+`QuoteFollowupsPanel.jsx` mantiene las gestiones manuales y monta `QuoteAgendaReminders.jsx` (`quote-agenda.css`) para `GET /quotes/agenda` en `quotes.php`. Acceso directo «Agenda comercial» en Ventas y clientes (menú lateral y Más móvil), además del acceso desde Cotizar. Regreso al origen desde el detalle; si hay conversión pendiente se retoma antes de abrir otra. Solo administrador de la empresa; consulta de cotizaciones enviadas y aceptadas próximas a vencer o vencidas; tres días corridos en Chile, sin escrituras ni mensajes. Paginación y filtros independientes de las gestiones manuales. Pruebas: `tests/qa/quote-agenda.sh`, `tests/quoteWorkspace.browser.mjs`.

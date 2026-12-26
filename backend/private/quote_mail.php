@@ -36,10 +36,10 @@ function quoteMailActiveClient(PDO $db,int $biz,array $q,bool $lock=false):bool{
     $s->execute([$biz,(int)$q['client_id']]);$ok=(bool)$s->fetchColumn();$s->closeCursor();return $ok;
 }
 function quoteMailRecipient(PDO $db,int $biz,array $q):?string{
-    $historical=quoteMailAddress($q['customer_email']??null);
-    if(!$q['client_id'])return $historical;
+    // Never suggest a historical address: the current active client is authoritative.
+    if(!$q['client_id'])return null;
     $s=$db->prepare('SELECT billing_email FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1');
-    $s->execute([$biz,(int)$q['client_id']]);$email=$s->fetchColumn();$s->closeCursor();return quoteMailAddress($email)??$historical;
+    $s->execute([$biz,(int)$q['client_id']]);$email=$s->fetchColumn();$s->closeCursor();return quoteMailAddress($email);
 }
 function quoteMailSnapshot(PDO $db,int $biz,array $q):array{
     $commercial=quoteCommercialCurrent($db,$biz,(int)$q['id']);

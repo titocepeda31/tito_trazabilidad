@@ -147,3 +147,162 @@ test('cotizaciones: formularios de vendedor, seguimiento y correo en escritorio 
   }finally{await page.close();}
  }}finally{if(browser)await browser.close();await server.close();}
 });
+
+test('agenda automática: cotizaciones y gestiones manuales independientes, filtros, páginas y detalle',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+   await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
+   const automatic=page.locator('.quote-agenda-reminders');
+   await automatic.getByText('#41',{exact:true}).waitFor();
+   assert.equal(await automatic.locator('tbody tr').count(),3);
+   await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
+   await automatic.getByRole('button',{name:'Siguiente cotizaciones'}).click();
+   await automatic.getByText('#44',{exact:true}).waitFor();
+   await automatic.getByRole('button',{name:'Anterior cotizaciones'}).click();
+   await automatic.getByText('#41',{exact:true}).waitFor();
+   await automatic.getByLabel('Estado de cotización').selectOption('soon');
+   await automatic.getByText('#42',{exact:true}).waitFor();
+   assert.equal(await automatic.locator('tbody tr').count(),1);
+   await page.locator('.quote-followup-history').getByLabel('Estado').selectOption('overdue');
+   await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
+   assert.equal(await automatic.getByLabel('Estado de cotización').inputValue(),'soon');
+   await automatic.getByLabel('Estado de cotización').selectOption('expired');
+   await automatic.getByText('#41',{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   await page.screenshot({path:'test-results/quote-workspace/agenda-'+width+'.png',fullPage:true});
+   await automatic.getByRole('button',{name:'Ver cotización'}).click();
+   await page.getByRole('heading',{name:'Cotización #41',exact:true,level:2}).waitFor();
+   await page.getByRole('button',{name:'← Volver a agenda comercial',exact:true}).click();
+   await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+  }finally{await page.close();}
+ }}finally{await browser?.close();await server.close();}
+});
+
+test('agenda comercial: menú real administrativo, acceso móvil y retorno al detalle',async()=>{
+ mkdirSync('test-results/quote-workspace',{recursive:true});
+ const plugin={name:'qa-identity-components',enforce:'pre',transform(code,id){if(id.endsWith('/src/main.jsx?qa-identity'))return code.replace(/if \(import.meta.env.DEV\) installOneSignalDevVerification\(\);/,'').replace(/if \(typeof navigator[^]*?\n}\n\nconst menu/,'const menu').replace(/^createRoot\(document.getElementById\('root'\)\).*$/m,'export {App,UsersPanel};');}};
+ const server=await createServer({plugins:[plugin],define:{'import.meta.env.VITE_API_BASE_URL':JSON.stringify('/qa-api')},server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});
+ for(const width of [1440,390])for(const role of ['admin','cashier','custom']){
+  const user={id:11,business_id:1,business_name:'Empresa QA',email:'qa@example.invalid',full_name:'Usuario QA',role:role==='admin'?'admin':'cashier',...(role==='custom'?{custom_role:{id:1,name:'Encargado'},permissions:['inventory.view']}: {})};
+  const page=await browser.newPage({viewport:{width,height:900}});page.setDefaultTimeout(10000);
+  const quote={id:41,client_id:1,customer_name:'Cliente QA',customer_rut:'11111111-1',total_clp:380000,status:'sent',revision:1,created_at:'2026-12-20 12:00:00',valid_until:'2000-01-01'};
+  const errors=[];let agendaReads=0,quoteWrites=0;page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(u=>{sessionStorage.setItem('tito_token','qa-session');sessionStorage.setItem('tito_user',JSON.stringify(u));},user);
+   await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
+    if(!url.pathname.startsWith('/qa-api/'))return route.continue();
+    const path=url.pathname.slice('/qa-api'.length);
+    if(path.startsWith('/quotes')&&route.request().method()!=='GET')quoteWrites++;
+    if(path==='/me')return route.fulfill({json:{user}});
+    if(path==='/quotes/agenda'){agendaReads++;return route.fulfill({json:{rows:[{...quote,reason:'expired'}],more:false,today:'2026-12-24'}});}
+    if(path==='/quotes/followups')return route.fulfill({json:{rows:[],assignees:[],actor_id:11,today:'2026-12-24',more:false}});
+    if(path==='/quotes/41')return route.fulfill({json:{quote,items:[],events:[],advances:{received_clp:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]},dispatches:[]}});
+    if(path==='/quotes')return route.fulfill({json:{quotes:[quote]}});
+    if(path==='/account/sales-location')return route.fulfill({json:{warehouse_id:1,locations:[{id:1,name:'Bodega QA'}]}});
+    if(path==='/currency/settings')return route.fulfill({json:{quote_commercial_enabled:false,settings:{default_unit:'CLP'}}});
+    return route.fulfill({json:{products:[],sales:[],requests:[],alerts:[],accounts:[],ready:true,users:[],warehouses:[],enabled:false,session:null}});
+   });
+   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/user-identity.html');
+   await page.getByRole('group',{name:'Usuario conectado'}).waitFor();
+   if(role==='custom'){assert.equal(await page.getByRole('button',{name:'Agenda comercial',exact:true}).count(),0);assert.equal(agendaReads,0);continue;}
+   if(width===390)await page.locator('.bottom-nav').getByRole('button',{name:/Más/}).click();
+   const navigation=width===390?page.locator('.more-page'):page.getByRole('navigation',{name:'Menú principal'});
+   const entry=navigation.getByRole('button',{name:/Agenda comercial/});
+   if(role!=='admin'){assert.equal(await entry.count(),0);assert.equal(agendaReads,0);continue;}
+   await entry.click();
+   await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
+   await page.locator('.quote-agenda-reminders').getByRole('button',{name:'Ver cotización'}).click();
+   await page.getByRole('heading',{name:'Cotización #41',exact:true,level:2}).waitFor();
+   await page.getByRole('button',{name:'← Volver a agenda comercial',exact:true}).click();
+   await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
+   await page.getByRole('button',{name:'← Volver a cotizaciones',exact:true}).click();
+   await page.getByRole('heading',{name:'Cotizaciones',exact:true,level:2}).waitFor();
+   await page.locator('.quote-module').getByRole('button',{name:'Agenda comercial',exact:true}).click();
+   await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
+   assert.ok(agendaReads>=2);assert.equal(quoteWrites,0);assert.deepEqual(errors,[]);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await page.screenshot({path:'test-results/quote-workspace/agenda-menu-'+width+'.png',fullPage:true});
+  }finally{await page.close();}
+ }
+ }finally{await browser?.close();await server.close();}
+});
+
+test('agenda manual: nueva tarea sin cotización, reprogramar y cerrar en escritorio y móvil',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+   await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
+   await page.getByRole('button',{name:'+ Nueva gestión',exact:true}).click();
+   await page.getByRole('combobox',{name:'Cliente registrado (obligatorio)'}).fill('Cliente QA');
+   await page.getByRole('option',{name:/Cliente QA/}).click();
+   await page.getByLabel('Tipo',{exact:true}).selectOption('task');
+   await page.getByLabel('Fecha de próxima acción').fill('2026-12-24');
+   await page.getByLabel('Hora (opcional, Chile)').fill('10:30');
+   await page.getByLabel('Acción a realizar').fill('Llamar a cliente QA');
+   await page.screenshot({path:'test-results/quote-workspace/manual-form-'+width+'.png',fullPage:true});
+   await page.getByRole('button',{name:'Guardar gestión'}).click();
+   await page.getByText('Llamar a cliente QA',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Editar / reprogramar'}).click();
+   await page.getByLabel('Acción a realizar').fill('Reprogramar llamada QA');
+   await page.getByRole('button',{name:'Guardar cambios'}).click();
+   await page.getByText('Reprogramar llamada QA',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Cerrar acción'}).click();
+   await page.getByLabel('Resultado o motivo').fill('Cliente contactado');
+   await page.getByRole('button',{name:'Confirmar cierre'}).click();
+   await page.getByText(/Resultado: Cliente contactado/).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   await page.screenshot({path:'test-results/quote-workspace/manual-closed-'+width+'.png',fullPage:true});
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),3);
+  }finally{await page.close();}
+ }}finally{await browser?.close();await server.close();}
+});
+
+
+test('correo: destinatario vigente, campo vacío, edición y reintentos seguros',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  for(const mode of ['blank','validation','uncertain']){
+   const page=await browser.newPage({viewport:{width:mode==='blank'?390:1280,height:800}});
+   try{
+    page.on('dialog',d=>d.accept());
+    await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?layout=mail&mailMode='+mode);
+    const email=page.getByLabel('Correo del destinatario');
+    const send=page.getByRole('button',{name:'Enviar cotización por correo'});
+    await email.waitFor();
+    assert.equal(await email.inputValue(),mode==='blank'?'':'vigente@example.invalid');
+    if(mode==='blank')assert.equal(await send.isDisabled(),true);
+    await email.fill('invalid');
+    assert.equal(await send.isDisabled(),true);
+    await email.fill('alternativo@example.invalid');
+    assert.equal(await send.isEnabled(),true);
+    await send.click();
+    if(mode==='validation'){
+     await page.getByRole('alert').waitFor();
+     await email.fill('corregido@example.invalid');
+     await send.click();
+    }else if(mode==='uncertain'){
+     await page.getByRole('alert').waitFor();
+     assert.equal(await email.isDisabled(),true);
+     await send.click();
+    }
+    await page.getByRole('heading',{name:'Historial de correo'}).waitFor();
+    const bodies=await page.evaluate(()=>window.mailRequests());
+    assert.equal(bodies[0].recipient,'alternativo@example.invalid');
+    if(mode==='validation'){assert.equal(bodies[1].recipient,'corregido@example.invalid');assert.notEqual(bodies[0].request_id,bodies[1].request_id);}
+    if(mode==='uncertain')assert.deepEqual(bodies[0],bodies[1]);
+    assert.equal(await send.isDisabled(),true);
+    assert.match(await page.locator('.quote-mail-form').innerText(),mode==='validation'?/corregido@example.invalid/:/alternativo@example.invalid/);
+   }finally{await page.close();}
+  }
+ }finally{await browser?.close();await server.close();}
+});

@@ -57,6 +57,62 @@
       "file": "src/QuoteConversionPanel.jsx",
       "symbol": "submit",
       "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "ventas-ultima",
+      "module": "Ventas",
+      "query": "saleLastCurrentId",
+      "file": "backend/private/sales_history.php",
+      "symbol": "saleLastCurrentId",
+      "data_file": "backend/private/sales_history.php"
+    },
+    {
+      "id": "ventas-historial",
+      "module": "Ventas",
+      "query": "saleHistoryEnrich",
+      "file": "backend/private/sales_history.php",
+      "symbol": "saleHistoryEnrich",
+      "data_file": "backend/private/sales_history.php"
+    },
+    {
+      "id": "finanzas-consultar",
+      "module": "Finanzas",
+      "query": "FinancialSummary refresh",
+      "file": "src/FinancialSummary.jsx",
+      "symbol": "refresh",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-solicitud",
+      "module": "Finanzas",
+      "query": "movementPath",
+      "file": "src/financialMovements.js",
+      "symbol": "movementPath",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-coherencia",
+      "module": "Finanzas",
+      "query": "validateMovementWindow",
+      "file": "src/financialMovements.js",
+      "symbol": "validateMovementWindow",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-periodo",
+      "module": "Finanzas",
+      "query": "titoFinancialWindow",
+      "file": "backend/private/financial_movements.php",
+      "symbol": "titoFinancialWindow",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-filtros",
+      "module": "Finanzas",
+      "query": "titoFinancialMovementFilters",
+      "file": "backend/private/financial_movements.php",
+      "symbol": "titoFinancialMovementFilters",
+      "data_file": "backend/private/financial_movements.php"
     }
   ]
 }

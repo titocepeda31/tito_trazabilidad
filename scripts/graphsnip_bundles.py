@@ -35,9 +35,23 @@ def make_bundle(spec, parts, rows, commit, count_tokens, budget):
         # A reader could already reuse a symbol: never inflate the baseline using aliases.
         costs[key] = min(costs.get(key, rows[case]['selected_tokens']), rows[case]['selected_tokens'])
     baseline = sum(costs.values()) + sum(rows[case]['selected_tokens'] for case in missing)
+    # Compare each file once: two symbol reads can cost more than its whole source.
+    original_files = []
+    if all('file' in rows[c] and 'target_file_tokens' in rows[c] for c in requested):
+        file_costs, full_costs = {}, {}
+        for key, cost in costs.items():
+            file_costs[key[0]] = file_costs.get(key[0], 0) + cost
+        for case in requested:
+            row = rows[case]
+            full_costs[row['file']] = row['target_file_tokens']
+            if case in missing:
+                file_costs[row['file']] = file_costs.get(row['file'], 0) + row['selected_tokens']
+        baseline = sum(min(file_costs[p], full_costs[p]) for p in file_costs)
+        if all(full_costs[p] <= file_costs[p] for p in file_costs):
+            original_files = list(file_costs)
     result = {'id': spec['id'], 'cases': requested, 'unique_symbols': len(unique),
               'baseline_tokens': baseline, 'recommended': False, 'artifact_path': None,
-              'selected_tokens': baseline, 'reason': 'missing_symbol' if missing else None}
+              'selected_tokens': baseline, 'fallback_originals': original_files, 'reason': 'missing_symbol' if missing else None}
     if missing:
         return result, None
     symbols = list(unique.values())
@@ -61,7 +75,7 @@ def make_bundle(spec, parts, rows, commit, count_tokens, budget):
     tokens = count_tokens(text)
     result['candidate_tokens'] = tokens
     if tokens > budget or tokens >= baseline:
-        result['reason'] = 'over_budget' if tokens > budget else 'no_saving'
+        result['reason'] = 'over_budget' if tokens > budget else ('original_files_cheaper' if original_files else 'no_saving')
         return result, None
     result.update(recommended=True, selected_tokens=tokens, delta_tokens=baseline - tokens,
                   artifact_path='paquetes/' + spec['id'] + '.md',

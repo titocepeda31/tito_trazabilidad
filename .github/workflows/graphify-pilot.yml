@@ -166,7 +166,9 @@ jobs:
           print('Both context generations are byte-identical')
           import json
           report = json.loads((r/'graphsnip-index/benchmark.json').read_text())
-          assert len(report['cases']) == 7, 'Keep all seven original questions'
+          spec = json.loads(Path('scripts/graphsnip/tasks.json').read_text())
+          assert [c['id'] for c in report['cases']] == [c['id'] for c in spec['cases']]
+          assert len(report['cases']) == 14, 'Seven original and seven sales/finance questions'
           for case in report['cases']:
               assert case['found'] and case['complete'], 'Expected function missing or truncated'
               assert case['selected_tokens'] <= case['legacy_card_tokens'], 'Context regression vs raw-pack control'
@@ -175,13 +177,14 @@ jobs:
                   assert case['artifact_path'] is None
               else:
                   assert case['selected_tokens'] <= report['card_budget']
-          print('Seven complete functions; no token regressions; original reads fully counted')
-          assert len(report['bundles']) == 2
+          print('All configured functions complete; no token regressions; original reads fully counted')
+          assert len(report['bundles']) == 5
           for bundle in report['bundles']:
               assert bundle['selected_tokens'] <= bundle['baseline_tokens']
               if bundle['recommended']:
                   assert bundle['candidate_tokens'] <= report['card_budget']
           print('Task bundles compared against optimized individual responses')
+          print(json.dumps({'cases': [{k: c[k] for k in ('id','route','target_file_tokens','selected_tokens','legacy_card_tokens','complete')} for c in report['cases']], 'bundles': report['bundles']}, ensure_ascii=False))
           PY
           git diff --exit-code -- src backend database
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

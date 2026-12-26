@@ -43,8 +43,9 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — backend/private/credit_approvals.php:59
 - [GET /credit/cheques](procesos/credit_cheques-get-credit-cheques-44.md) — backend/private/credit_cheques.php:44
 - [POST /credit/cheques](procesos/credit_cheques-post-credit-cheques-63.md) — backend/private/credit_cheques.php:63
-- [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-248.md) — backend/private/credit_operations.php:248
-- [GET /reports/financial-summary](procesos/credit_operations-get-reports-financial-summary-254.md) — backend/private/credit_operations.php:254
+- [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-239.md) — backend/private/credit_operations.php:239
+- [GET /reports/financial-summary](procesos/credit_operations-get-reports-financial-summary-245.md) — backend/private/credit_operations.php:245
+- [GET /reports/financial-movements](procesos/credit_operations-get-reports-financial-movements-257.md) — backend/private/credit_operations.php:257
 - [GET /credit/uf/status](procesos/credit_uf-get-credit-uf-status-137.md) — backend/private/credit_uf.php:137
 - [GET /currency/settings](procesos/currency_units-get-currency-settings-33.md) — backend/private/currency_units.php:33
 - [POST /currency/settings](procesos/currency_units-post-currency-settings-36.md) — backend/private/currency_units.php:36
@@ -389,6 +390,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [warranty_policies](tablas/warranty_policies.md)
 - [warranty_replacements](tablas/warranty_replacements.md)
 - [warranty_suspensions](tablas/warranty_suspensions.md)
+- [where](tablas/where.md)
 
 ## QA Impact
 

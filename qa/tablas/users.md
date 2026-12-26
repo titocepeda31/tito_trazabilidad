@@ -6,8 +6,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 |---|---|---|---|
 | ACC-01 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
 | ACC-02 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
-| ACC-03 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
-| ACC-04 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
+| ACC-03 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: GET /reports/financial-movements; tabla matriz QA |
+| ACC-04 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: GET /reports/financial-movements; tabla matriz QA |
 | ACC-05 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
 | CAJ-01 | P0 | Cajas | ruta candidata: GET /cash/fund-discrepancies; ruta candidata: POST /cash/fund-discrepancies; ruta candidata: POST /cash/sessions/open |
 | CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
@@ -19,7 +19,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-04 | P0 | Compras XML | ruta candidata: GET /receipts |
 | COT-123 | P0 | Cotizaciones y pagos | ruta candidata: GET /credit/approvals/mine/{rid}; ruta candidata: POST /sales/mixed-payment-preview |
 | CRE-01 | P0 | Créditos | ruta candidata: GET /credit/approvals; ruta candidata: POST /credit/sales |
-| CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| CRE-02 | P0 | Créditos | ruta candidata: GET /reports/financial-movements; ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | INV-01 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
@@ -32,10 +32,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: GET /sales; ruta candidata: POST /sales |
 | RT011-UI-RELEASE | P0 | Pagos mixtos | ruta candidata: POST /sales/mixed-payment-preview |
-| SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /sales |
+| RT014-01 | P0 | Transferencias múltiples | ruta candidata: GET /reports/financial-movements |
+| SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /reports/financial-movements; ruta candidata: GET /sales |
 | DASH-01 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-02 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
-| DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/financial-movements; ruta candidata: GET /reports/management-dashboard |
 | USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /users; tabla matriz QA |

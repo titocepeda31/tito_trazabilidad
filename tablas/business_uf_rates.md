@@ -24,7 +24,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /currency/uf](../procesos/currency_units-get-currency-uf-43.md)
 - [GET /currency/uf/coverage](../procesos/currency_units-get-currency-uf-coverage-47.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)

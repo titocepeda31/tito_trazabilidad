@@ -19,8 +19,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | bank_transfer_receipts | R | backend/private/bank_transfers.php | 250 |
 | bank_transfer_receipts | R | backend/private/bank_transfers.php | 285 |
 | bank_transfer_receipts | R | backend/private/bank_transfers.php | 315 |
-| bank_transfer_receipts | R | backend/private/credit_operations.php | 145 |
-| bank_transfer_receipts | R | backend/private/credit_operations.php | 212 |
+| bank_transfer_receipts | R | backend/private/credit_operations.php | 146 |
+| bank_transfer_receipts | R | backend/private/credit_operations.php | 203 |
 | bank_transfer_receipts | R | backend/private/monthly_collections.php | 92 |
 | bank_transfer_receipts | R | backend/private/monthly_collections.php | 119 |
 
@@ -28,7 +28,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-191.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)

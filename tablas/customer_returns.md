@@ -14,10 +14,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/catalog_maintenance.php | 68 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 71 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 89 |
-| customer_returns | R | backend/private/credit_operations.php | 137 |
-| customer_returns | R | backend/private/credit_operations.php | 150 |
-| customer_returns | R | backend/private/credit_operations.php | 204 |
-| customer_returns | R | backend/private/credit_operations.php | 222 |
+| customer_returns | R | backend/private/credit_operations.php | 138 |
+| customer_returns | R | backend/private/credit_operations.php | 151 |
+| customer_returns | R | backend/private/credit_operations.php | 195 |
+| customer_returns | R | backend/private/credit_operations.php | 213 |
 | customer_returns | R | backend/private/credit_operations.php | 352 |
 | customer_returns | R | backend/private/customer_returns.php | 15 |
 | customer_returns | R | backend/private/customer_returns.php | 120 |
@@ -54,7 +54,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /returns](../procesos/customer_returns-get-returns-13.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)

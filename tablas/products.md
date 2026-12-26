@@ -17,8 +17,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/catalog_maintenance.php | 22 |
 | products | R | backend/private/catalog_maintenance.php | 95 |
 | products | R | backend/private/commercial_prices.php | 100 |
-| products | R | backend/private/credit_operations.php | 67 |
-| products | R | backend/private/credit_operations.php | 105 |
+| products | R | backend/private/credit_operations.php | 68 |
+| products | R | backend/private/credit_operations.php | 106 |
 | products | R | backend/private/credit_operations.php | 274 |
 | products | R | backend/private/customer_returns.php | 63 |
 | products | R | backend/private/customer_returns.php | 105 |

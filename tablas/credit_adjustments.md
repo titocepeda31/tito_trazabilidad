@@ -8,11 +8,11 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | credit_adjustments | C | backend/private/credit_operations.php | 316 |
 | credit_adjustments | C | backend/private/credit_operations.php | 360 |
-| credit_adjustments | R | backend/private/credit_operations.php | 16 |
-| credit_adjustments | R | backend/private/credit_operations.php | 70 |
-| credit_adjustments | R | backend/private/credit_operations.php | 138 |
-| credit_adjustments | R | backend/private/credit_operations.php | 205 |
-| credit_adjustments | R | backend/private/credit_operations.php | 250 |
+| credit_adjustments | R | backend/private/credit_operations.php | 17 |
+| credit_adjustments | R | backend/private/credit_operations.php | 71 |
+| credit_adjustments | R | backend/private/credit_operations.php | 139 |
+| credit_adjustments | R | backend/private/credit_operations.php | 196 |
+| credit_adjustments | R | backend/private/credit_operations.php | 241 |
 | credit_adjustments | R | backend/private/credit_operations.php | 270 |
 | credit_adjustments | R | backend/private/credit_operations.php | 300 |
 | credit_adjustments | R | backend/private/credit_operations.php | 339 |
@@ -36,9 +36,9 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
-- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
+- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-239.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)

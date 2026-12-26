@@ -14,13 +14,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/bank_transfers.php | 108 |
 | credit_accounts | R | backend/private/bank_transfers.php | 184 |
 | credit_accounts | R | backend/private/catalog_maintenance.php | 90 |
-| credit_accounts | R | backend/private/credit_operations.php | 60 |
-| credit_accounts | R | backend/private/credit_operations.php | 70 |
-| credit_accounts | R | backend/private/credit_operations.php | 138 |
-| credit_accounts | R | backend/private/credit_operations.php | 141 |
-| credit_accounts | R | backend/private/credit_operations.php | 205 |
-| credit_accounts | R | backend/private/credit_operations.php | 206 |
-| credit_accounts | R | backend/private/credit_operations.php | 250 |
+| credit_accounts | R | backend/private/credit_operations.php | 61 |
+| credit_accounts | R | backend/private/credit_operations.php | 71 |
+| credit_accounts | R | backend/private/credit_operations.php | 139 |
+| credit_accounts | R | backend/private/credit_operations.php | 142 |
+| credit_accounts | R | backend/private/credit_operations.php | 196 |
+| credit_accounts | R | backend/private/credit_operations.php | 197 |
+| credit_accounts | R | backend/private/credit_operations.php | 241 |
 | credit_accounts | R | backend/private/credit_operations.php | 268 |
 | credit_accounts | R | backend/private/credit_operations.php | 274 |
 | credit_accounts | R | backend/private/credit_uf.php | 22 |
@@ -64,11 +64,11 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
-- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
+- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-239.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)

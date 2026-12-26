@@ -25,10 +25,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | R | backend/private/credit_cheques.php | 89 |
 | credit_payments | R | backend/private/credit_installments.php | 88 |
 | credit_payments | R | backend/private/credit_mixed_initial.php | 37 |
-| credit_payments | R | backend/private/credit_operations.php | 18 |
-| credit_payments | R | backend/private/credit_operations.php | 144 |
-| credit_payments | R | backend/private/credit_operations.php | 149 |
-| credit_payments | R | backend/private/credit_operations.php | 210 |
+| credit_payments | R | backend/private/credit_operations.php | 19 |
+| credit_payments | R | backend/private/credit_operations.php | 145 |
+| credit_payments | R | backend/private/credit_operations.php | 150 |
+| credit_payments | R | backend/private/credit_operations.php | 201 |
 | credit_payments | R | backend/private/credit_refund_allocations.php | 13 |
 | credit_payments | R | backend/private/credit_refund_allocations.php | 23 |
 | credit_payments | R | backend/private/credit_uf.php | 37 |
@@ -50,7 +50,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /credit/bank-transfers](../procesos/bank_transfers-get-credit-bank-transfers-191.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)

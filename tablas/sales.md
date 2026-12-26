@@ -32,17 +32,17 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/commission_monthly_report.php | 44 |
 | sales | R | backend/private/commission_monthly_report.php | 45 |
 | sales | R | backend/private/commission_monthly_report.php | 46 |
-| sales | R | backend/private/credit_operations.php | 60 |
-| sales | R | backend/private/credit_operations.php | 135 |
+| sales | R | backend/private/credit_operations.php | 61 |
 | sales | R | backend/private/credit_operations.php | 136 |
 | sales | R | backend/private/credit_operations.php | 137 |
 | sales | R | backend/private/credit_operations.php | 138 |
-| sales | R | backend/private/credit_operations.php | 141 |
-| sales | R | backend/private/credit_operations.php | 202 |
-| sales | R | backend/private/credit_operations.php | 203 |
-| sales | R | backend/private/credit_operations.php | 204 |
-| sales | R | backend/private/credit_operations.php | 205 |
-| sales | R | backend/private/credit_operations.php | 206 |
+| sales | R | backend/private/credit_operations.php | 139 |
+| sales | R | backend/private/credit_operations.php | 142 |
+| sales | R | backend/private/credit_operations.php | 193 |
+| sales | R | backend/private/credit_operations.php | 194 |
+| sales | R | backend/private/credit_operations.php | 195 |
+| sales | R | backend/private/credit_operations.php | 196 |
+| sales | R | backend/private/credit_operations.php | 197 |
 | sales | R | backend/private/customer_returns.php | 58 |
 | sales | R | backend/private/customer_returns.php | 90 |
 | sales | R | backend/private/customer_returns.php | 101 |
@@ -134,7 +134,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)

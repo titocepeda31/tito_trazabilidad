@@ -19,7 +19,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/advance_warranties.php | 84 |
 | sale_items | R | backend/private/catalog_maintenance.php | 73 |
 | sale_items | R | backend/private/catalog_maintenance.php | 92 |
-| sale_items | R | backend/private/credit_operations.php | 67 |
+| sale_items | R | backend/private/credit_operations.php | 68 |
 | sale_items | R | backend/private/credit_operations.php | 274 |
 | sale_items | R | backend/private/credit_operations.php | 355 |
 | sale_items | R | backend/private/customer_returns.php | 63 |

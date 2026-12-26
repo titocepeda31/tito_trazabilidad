@@ -4,10 +4,15 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| SALE-121 | P0 | Ventas e historial diario | tabla candidata: dte_original_documents |
+| ACC-03 | P0 | Accesos | ruta candidata: GET /reports/financial-movements |
+| ACC-04 | P0 | Accesos | ruta candidata: GET /reports/financial-movements |
+| CRE-02 | P0 | Créditos | ruta candidata: GET /reports/financial-movements |
+| RT014-01 | P0 | Transferencias múltiples | ruta candidata: GET /reports/financial-movements |
+| SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /reports/financial-movements; tabla candidata: dte_original_documents |
 | DTE-01 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-02 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-04 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: dte_sale_test_attempts |
+| DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/financial-movements |

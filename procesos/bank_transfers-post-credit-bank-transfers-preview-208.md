@@ -16,15 +16,15 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 |---|---|---|---|
 | bank_transfer_allocations | R | backend/private/bank_transfers.php | 84 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
-| credit_accounts | R | backend/private/credit_operations.php | 60 |
-| credit_adjustments | R | backend/private/credit_operations.php | 16 |
+| credit_accounts | R | backend/private/credit_operations.php | 61 |
+| credit_adjustments | R | backend/private/credit_operations.php | 17 |
 | credit_initial_payment_lines | R | backend/private/credit_mixed_initial.php | 37 |
 | credit_payments | R | backend/private/bank_transfers.php | 84 |
 | credit_payments | R | backend/private/credit_mixed_initial.php | 37 |
-| credit_payments | R | backend/private/credit_operations.php | 18 |
-| credit_refunds | R | backend/private/credit_operations.php | 20 |
+| credit_payments | R | backend/private/credit_operations.php | 19 |
+| credit_refunds | R | backend/private/credit_operations.php | 21 |
 | credit_uf_accounts | R | backend/private/credit_uf.php | 109 |
 | dte_documents | R | backend/private/credit_sale_documents.php | 17 |
 | dte_original_documents | R | backend/private/credit_sale_documents.php | 15 |
 | dte_sale_test_attempts | R | backend/private/credit_sale_documents.php | 16 |
-| sales | R | backend/private/credit_operations.php | 60 |
+| sales | R | backend/private/credit_operations.php | 61 |

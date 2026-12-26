@@ -7,9 +7,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | credit_refunds | C | backend/private/credit_operations.php | 402 |
-| credit_refunds | R | backend/private/credit_operations.php | 20 |
-| credit_refunds | R | backend/private/credit_operations.php | 151 |
-| credit_refunds | R | backend/private/credit_operations.php | 217 |
+| credit_refunds | R | backend/private/credit_operations.php | 21 |
+| credit_refunds | R | backend/private/credit_operations.php | 152 |
+| credit_refunds | R | backend/private/credit_operations.php | 208 |
 | credit_refunds | R | backend/private/credit_operations.php | 272 |
 | credit_refunds | R | backend/private/credit_operations.php | 390 |
 | credit_refunds | R | backend/private/credit_refund_allocations.php | 20 |
@@ -25,7 +25,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)

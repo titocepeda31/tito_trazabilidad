@@ -27,6 +27,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /dte/sale-test](../procesos/dte_sale_test-get-dte-sale-test-183.md)
+- [GET /reports/financial-movements](../procesos/credit_operations-get-reports-financial-movements-257.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
 - [POST /dte/sandbox/attempts](../procesos/dte_sandbox-post-dte-sandbox-attempts-80.md)

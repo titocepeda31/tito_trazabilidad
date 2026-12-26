@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/client_commercial_summary.php | 60 |
 | habitual_clients | R | backend/private/client_import.php | 16 |
 | habitual_clients | R | backend/private/client_import.php | 17 |
-| habitual_clients | R | backend/private/credit_operations.php | 250 |
+| habitual_clients | R | backend/private/credit_operations.php | 241 |
 | habitual_clients | R | backend/private/dashboard_operations.php | 37 |
 | habitual_clients | R | backend/private/dte.php | 99 |
 | habitual_clients | R | backend/private/dte_commercial_mail.php | 43 |
@@ -61,11 +61,11 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
-- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-248.md)
+- [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-239.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /quotes/clients](../procesos/quotes-get-quotes-clients-205.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /sales/clients/by-rut](../procesos/pos_clients-get-sales-clients-by-rut-18.md)

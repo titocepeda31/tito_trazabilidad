@@ -1,0 +1,16 @@
+# backend/private/financial_movements.php
+
+Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
+
+| Caso | Prioridad | Grupo | Motivo |
+|---|---|---|---|
+| ACC-01 | P0 | Accesos | tabla candidata: users |
+| ACC-02 | P0 | Accesos | tabla candidata: users |
+| ACC-03 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements; tabla candidata: users |
+| ACC-04 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements; tabla candidata: users |
+| ACC-05 | P0 | Accesos | tabla candidata: users |
+| CRE-02 | P0 | Créditos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
+| RT014-01 | P0 | Transferencias múltiples | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
+| SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
+| DASH-05 | P1 | Dashboard | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

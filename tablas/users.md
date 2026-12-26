@@ -40,6 +40,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/discount_approvals.php | 77 |
 | users | R | backend/private/discount_approvals.php | 104 |
 | users | R | backend/private/discount_approvals.php | 148 |
+| users | R | backend/private/financial_movements.php | 185 |
 | users | R | backend/private/habitual_credit.php | 77 |
 | users | R | backend/private/habitual_credit.php | 157 |
 | users | R | backend/private/habitual_credit.php | 160 |
@@ -128,7 +129,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
 - [GET /quotes/followups](../procesos/quotes-get-quotes-followups-146.md)
 - [GET /receipts](../procesos/receipts-get-receipts-52.md)
-- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-254.md)
+- [GET /reports/financial-movements](../procesos/credit_operations-get-reports-financial-movements-257.md)
+- [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)

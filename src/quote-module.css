@@ -144,3 +144,6 @@
 @media print{
  .quote-conversion,.quote-followups,.quote-workflow-grid,.quote-staff-form{display:block}
 }
+
+/* Direct mail stays shared between document and workflow; manual actions sit side by side. */
+.quote-direct-mail{min-width:0}.quote-direct-mail>.panel{margin:0}.quote-workflow-actions>section{min-width:0;align-content:start}.quote-workflow-actions>section h3{margin-bottom:4px}.quote-workflow-actions>section>button{justify-self:start;max-width:100%}.quote-direct-mail .quote-mail-controls>label{min-width:0}.quote-direct-mail .quote-mail-controls>button{white-space:normal}@media(min-width:1000px){.quote-workflow-grid.quote-workflow-actions>section:last-child{grid-column:auto}.quote-workflow-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}@media(max-width:760px){.quote-workflow-actions>section>button{justify-self:stretch;width:100%}}@media print{.quote-direct-mail{display:none!important}}

@@ -1,0 +1,35 @@
+name: Receipt costs #117
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/private/receipt*.php'
+      - 'backend/private/inventory_reports.php'
+      - 'src/receipt*'
+      - 'database/111_receipt_cost_snapshots.sql'
+      - 'tests/receiptCosts.test.js'
+      - 'tests/qa/receipt-costs.sh'
+      - 'tests/qa/check-schema.sh'
+      - '.github/workflows/receipt-costs.yml'
+permissions:
+  contents: read
+jobs:
+  receipt-cost-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/receiptCosts.test.js
+  isolated-receipt-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+          coverage: none
+      - run: bash tests/qa/check-schema.sh

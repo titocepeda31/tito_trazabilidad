@@ -10,7 +10,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Inicio / resumen | ManagementDashboard.jsx, FinancialSummary.jsx | management_dashboard.php |
 | Inventario | main.jsx: Inventory; InventoryHistory.jsx, ProductLife.jsx | inventory_reports.php, catalog_maintenance.php, traceability.php |
 | Importación | main.jsx: ImportPanel; import-utils | import_products.php, product_price_drafts.php |
-| Recepción y bodegas | receipts.jsx, WarehousesPanel.jsx | receipts.php, receipt_xml.php, warehouses.php |
+| Recepción y bodegas | receipts.jsx, receiptCosts.js, receipt-costs.css, WarehousesPanel.jsx | receipts.php, receipt_costs.php, receipt_xml.php, warehouses.php |
 | Etiquetas e inventario inicial | LabelsPanel.jsx, SerialOpeningPanel.jsx | product_labels.php, serial_opening.php |
 | Venta POS | main.jsx: SellPanel; SaleDraftReview.jsx, MixedPaymentPreview.jsx, CreditInstallmentForm.jsx, saleDraft.js, terminalSalesGate.js | direct_commercial_sales.php, mixed_payments.php, credit_operations.php, advance_reservations.php |
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |

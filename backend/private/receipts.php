@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/receipt_costs.php';
 
 function receiptSupplierReady(PDO $db): void {
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='receipt_supplier_snapshots'");
@@ -47,14 +48,15 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
         $sql='SELECT r.id AS receipt_id,r.received_at,r.document_type,r.document_number,h.supplier_name,i.id AS line_id,i.product_id,i.product_name_snapshot,p.sku,i.quantity,i.unit_cost_clp,i.line_total_clp FROM receipt_supplier_snapshots h JOIN goods_receipts r ON r.id=h.receipt_id AND r.business_id=h.business_id JOIN goods_receipt_items i ON i.receipt_id=r.id JOIN products p ON p.id=i.product_id AND p.business_id=r.business_id WHERE h.business_id=? AND h.supplier_id=?';
         $params=[$biz,$sid];if($pid!==null){$sql.=' AND i.product_id=?';$params[]=$pid;}
         $s=$db->prepare($sql.' ORDER BY r.received_at DESC,r.id DESC,i.id DESC LIMIT 100');$s->execute($params);
-        return respond($response,['costs'=>$s->fetchAll()]);
+        $rows=$s->fetchAll();$s->closeCursor();return respond($response,['costs'=>receiptCostEnrichLines($db,$biz,$rows)]);
     });
     $group->get('/receipts',static function(Request $request, Response $response): Response {
         $admin=adminOnly($request);
         $db=db();receiptSupplierReady($db);receiptWarehouseReady($db);
         $st=$db->prepare('SELECT r.id,r.supplier_name,h.supplier_id,h.tax_id AS supplier_tax_id,h.tax_country AS supplier_tax_country,loc.warehouse_id,loc.warehouse_name,loc.warehouse_code,r.document_type,r.document_number,r.received_at,r.total_cost_clp,r.created_at,r.entered_by,u.email AS entered_by_email,(SELECT COUNT(*) FROM goods_receipt_items i WHERE i.receipt_id=r.id) AS item_count FROM goods_receipts r JOIN users u ON u.id=r.entered_by LEFT JOIN receipt_supplier_snapshots h ON h.receipt_id=r.id AND h.business_id=r.business_id LEFT JOIN receipt_warehouse_snapshots loc ON loc.receipt_id=r.id AND loc.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 100');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['receipts'=>$st->fetchAll()]);
+        $rows=$st->fetchAll();$st->closeCursor();$snap=receiptCostLookup($db,(int)$admin['business_id'],array_column($rows,'id'));foreach($rows as &$r){$r['cost_breakdown']=$snap[(int)$r['id']]??null;if($r['cost_breakdown'])unset($r['cost_breakdown']['lines']);}unset($r);
+        return respond($response,['receipts'=>$rows,'cost_breakdown_ready'=>receiptCostReady($db)]);
     });
 
     $group->get('/receipts/{id:[0-9]+}',static function(Request $request, Response $response,array $args): Response {
@@ -67,6 +69,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
         $st->execute([$id,$biz]);
         $items=$st->fetchAll();$s=$db->prepare('SELECT product_id,serial_number FROM serial_units WHERE business_id=? AND receipt_id=? ORDER BY serial_number');$s->execute([$biz,$id]);$map=[];foreach($s->fetchAll() as $r)$map[$r['product_id']][]=$r['serial_number'];foreach($items as &$i)$i['serial_numbers']=$map[$i['product_id']]??[];unset($i);
         $source=null;if(receiptXmlReady($db)){$s=$db->prepare('SELECT issuer_rut,recipient_rut,document_type,folio,issue_on,xml_sha256,mapping_json FROM receipt_xml_sources WHERE business_id=? AND receipt_id=?');$s->execute([$biz,$id]);$source=$s->fetch()?:null;$s->closeCursor();}
+        $snap=receiptCostLookup($db,$biz,[$id]);$receipt['cost_breakdown']=$snap[$id]??null;if($receipt['cost_breakdown'])unset($receipt['cost_breakdown']['lines']);foreach($items as &$i)$i['cost_breakdown']=$snap[$id]['lines'][(int)$i['id']]??null;unset($i);
         return respond($response,['receipt'=>$receipt,'items'=>$items,'xml_source'=>$source]);
     });
 
@@ -99,10 +102,11 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
         if(!is_array($items)||!array_is_list($items)||count($items)<1||count($items)>80)fail('La recepción debe contener entre 1 y 80 productos.',422);
         // Each line is EITHER an existing product or a new catalog product. The
         // entire reception (catalog creation, stock and audit) is atomic.
-        $specs=[];$newSpecs=[];
+        $specs=[];$newSpecs=[];$taxCount=0;$xmlOrder=[];
         foreach($items as $item){
             if(!is_array($item))fail('Línea de recepción inválida.',422);
-            $allowed=['product_id','new_product','quantity','unit_cost_clp','serial_numbers'];
+            $allowed=['product_id','new_product','quantity','unit_cost_clp','serial_numbers','tax_treatment'];
+            $tax=isset($item['tax_treatment'])||array_key_exists('tax_treatment',$item)?receiptCostTreatment($item['tax_treatment']):null;if($tax!==null)$taxCount++;
             if(array_diff(array_keys($item),$allowed))fail('Campos de producto inválidos.',422);
             $existing=array_key_exists('product_id',$item);
             $creating=array_key_exists('new_product',$item);
@@ -114,6 +118,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 if($pid===false||isset($specs[$pid]))fail('Producto duplicado o inválido.',422);
                 $specs[$pid]=['quantity'=>$item['quantity']??null,'unit_cost_clp'=>$cost];
                 if(array_key_exists('serial_numbers',$item))$specs[$pid]['serial_numbers']=serialNormalizeList($item['serial_numbers']);
+                if($tax!==null)$specs[$pid]['tax_treatment']=$tax;$xmlOrder[]='p'.$pid;
             }else{
                 $product=$item['new_product'];
                 if(!is_array($product)||array_diff(array_keys($product),['name','sku','barcode','price_clp','sale_unit','serial_control']))fail('Datos del nuevo producto inválidos.',422);
@@ -140,10 +145,13 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                     'price_clp'=>$price,'sale_unit'=>$unit
                 ],'quantity'=>$qty,'unit_cost_clp'=>$cost];
                 if($newSerial!==null)$newSpecs[array_key_last($newSpecs)]['serial_numbers']=$newSerial;
+                if($tax!==null)$newSpecs[array_key_last($newSpecs)]['tax_treatment']=$tax;$xmlOrder[]='n'.array_key_last($newSpecs);
             }
         }
+        if($taxCount!==0&&$taxCount!==count($items))fail('Indica tratamiento de IVA en todas las líneas.',422);
         $xmlRaw=null;$xmlDoc=null;
         if(array_key_exists('xml_base64',$b)){
+            if($taxCount)fail('El tratamiento de IVA de XML procede del documento; recuperabilidad sin confirmar.',422);
             $xmlRaw=receiptXmlDecode($b['xml_base64']);$xmlDoc=receiptXmlParse($xmlRaw);
             if($supplierId===null)fail('Selecciona proveedor asociado al XML.',422);
             receiptXmlValidateItems($xmlDoc,$items);
@@ -165,6 +173,8 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 if(!hash_equals((string)$prior['payload_hash'],$hash))fail('El identificador ya fue utilizado con datos diferentes.',409);
                 $db->commit();return respond($response,['ok'=>true,'receipt_id'=>(int)$prior['id'],'total_cost_clp'=>(int)$prior['total_cost_clp'],'already_recorded'=>true]);
             }
+            $costReady=receiptCostReady($db);if($taxCount&&!$costReady)fail('Falta instalar SQL 111 de desglose de costos.',503);
+            $costRows=[];$lineIds=[];
             $warehouseId=$requestedWarehouse??titoLocalLocationId($db,$biz);
             $s=$db->prepare('SELECT id,name,code FROM warehouses WHERE business_id=? AND id=? AND is_active=1 FOR UPDATE');$s->execute([$biz,$warehouseId]);$warehouse=$s->fetch();$s->closeCursor();
             if(!$warehouse)throw new HttpError('Selecciona una bodega activa de tu empresa.',422,'warehouse_id');
@@ -178,7 +188,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
             $receiptId=(int)$db->lastInsertId();
             $s=$db->prepare('INSERT INTO receipt_warehouse_snapshots(receipt_id,business_id,warehouse_id,warehouse_name,warehouse_code) VALUES(?,?,?,?,?)');$s->execute([$receiptId,$biz,$warehouseId,$warehouse['name'],$warehouse['code']]);
             if($supplierRow){$st=$db->prepare('INSERT INTO receipt_supplier_snapshots(receipt_id,business_id,supplier_id,supplier_name,tax_country,tax_id) VALUES(?,?,?,?,?,?)');$st->execute([$receiptId,$biz,$supplierId,$supplier,$supplierRow['tax_country'],$supplierRow['tax_id']]);}
-            $lock=$db->prepare('SELECT id,name,stock_qty,sale_unit FROM products WHERE id=? AND business_id=? AND is_active=1 FOR UPDATE');
+            $lock=$db->prepare('SELECT id,name,stock_qty,sale_unit,price_clp FROM products WHERE id=? AND business_id=? AND is_active=1 FOR UPDATE');
             $insert=$db->prepare('INSERT INTO goods_receipt_items(receipt_id,product_id,product_name_snapshot,quantity,unit_cost_clp,line_total_clp,stock_before,stock_after) VALUES(?,?,?,?,?,?,?,?)');
             $total=0;
             foreach($specs as $pid=>$spec){
@@ -201,6 +211,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 if($total>1000000000000)fail('Recepción demasiado grande.',422);
                 $balance=titoReceiveLocationStock($db,$biz,$pid,$warehouseId,(float)$qty,$controlled);
                 $insert->execute([$receiptId,$pid,$product['name'],$qty,$spec['unit_cost_clp'],$line,$previous,$balance]);
+                $lineIds['p'.$pid]=(int)$db->lastInsertId();$costRows['p'.$pid]=['base_clp'=>$line,'tax_treatment'=>$spec['tax_treatment']??'vat_unknown','unit_base_clp'=>$spec['unit_cost_clp'],'quantity'=>$qty,'catalog_price_clp'=>(int)$product['price_clp'],'sale_net_unit_clp'=>$costReady&&($taxCount||$xmlDoc!==null)?receiptCostSaleNet(titoCommercialLatest($db,$biz,$pid),(int)$product['price_clp']):null];
                 if($controlled){serialReceive($db,$admin,$pid,$receiptId,$supplierId,$warehouseId,$spec['unit_cost_clp'],$date,$numbers);serialReconcile($db,$biz,$pid,$after);}
                 receiptSupplierAssociate($db,$biz,$pid,$supplierId);
                 move($db,$biz,$pid,null,$uid,'receipt',$qty,$balance,mb_substr('Recepción #'.$receiptId.' · '.$supplier.' · '.$warehouse['name'],0,250));
@@ -213,7 +224,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
             $checkXmlCode=$db->prepare('SELECT id FROM products WHERE business_id=? AND (sku=? OR barcode=?) LIMIT 1');
             $create=$db->prepare('INSERT INTO products(business_id,name,sku,barcode,price_clp,sale_unit,stock_qty) VALUES (?,?,?,?,?,?,0)');
             $assignSku=$db->prepare('UPDATE products SET sku=? WHERE id=? AND business_id=?');
-            foreach($newSpecs as $spec){
+            foreach($newSpecs as $newIndex=>$spec){
                 $np=$spec['new_product'];
                 $checkName->execute([$biz,$np['name']]);$matched=$checkName->fetchColumn();$checkName->closeCursor();
                 if($matched!==false)fail('Ya existe un producto con el nombre '.$np['name'].'. Selecciónalo de Inventario.',409);
@@ -245,6 +256,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 }
                 $balance=titoReceiveLocationStock($db,$biz,$newId,$warehouseId,$value,$controlled);
                 $insert->execute([$receiptId,$newId,$np['name'],$qty,$spec['unit_cost_clp'],$line,'0.000',$balance]);
+                $lineIds['n'.$newIndex]=(int)$db->lastInsertId();$costRows['n'.$newIndex]=['base_clp'=>$line,'tax_treatment'=>$spec['tax_treatment']??'vat_unknown','unit_base_clp'=>$spec['unit_cost_clp'],'quantity'=>$qty,'catalog_price_clp'=>$np['price_clp']];
                 if($controlled){serialReceive($db,$admin,$newId,$receiptId,$supplierId,$warehouseId,$spec['unit_cost_clp'],$date,$spec['serial_numbers']);serialReconcile($db,$biz,$newId,$value);}
                 receiptSupplierAssociate($db,$biz,$newId,$supplierId);
                 move($db,$biz,$newId,null,$uid,'receipt',$qty,$balance,mb_substr('Recepción #'.$receiptId.' · '.$supplier.' · '.$warehouse['name'],0,250));
@@ -253,6 +265,11 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('UPDATE goods_receipts SET total_cost_clp=? WHERE id=? AND business_id=?');
             $st->execute([$total,$receiptId,$biz]);
             if($xmlDoc!==null)receiptXmlPersist($db,$biz,$receiptId,$supplierId,$xmlDoc,$xmlRaw,$items,$newProductIds);
+            if($costReady&&($taxCount||$xmlDoc!==null)){
+                $ordered=[];if($xmlDoc!==null){foreach($xmlOrder as $i=>$key){$x=$xmlDoc['items'][$i];$row=$costRows[$key];$row['tax_treatment']=$x['is_exempt']?'exempt':'vat_unknown';$row['xml_discount_clp']=$x['discount'];$row['xml_surcharge_clp']=$x['surcharge'];$ordered[$lineIds[$key]]=$row;}}
+                else foreach($costRows as $key=>$row)$ordered[$lineIds[$key]]=$row;
+                receiptCostSave($db,$biz,$receiptId,$xmlDoc!==null?'xml':'manual',$ordered,$xmlDoc);
+            }
             $db->commit();
             return respond($response,['ok'=>true,'receipt_id'=>$receiptId,'total_cost_clp'=>$total,'received_items'=>count($specs)+count($newSpecs),'new_products_created'=>count($newSpecs)],201);
         }catch(Throwable $e){

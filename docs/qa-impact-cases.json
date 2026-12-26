@@ -2797,6 +2797,38 @@
         "tests/userIdentity.http.mjs",
         "tests/userIdentity.browser.mjs"
       ]
+    },
+    {
+      "id": "COM-COST-117",
+      "group": "Recepciones y costos",
+      "priority": "P1",
+      "expected": "Base, IVA y bruto manual/XML, costo recuperable/no recuperable, margen referencial solo con base comparable, descuentos XML, redondeo, idempotencia, aislamiento y precio vigente inalterado; histórico sin reinterpretar.",
+      "routes": [
+        "/receipts",
+        "/receipts/{id}",
+        "/receipts/supplier-costs"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_cost_snapshots",
+        "receipt_xml_sources",
+        "products",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/receipts.jsx",
+        "src/receiptCosts.js",
+        "src/receipt-costs.css",
+        "backend/private/receipt_costs.php",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php",
+        "backend/private/inventory_reports.php"
+      ],
+      "files": [
+        "tests/receiptCosts.test.js",
+        "tests/qa/receipt-costs.sh"
+      ]
     }
   ]
 }

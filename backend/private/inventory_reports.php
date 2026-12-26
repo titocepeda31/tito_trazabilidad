@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/receipt_costs.php';
 
 /** Vistas de auditoría y exportación de catálogo, aisladas por negocio. */
 function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
@@ -90,6 +91,7 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
         if($before>0){$sql.=' AND '.$cursor.'<?';$params[]=$before;}
         $st=$db->prepare($sql.' ORDER BY '.$cursor.' DESC LIMIT 51');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
         $more=count($rows)>50;if($more)array_pop($rows);
+        if($tab==='receipts')$rows=receiptCostEnrichLines($db,$biz,$rows,'id');
         return respond($response->withHeader('Cache-Control','no-store'),$summary+['rows'=>$rows,'next_before_id'=>$more?(int)end($rows)['id']:null,'next_page'=>null]);
     });
 

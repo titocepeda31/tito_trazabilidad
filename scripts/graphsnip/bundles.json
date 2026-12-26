@@ -4,12 +4,46 @@
     {
       "id": "clientes-gestion",
       "title": "Guardar, filtrar y comprobar cupo de clientes",
-      "cases": ["clientes-guardar", "clientes-filtrar", "clientes-cupo"]
+      "cases": [
+        "clientes-guardar",
+        "clientes-filtrar",
+        "clientes-cupo"
+      ]
     },
     {
       "id": "cotizaciones-conversion",
       "title": "Consultar cotización, permiso, fecha y confirmación",
-      "cases": ["cotizaciones-listar", "cotizaciones-permiso", "cotizaciones-fecha", "cotizaciones-conversion"]
+      "cases": [
+        "cotizaciones-listar",
+        "cotizaciones-permiso",
+        "cotizaciones-fecha",
+        "cotizaciones-conversion"
+      ]
+    },
+    {
+      "id": "ventas-historial",
+      "title": "Última venta propia y enriquecimiento del historial",
+      "cases": [
+        "ventas-ultima",
+        "ventas-historial"
+      ]
+    },
+    {
+      "id": "finanzas-consulta",
+      "title": "Consulta financiera y coherencia de filtros y ventana",
+      "cases": [
+        "finanzas-consultar",
+        "finanzas-solicitud",
+        "finanzas-coherencia"
+      ]
+    },
+    {
+      "id": "finanzas-validacion",
+      "title": "Ventana Chile y validación de filtros financieros",
+      "cases": [
+        "finanzas-periodo",
+        "finanzas-filtros"
+      ]
     }
   ]
 }

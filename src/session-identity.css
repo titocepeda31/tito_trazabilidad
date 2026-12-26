@@ -12,3 +12,5 @@
  .session-topbar .session-identity{flex:1 1 180px;max-width:none}
  .session-topbar>.session-identity{flex:1 1 170px;max-width:none}
 }
+
+.session-heading{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.session-heading>strong{font-size:20px;line-height:1.2}.session-heading .topbar-kicker{font-size:11px;letter-spacing:.06em}.session-topbar .session-identity{position:relative;padding-left:48px;min-height:40px;align-content:center}.session-topbar .session-identity::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:#e8f1ef}.session-topbar .session-identity::after{content:"";position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:20px;background:radial-gradient(circle at 50% 25%,#42675e 0 4px,transparent 4.5px),radial-gradient(ellipse at 50% 100%,#42675e 0 8px,transparent 8.5px)}.session-topbar .connection{font-size:11px;white-space:normal}.session-topbar>.top-right{gap:14px}@media(max-width:760px){.session-heading>strong{font-size:18px}.session-topbar>.top-right{gap:10px;justify-content:flex-start}.session-topbar .session-identity{flex:1 1 150px}}

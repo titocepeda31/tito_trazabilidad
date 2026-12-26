@@ -2802,7 +2802,7 @@
       "id": "INF-GRAPHSNIP-138",
       "group": "Infraestructura de contexto",
       "priority": "P1",
-      "expected": "Staging rastreado y permitido; sin secretos/symlinks; commits y hashes vigentes; consultas offline de Clientes/Cotizaciones, cobertura explícita y límite de 2500 tokens; medición reproducible byte a byte sin editar módulos comerciales. No equivale a QA funcional del POS.",
+      "expected": "Staging rastreado y permitido; sin secretos/symlinks; commits y hashes vigentes; consultas offline de Clientes/Cotizaciones, cobertura explícita y límite de 2500 tokens; medición reproducible byte a byte sin editar módulos comerciales. No equivale a QA funcional del POS. Optimización dirigida sin nombres esperados como oráculo; originales contados completos; siete funciones recuperadas y sin regresiones de tokens frente al mismo pack de control.",
       "routes": [],
       "tables": [],
       "module_files": [

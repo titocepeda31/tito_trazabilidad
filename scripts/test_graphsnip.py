@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from graphify_source import source_paths, stage, seal
-from graphsnip_context import safe_path, validate_inputs, coverage, offline
+from graphsnip_context import safe_path, validate_inputs, coverage, offline, scoped_symbol, choose_context
 
 
 class GraphSnipPilotTest(unittest.TestCase):
@@ -106,6 +106,47 @@ class GraphSnipPilotTest(unittest.TestCase):
         self.assertFalse(coverage(good.replace(':1-1', ':1-1 [truncated]'), task)['complete'])
         self.assertFalse(coverage(good.replace('QuotesPanel', 'Wrong'), task)['found'])
         self.assertFalse(coverage('- example — src/QuotesPanel.jsx:1', task)['found'])
+        native = good.replace('### example()', '## example() (function)')
+        self.assertTrue(coverage(native, task)['complete'])
+        self.assertFalse(coverage(native.replace(':1-1', ':1-1 [showing 1 of 20 lines]'), task)['complete'])
+
+    def test_directed_lookup_uses_literal_query_and_file_scope(self):
+        nodes = [{'id': 'right', 'label': 'save()', 'source_file': 'src/QuotesPanel.jsx', 'source_location': 'L3'},
+                 {'id': 'other', 'label': 'save()', 'source_file': 'src/Other.jsx', 'source_location': 'L8'}]
+        self.assertEqual(scoped_symbol(nodes, 'src/QuotesPanel.jsx', 'QuotesPanel save')['id'], 'right')
+        self.assertIsNone(scoped_symbol(nodes, 'src/QuotesPanel.jsx', 'explain conversion'))
+
+    def test_directed_lookup_refuses_ambiguous_inner_symbols(self):
+        nodes = [{'id': str(i), 'label': 'save()', 'source_file': 'src/QuotesPanel.jsx', 'source_location': 'L' + str(i)} for i in (3, 8)]
+        self.assertIsNone(scoped_symbol(nodes, 'src/QuotesPanel.jsx', 'QuotesPanel save'))
+
+    def test_directed_lookup_ignores_name_only_nodes(self):
+        node = {'id': 'name-only', 'label': 'save()', 'source_file': 'src/QuotesPanel.jsx'}
+        self.assertIsNone(scoped_symbol([node], 'src/QuotesPanel.jsx', 'save'))
+
+    def test_cost_selection_keeps_small_original_and_does_not_count_only_link(self):
+        candidates = [{'route': 'original', 'tokens': 179, 'found': True, 'complete': True},
+                      {'route': 'symbol', 'tokens': 440, 'found': True, 'complete': True}]
+        selected = choose_context(candidates, 2500)
+        self.assertEqual(selected['route'], 'original')
+        self.assertEqual(selected['tokens'], 179)
+
+    def test_cost_selection_prioritizes_completeness_over_cheaper_partial(self):
+        candidates = [{'route': 'pack', 'tokens': 10, 'found': True, 'complete': False},
+                      {'route': 'symbol', 'tokens': 1100, 'found': True, 'complete': True},
+                      {'route': 'original', 'tokens': 7500, 'found': True, 'complete': True}]
+        self.assertEqual(choose_context(candidates, 2500)['route'], 'symbol')
+
+    def test_cost_selection_rejects_over_budget_cards_and_prefers_original_on_tie(self):
+        candidates = [{'route': 'pack', 'tokens': 2501, 'found': True, 'complete': True},
+                      {'route': 'original', 'tokens': 8000, 'found': True, 'complete': True}]
+        self.assertEqual(choose_context(candidates, 2500)['route'], 'original')
+        candidates[0]['tokens'] = 8000
+        self.assertEqual(choose_context(candidates, 9000)['route'], 'original')
+
+    def test_cost_selection_refuses_unverified_results(self):
+        with self.assertRaises(ValueError):
+            choose_context([{'route': 'symbol', 'tokens': 10, 'found': False, 'complete': False}], 2500)
 
     def test_retrieval_cannot_open_network_or_launch_commands(self):
         with offline():

@@ -162,6 +162,18 @@ jobs:
               return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
           assert hashes(r/'graphsnip-index') == hashes(r/'graphsnip-repeat'), 'Context output is not reproducible'
           print('Both context generations are byte-identical')
+          import json
+          report = json.loads((r/'graphsnip-index/benchmark.json').read_text())
+          assert len(report['cases']) == 7, 'Keep all seven original questions'
+          for case in report['cases']:
+              assert case['found'] and case['complete'], 'Expected function missing or truncated'
+              assert case['selected_tokens'] <= case['legacy_card_tokens'], 'Context regression vs raw-pack control'
+              if case['route'] == 'original':
+                  assert case['selected_tokens'] == case['target_file_tokens'], 'Count the original file, not only its link'
+                  assert case['artifact_path'] is None
+              else:
+                  assert case['selected_tokens'] <= report['card_budget']
+          print('Seven complete functions; no token regressions; original reads fully counted')
           PY
           git diff --exit-code -- src backend database
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -48,3 +48,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

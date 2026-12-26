@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | DTE-AUTO-DEV | sandbox | Facturación | tabla matriz QA |
+| USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /users |

@@ -22,3 +22,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | BAN-02 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches |
 | BAN-03 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches |
 | BAN-04 | P1 | Conciliación | tabla candidata: bank_reconciliation_matches |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

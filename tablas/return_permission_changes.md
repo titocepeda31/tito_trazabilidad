@@ -7,11 +7,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | return_permission_changes | C | backend/private/return_authorizations.php | 75 |
-| return_permission_changes | C | backend/private/users_sales.php | 152 |
+| return_permission_changes | C | backend/private/users_sales.php | 157 |
 
 ## Rutas candidatas
 
-- [POST /users](../procesos/users_sales-post-users-124.md)
+- [POST /users](../procesos/users_sales-post-users-125.md)
 
 ## Relaciones históricas de migraciones
 

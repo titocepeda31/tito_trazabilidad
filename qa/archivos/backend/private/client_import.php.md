@@ -10,3 +10,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

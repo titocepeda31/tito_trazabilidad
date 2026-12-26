@@ -15,7 +15,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | businesses | R | backend/private/cash_register.php | 468 |
 | businesses | R | backend/private/cash_register.php | 498 |
 | businesses | R | backend/private/cash_register.php | 599 |
-| businesses | R | backend/private/http.php | 26 |
 | businesses | R | backend/private/organization.php | 43 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | businesses | R | backend/private/pilot_setup.php | 14 |
@@ -29,7 +28,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | businesses | R | backend/private/warehouses.php | 375 |
 | businesses | R | backend/private/warehouses.php | 459 |
 | businesses | R | backend/private/warehouses.php | 523 |
-| businesses | R | backend/public/index.php | 183 |
 | businesses | R | backend/public/index.php | 193 |
 | businesses | U | backend/private/platform.php | 121 |
 

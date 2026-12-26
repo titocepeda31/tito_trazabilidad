@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | users | C | backend/private/platform.php | 87 |
-| users | C | backend/private/users_sales.php | 142 |
+| users | C | backend/private/users_sales.php | 146 |
 | users | R | backend/private/access_roles.php | 97 |
 | users | R | backend/private/access_roles.php | 120 |
 | users | R | backend/private/access_roles.php | 147 |
@@ -44,7 +44,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/habitual_credit.php | 154 |
 | users | R | backend/private/habitual_credit.php | 157 |
 | users | R | backend/private/habitual_credit.php | 266 |
-| users | R | backend/private/http.php | 26 |
 | users | R | backend/private/inventory_reports.php | 18 |
 | users | R | backend/private/inventory_reports.php | 35 |
 | users | R | backend/private/inventory_reports.php | 62 |
@@ -87,10 +86,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/users_sales.php | 66 |
 | users | R | backend/private/users_sales.php | 72 |
 | users | R | backend/private/users_sales.php | 103 |
-| users | R | backend/private/users_sales.php | 119 |
-| users | R | backend/private/users_sales.php | 176 |
-| users | R | backend/private/users_sales.php | 191 |
-| users | R | backend/private/users_sales.php | 210 |
+| users | R | backend/private/users_sales.php | 184 |
+| users | R | backend/private/users_sales.php | 199 |
+| users | R | backend/private/users_sales.php | 218 |
 | users | R | backend/private/warehouses.php | 51 |
 | users | R | backend/private/warehouses.php | 118 |
 | users | R | backend/private/warehouses.php | 412 |
@@ -98,11 +96,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
 | users | R | backend/private/warranties.php | 152 |
-| users | R | backend/public/index.php | 183 |
-| users | R | backend/public/index.php | 198 |
 | users | R | backend/public/index.php | 305 |
 | users | U | backend/private/pilot_completion.php | 29 |
-| users | U | backend/private/users_sales.php | 195 |
+| users | U | backend/private/users_sales.php | 203 |
 | users | U | backend/private/warehouses.php | 424 |
 
 ## Rutas candidatas
@@ -144,12 +140,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [GET /staff/events](../procesos/delegated_permissions-get-staff-events-79.md)
 - [GET /staff/permissions](../procesos/delegated_permissions-get-staff-permissions-47.md)
-- [GET /users](../procesos/users_sales-get-users-117.md)
 - [GET /users/commissions](../procesos/users_sales-get-users-commissions-44.md)
 - [GET /warehouse-adjustments](../procesos/pilot_completion-get-warehouse-adjustments-42.md)
 - [GET /warehouse-transfers](../procesos/warehouses-get-warehouse-transfers-570.md)
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
-- [POST /auth/login](../procesos/index-post-auth-login-176.md)
 - [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
 - [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
 - [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
@@ -167,7 +161,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-126.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /users](../procesos/users_sales-post-users-124.md)
+- [POST /users](../procesos/users_sales-post-users-125.md)
 
 ## Relaciones históricas de migraciones
 
@@ -284,3 +278,4 @@ No es el esquema vigente. Las declaraciones condicionales no demuestran ejecuci�
 | Operación | Tipo | Identificador | Detalle | Migración | Línea | Evidencia |
 |---|---|---|---|---|---|---|
 | ADD | UNIQUE | uq_adv104_actor_scope | (business_id, id) | database/104_advance_reversal_executions.sql | 17 | condicional/candidato |
+| ADD | COLUMN | full_name | VARCHAR(160); nulabilidad no explícita; DEFAULT declarado | database/110_user_full_name.sql | 8 | condicional/candidato |

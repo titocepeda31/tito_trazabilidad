@@ -11,3 +11,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: credit_sale_approvals |
 | CRE-01 | P0 | Créditos | ruta matriz QA; tabla candidata: credit_sale_approvals |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

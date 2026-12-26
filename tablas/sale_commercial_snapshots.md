@@ -13,7 +13,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_commercial_snapshots | R | backend/private/dte.php | 25 |
 | sale_commercial_snapshots | R | backend/private/habitual_credit.php | 263 |
 | sale_commercial_snapshots | R | backend/private/quote_sale_commercial.php | 72 |
-| sale_commercial_snapshots | R | backend/private/users_sales.php | 219 |
+| sale_commercial_snapshots | R | backend/private/users_sales.php | 227 |
 
 ## Rutas candidatas
 

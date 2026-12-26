@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | access_user_roles | R | backend/private/access_roles.php | 120 |
 | access_user_roles | R | backend/private/access_roles.php | 149 |
 | access_user_roles | R | backend/private/access_roles.php | 173 |
-| access_user_roles | R | backend/private/users_sales.php | 181 |
+| access_user_roles | R | backend/private/users_sales.php | 189 |
 
 ## Rutas candidatas
 

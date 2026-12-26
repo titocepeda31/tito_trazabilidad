@@ -20,7 +20,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_snapshots | R | backend/private/service_cases.php | 223 |
 | serial_sale_snapshots | R | backend/private/service_cases.php | 258 |
 | serial_sale_snapshots | R | backend/private/traceability.php | 69 |
-| serial_sale_snapshots | R | backend/private/users_sales.php | 210 |
+| serial_sale_snapshots | R | backend/private/users_sales.php | 218 |
 | serial_sale_snapshots | R | backend/private/warranties.php | 108 |
 | serial_sale_snapshots | R | backend/public/index.php | 378 |
 

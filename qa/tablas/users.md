@@ -4,11 +4,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| ACC-01 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
-| ACC-02 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
-| ACC-03 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
-| ACC-04 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
-| ACC-05 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| ACC-01 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
+| ACC-02 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
+| ACC-03 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
+| ACC-04 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
+| ACC-05 | P0 | Accesos | ruta candidata: GET /access/roles; tabla matriz QA |
 | CAJ-01 | P0 | Cajas | ruta candidata: GET /cash/fund-discrepancies; ruta candidata: POST /cash/fund-discrepancies; ruta candidata: POST /cash/sessions/open |
 | CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-03 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
@@ -38,3 +38,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /users; tabla matriz QA |

@@ -65,6 +65,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
 | GAR-03 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
 | GAR-04 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-002 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-003 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |

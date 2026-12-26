@@ -5,7 +5,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | business_access_state | R | backend/public/index.php | 195 |
-| businesses | R | backend/public/index.php | 183 |
 | businesses | R | backend/public/index.php | 193 |
 | credit_accounts | R | backend/public/index.php | 285 |
 | habitual_clients | R | backend/public/index.php | 415 |
@@ -27,7 +26,5 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_sale_snapshots | R | backend/public/index.php | 378 |
 | sessions | C | backend/public/index.php | 203 |
 | sessions | D | backend/public/index.php | 224 |
-| users | R | backend/public/index.php | 183 |
-| users | R | backend/public/index.php | 198 |
 | users | R | backend/public/index.php | 305 |
 | warehouses | R | backend/public/index.php | 305 |

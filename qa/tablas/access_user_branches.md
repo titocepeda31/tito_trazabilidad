@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
 | ACC-04 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
 | ACC-05 | P0 | Accesos | ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla matriz QA |
+| USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /auth/login |

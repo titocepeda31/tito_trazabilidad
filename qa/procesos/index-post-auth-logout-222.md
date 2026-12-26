@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: sessions |
 | ACC-04 | P0 | Accesos | tabla candidata: sessions |
 | ACC-05 | P0 | Accesos | tabla candidata: sessions |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: sessions |

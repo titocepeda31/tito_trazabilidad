@@ -25,7 +25,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_units | R | backend/private/service_cases.php | 241 |
 | serial_sale_units | R | backend/private/service_cases.php | 258 |
 | serial_sale_units | R | backend/private/traceability.php | 69 |
-| serial_sale_units | R | backend/private/users_sales.php | 217 |
+| serial_sale_units | R | backend/private/users_sales.php | 225 |
 | serial_sale_units | R | backend/private/warranties.php | 25 |
 
 ## Rutas candidatas

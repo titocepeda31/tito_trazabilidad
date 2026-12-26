@@ -15,3 +15,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
 | RT011-UI-RELEASE | P0 | Pagos mixtos | ruta candidata: POST /sales/mixed-payment-preview |
+| USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /users |

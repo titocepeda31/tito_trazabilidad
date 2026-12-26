@@ -41,7 +41,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/sales_history.php | 24 |
 | sale_items | R | backend/private/serial_opening.php | 13 |
 | sale_items | R | backend/private/serials.php | 146 |
-| sale_items | R | backend/private/users_sales.php | 215 |
+| sale_items | R | backend/private/users_sales.php | 223 |
 | sale_items | R | backend/private/warranties.php | 25 |
 | sale_items | R | backend/private/warranties.php | 96 |
 | sale_items | R | backend/private/warranties.php | 160 |

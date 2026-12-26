@@ -11,6 +11,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-123 | P0 | Cotizaciones y pagos | ruta matriz QA |
 | RT011-UI-RELEASE | P0 | Pagos mixtos | ruta matriz QA |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
 | QA-UI-011 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
 | QA-UI-012 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
 | QA-UI-013 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |

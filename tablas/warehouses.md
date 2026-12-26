@@ -51,7 +51,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/traceability.php | 9 |
 | warehouses | R | backend/private/traceability.php | 69 |
 | warehouses | R | backend/private/traceability.php | 88 |
-| warehouses | R | backend/private/users_sales.php | 210 |
+| warehouses | R | backend/private/users_sales.php | 218 |
 | warehouses | R | backend/private/warehouses.php | 13 |
 | warehouses | R | backend/private/warehouses.php | 48 |
 | warehouses | R | backend/private/warehouses.php | 103 |

@@ -6,7 +6,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| pos_staff_permissions | C | backend/private/users_sales.php | 146 |
+| pos_staff_permissions | C | backend/private/users_sales.php | 151 |
 | pos_staff_permissions | C/U | backend/private/delegated_permissions.php | 70 |
 | pos_staff_permissions | R | backend/private/delegated_permissions.php | 13 |
 | pos_staff_permissions | R | backend/private/delegated_permissions.php | 49 |
@@ -24,7 +24,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-126.md)
-- [POST /users](../procesos/users_sales-post-users-124.md)
+- [POST /users](../procesos/users_sales-post-users-125.md)
 
 ## Relaciones históricas de migraciones
 

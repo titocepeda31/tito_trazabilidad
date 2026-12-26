@@ -35,3 +35,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | módulo PROJECT_MAP (orientativo) |
 | GAR-03 | P1 | Garantías | módulo PROJECT_MAP (orientativo) |
 | GAR-04 | P1 | Garantías | módulo PROJECT_MAP (orientativo) |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

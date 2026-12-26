@@ -9,11 +9,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | business_access_state | R | backend/public/index.php | 195 |
-| businesses | R | backend/public/index.php | 183 |
 | businesses | R | backend/public/index.php | 193 |
 | sessions | C | backend/public/index.php | 203 |
-| users | R | backend/public/index.php | 183 |
-| users | R | backend/public/index.php | 198 |
 
 ## Funciones llamadas (aproximación transitiva)
 

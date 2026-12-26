@@ -4,8 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| ACC-01 | P0 | Accesos | tabla candidata: sessions; tabla candidata: users |
-| ACC-02 | P0 | Accesos | tabla candidata: sessions; tabla candidata: users |
-| ACC-03 | P0 | Accesos | tabla candidata: sessions; tabla candidata: users |
-| ACC-04 | P0 | Accesos | tabla candidata: sessions; tabla candidata: users |
-| ACC-05 | P0 | Accesos | tabla candidata: sessions; tabla candidata: users |
+| USR-NAME-136 | P1 | Usuarios e identidad | módulo PROJECT_MAP (orientativo) |

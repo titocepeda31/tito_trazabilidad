@@ -10,3 +10,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA: backend/private/return_authorizations.php; tabla candidata: return_operation_requests; tabla candidata: return_staff_permissions |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

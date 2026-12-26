@@ -13,3 +13,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | INV-02 | P0 | Inventario | ruta matriz QA |
 | INV-03 | P0 | Inventario | ruta matriz QA |
 | INV-04 | P0 | Inventario | ruta matriz QA |
+| USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

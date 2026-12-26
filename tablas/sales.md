@@ -109,7 +109,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/service_cases.php | 258 |
 | sales | R | backend/private/service_cases.php | 259 |
 | sales | R | backend/private/traceability.php | 69 |
-| sales | R | backend/private/users_sales.php | 210 |
+| sales | R | backend/private/users_sales.php | 218 |
 | sales | R | backend/private/warehouses.php | 150 |
 | sales | R | backend/private/warranties.php | 25 |
 | sales | R | backend/private/warranties.php | 96 |

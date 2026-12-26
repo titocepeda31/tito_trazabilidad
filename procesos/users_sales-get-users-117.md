@@ -8,7 +8,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| users | R | backend/private/users_sales.php | 119 |
 
 ## Funciones llamadas (aproximación transitiva)
 

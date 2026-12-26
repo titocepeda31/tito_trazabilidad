@@ -173,7 +173,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /traceability/units](procesos/traceability-get-traceability-units-48.md) — backend/private/traceability.php:48
 - [GET /users/commissions](procesos/users_sales-get-users-commissions-44.md) — backend/private/users_sales.php:44
 - [GET /users](procesos/users_sales-get-users-117.md) — backend/private/users_sales.php:117
-- [POST /users](procesos/users_sales-post-users-124.md) — backend/private/users_sales.php:124
+- [POST /users](procesos/users_sales-post-users-125.md) — backend/private/users_sales.php:125
 - [GET /account/terminal-status](procesos/warehouses-get-account-terminal-status-247.md) — backend/private/warehouses.php:247
 - [GET /terminals](procesos/warehouses-get-terminals-257.md) — backend/private/warehouses.php:257
 - [POST /terminals/pair](procesos/warehouses-post-terminals-pair-271.md) — backend/private/warehouses.php:271

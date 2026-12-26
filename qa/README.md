@@ -195,8 +195,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 ## archivos
 
+- [.github/workflows/graphify-pilot.yml](archivos/.github/workflows/graphify-pilot.yml.md) — 1 candidatos
 - [.github/workflows/openfactura-command.yml](archivos/.github/workflows/openfactura-command.yml.md) — 1 candidatos
 - [.github/workflows/openfactura-sandbox.yml](archivos/.github/workflows/openfactura-sandbox.yml.md) — 1 candidatos
+- [.github/workflows/qa-summary.yml](archivos/.github/workflows/qa-summary.yml.md) — 1 candidatos
 - [backend/private/access_roles.php](archivos/backend/private/access_roles.php.md) — 24 candidatos
 - [backend/private/advance_dispatches.php](archivos/backend/private/advance_dispatches.php.md) — 40 candidatos
 - [backend/private/advance_fulfillment.php](archivos/backend/private/advance_fulfillment.php.md) — 0 candidatos; sin cobertura detectada
@@ -440,11 +442,19 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/110_user_full_name.sql](archivos/database/110_user_full_name.sql.md) — 6 candidatos
 - [docs/mixed-payments.md](archivos/docs/mixed-payments.md.md) — 6 candidatos
 - [scripts/check-dte52-xsd.py](archivos/scripts/check-dte52-xsd.py.md) — 1 candidatos
+- [scripts/graphify_source.py](archivos/scripts/graphify_source.py.md) — 1 candidatos
+- [scripts/graphsnip/tasks.json](archivos/scripts/graphsnip/tasks.json.md) — 1 candidatos
+- [scripts/graphsnip_bundles.py](archivos/scripts/graphsnip_bundles.py.md) — 1 candidatos
+- [scripts/graphsnip_context.py](archivos/scripts/graphsnip_context.py.md) — 1 candidatos
 - [scripts/openfactura/command.py](archivos/scripts/openfactura/command.py.md) — 1 candidatos
 - [scripts/openfactura/public-demo.json](archivos/scripts/openfactura/public-demo.json.md) — 1 candidatos
 - [scripts/openfactura/run.php](archivos/scripts/openfactura/run.php.md) — 1 candidatos
 - [scripts/openfactura/sandbox.php](archivos/scripts/openfactura/sandbox.php.md) — 1 candidatos
 - [scripts/openfactura/test_command.py](archivos/scripts/openfactura/test_command.py.md) — 1 candidatos
+- [scripts/qa_summary.py](archivos/scripts/qa_summary.py.md) — 1 candidatos
+- [scripts/test_graphsnip.py](archivos/scripts/test_graphsnip.py.md) — 1 candidatos
+- [scripts/test_graphsnip_bundles.py](archivos/scripts/test_graphsnip_bundles.py.md) — 1 candidatos
+- [scripts/test_qa_summary.py](archivos/scripts/test_qa_summary.py.md) — 1 candidatos
 - [src/AccountPanel.jsx](archivos/src/AccountPanel.jsx.md) — 5 candidatos
 - [src/AdvanceReversals.jsx](archivos/src/AdvanceReversals.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/BankCardSettlements.jsx](archivos/src/BankCardSettlements.jsx.md) — 0 candidatos; sin cobertura detectada

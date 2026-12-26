@@ -245,6 +245,14 @@ sandbox: Despacho anticipado bloqueado en main
 
 sandbox: Guía 52 conserva origen/destino físico, series y valoración; exige logística y no transmite
 
+## INF-CONTEXT-QA-138 — Contexto y resúmenes de QA
+
+P1: Paquetes de símbolos completos sin repeticiones ni mezcla de commits, medidos contra respuestas ya optimizadas e índice compacto. Resumen Actions de SHA exacto con fallos/pendientes/no ejecutados, sin logs ni falsos aprobados; workflow_run con código confiable y permisos de lectura.
+
+## INF-GRAPHSNIP-138 — Infraestructura de contexto
+
+P1: Staging rastreado y permitido; sin secretos/symlinks; commits y hashes vigentes; consultas offline de Clientes/Cotizaciones, cobertura explícita y límite de 2500 tokens; medición reproducible byte a byte sin editar módulos comerciales. No equivale a QA funcional del POS. Optimización dirigida sin nombres esperados como oráculo; originales contados completos; siete funciones recuperadas y sin regresiones de tokens frente al mismo pack de control.
+
 ## INV-01 — Inventario
 
 P0: Traslado conserva stock global

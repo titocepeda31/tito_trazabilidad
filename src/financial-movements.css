@@ -14,3 +14,18 @@
 .finance-movement-pages{justify-content:flex-end;margin-top:10px}
 @media(max-width:1000px){.finance-movement-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.finance-movement-filters{grid-template-columns:minmax(0,1fr)}.finance-movement-pages{justify-content:space-between}}
+
+/* Compact financial movement toolbar and result indicators. */
+.finance-movement-heading{margin-bottom:16px}
+.finance-movement-heading h4{font-size:1.05rem;font-weight:700}
+.finance-movement-heading p{margin-bottom:0}
+.finance-movement-filters{padding:12px;border:1px solid var(--border,#dce2e8);border-radius:10px;gap:12px;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto}
+.finance-movement-filters label{font-size:.82rem;font-weight:600}
+.finance-movement-actions{flex-wrap:nowrap;align-self:end}
+.finance-movement-actions button{min-height:42px;white-space:nowrap}
+.finance-movement-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.finance-movement-totals>span{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px 14px;border:1px solid var(--border,#dce2e8);border-radius:10px;font-size:.82rem;min-width:0}
+.finance-movement-totals strong{font-size:1.15rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finance-movement-totals>span:last-child strong{color:var(--primary,#047857)}
+@media(max-width:1000px){.finance-movement-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-movement-actions{justify-content:flex-end}}
+@media(max-width:580px){.finance-movement-filters,.finance-movement-totals{grid-template-columns:minmax(0,1fr)}.finance-movement-actions button{flex:1}}

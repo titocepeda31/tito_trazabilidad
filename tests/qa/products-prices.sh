@@ -2,6 +2,8 @@
 products_prices_qa(){
  test "${GITHUB_ACTIONS:-}" = true
  local pid other_pid operator before_stock before_movements history_sales history_quotes
+ # The shared fixture names the second warehouse QA-W2; the legacy adjustment endpoint requires bodega.
+ sql -e "UPDATE warehouses SET code='bodega' WHERE business_id=1 AND id=902"
  operator=$(login quote-operator@example.invalid)
  pp_get(){ local want=$1 bearer=$2 path=$3 got;got=$(curl -sS -o "$qa_tmp/products159.json" -w '%{http_code}' -H "Authorization: Bearer $bearer" "$base$path");if [[ "$got" != "$want" ]];then cat "$qa_tmp/products159.json";echo "PRODUCTS159 $path expected $want got $got";return 1;fi; }
  expect_status 201 "$token" /products '{"name":"QA159 producto sin stock","sku":"QA159-ZERO","price_clp":2800,"stock_qty":0,"sale_unit":"unidad"}'

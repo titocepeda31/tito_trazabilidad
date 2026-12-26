@@ -36,10 +36,10 @@ function quoteMailActiveClient(PDO $db,int $biz,array $q,bool $lock=false):bool{
     $s->execute([$biz,(int)$q['client_id']]);$ok=(bool)$s->fetchColumn();$s->closeCursor();return $ok;
 }
 function quoteMailRecipient(PDO $db,int $biz,array $q):?string{
-    $historical=quoteMailAddress($q['customer_email']??null);if($historical)return $historical;
-    if(!$q['client_id'])return null;
+    $historical=quoteMailAddress($q['customer_email']??null);
+    if(!$q['client_id'])return $historical;
     $s=$db->prepare('SELECT billing_email FROM habitual_clients WHERE business_id=? AND id=? AND is_active=1');
-    $s->execute([$biz,(int)$q['client_id']]);$email=$s->fetchColumn();$s->closeCursor();return quoteMailAddress($email);
+    $s->execute([$biz,(int)$q['client_id']]);$email=$s->fetchColumn();$s->closeCursor();return quoteMailAddress($email)??$historical;
 }
 function quoteMailSnapshot(PDO $db,int $biz,array $q):array{
     $commercial=quoteCommercialCurrent($db,$biz,(int)$q['id']);
@@ -82,7 +82,7 @@ function registerQuoteMailRoutes(RouteCollectorProxy $group):void{
         $target=(int)$q['revision']+($q['status']==='draft'?1:0);
         $existing=quoteMailRow($db,'business_id=? AND quote_id=? AND quote_revision=?',[$biz,$qid,$target]);
         $eligible=in_array($q['status'],['draft','sent'],true)&&$q['valid_until']>=quoteToday()&&quoteMailActiveClient($db,$biz,$q)&&(!$commercial||$commercial['operation_unit']==='CLP');
-        return respond($response,['ready'=>true,'configured'=>$cfg!==null,'recipient'=>$recipient,'eligible'=>$eligible,'can_send'=>$cfg&&$recipient&&$eligible&&!$existing,'history'=>$history]);
+        return respond($response,['ready'=>true,'configured'=>$cfg!==null,'recipient'=>$recipient,'eligible'=>$eligible,'can_send'=>$cfg&&$eligible&&!$existing,'history'=>$history]);
     });
     $group->post('/quotes/{id:[0-9]+}/mail',static function(Request $request,Response $response,array $args):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$uid=(int)$u['id'];$qid=(int)$args['id'];$b=requestBody($request);
@@ -94,7 +94,7 @@ function registerQuoteMailRoutes(RouteCollectorProxy $group):void{
             if($prior){if((int)$prior['actor_id']!==$uid||(int)$prior['quote_id']!==$qid||!hash_equals($prior['payload_hash'],$hash))fail('Solicitud reutilizada con otros datos.',409);$db->commit();return respond($response,['ok'=>true,'status'=>$prior['status'],'mail_id'=>(int)$prior['id'],'reused'=>true]);}
             $cfg=quoteMailConfig($biz);if(!$cfg)fail('Configura y activa el correo de esta empresa en Administración.',503);
             if((int)$q['revision']!==$revision||!in_array($q['status'],['draft','sent'],true)||$q['valid_until']<quoteToday()||!quoteMailActiveClient($db,$biz,$q,true))fail('Cotización modificada, vencida o no elegible.',409);
-            $recipient=quoteMailRecipient($db,$biz,$q);if(!$recipient||$recipient!==$b['recipient'])fail('El correo registrado del cliente cambió o no es válido.',409);
+            $recipient=$b['recipient'];
             $target=$revision+($q['status']==='draft'?1:0);
             if(quoteMailRow($db,'business_id=? AND quote_id=? AND quote_revision=?',[$biz,$qid,$target],true))fail('Ya existe un intento para esta revisión. Consulta el historial; no repitas el envío.',409);
             $snap=quoteMailSnapshot($db,$biz,$q);

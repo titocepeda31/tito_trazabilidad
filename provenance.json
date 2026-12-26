@@ -1,0 +1,13 @@
+{
+  "package": "graphsnip",
+  "version": "0.3.0",
+  "license": "Apache-2.0",
+  "requires_python": ">=3.10",
+  "pypi": "https://pypi.org/project/graphsnip/0.3.0/",
+  "declared_repository": "https://github.com/naubadnithinkumar/graphsnip",
+  "canonical_repository_observed": "https://github.com/agentlyra-labs/lyractx",
+  "wheel": "https://files.pythonhosted.org/packages/cb/f6/24e888c5f0f964a4bd39a8f58056d4cd5d9ddf29c4be7f07fe840b59dba7/graphsnip-0.3.0-py3-none-any.whl",
+  "sha256": "1118945096111c1a69390931055b4feb7ab15fb4a9e71ee565c5ef61f7d41890",
+  "graphifyy": "0.9.131",
+  "tiktoken": "0.12.0"
+}

@@ -2814,6 +2814,23 @@
         "scripts/test_graphsnip.py",
         "scripts/graphsnip/tasks.json"
       ]
+    },
+    {
+      "id": "INF-CONTEXT-QA-138",
+      "group": "Contexto y resúmenes de QA",
+      "priority": "P1",
+      "expected": "Paquetes de símbolos completos sin repeticiones ni mezcla de commits, medidos contra respuestas ya optimizadas e índice compacto. Resumen Actions de SHA exacto con fallos/pendientes/no ejecutados, sin logs ni falsos aprobados; workflow_run con código confiable y permisos de lectura.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "scripts/graphsnip_bundles.py",
+        "scripts/qa_summary.py",
+        ".github/workflows/qa-summary.yml"
+      ],
+      "files": [
+        "scripts/test_graphsnip_bundles.py",
+        "scripts/test_qa_summary.py"
+      ]
     }
   ]
 }

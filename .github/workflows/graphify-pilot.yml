@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ['AGENTS.md', 'PROJECT_MAP.md', 'docs/graphsnip.md', 'scripts/graphify_source.py', 'scripts/graphsnip*', 'scripts/graphsnip/**', 'scripts/test_graphsnip.py', '.github/workflows/graphify-pilot.yml']
+    paths: ['AGENTS.md', 'PROJECT_MAP.md', 'docs/graphsnip.md', 'scripts/graphify_source.py', 'scripts/graphsnip*', 'scripts/graphsnip/**', 'scripts/test_graphsnip.py', 'scripts/test_graphsnip_bundles.py', '.github/workflows/graphify-pilot.yml']
   push:
     branches: [main, docs/graphify-pilot, docs/graphify-dependency-index]
-    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml', 'scripts/graphify_file_index.py', 'scripts/graphify_source.py', 'scripts/graphsnip*', 'scripts/graphsnip/**', 'scripts/test_graphsnip.py', 'docs/graphsnip.md', 'AGENTS.md', 'PROJECT_MAP.md']
+    paths: ['src/**', 'backend/public/index.php', 'backend/private/**', '.github/workflows/graphify-pilot.yml', 'scripts/graphify_file_index.py', 'scripts/graphify_source.py', 'scripts/graphsnip*', 'scripts/graphsnip/**', 'scripts/test_graphsnip.py', 'scripts/test_graphsnip_bundles.py', 'docs/graphsnip.md', 'AGENTS.md', 'PROJECT_MAP.md']
 
 concurrency:
   group: graphify-${{ github.ref }}
@@ -127,6 +127,8 @@ jobs:
           path: ${{ runner.temp }}/graphsnip-graphify-index
       - name: Test infrastructure guards
         run: python -m unittest discover -s scripts -p test_graphsnip.py -v
+      - name: Test context bundle deduplication
+        run: python -m unittest discover -s scripts -p test_graphsnip_bundles.py -v
       - name: Install pinned temporary dependencies and tokenizer
         run: |
           python -m venv "$RUNNER_TEMP/graphsnip-venv"
@@ -174,6 +176,12 @@ jobs:
               else:
                   assert case['selected_tokens'] <= report['card_budget']
           print('Seven complete functions; no token regressions; original reads fully counted')
+          assert len(report['bundles']) == 2
+          for bundle in report['bundles']:
+              assert bundle['selected_tokens'] <= bundle['baseline_tokens']
+              if bundle['recommended']:
+                  assert bundle['candidate_tokens'] <= report['card_budget']
+          print('Task bundles compared against optimized individual responses')
           PY
           git diff --exit-code -- src backend database
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

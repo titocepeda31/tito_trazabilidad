@@ -1,0 +1,15 @@
+{
+  "budget": 2500,
+  "bundles": [
+    {
+      "id": "clientes-gestion",
+      "title": "Guardar, filtrar y comprobar cupo de clientes",
+      "cases": ["clientes-guardar", "clientes-filtrar", "clientes-cupo"]
+    },
+    {
+      "id": "cotizaciones-conversion",
+      "title": "Consultar cotización, permiso, fecha y confirmación",
+      "cases": ["cotizaciones-listar", "cotizaciones-permiso", "cotizaciones-fecha", "cotizaciones-conversion"]
+    }
+  ]
+}

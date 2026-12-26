@@ -69,3 +69,7 @@ python3 -m unittest discover -s scripts -p test_graphsnip.py -v
 Para reproducir todos los pasos e insumos exactos (staging, Graphify, índices y tokenizer), usar el workflow del PR o el workflow manual Graphify pilot de la rama revisada. No ejecutar `graphsnip init`, `install`, `ab`, `codex` ni comandos de integración en este piloto. No habilitar extras semánticos/memoria ni cambiar de modelo.
 
 Pendientes: revisión y autorización de fusión; comprobar publicación y vigencia de `graphsnip-index` después de esa fusión; observación posterior de utilidad en tareas reales. La adopción es selectiva: conservar lectura directa de helpers pequeños y revisión completa para operaciones comerciales.
+
+## Paquetes de contexto y navegación compacta
+
+Los complementos autorizados agrupan las funciones por tarea y comparten referencias, sin repetir símbolos ni inflar la referencia mediante alias. Se comparan con las fichas **ya optimizadas** y se mantiene lectura individual si no hay ahorro o el paquete no conserva íntegro el contexto solicitado. El README de uso habitual es compacto; las tablas extensas están en `MEASUREMENTS.md`. El benchmark registra por separado coste del índice antiguo/compacto y costes de paquetes. Los resúmenes de QA permiten consultar primero resultados/errores concretos sin cargar logs completos. Guía, seguridad, medición y activación: [context-qa.md](context-qa.md).

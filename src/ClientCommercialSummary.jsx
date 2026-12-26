@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {pesos} from './api.js';
 import './client-commercial-summary.css';
 const profiles={buyer:'Cliente comprador',quote_only:'Solo registra cotizaciones',no_activity:'Sin actividad registrada'};
@@ -7,10 +7,11 @@ const debtMoney=v=>v==null?'Sin tasa UF':pesos(v);
 const date=v=>v?String(v).slice(0,10):'Sin compras';
 export default function ClientCommercialSummary({clientId,request,onNavigate}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(true),[refresh,setRefresh]=useState(0);
+ const requestRef=useRef(request);requestRef.current=request;
  useEffect(()=>{let active=true;setBusy(true);setError('');setData(null);
-  request('/clients/commercial/'+clientId+'/summary').then(r=>{if(active)setData(r.summary);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});
+  requestRef.current('/clients/commercial/'+clientId+'/summary').then(r=>{if(active)setData(r.summary);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});
   return()=>{active=false;};
- },[clientId,refresh,request]);
+ },[clientId,refresh]);
  return <section className="panel pad client-summary" aria-label="Resumen comercial"><div className="section-intro"><div><h3>Perfil comercial</h3><p className="muted">Histórico de operaciones vinculadas a este cliente.</p></div><button type="button" className="ghost mini" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Actualizar resumen</button></div>
  {busy&&<p role="status">Cargando resumen…</p>}
  {error&&<p className="warning-box" role="alert">Resumen no disponible: {error}. Puedes seguir consultando el historial.</p>}

@@ -174,7 +174,7 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
    await page.screenshot({path:'test-results/quote-workspace/agenda-'+width+'.png',fullPage:true});
    await automatic.getByRole('button',{name:'Ver cotización'}).click();
-   await page.getByRole('heading',{name:'Cotización #41',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'Cotización #41',exact:true,level:2}).waitFor();
    assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
   }finally{await page.close();}
  }}finally{await browser?.close();await server.close();}

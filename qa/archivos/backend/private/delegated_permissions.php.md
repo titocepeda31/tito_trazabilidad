@@ -11,6 +11,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-05 | P0 | Accesos | módulo PROJECT_MAP (orientativo); tabla candidata: users |
 | COT-06 | P0 | Cotizaciones | tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | ruta candidata: GET /credit/approvals/mine/{rid}; ruta candidata: POST /sales/mixed-payment-preview; tabla candidata: sales |
+| COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

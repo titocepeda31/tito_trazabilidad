@@ -21,6 +21,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-06 | P0 | Cotizaciones | tabla candidata: quotes; tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes; tabla candidata: sales |
 | COT-129 | P0 | Agenda comercial | tabla candidata: quote_followups; tabla candidata: quotes |
+| COT-161 | P0 | Agenda comercial | módulo PROJECT_MAP (orientativo); tabla candidata: habitual_clients; tabla candidata: quote_followups; tabla candidata: quotes; tabla candidata: users |
 | INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
 | INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
 | INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |

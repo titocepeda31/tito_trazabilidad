@@ -63,11 +63,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/qa_incidents.php | 35 |
 | users | R | backend/private/qa_incidents.php | 45 |
 | users | R | backend/private/qa_incidents.php | 46 |
-| users | R | backend/private/quotes.php | 184 |
-| users | R | backend/private/quotes.php | 186 |
-| users | R | backend/private/quotes.php | 207 |
-| users | R | backend/private/quotes.php | 258 |
-| users | R | backend/private/quotes.php | 269 |
+| users | R | backend/private/quote_manual_agenda.php | 33 |
+| users | R | backend/private/quotes.php | 191 |
+| users | R | backend/private/quotes.php | 214 |
+| users | R | backend/private/quotes.php | 265 |
+| users | R | backend/private/quotes.php | 276 |
 | users | R | backend/private/receipts.php | 55 |
 | users | R | backend/private/receipts.php | 63 |
 | users | R | backend/private/remote_discount_requests.php | 78 |
@@ -127,7 +127,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /organization](../procesos/organization-get-organization-41.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
-- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-171.md)
+- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-173.md)
 - [GET /receipts](../procesos/receipts-get-receipts-52.md)
 - [GET /reports/financial-movements](../procesos/credit_operations-get-reports-financial-movements-257.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
@@ -154,6 +154,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
+- [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
@@ -249,6 +250,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - quote_commercial_versions → users (database/041_quote_commercial_versions.sql:24)
 - quote_dispatches → users (database/021_quote_partial_dispatch.sql:28)
 - quote_events → users (database/018_quote_workflow.sql:22)
+- quote_followup_edits → users (database/112_manual_quote_agenda.sql:26)
 - quote_followups → users (database/023_quote_followups.sql:29)
 - quote_followups → users (database/023_quote_followups.sql:30)
 - quote_followups → users (database/023_quote_followups.sql:31)

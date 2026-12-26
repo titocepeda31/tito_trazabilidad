@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | COT-129 | P0 | Agenda comercial | tabla candidata: quote_followups |
+| COT-161 | P0 | Agenda comercial | tabla candidata: quote_followups |

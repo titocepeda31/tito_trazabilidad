@@ -121,6 +121,10 @@ P0: Conversión contado/mixto con piloto existente, crédito interno pie único/
 
 P0: Seguimiento automático de cotizaciones enviadas sin respuesta y próximas a vencer/vencidas; día Chile y umbral tres días; filtros, paginación, separación de gestiones manuales, permisos/empresa y lectura sin efectos. Acceso directo administrativo y regreso desde el detalle.
 
+## COT-161 — Agenda comercial
+
+P0: Crear contacto o tarea sin cotización o vinculada a cliente, editar con revisión auditada, cerrar con resultado, idempotencia, permisos y empresa; continuidad SQL023 y migración SQL112.
+
 ## COT-UI-130 — Cotizaciones UI
 
 UI: Escritorio aprovecha ancho: columnas de conversión/seguimiento, formularios de vendedor/correo, móvil sin desbordamiento y menú retráctil; sin cambios funcionales de pagos/crédito.

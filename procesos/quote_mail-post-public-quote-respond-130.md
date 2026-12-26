@@ -17,6 +17,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 |---|---|---|---|
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | habitual_clients | R | backend/private/quote_mail.php | 35 |
-| quote_events | C | backend/private/quotes.php | 51 |
+| quote_events | C | backend/private/quotes.php | 52 |
 | quote_mail_deliveries | R | backend/private/quote_mail.php | 30 |
-| quotes | R | backend/private/quotes.php | 55 |
+| quotes | R | backend/private/quotes.php | 56 |

@@ -134,11 +134,13 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /quotes/commercial-preview](procesos/quote_commercial-post-quotes-commercial-preview-90.md) — backend/private/quote_commercial.php:90
 - [POST /public/quote/preview](procesos/quote_mail-post-public-quote-preview-122.md) — backend/private/quote_mail.php:122
 - [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-130.md) — backend/private/quote_mail.php:130
-- [GET /quotes/agenda](procesos/quotes-get-quotes-agenda-146.md) — backend/private/quotes.php:146
-- [GET /quotes/followups](procesos/quotes-get-quotes-followups-171.md) — backend/private/quotes.php:171
-- [GET /quotes/clients](procesos/quotes-get-quotes-clients-230.md) — backend/private/quotes.php:230
-- [GET /quotes](procesos/quotes-get-quotes-239.md) — backend/private/quotes.php:239
-- [POST /quotes](procesos/quotes-post-quotes-295.md) — backend/private/quotes.php:295
+- [GET /quotes/followups/quotes](procesos/quote_manual_agenda-get-quotes-followups-quotes-38.md) — backend/private/quote_manual_agenda.php:38
+- [POST /quotes/followups](procesos/quote_manual_agenda-post-quotes-followups-45.md) — backend/private/quote_manual_agenda.php:45
+- [GET /quotes/agenda](procesos/quotes-get-quotes-agenda-148.md) — backend/private/quotes.php:148
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-173.md) — backend/private/quotes.php:173
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-237.md) — backend/private/quotes.php:237
+- [GET /quotes](procesos/quotes-get-quotes-246.md) — backend/private/quotes.php:246
+- [POST /quotes](procesos/quotes-post-quotes-302.md) — backend/private/quotes.php:302
 - [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — backend/private/receipt_xml.php:149
 - [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — backend/private/receipt_xml.php:171
 - [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-34.md) — backend/private/receipts.php:34
@@ -335,6 +337,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [quote_commercial_versions](tablas/quote_commercial_versions.md)
 - [quote_dispatches](tablas/quote_dispatches.md)
 - [quote_events](tablas/quote_events.md)
+- [quote_followup_edits](tablas/quote_followup_edits.md)
 - [quote_followups](tablas/quote_followups.md)
 - [quote_items](tablas/quote_items.md)
 - [quote_mail_deliveries](tablas/quote_mail_deliveries.md)

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements; tabla candidata: users |
 | ACC-04 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements; tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
+| COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | CRE-02 | P0 | Créditos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
 | RT014-01 | P0 | Transferencias múltiples | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
 | SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |

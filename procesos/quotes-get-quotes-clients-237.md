@@ -1,6 +1,6 @@
-# GET /quotes/agenda
+# GET /quotes/clients
 
-backend/private/quotes.php:146
+backend/private/quotes.php:237
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quotes | R | backend/private/quotes.php | 160 |
+| habitual_clients | R | backend/private/quotes.php | 242 |
 
 ## Funciones llamadas (aproximación transitiva)
 

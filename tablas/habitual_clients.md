@@ -16,6 +16,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/client_import.php | 16 |
 | habitual_clients | R | backend/private/client_import.php | 17 |
 | habitual_clients | R | backend/private/credit_operations.php | 241 |
+| habitual_clients | R | backend/private/dashboard_operations.php | 27 |
 | habitual_clients | R | backend/private/dashboard_operations.php | 37 |
 | habitual_clients | R | backend/private/dte.php | 99 |
 | habitual_clients | R | backend/private/dte_commercial_mail.php | 43 |
@@ -35,13 +36,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/pos_clients.php | 33 |
 | habitual_clients | R | backend/private/quote_mail.php | 35 |
 | habitual_clients | R | backend/private/quote_mail.php | 41 |
-| habitual_clients | R | backend/private/quotes.php | 132 |
-| habitual_clients | R | backend/private/quotes.php | 235 |
-| habitual_clients | R | backend/private/quotes.php | 343 |
-| habitual_clients | R | backend/private/quotes.php | 412 |
-| habitual_clients | R | backend/private/quotes.php | 466 |
-| habitual_clients | R | backend/private/quotes.php | 491 |
-| habitual_clients | R | backend/private/quotes.php | 679 |
+| habitual_clients | R | backend/private/quote_manual_agenda.php | 41 |
+| habitual_clients | R | backend/private/quote_manual_agenda.php | 58 |
+| habitual_clients | R | backend/private/quotes.php | 134 |
+| habitual_clients | R | backend/private/quotes.php | 242 |
+| habitual_clients | R | backend/private/quotes.php | 350 |
+| habitual_clients | R | backend/private/quotes.php | 419 |
+| habitual_clients | R | backend/private/quotes.php | 473 |
+| habitual_clients | R | backend/private/quotes.php | 498 |
+| habitual_clients | R | backend/private/quotes.php | 686 |
 | habitual_clients | R | backend/private/reservations.php | 106 |
 | habitual_clients | R | backend/private/serials.php | 107 |
 | habitual_clients | R | backend/private/service_cases.php | 31 |
@@ -64,7 +67,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /credit/adjustments](../procesos/credit_operations-get-credit-adjustments-239.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-64.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /quotes/clients](../procesos/quotes-get-quotes-clients-230.md)
+- [GET /quotes/clients](../procesos/quotes-get-quotes-clients-237.md)
+- [GET /quotes/followups/quotes](../procesos/quote_manual_agenda-get-quotes-followups-quotes-38.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
@@ -86,7 +90,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
-- [POST /quotes](../procesos/quotes-post-quotes-295.md)
+- [POST /quotes](../procesos/quotes-post-quotes-302.md)
+- [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /sales](../procesos/index-post-sales-310.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)

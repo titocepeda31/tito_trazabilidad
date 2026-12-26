@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | serial_reservations | C | backend/private/advance_reservations.php | 47 |
-| serial_reservations | C | backend/private/quotes.php | 507 |
+| serial_reservations | C | backend/private/quotes.php | 514 |
 | serial_reservations | C | backend/private/reservations.php | 109 |
 | serial_reservations | R | backend/private/advance_dispatches.php | 78 |
 | serial_reservations | R | backend/private/advance_reservations.php | 12 |
@@ -23,14 +23,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | R | backend/private/habitual_credit.php | 166 |
 | serial_reservations | R | backend/private/management_dashboard.php | 47 |
 | serial_reservations | R | backend/private/management_dashboard.php | 95 |
-| serial_reservations | R | backend/private/quotes.php | 107 |
-| serial_reservations | R | backend/private/quotes.php | 252 |
-| serial_reservations | R | backend/private/quotes.php | 273 |
-| serial_reservations | R | backend/private/quotes.php | 483 |
-| serial_reservations | R | backend/private/quotes.php | 493 |
-| serial_reservations | R | backend/private/quotes.php | 525 |
-| serial_reservations | R | backend/private/quotes.php | 549 |
-| serial_reservations | R | backend/private/quotes.php | 669 |
+| serial_reservations | R | backend/private/quotes.php | 108 |
+| serial_reservations | R | backend/private/quotes.php | 259 |
+| serial_reservations | R | backend/private/quotes.php | 280 |
+| serial_reservations | R | backend/private/quotes.php | 490 |
+| serial_reservations | R | backend/private/quotes.php | 500 |
+| serial_reservations | R | backend/private/quotes.php | 532 |
+| serial_reservations | R | backend/private/quotes.php | 556 |
+| serial_reservations | R | backend/private/quotes.php | 676 |
 | serial_reservations | R | backend/private/reservations.php | 53 |
 | serial_reservations | R | backend/private/reservations.php | 70 |
 | serial_reservations | R | backend/private/reservations.php | 101 |
@@ -38,14 +38,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | R | backend/private/warehouses.php | 504 |
 | serial_reservations | U | backend/private/advance_dispatches.php | 168 |
 | serial_reservations | U | backend/private/advance_reversals.php | 218 |
-| serial_reservations | U | backend/private/quotes.php | 529 |
-| serial_reservations | U | backend/private/quotes.php | 554 |
+| serial_reservations | U | backend/private/quotes.php | 536 |
+| serial_reservations | U | backend/private/quotes.php | 561 |
 | serial_reservations | U | backend/private/reservations.php | 63 |
 | serial_reservations | U | backend/private/reservations.php | 124 |
 
 ## Rutas candidatas
 
-- [GET /quotes](../procesos/quotes-get-quotes-239.md)
+- [GET /quotes](../procesos/quotes-get-quotes-246.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)

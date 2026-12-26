@@ -26,6 +26,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | credit_uf_accounts | R | backend/private/credit_uf.php | 67 |
 | credit_uf_payment_snapshots | R | backend/private/credit_uf.php | 37 |
 | dte_original_documents | R | backend/private/dashboard_operations.php | 40 |
+| habitual_clients | R | backend/private/dashboard_operations.php | 27 |
 | habitual_clients | R | backend/private/dashboard_operations.php | 37 |
 | habitual_clients | R | backend/private/habitual_credit.php | 76 |
 | products | R | backend/private/dashboard_operations.php | 37 |

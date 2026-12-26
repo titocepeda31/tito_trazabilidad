@@ -13,4 +13,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
 | COM-03 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
 | COM-04 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
+| COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

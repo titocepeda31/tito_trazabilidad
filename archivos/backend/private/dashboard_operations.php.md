@@ -5,6 +5,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | dte_original_documents | R | backend/private/dashboard_operations.php | 40 |
+| habitual_clients | R | backend/private/dashboard_operations.php | 27 |
 | habitual_clients | R | backend/private/dashboard_operations.php | 37 |
 | products | R | backend/private/dashboard_operations.php | 37 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |

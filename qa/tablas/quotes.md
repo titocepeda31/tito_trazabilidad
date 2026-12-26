@@ -12,6 +12,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-06 | P0 | Cotizaciones | ruta candidata: GET /quotes; tabla matriz QA |
 | COT-123 | P0 | Cotizaciones y pagos | tabla matriz QA |
 | COT-129 | P0 | Agenda comercial | ruta candidata: GET /quotes/agenda; ruta candidata: GET /quotes/followups; tabla matriz QA |
+| COT-161 | P0 | Agenda comercial | ruta candidata: GET /quotes/followups; ruta candidata: GET /quotes/followups/quotes; ruta candidata: POST /quotes/followups; tabla matriz QA |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |

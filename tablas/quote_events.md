@@ -6,15 +6,15 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quote_events | C | backend/private/quotes.php | 51 |
-| quote_events | R | backend/private/quotes.php | 65 |
-| quote_events | R | backend/private/quotes.php | 269 |
-| quote_events | R | backend/private/quotes.php | 652 |
+| quote_events | C | backend/private/quotes.php | 52 |
+| quote_events | R | backend/private/quotes.php | 66 |
+| quote_events | R | backend/private/quotes.php | 276 |
+| quote_events | R | backend/private/quotes.php | 659 |
 
 ## Rutas candidatas
 
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
-- [POST /quotes](../procesos/quotes-post-quotes-295.md)
+- [POST /quotes](../procesos/quotes-post-quotes-302.md)
 
 ## Relaciones históricas de migraciones
 

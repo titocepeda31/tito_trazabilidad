@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-04 | P0 | Compras XML | tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products |
 | COT-06 | P0 | Cotizaciones | tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sales |
+| COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | INV-01 | P0 | Inventario | módulo PROJECT_MAP (orientativo); tabla candidata: products |
 | INV-02 | P0 | Inventario | módulo PROJECT_MAP (orientativo); tabla candidata: products |
 | INV-03 | P0 | Inventario | módulo PROJECT_MAP (orientativo); tabla candidata: products |

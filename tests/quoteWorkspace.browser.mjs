@@ -147,3 +147,35 @@ test('cotizaciones: formularios de vendedor, seguimiento y correo en escritorio 
   }finally{await page.close();}
  }}finally{if(browser)await browser.close();await server.close();}
 });
+
+test('agenda automática: cotizaciones y gestiones manuales independientes, filtros, páginas y detalle',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+   await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
+   const automatic=page.locator('.quote-agenda-reminders');
+   await automatic.getByText('#41',{exact:true}).waitFor();
+   assert.equal(await automatic.locator('tbody tr').count(),3);
+   await page.getByText('Sin gestiones manuales para este filtro.',{exact:false}).waitFor();
+   await automatic.getByRole('button',{name:'Siguiente cotizaciones'}).click();
+   await automatic.getByText('#44',{exact:true}).waitFor();
+   await automatic.getByRole('button',{name:'Anterior cotizaciones'}).click();
+   await automatic.getByText('#41',{exact:true}).waitFor();
+   await automatic.getByLabel('Estado de cotización').selectOption('soon');
+   await automatic.getByText('#42',{exact:true}).waitFor();
+   assert.equal(await automatic.locator('tbody tr').count(),1);
+   await page.locator('.quote-followup-history').getByLabel('Estado').selectOption('overdue');
+   await page.getByText('Sin gestiones manuales para este filtro.',{exact:false}).waitFor();
+   assert.equal(await automatic.getByLabel('Estado de cotización').inputValue(),'soon');
+   await automatic.getByLabel('Estado de cotización').selectOption('expired');
+   await automatic.getByText('#41',{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   await page.screenshot({path:'test-results/quote-workspace/agenda-'+width+'.png',fullPage:true});
+   await automatic.getByRole('button',{name:'Ver cotización'}).click();
+   await page.getByRole('heading',{name:'Cotización #41',exact:true,level:2}).waitFor();
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+  }finally{await page.close();}
+ }}finally{await browser?.close();await server.close();}
+});

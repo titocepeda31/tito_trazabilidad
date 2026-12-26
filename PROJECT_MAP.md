@@ -15,7 +15,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Venta POS | main.jsx: SellPanel; SaleDraftReview.jsx, MixedPaymentPreview.jsx, CreditInstallmentForm.jsx, saleDraft.js, terminalSalesGate.js | direct_commercial_sales.php, mixed_payments.php, credit_operations.php, advance_reservations.php |
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
 | Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
-| Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
+| Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, QuoteFollowupsPanel.jsx, QuoteAgendaReminders.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
 
 Cotizaciones (#118/#119): cajero estándar sin rol personalizado consulta historial de su empresa y convierte al contado con su caja/sucursal. Usa búsqueda y paginación de `/quotes`. Edición, aceptación, reservas, anticipos y liquidación comercial/crédito mantienen controles administrativos; descuentos requieren delegación existente. `titoRecordSaleCommission` conserva al autor de la cotización; `sales.sold_by` y caja registran al operador. Regresiones: `tests/qa/quote-history.sh`, `tests/quoteSellerFlow.test.mjs` (sin navegador).
 
@@ -119,3 +119,7 @@ Garantías (#132/PR133): estilos locales en warranty-module.css; pruebas de pant
 ## Nombre personal de sesión (#136)
 
 `users.full_name` es opcional (SQL110 preparada: `database/110_user_full_name.sql`, no ejecutada en el negocio). `/auth/login`, `/me` y el listado administrativo exponen `full_name`; sin columna devuelven null y mantienen los clientes anteriores. `/users` también informa `full_name_ready`; solo el administrador de la empresa guarda nombres. Editar solo el nombre conserva contraseña, correo, permisos y sesiones. La cabecera usa «Nombre pendiente» cuando falta, muestra el rol personalizado o estándar y permanece fuera del menú retráctil. Al restaurar sesión se consulta `/me`. QA: `tests/userIdentity.test.js`, `tests/user_identity_test.php`, `tests/qa/user-identity.sh`, `tests/userIdentity.http.mjs`, `tests/userIdentity.browser.mjs`; workflow `user-identity.yml` usa MariaDB temporal y datos ficticios. No hay despliegue ni migración automática. Los índices generados se regeneran tras una eventual fusión autorizada.
+
+## Agenda comercial automática (#129)
+
+`QuoteFollowupsPanel.jsx` mantiene las gestiones manuales y monta `QuoteAgendaReminders.jsx` (`quote-agenda.css`) para `GET /quotes/agenda` en `quotes.php`. Solo administrador de la empresa; consulta de cotizaciones enviadas y aceptadas próximas a vencer o vencidas; tres días corridos en Chile, sin escrituras ni mensajes. Paginación y filtros independientes de las gestiones manuales. Pruebas: `tests/qa/quote-agenda.sh`, `tests/quoteWorkspace.browser.mjs`.

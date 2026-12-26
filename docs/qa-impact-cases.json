@@ -2797,6 +2797,33 @@
         "tests/userIdentity.http.mjs",
         "tests/userIdentity.browser.mjs"
       ]
+    },
+    {
+      "id": "COT-129",
+      "group": "Agenda comercial",
+      "priority": "P0",
+      "expected": "Seguimiento automático de cotizaciones enviadas sin respuesta y próximas a vencer/vencidas; día Chile y umbral tres días; filtros, paginación, separación de gestiones manuales, permisos/empresa y lectura sin efectos.",
+      "routes": [
+        "GET /quotes/agenda",
+        "GET /quotes/followups",
+        "POST /quotes/{id}/followups",
+        "POST /quotes/{id}/followups/{fid}/close"
+      ],
+      "tables": [
+        "quotes",
+        "quote_followups"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/QuoteAgendaReminders.jsx",
+        "src/quote-agenda.css"
+      ],
+      "files": [
+        "tests/qa/quote-agenda.sh",
+        "tests/quoteWorkspace.browser.mjs",
+        "tests/quote-workspace-fixture.jsx"
+      ]
     }
   ]
 }

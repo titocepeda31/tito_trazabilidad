@@ -41,6 +41,8 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
   const [search,setSearch]=useState('');
   const [items,setItems]=useState([]);
   const [selected,setSelected]=useState(null);
+  const mailDetail=React.useRef(null);
+  mailDetail.current={screen,id:selected?.quote.id,tab:detailTab};
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(false);
   const [saleLocationId,setSaleLocationId]=useState(null);
@@ -110,6 +112,11 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
       const contact=String(data.quote.customer_email||data.quote.customer_contact||'').trim();
       setRecipientEmail(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)?contact:'');
     }catch(e){notify(e.message,'error');}finally{setBusy(false);}
+  }
+  async function refreshAfterMail(id){
+    // An asynchronous send must not reopen another quote or restore an old tab.
+    const current=mailDetail.current;
+    if(current.screen==='detail'&&current.id===id)await view(id,current.tab);
   }
   async function conversionDone(id){
     await refresh();await view(id,'operations');await onSale?.();
@@ -213,8 +220,8 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
       {!selected.quote.client_id&&<p className="warning-box">Cotización histórica sin cliente vinculado. No se asigna automáticamente.</p>}
       <SectionNav label="Secciones de cotización">{[['document','Detalle'],['workflow','Envío y aceptación'],['advances','Anticipos'],['operations','Venta y reservas'],['history','Historial']].filter(([id])=>!staffMode||!['workflow','advances'].includes(id)).map(([id,label])=><SectionNavItem key={id} active={detailTab===id} disabled={busy||sharing} onClick={()=>setDetailTab(id)}>{label}</SectionNavItem>)}{!staffMode&&selected.quote.client_id&&selected.quote.status!=='draft'&&<SectionNavItem disabled={busy||sharing} onClick={()=>setScreen('quote-followups')}>Seguimiento</SectionNavItem>}</SectionNav>
       <div className="quote-print-view" hidden={detailTab!=='document'}><QuotePrint data={selected} businessName={businessName}/></div>
-      {detailTab==='workflow'&&<div className="quote-section-stack quote-workflow-grid">
-      <QuoteMailPanel quote={selected.quote} request={request} notify={notify} onDone={()=>view(selected.quote.id,'workflow')}/>
+      {!staffMode&&<div className="quote-direct-mail" hidden={!['document','workflow'].includes(detailTab)}><QuoteMailPanel quote={selected.quote} request={request} notify={notify} onDone={()=>refreshAfterMail(selected.quote.id)}/></div>}
+      {detailTab==='workflow'&&<div className="quote-section-stack quote-workflow-grid quote-workflow-actions">
       <section className="panel pad formstack quote-sharing"><h3>Compartir PDF o correo manual</h3>
         <label>Correo del cliente (opcional)<input type="email" placeholder="cliente@empresa.cl" value={recipientEmail} onChange={e=>setRecipientEmail(e.target.value)}/></label>
         <button type="button" className="ghost" disabled={sharing} onClick={sharePdf}>{sharing?'Preparando PDF…':'Compartir PDF por correo / WhatsApp'}</button>

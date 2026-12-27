@@ -16,6 +16,8 @@ let writes=0;
 const mailMode=new URLSearchParams(window.location.search).get('mailMode');
 const mailRequests=[];
 let mailHistory=[];
+let mailReads=0;
+let releaseMail=null;
 let manualRows=[];
 async function request(path,options){
  if(path==='/products')return {products:[{id:1,name:'Equipo QA',price_clp:380000,sale_unit:'unidad'}]};
@@ -38,8 +40,14 @@ async function request(path,options){
    mailRequests.push(options.body);
    if(mailMode==='validation'&&mailRequests.length===1)throw Object.assign(Error('Confirma el destinatario de la cotización.'),{status:422});
    if(mailMode==='uncertain'&&mailRequests.length===1)throw Object.assign(Error('Conexión interrumpida'),{status:0});
-   mailHistory=[{id:1,quote_revision:1,status:'queued',recipient:options.body.recipient,created_at:'2026-12-24'}];return {status:'queued'};
+   if(mailMode==='integrated-delayed')await new Promise(resolve=>{releaseMail=resolve});
+   if(mailMode.startsWith('integrated')){
+    quote={...quote,status:'sent',revision:quote.revision+1};
+    events=[...events,{id:events.length+1,event_type:'email_queued',created_at:'2026-12-24'}];
+   }
+   mailHistory=[{id:1,quote_revision:quote.revision,status:'queued',recipient:options.body.recipient,created_at:'2026-12-24'}];return {status:'queued'};
   }
+  mailReads++;
   return {ready:true,configured:true,eligible:true,recipient:mailMode==='blank'?null:'vigente@example.invalid',history:mailHistory,can_send:mailHistory.length===0};
  }
  if(path==='/quotes/41/mail')return {ready:true,configured:Boolean(scenario),eligible:!scenario,recipient:'qa@example.invalid',history:[],can_send:false};
@@ -55,7 +63,9 @@ async function request(path,options){
 }
 window.quoteWrites=()=>writes;
 window.mailRequests=()=>mailRequests;
+window.mailReads=()=>mailReads;
+window.releaseMail=()=>releaseMail?.();
 const layout=new URLSearchParams(window.location.search).get('layout');
-const workspace=layout==='staff'?<RoleQuoteForm request={request} onSaved={()=>{}}/>:layout==='followups'?<QuoteFollowupsPanel quote={{...quote,status:'accepted'}} request={request} notify={()=>{}} onBack={()=>{}}/>:layout==='mail'?<div className="quote-module"><QuoteMailPanel quote={quote} request={request} notify={()=>{}} onDone={()=>{}}/></div>:<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>;
+const workspace=layout==='staff'?<RoleQuoteForm request={request} onSaved={()=>{}}/>:layout==='followups'?<QuoteFollowupsPanel quote={{...quote,status:'accepted'}} request={request} notify={()=>{}} onBack={()=>{}}/>:layout==='mail'?<div className="quote-module"><QuoteMailPanel quote={quote} request={request} notify={()=>{}} onDone={()=>{}}/></div>:<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA" staffMode={layout==='staff-detail'}/>;
 function Workspace(){const [collapsed,setCollapsed]=useState(false);return <div className={collapsed?'app-shell sidebar-collapsed':'app-shell'}><aside className="sidebar"><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label="Alternar menú">Menú</button></aside><div className="content-shell"><main className="main-content">{workspace}</main></div></div>;}
 createRoot(document.getElementById('root')).render(<Workspace/>);

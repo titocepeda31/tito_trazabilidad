@@ -567,7 +567,7 @@ UI: Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, n
 
 ## UI-HEADER-145 — Identidad de sesión y cabecera
 
-UI: Empresa y módulo actual en cabecera; identidad/rol y avatar no interactivo, conexión visible PC/móvil, actualizar y recuperar conexión, enlaces de cobranza y autorización solo según permiso; menú contraído, sesión expirada y rol restringido conservados.
+UI: Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.
 
 ## USR-NAME-136 — Usuarios e identidad
 

@@ -479,7 +479,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/CommercialPriceFields.jsx](archivos/src/CommercialPriceFields.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CommissionMonthlyReport.jsx](archivos/src/CommissionMonthlyReport.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CompanyMailPanel.jsx](archivos/src/CompanyMailPanel.jsx.md) — 1 candidatos
-- [src/CreditAlertsIndicator.jsx](archivos/src/CreditAlertsIndicator.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/CreditAlertsIndicator.jsx](archivos/src/CreditAlertsIndicator.jsx.md) — 1 candidatos
 - [src/CreditAlertsPanel.jsx](archivos/src/CreditAlertsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CreditApprovalWait.jsx](archivos/src/CreditApprovalWait.jsx.md) — 2 candidatos
 - [src/CreditApprovalsPanel.jsx](archivos/src/CreditApprovalsPanel.jsx.md) — 5 candidatos

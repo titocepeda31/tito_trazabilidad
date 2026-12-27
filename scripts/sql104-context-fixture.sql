@@ -41,6 +41,7 @@ ALTER TABLE serial_units ADD business_id BIGINT UNSIGNED NOT NULL DEFAULT 1, ADD
 UPDATE serial_units SET product_id=20,serial_number='B222' WHERE id=222;
 CREATE TABLE serial_sale_units(business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL,sale_item_id BIGINT UNSIGNED NOT NULL,unit_id BIGINT UNSIGNED NOT NULL,warehouse_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(sale_id,unit_id)) ENGINE=InnoDB;
 INSERT INTO serial_sale_units VALUES(1,100,1002,222,1);
+CREATE TABLE service_cases(id BIGINT UNSIGNED PRIMARY KEY,business_id BIGINT UNSIGNED NOT NULL,unit_id BIGINT UNSIGNED NOT NULL,physical_unit_id BIGINT UNSIGNED NULL,status VARCHAR(24) NOT NULL) ENGINE=InnoDB;
 CREATE TABLE warranty_free_exchanges(business_id BIGINT UNSIGNED NOT NULL,sale_id BIGINT UNSIGNED NOT NULL,root_unit_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(business_id,sale_id,root_unit_id)) ENGINE=InnoDB;
 
 -- Original synthetic commercial amounts; 100 pesos over 5 units, 200 over 3.

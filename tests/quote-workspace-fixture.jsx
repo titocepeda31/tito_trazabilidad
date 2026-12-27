@@ -13,6 +13,9 @@ let events=[{id:1,event_type:'created',created_at:'2026-12-20 12:00:00',actor_em
 const advances={received_clp:scenario==='expired-blocked'?100:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]};
 const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:1,unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
 let writes=0;
+const mailMode=new URLSearchParams(window.location.search).get('mailMode');
+const mailRequests=[];
+let mailHistory=[];
 let manualRows=[];
 async function request(path,options){
  if(path==='/products')return {products:[{id:1,name:'Equipo QA',price_clp:380000,sale_unit:'unidad'}]};
@@ -30,6 +33,15 @@ async function request(path,options){
  if(path.startsWith('/quotes/followups?'))return {rows:manualRows.filter(r=>new URLSearchParams(path.split('?')[1]).get('filter')===r.status),manual_ready:true,counts:{today:manualRows.filter(r=>r.status==='pending').length,overdue:0},assignees:[{id:1,email:'qa@example.invalid'}],actor_id:1,today:'2026-12-24',more:false};
  if(path==='/quotes'||path.startsWith('/quotes?'))return {quotes:[quote]};
  if(path.startsWith('/quotes/clients?q=')){const q=decodeURIComponent(path.split('=')[1]).toLowerCase();return {clients:[{id:1,name:'Cliente QA',rut:'11111111-1'},{id:2,name:'Otro cliente',rut:'22222222-2'}].filter(c=>(c.name+' '+c.rut).toLowerCase().includes(q))};}
+ if(path==='/quotes/41/mail'&&mailMode){
+  if(options?.method==='POST'){
+   mailRequests.push(options.body);
+   if(mailMode==='validation'&&mailRequests.length===1)throw Object.assign(Error('Confirma el destinatario de la cotización.'),{status:422});
+   if(mailMode==='uncertain'&&mailRequests.length===1)throw Object.assign(Error('Conexión interrumpida'),{status:0});
+   mailHistory=[{id:1,quote_revision:1,status:'queued',recipient:options.body.recipient,created_at:'2026-12-24'}];return {status:'queued'};
+  }
+  return {ready:true,configured:true,eligible:true,recipient:mailMode==='blank'?null:'vigente@example.invalid',history:mailHistory,can_send:mailHistory.length===0};
+ }
  if(path==='/quotes/41/mail')return {ready:true,configured:Boolean(scenario),eligible:!scenario,recipient:'qa@example.invalid',history:[],can_send:false};
  if(path==='/sales/bank-transfer-settings')return {reference_ready:true,reference_required:true};
  if(path==='/credit/installment-settings')return {available:false};
@@ -42,7 +54,8 @@ async function request(path,options){
  throw Error('Solicitud inesperada: '+path);
 }
 window.quoteWrites=()=>writes;
+window.mailRequests=()=>mailRequests;
 const layout=new URLSearchParams(window.location.search).get('layout');
-const workspace=layout==='staff'?<RoleQuoteForm request={request} onSaved={()=>{}}/>:layout==='followups'?<QuoteFollowupsPanel quote={{...quote,status:'accepted'}} request={request} notify={()=>{}} onBack={()=>{}}/>:layout==='mail'?<div className="quote-module"><QuoteMailPanel quote={quote} request={request} notify={()=>{}}/></div>:<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>;
+const workspace=layout==='staff'?<RoleQuoteForm request={request} onSaved={()=>{}}/>:layout==='followups'?<QuoteFollowupsPanel quote={{...quote,status:'accepted'}} request={request} notify={()=>{}} onBack={()=>{}}/>:layout==='mail'?<div className="quote-module"><QuoteMailPanel quote={quote} request={request} notify={()=>{}} onDone={()=>{}}/></div>:<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA"/>;
 function Workspace(){const [collapsed,setCollapsed]=useState(false);return <div className={collapsed?'app-shell sidebar-collapsed':'app-shell'}><aside className="sidebar"><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label="Alternar menú">Menú</button></aside><div className="content-shell"><main className="main-content">{workspace}</main></div></div>;}
 createRoot(document.getElementById('root')).render(<Workspace/>);

@@ -2462,7 +2462,7 @@
     {
       "id": "COT-05",
       "group": "Cotizaciones",
-      "expected": "Enviar cotización vigente por correo con transporte simulado; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido",
+      "expected": "Enviar cotización vigente por correo con transporte simulado; sugerir correo vigente del cliente o campo vacío, permitir otro destinatario válido sin modificar ficha ni snapshot; auditar destino real; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido",
       "routes": [
         "/quotes",
         "/quotes/{id:[0-9]+}/mail",
@@ -2478,6 +2478,7 @@
       ],
       "files": [
         "tests/qa/quote-mail.sh",
+        "tests/quoteWorkspace.browser.mjs",
         "database/106_quote_mail_response.sql"
       ],
       "priority": "P0",

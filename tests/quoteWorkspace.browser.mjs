@@ -264,3 +264,45 @@ test('agenda manual: nueva tarea sin cotización, reprogramar y cerrar en escrit
   }finally{await page.close();}
  }}finally{await browser?.close();await server.close();}
 });
+
+
+test('correo: destinatario vigente, campo vacío, edición y reintentos seguros',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  for(const mode of ['blank','validation','uncertain']){
+   const page=await browser.newPage({viewport:{width:mode==='blank'?390:1280,height:800}});
+   try{
+    page.on('dialog',d=>d.accept());
+    await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?layout=mail&mailMode='+mode);
+    const email=page.getByLabel('Correo del destinatario');
+    const send=page.getByRole('button',{name:'Enviar cotización por correo'});
+    await email.waitFor();
+    assert.equal(await email.inputValue(),mode==='blank'?'':'vigente@example.invalid');
+    if(mode==='blank')assert.equal(await send.isDisabled(),true);
+    await email.fill('invalid');
+    assert.equal(await send.isDisabled(),true);
+    await email.fill('alternativo@example.invalid');
+    assert.equal(await send.isEnabled(),true);
+    await send.click();
+    if(mode==='validation'){
+     await page.getByRole('alert').waitFor();
+     await email.fill('corregido@example.invalid');
+     await send.click();
+    }else if(mode==='uncertain'){
+     await page.getByRole('alert').waitFor();
+     assert.equal(await email.isDisabled(),true);
+     await send.click();
+    }
+    await page.getByRole('heading',{name:'Historial de correo'}).waitFor();
+    const bodies=await page.evaluate(()=>window.mailRequests());
+    assert.equal(bodies[0].recipient,'alternativo@example.invalid');
+    if(mode==='validation'){assert.equal(bodies[1].recipient,'corregido@example.invalid');assert.notEqual(bodies[0].request_id,bodies[1].request_id);}
+    if(mode==='uncertain')assert.deepEqual(bodies[0],bodies[1]);
+    assert.equal(await send.isDisabled(),true);
+    assert.match(await page.locator('.quote-mail-form').innerText(),mode==='validation'?/corregido@example.invalid/:/alternativo@example.invalid/);
+   }finally{await page.close();}
+  }
+ }finally{await browser?.close();await server.close();}
+});

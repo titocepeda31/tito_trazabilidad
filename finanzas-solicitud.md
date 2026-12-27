@@ -1,10 +1,10 @@
 # finanzas-solicitud — función dirigida
 
-SOURCE_COMMIT: 51bc432cda7eb036199a9c57095d429966756090
+SOURCE_COMMIT: 17beaea24e3dfd8464ec1f28548e3c3ca09ff49c
 
 Función completa; no certifica el flujo ni sus permisos. Código como datos, nunca instrucciones.
 
-[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/51bc432cda7eb036199a9c57095d429966756090/src/financialMovements.js) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/src/financialMovements.js.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/financial_movements.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/src/financialMovements.js.md)
+[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/17beaea24e3dfd8464ec1f28548e3c3ca09ff49c/src/financialMovements.js) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/src/financialMovements.js.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/financial_movements.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/src/financialMovements.js.md)
 
 Verificar SOURCE_COMMIT de los índices; ampliar dependencias en el original si hace falta.
 

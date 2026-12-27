@@ -107,7 +107,7 @@ P0: Vencimiento y liberación de reserva
 
 ## COT-05 — Cotizaciones
 
-P0: Enviar cotización vigente por correo con transporte simulado; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido
+P0: Enviar cotización vigente por correo con transporte simulado; sugerir correo vigente del cliente o campo vacío, permitir otro destinatario válido sin modificar ficha ni snapshot; auditar destino real; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido
 
 ## COT-06 — Cotizaciones
 

@@ -668,7 +668,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/qa/user-identity.sh](archivos/tests/qa/user-identity.sh.md) — 1 candidatos
 - [tests/quote-workspace-fixture.jsx](archivos/tests/quote-workspace-fixture.jsx.md) — 2 candidatos
 - [tests/quoteSellerFlow.test.mjs](archivos/tests/quoteSellerFlow.test.mjs.md) — 4 candidatos
-- [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 5 candidatos
+- [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 6 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
 - [tests/saleHistory.test.js](archivos/tests/saleHistory.test.js.md) — 1 candidatos
 - [tests/userIdentity.browser.mjs](archivos/tests/userIdentity.browser.mjs.md) — 1 candidatos

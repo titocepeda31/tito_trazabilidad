@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COT-05 | P0 | Cotizaciones | archivo matriz QA |
 | COT-129 | P0 | Agenda comercial | archivo matriz QA |
 | COT-161 | P0 | Agenda comercial | archivo matriz QA |
 | COT-UI-130 | UI | Cotizaciones UI | archivo matriz QA |

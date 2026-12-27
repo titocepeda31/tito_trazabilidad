@@ -2663,7 +2663,8 @@
       ],
       "files": [
         "tests/qa/dte52-commercial.php",
-        "scripts/sql104-context-check.php"
+        "scripts/sql104-context-check.php",
+        "tests/advanceReversal.browser.mjs"
       ],
       "priority": "sandbox",
       "module_files": [

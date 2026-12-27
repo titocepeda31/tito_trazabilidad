@@ -1,3 +1,7 @@
+<?php
+declare(strict_types=1);
+// Static, reviewed metadata; deployed by the existing PHP-only cPanel packager.
+return json_decode(<<<'SCHEMA_MANIFEST'
 {
   "profile": "cash88",
   "version": 1,
@@ -360,3 +364,4 @@
     }
   ]
 }
+SCHEMA_MANIFEST, true, 32, JSON_THROW_ON_ERROR);

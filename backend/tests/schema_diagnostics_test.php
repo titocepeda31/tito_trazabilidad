@@ -4,6 +4,7 @@ require __DIR__.'/../private/bootstrap.php';
 require __DIR__.'/../private/schema_diagnostics.php';
 function sdAssert(bool $condition,string $message): void {if(!$condition)throw new RuntimeException($message);}
 $manifest=schemaDiagnosticsManifest();$tables=[];
+sdAssert(in_array(realpath(__DIR__.'/../private/schema_diagnostics_manifest.php'),array_map('realpath',glob(__DIR__.'/../private/*.php')),true),'Manifest excluded from cPanel PHP package.');
 foreach($manifest['migrations'] as $m){
  sdAssert(hash_file('sha256',__DIR__.'/../../'.$m['file'])===$m['source_sha256'],'Manifest source drift.');
  foreach($m['tables'] as $table=>$requirements){

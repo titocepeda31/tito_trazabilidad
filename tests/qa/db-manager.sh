@@ -12,7 +12,8 @@ db_manager_host_qa() (
  test "$(dm_get "$admin" /admin/db-manager/status)" = 200
  jq -e '.enabled==false and .can_manage==false' "$file"
  test "$(dm_get "$cashier_dm" /admin/db-manager/status)" = 403
- test "$(dm_get "$admin" /ops/db/database)" = 404
+ # Slim has a global OPTIONS route: unregistered GET paths return405.
+ test "$(dm_get "$admin" /ops/db/database)" = 405
  before=$(sql -e 'CHECKSUM TABLE sales,stock_movements,cash_movements,credit_payments')
  mkdir -m 700 "$dir"
  printf paused > "$dir/maintenance.flag"

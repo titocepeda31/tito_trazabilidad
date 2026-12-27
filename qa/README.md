@@ -663,6 +663,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/warehousePagination.js](archivos/src/warehousePagination.js.md) — 0 candidatos; sin cobertura detectada
 - [src/warranty-module.css](archivos/src/warranty-module.css.md) — 1 candidatos
 - [tests/advanceDispatch.browser.mjs](archivos/tests/advanceDispatch.browser.mjs.md) — 1 candidatos
+- [tests/advanceReversal.browser.mjs](archivos/tests/advanceReversal.browser.mjs.md) — 1 candidatos
 - [tests/client-history-fixture.jsx](archivos/tests/client-history-fixture.jsx.md) — 1 candidatos
 - [tests/client-history.html](archivos/tests/client-history.html.md) — 1 candidatos
 - [tests/clientHistory.browser.mjs](archivos/tests/clientHistory.browser.mjs.md) — 1 candidatos

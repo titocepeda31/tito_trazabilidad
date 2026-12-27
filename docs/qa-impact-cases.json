@@ -3013,10 +3013,10 @@
       "id": "UI-HEADER-145",
       "group": "Identidad de sesión y cabecera",
       "priority": "UI",
-      "expected": "Empresa y módulo actual en cabecera; identidad/rol y avatar no interactivo, conexión visible PC/móvil, actualizar y recuperar conexión, enlaces de cobranza y autorización solo según permiso; menú contraído, sesión expirada y rol restringido conservados.",
+      "expected": "Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.",
       "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
       "tables": [],
-      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/RestrictedWorkspace.jsx"],
+      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/CreditAlertsIndicator.jsx", "src/RestrictedWorkspace.jsx"],
       "files": ["tests/userIdentity.browser.mjs"]
     },
     {

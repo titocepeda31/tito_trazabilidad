@@ -8,6 +8,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Módulo | Frontend (en src/) | Backend (en backend/private/) |
 |---|---|---|
 | Inicio / resumen | ManagementDashboard.jsx, FinancialSummary.jsx, FinancialMovements.jsx, financialMovements.js | management_dashboard.php, credit_operations.php, financial_movements.php |
+| Productos / Precios | ProductsPricesPanel.jsx, ProductEditor.jsx, ProductPriceHistory.jsx, productCatalog.js, products-prices.css | catalog_maintenance.php, commercial_prices.php, inventory_reports.php; GET /products con cursor opcional |
 | Inventario | main.jsx: Inventory; InventoryHistory.jsx, ProductLife.jsx | inventory_reports.php, catalog_maintenance.php, traceability.php |
 | Importación | main.jsx: ImportPanel; import-utils | import_products.php, product_price_drafts.php |
 | Recepción y bodegas | receipts.jsx, WarehousesPanel.jsx | receipts.php, receipt_xml.php, warehouses.php |
@@ -133,6 +134,10 @@ GET `/reports/financial-movements` es administrativo, de solo lectura y aislado 
 Ampliación de contexto #138: `scripts/graphsnip/tasks.json` conserva las siete consultas originales y añade siete de historial de ventas y desglose financiero; `bundles.json` evalúa tres agrupaciones nuevas. Se reutiliza el mismo grafo, aislamiento y selección por coste, sin cambios en src/backend. No certifica el flujo completo de ventas ni cálculos; lectura original obligatoria cuando falten dependencias. Evidencias en Graphify pilot / graphsnip-context-index.
 
 El staging incorpora solo la dependencia indirecta revisada `credit_operations.php` → `financial_movements.php`, cuando ambos están rastreados y existe el require_once literal; no sigue includes arbitrarios ni modifica la denylist. Graphify y GraphSnip reutilizan el mismo staging/manifiesto.
+
+## Catálogo comercial separado de existencias (#159)
+
+Menú Productos/Precios solo administrativo, preservando permisos de edición/historial existentes. Usa productos activos de la empresa, incluidos stock cero, mediante paginación optativa `GET /products?after_id=`; consumidores sin cursor conservan respuesta/orden/límite previos. Precio único del producto y versiones CLP/UF existentes, sin precio por bodega. ProductEditor reutiliza CommercialPriceFields y POST /products o /products/{id}/update; crea con stock cero y edita sin cantidades. Historial compartido ProductPriceHistory combina cambios auditados filtrados por product_id (extensión compatible de GET /inventory/changes) y versiones comerciales existentes. Hoja de vida ProductLife única incorpora pestaña Precios históricos y etiqueta de retorno contextual. Inventory conserva filtros, ajustes e historial; gestión de una fila conserva su estado al regresar. Sin SQL nuevo ni cambios de recepción; #117/PR154 y SQL111 siguen independientes. QA: tests/productCatalog.test.js, tests/productsPrices.browser.mjs, tests/qa/products-prices.sh con MariaDB temporal, más regresiones comerciales existentes.
 
 ## Agenda comercial automática (#129)
 

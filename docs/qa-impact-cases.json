@@ -2883,6 +2883,39 @@
       ]
     },
     {
+      "id": "CAT-159",
+      "group": "Productos y precios",
+      "priority": "P0",
+      "expected": "Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Integración de costos #117 sigue separada.",
+      "routes": [
+        "/products",
+        "/products/{id}/update",
+        "/inventory/changes",
+        "/products/{id}/commercial-price-history",
+        "/inventory/products/{id}/life"
+      ],
+      "tables": [
+        "products",
+        "product_changes",
+        "product_commercial_prices",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/ProductsPricesPanel.jsx",
+        "src/ProductEditor.jsx",
+        "src/ProductPriceHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/productCatalog.js",
+        "backend/private/inventory_reports.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "tests/productCatalog.test.js",
+        "tests/productsPrices.browser.mjs",
+        "tests/qa/products-prices.sh"
+      ]
+    },
+    {
       "id": "COT-129",
       "group": "Agenda comercial",
       "priority": "P0",

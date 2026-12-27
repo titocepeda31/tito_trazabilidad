@@ -722,3 +722,5 @@ source tests/qa/financial-movements.sh
 
 source tests/qa/quote-agenda.sh
 source tests/qa/manual-agenda.sh
+
+if [[ "${QA_PRODUCTS_PRICES:-}" = 1 ]]; then source tests/qa/products-prices.sh; fi

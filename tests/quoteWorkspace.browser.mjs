@@ -158,7 +158,7 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    const automatic=page.locator('.quote-agenda-reminders');
    await automatic.getByText('#41',{exact:true}).waitFor();
    assert.equal(await automatic.locator('tbody tr').count(),3);
-   await page.getByText('Sin gestiones manuales para este filtro.',{exact:false}).waitFor();
+   await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
    await automatic.getByRole('button',{name:'Siguiente cotizaciones'}).click();
    await automatic.getByText('#44',{exact:true}).waitFor();
    await automatic.getByRole('button',{name:'Anterior cotizaciones'}).click();
@@ -167,7 +167,7 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    await automatic.getByText('#42',{exact:true}).waitFor();
    assert.equal(await automatic.locator('tbody tr').count(),1);
    await page.locator('.quote-followup-history').getByLabel('Estado').selectOption('overdue');
-   await page.getByText('Sin gestiones manuales para este filtro.',{exact:false}).waitFor();
+   await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
    assert.equal(await automatic.getByLabel('Estado de cotización').inputValue(),'soon');
    await automatic.getByLabel('Estado de cotización').selectOption('expired');
    await automatic.getByText('#41',{exact:true}).waitFor();
@@ -230,5 +230,153 @@ test('agenda comercial: menú real administrativo, acceso móvil y retorno al de
    await page.screenshot({path:'test-results/quote-workspace/agenda-menu-'+width+'.png',fullPage:true});
   }finally{await page.close();}
  }
+ }finally{await browser?.close();await server.close();}
+});
+
+test('agenda manual: nueva tarea sin cotización, reprogramar y cerrar en escritorio y móvil',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{browser=await chromium.launch({headless:true});for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html');
+   await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
+   await page.getByRole('button',{name:'+ Nueva gestión',exact:true}).click();
+   await page.getByRole('combobox',{name:'Cliente registrado (obligatorio)'}).fill('Cliente QA');
+   await page.getByRole('option',{name:/Cliente QA/}).click();
+   await page.getByLabel('Tipo',{exact:true}).selectOption('task');
+   await page.getByLabel('Fecha de próxima acción').fill('2026-12-24');
+   await page.getByLabel('Hora (opcional, Chile)').fill('10:30');
+   await page.getByLabel('Acción a realizar').fill('Llamar a cliente QA');
+   await page.screenshot({path:'test-results/quote-workspace/manual-form-'+width+'.png',fullPage:true});
+   await page.getByRole('button',{name:'Guardar gestión'}).click();
+   await page.getByText('Llamar a cliente QA',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Editar / reprogramar'}).click();
+   await page.getByLabel('Acción a realizar').fill('Reprogramar llamada QA');
+   await page.getByRole('button',{name:'Guardar cambios'}).click();
+   await page.getByText('Reprogramar llamada QA',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Cerrar acción'}).click();
+   await page.getByLabel('Resultado o motivo').fill('Cliente contactado');
+   await page.getByRole('button',{name:'Confirmar cierre'}).click();
+   await page.getByText(/Resultado: Cliente contactado/).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   await page.screenshot({path:'test-results/quote-workspace/manual-closed-'+width+'.png',fullPage:true});
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),3);
+  }finally{await page.close();}
+ }}finally{await browser?.close();await server.close();}
+});
+
+
+test('correo: destinatario vigente, campo vacío, edición y reintentos seguros',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  for(const mode of ['blank','validation','uncertain']){
+   const page=await browser.newPage({viewport:{width:mode==='blank'?390:1280,height:800}});
+   try{
+    page.on('dialog',d=>d.accept());
+    await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?layout=mail&mailMode='+mode);
+    const email=page.getByLabel('Correo del destinatario');
+    const send=page.getByRole('button',{name:'Enviar cotización por correo'});
+    await email.waitFor();
+    assert.equal(await email.inputValue(),mode==='blank'?'':'vigente@example.invalid');
+    if(mode==='blank')assert.equal(await send.isDisabled(),true);
+    await email.fill('invalid');
+    assert.equal(await send.isDisabled(),true);
+    await email.fill('alternativo@example.invalid');
+    assert.equal(await send.isEnabled(),true);
+    await send.click();
+    if(mode==='validation'){
+     await page.getByRole('alert').waitFor();
+     await email.fill('corregido@example.invalid');
+     await send.click();
+    }else if(mode==='uncertain'){
+     await page.getByRole('alert').waitFor();
+     assert.equal(await email.isDisabled(),true);
+     await send.click();
+    }
+    await page.getByRole('heading',{name:'Historial de correo'}).waitFor();
+    const bodies=await page.evaluate(()=>window.mailRequests());
+    assert.equal(bodies[0].recipient,'alternativo@example.invalid');
+    if(mode==='validation'){assert.equal(bodies[1].recipient,'corregido@example.invalid');assert.notEqual(bodies[0].request_id,bodies[1].request_id);}
+    if(mode==='uncertain')assert.deepEqual(bodies[0],bodies[1]);
+    assert.equal(await send.isDisabled(),true);
+    assert.match(await page.locator('.quote-mail-form').innerText(),mode==='validation'?/corregido@example.invalid/:/alternativo@example.invalid/);
+   }finally{await page.close();}
+  }
+ }finally{await browser?.close();await server.close();}
+});
+
+
+test('PR148: correo compartido entre detalle y envío, diseño adaptativo y permisos',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});
+ await server.listen();let browser;mkdirSync('test-results/quote-workspace',{recursive:true});
+ const url='http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html';
+ try{
+  browser=await chromium.launch({headless:true});
+  for(const width of [1440,834,390]){
+   const page=await browser.newPage({viewport:{width,height:900}});
+   try{
+    page.on('dialog',d=>d.accept());
+    await page.goto(url+'?mailMode=integrated'+(width===834?'-delayed':''));
+    await page.getByRole('button',{name:'Ver',exact:true}).click();
+    const nav=page.getByRole('navigation',{name:'Secciones de cotización'});
+    const documentTab=nav.getByRole('button',{name:'Detalle',exact:true});
+    const workflowTab=nav.getByRole('button',{name:'Envío y aceptación'});
+    const email=page.getByLabel('Correo del destinatario');
+    await email.waitFor();
+    assert.equal(await email.inputValue(),'vigente@example.invalid');
+    assert.equal(await page.locator('.quote-mail-form').count(),1);
+    assert.equal(await page.locator('.quote-print').isVisible(),true);
+    await email.fill('alternativo@example.invalid');
+    await page.screenshot({path:'test-results/quote-workspace/148-detalle-'+width+'.png',fullPage:true});
+    await workflowTab.click();
+    assert.equal(await email.inputValue(),'alternativo@example.invalid');
+    assert.equal(await page.locator('.quote-mail-form').count(),1);
+    assert.equal(await page.locator('.quote-print').isVisible(),false);
+    const sharing=page.locator('.quote-workflow-actions>section').first();
+    const manual=page.locator('.quote-workflow-actions>section').last();
+    const [a,b]=await Promise.all([sharing.boundingBox(),manual.boundingBox()]);
+    if(width>=1000)assert.ok(b.x>=a.x+a.width-1,'acciones en columnas');
+    else assert.ok(b.y>=a.y+a.height-1,'acciones apiladas');
+    await page.screenshot({path:'test-results/quote-workspace/148-envio-'+width+'.png',fullPage:true});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.emulateMedia({media:'print'});
+    assert.equal(await page.locator('.quote-direct-mail').isVisible(),false);
+    assert.equal(await page.locator('.quote-print-view').evaluate(el=>getComputedStyle(el).display),'block');
+    await page.emulateMedia({media:'screen'});
+    await nav.getByRole('button',{name:'Historial',exact:true}).click();
+    assert.equal(await page.locator('.quote-direct-mail').isVisible(),false);
+    await documentTab.click();
+    assert.equal(await email.inputValue(),'alternativo@example.invalid');
+    assert.equal(await page.evaluate(()=>window.mailReads()),1);
+    assert.equal(await page.evaluate(()=>window.mailRequests().length),0);
+    if(width===1440)await workflowTab.click();
+    await page.getByRole('button',{name:'Enviar cotización por correo'}).click();
+    if(width===834){
+     await page.waitForFunction(()=>window.mailRequests().length===1);
+     await workflowTab.click();
+     await page.evaluate(()=>window.releaseMail());
+    }
+    await page.getByRole('heading',{name:'Historial de correo'}).waitFor();
+    await page.locator('.quote-detail-kpis').getByText('Enviada',{exact:true}).waitFor();
+    const expectedTab=width===390?documentTab:workflowTab;
+    assert.equal(await expectedTab.getAttribute('aria-current'),'page');
+    assert.equal(await page.locator('.quote-mail-form').count(),1);
+    assert.equal(await page.getByRole('button',{name:'Enviar cotización por correo'}).isDisabled(),true);
+    const bodies=await page.evaluate(()=>window.mailRequests());
+    assert.equal(bodies.length,1);assert.equal(bodies[0].recipient,'alternativo@example.invalid');
+    assert.equal(await page.evaluate(()=>window.quoteWrites()),0,'no registros manuales');
+   }finally{await page.close();}
+  }
+  const staff=await browser.newPage({viewport:{width:1280,height:800}});
+  try{
+   await staff.goto(url+'?layout=staff-detail&mailMode=integrated');
+   await staff.getByRole('button',{name:'Ver',exact:true}).click();
+   await staff.getByRole('navigation',{name:'Secciones de cotización'}).waitFor();
+   assert.equal(await staff.locator('.quote-mail-form').count(),0);
+   assert.equal(await staff.getByRole('button',{name:'Envío y aceptación'}).count(),0);
+   assert.equal(await staff.evaluate(()=>window.mailReads()),0);
+  }finally{await staff.close();}
  }finally{await browser?.close();await server.close();}
 });

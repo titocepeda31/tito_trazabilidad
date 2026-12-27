@@ -11,7 +11,7 @@ Se utiliza el paquete oficial **graphsnip 0.3.0**, Python >=3.10 y Apache-2.0. P
 
 ## Uso desde ChatGPT/GitHub
 
-No requiere instalar Python en el teléfono. Tras una **fusión autorizada**, el workflow Graphify genera el índice en la rama `graphsnip-index`. Antes de esa fusión, los resultados de este PR están en el artefacto **graphsnip-context-index** del workflow **Graphify pilot**; la rama generada todavía no debe suponerse existente.
+No requiere instalar Python en el teléfono. El PR142 ya está fusionado y el workflow Graphify publica el [índice `graphsnip-index`](https://github.com/titocepeda31/tito_trazabilidad/tree/graphsnip-index). Publicación inicial verificada en `36cdcfe2329e748abca4ab0382ecc693e700e773`; los artefactos **graphsnip-context-index** conservan la evidencia temporal de cada ejecución. Estado, accesos y pruebas de publicación: [context-qa.md](context-qa.md#cierre-de-publicación-y-evidencia).
 
 1. Consultar `AGENTS.md`, `PROJECT_MAP.md`, Graphify y database-index.
 2. Comprobar `SOURCE_COMMIT.txt` de los tres índices respecto al commit analizado. Si difiere, no mezclar fragmentos actuales con metadatos antiguos.
@@ -68,7 +68,7 @@ python3 -m unittest discover -s scripts -p test_graphsnip.py -v
 
 Para reproducir todos los pasos e insumos exactos (staging, Graphify, índices y tokenizer), usar el workflow del PR o el workflow manual Graphify pilot de la rama revisada. No ejecutar `graphsnip init`, `install`, `ab`, `codex` ni comandos de integración en este piloto. No habilitar extras semánticos/memoria ni cambiar de modelo.
 
-Pendientes: revisión y autorización de fusión; comprobar publicación y vigencia de `graphsnip-index` después de esa fusión; observación posterior de utilidad en tareas reales. La adopción es selectiva: conservar lectura directa de helpers pequeños y revisión completa para operaciones comerciales.
+Estado: publicado y verificado después de la fusión autorizada del PR142. Pendiente: observar utilidad en tareas reales y comprobar la vigencia de los tres índices tras cambios futuros. La adopción es selectiva: conservar lectura directa de helpers pequeños y revisión completa para operaciones comerciales.
 
 ## Paquetes de contexto y navegación compacta
 
@@ -80,7 +80,7 @@ Se conservan sin cambios las siete consultas originales y sus dos paquetes. Se a
 
 Alcance: acceso a última venta del turno, enriquecimiento del historial, consulta de resumen y filtros/coherencia de ventana. No incluye todo el POS, emisión DTE, inventario, comisiones ni la unión/cálculo completo de movimientos financieros. Las funciones de enriquecimiento dependen de crédito, reembolsos/documentos y helpers externos: seguir las fichas Graphify/database-index y leer sus fuentes antes de cambiar reglas. Una función completa no es un flujo completo. No se modifica código comercial.
 
-El mismo workflow ejecuta las 31 pruebas sintéticas de recuperación/paquetes, genera las 14 consultas dos veces y compara bytes, integridad y costes; conserva los controles originales. Las mediciones son tokens cl100k_base de lecturas frías, no consumo real ni facturación. La expansión se publica únicamente tras una fusión autorizada y verificación de SOURCE_COMMIT de los tres índices; el PR solo ofrece artefactos.
+El mismo workflow ejecuta las 31 pruebas sintéticas de recuperación/paquetes, genera las 14 consultas dos veces y compara bytes, integridad y costes; conserva los controles originales. Las mediciones son tokens cl100k_base de lecturas frías, no consumo real ni facturación. La expansión ya está publicada en main. Los cambios posteriores se publican únicamente tras una fusión autorizada; verificar SOURCE_COMMIT de los tres índices. Los PR solo ofrecen artefactos.
 
 El staging incorpora solo la dependencia indirecta revisada `credit_operations.php` → `financial_movements.php`, cuando ambos están rastreados y existe el require_once literal; no sigue includes arbitrarios ni modifica la denylist. Graphify y GraphSnip reutilizan el mismo staging/manifiesto.
 

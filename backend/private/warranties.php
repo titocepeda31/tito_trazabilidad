@@ -88,9 +88,17 @@ function warrantyAdjusted(array $c,array $periods,string $today): array {
     }
     $result['adjusted_end_on']=$end->format('Y-m-d');return $result;
 }
+function warrantyAdvanceReturnInfo(PDO $db,int $biz,array $c):array{
+    if(empty($c['advance_dispatch_id'])||!empty($c['unit_id'])||!advanceExecutionSchemaReady($db))return [];
+    $q=$db->prepare('SELECT COALESCE(SUM(returned_quantity),0) FROM advance_reversal_execution_items WHERE business_id=? AND sale_id=? AND sale_item_id=? AND dispatch_id=?');
+    $q->execute([$biz,(int)$c['sale_id'],(int)$c['sale_item_id'],(int)$c['advance_dispatch_id']]);$returned=advanceMilli($q->fetchColumn());$q->closeCursor();
+    $covered=advanceMilli($c['covered_quantity']);
+    if($returned>$covered)fail('Cantidad de garantía inconsistente con devoluciones.',409);
+    return ['returned_quantity'=>advanceExecutionDecimal($returned),'remaining_delivered_quantity'=>advanceExecutionDecimal($covered-$returned),'return_review_required'=>$returned>0];
+}
 function warrantyEnrich(PDO $db,int $biz,array $c): array {
     $periods=warrantySuspensions($db,$biz,$c);
-    return $c+warrantyAdjusted($c,$periods,quoteToday());
+    return $c+warrantyAdjusted($c,$periods,quoteToday())+warrantyAdvanceReturnInfo($db,$biz,$c);
 }
 function warrantyViewSql(): string {
     return "SELECT c.*,s.status AS sale_status,s.created_at AS sold_at,si.product_id,si.product_name_snapshot AS product_name,si.quantity,x.serial_number,COALESCE(h.name,s.client_name_snapshot) AS client_name FROM sale_warranty_coverages c JOIN sales s ON s.id=c.sale_id AND s.business_id=c.business_id JOIN sale_items si ON si.id=c.sale_item_id AND si.sale_id=s.id LEFT JOIN serial_units x ON x.id=c.unit_id AND x.business_id=c.business_id LEFT JOIN habitual_clients h ON h.id=c.client_id AND h.business_id=c.business_id";
@@ -145,7 +153,7 @@ function registerWarrantyRoutes(RouteCollectorProxy $group): void {
         if($filter==='pending')$where.=" AND s.status='completed' AND c.kind='manufacturer' AND c.activation_status IN ('pending','reported','observed','unknown')";
         elseif($filter!=='all'){$where.=' AND c.kind=?';$params[]=$filter;}
         if(trim($q)!==''){$where.=' AND (LOCATE(?,COALESCE(x.serial_number,\'\'))>0 OR LOCATE(?,COALESCE(si.product_name_snapshot,\'\'))>0 OR CAST(c.sale_id AS CHAR)=?)';$params[]=mb_strtoupper(trim($q),'UTF-8');$params[]=trim($q);$params[]=trim($q);}
-        $s=db()->prepare(warrantyViewSql().$where.' ORDER BY c.id DESC LIMIT 26 OFFSET '.(($page-1)*25));$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return respond($response,['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25]);
+        $s=db()->prepare(warrantyViewSql().$where.' ORDER BY c.id DESC LIMIT 26 OFFSET '.(($page-1)*25));$s->execute($params);$rows=$s->fetchAll();$s->closeCursor();return respond($response,['rows'=>array_map(static fn($c)=>$c+warrantyAdvanceReturnInfo(db(),$biz,$c),array_slice($rows,0,25)),'more'=>count($rows)>25]);
     });
     $group->get('/warranties/coverages/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$id=(int)$args['id'];$db=db();$s=$db->prepare(warrantyViewSql().' WHERE c.business_id=? AND c.id=?');$s->execute([$biz,$id]);$c=$s->fetch();$s->closeCursor();if(!$c)fail('Cobertura no encontrada.',404);

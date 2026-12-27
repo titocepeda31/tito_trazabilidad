@@ -158,3 +158,11 @@ Documentos de desarrollo separados bajo Piloto; la creación manual de NC de ens
 ## Diagnóstico de estructura (#88)
 
 `backend/private/schema_diagnostics.php` registra GET `/admin/diagnostics/tables` (lista paginada) y `/admin/diagnostics/schema?profile=table&table=nombre` (estructura de cualquier tabla visible), además de `/admin/diagnostics/schema?profile=cash88` en el grupo autenticado de `backend/public/index.php`. Opt-in privado por empresa y administrador; metadatos generales de estructura y comparación acotada de SQL084/085/108, sin registros ni SQL libre. Manifiesto versionado `schema_diagnostics_manifest.php`, salida JSON de solo estructura y cliente HTTPS `scripts/diagnostics/schema_snapshot.py`. No demuestra ejecución histórica ni entrega push, no publica snapshot real automáticamente. Guía: docs/schema-diagnostics.md. QA: backend/tests/schema_diagnostics_test.php y tests/qa/schema-diagnostics.sh con MariaDB desechable. Sin migración nueva.
+
+RT003 QA: `backend/private/advance_commercial_execution.php` ejecuta propuestas
+anticipadas sobre SQL 103/104 y stock de bodega, exclusivamente bajo flags
+privados QA; `src/AdvanceReversals.jsx` separa guardar de ejecutar.
+`dte_sale_test.php` prepara NC de ensayo referida al original y
+`customer_returns.php` bloquea reembolso ordinario. `warranties.php` muestra
+cantidad devuelta conservando cobertura histórica. Sin nuevas tablas; no habilita
+producción, reembolso ni comisión. QA: `tests/qa/dte52-commercial.php`.

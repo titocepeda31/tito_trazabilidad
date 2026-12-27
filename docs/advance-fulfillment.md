@@ -108,3 +108,30 @@ con conciliación integral de garantía, reembolso, comisión y NC; confirmar re
 financieras y QA real antes de abrirlas. No se habilita retiro en una bodega
 distinta (requerimiento aparte). La prueba de DB de DTE52 utiliza datos sintéticos
 y respuesta de proveedor ficticia; no acredita emisión ni transporte real.
+
+## Reversión efectiva aislada de QA — RT003
+
+- Requiere los flags privados de despacho QA y ventas de desarrollo, además de
+  `TITO_ADVANCE_REVERSALS_QA_<empresa>=1`. Solo administrador estándar en
+  bodega asignada, y sin emisión comercial habilitada. No activar en marcha
+  blanca ni en empresas con datos reales.
+- En el panel Reversión de ventas anticipadas, consultar venta, calcular y
+  guardar propuesta; seleccionar la confirmación específica de QA y ejecutar.
+  Reintentar la misma propuesta si hay respuesta incierta.
+- Cancelar pendiente libera reserva sin movimiento físico; devolver entregado
+  exige mercadería apta para venta y repone por el servicio de stock existente.
+  No se admite reversión con series todavía, ni mezclar cancelación y devolución
+  del mismo producto en una sola propuesta. La propuesta desactualizada falla.
+- Se registra devolución pendiente y ledger SQL 104 en una única transacción.
+  Cualquier error del cálculo de la NC de ensayo revierte todos los cambios.
+  La NC de prueba debe referir la factura 33 conciliada; no se invoca proveedor
+  al ejecutar. Para una reversión posterior debe conciliarse el XML de la NC
+  anterior. No se permite convertir la devolución de QA en NC comercial.
+- Se preservan las coberturas originales, mostrando cantidad devuelta y saldo
+  entregado para revisión. No se presupone extinción automática de garantía.
+- No se devuelve dinero; la ruta ordinaria de reembolso queda bloqueada para
+  ventas anticipadas. Comisión histórica y ajuste mensual siguen pendientes:
+  no se ha definido mes de ajuste ni prorrateo de devoluciones parciales.
+- Reutiliza SQL 103/104 y tablas existentes; no requiere nueva migración.
+  Validación: tests/qa/dte52-commercial.php sobre MariaDB desechable, con
+  factura/NC de ensayo y mock local; no acredita emisión ni pagos reales.

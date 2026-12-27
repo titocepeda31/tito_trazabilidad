@@ -4,6 +4,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/advance_reversal_finance.php';
+require_once __DIR__.'/advance_commercial_execution.php';
 
 /** SQL 103 is a proposal journal, never a source of executed quantities. */
 function advanceReversalSchemaReady(PDO $db):bool{
@@ -22,7 +23,7 @@ function advanceReversalRecord(array $row):array{
     if(!hash_equals((string)$row['snapshot_sha256'],hash('sha256',$json)))fail('Huella de propuesta inconsistente.',409);
     $snapshot=json_decode($json,true,64,JSON_THROW_ON_ERROR);
     if(!is_array($snapshot)||($snapshot['kind']??null)!=='advance_reversal_proposal_v1'||($snapshot['execution_enabled']??null)!==false)fail('Propuesta desconocida.',409);
-    return ['id'=>(int)$row['id'],'snapshot'=>$snapshot,'created_at'=>$row['created_at'],'execution_enabled'=>false];
+    return ['id'=>(int)$row['id'],'proposal_sha256'=>(string)$row['snapshot_sha256'],'snapshot'=>$snapshot,'created_at'=>$row['created_at'],'execution_enabled'=>false];
 }
 /** Trusted state, exclusively under the same company/transaction lock used by
  * dispatch. Replay SQL 104, but continue to reject unintegrated legacy
@@ -35,8 +36,7 @@ function advanceReversalContext(PDO $db,int $biz,int $sale):array{
     if(count($headers)!==1)fail('Venta anticipada no encontrada o compromiso inconsistente.',404);
     $h=$headers[0];$rid=(int)$h['id'];
     if($h['status']==='dispatched'&&!advanceDispatchHasHistory($db,$biz,$sale))fail('No existe historial de entrega anticipada.',409);
-    if(advanceReversalRows($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1 FOR UPDATE',[$biz,$sale])||
-       advanceReversalRows($db,'SELECT unit_id FROM serial_sale_reversals WHERE business_id=? AND sale_id=? LIMIT 1 FOR UPDATE',[$biz,$sale]))fail('Existen devoluciones anteriores; requiere conciliación antes de planificar.',409);
+    advanceCheckReturnOrigins($db,$biz,$sale);
     $rows=advanceReversalRows($db,'SELECT si.id,si.product_id,si.product_name_snapshot,si.quantity AS sold_quantity,p.sale_unit,i.quantity,i.dispatched_quantity FROM sale_items si JOIN products p ON p.id=si.product_id AND p.business_id=? JOIN serial_reservation_items i ON i.product_id=si.product_id AND i.business_id=p.business_id AND i.reservation_id=? WHERE si.sale_id=? ORDER BY si.id FOR UPDATE',[$biz,$rid,$sale]);
     $countSale=count(advanceReversalRows($db,'SELECT id FROM sale_items WHERE sale_id=? FOR UPDATE',[$sale]));
     $countReservation=count(advanceReversalRows($db,'SELECT product_id FROM serial_reservation_items WHERE business_id=? AND reservation_id=? FOR UPDATE',[$biz,$rid]));
@@ -219,7 +219,7 @@ function advancePersistCancellationPrototype(PDO $db,int $biz,int $sale,int $pla
     $q->execute([$state,$biz,$context['reservation_id'],$sale]);
     $after=advanceReversalContext($db,$biz,$sale);
     if($after['balances']!==$balances)throw new RuntimeException('Conciliación de anulación fallida.');
-    return ['id'=>$id,'snapshot'=>$snapshot,'execution_enabled'=>false];
+    return ['id'=>$id,'proposal_sha256'=>$digest,'snapshot'=>$snapshot,'execution_enabled'=>false];
 }
 
 /** Bulk-only physical restoration primitive for the future reversal transaction.
@@ -264,7 +264,7 @@ function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$db=db();
         $enabled=advanceSalesDevEnabled($biz)&&advanceDispatchSchemaReady($db);
         $ledgerReady=$enabled&&advanceExecutionSchemaReady($db);
-        return respond($response,['enabled'=>$ledgerReady,'journal_ready'=>$ledgerReady&&advanceReversalSchemaReady($db),'ledger_ready'=>$ledgerReady,'execution_enabled'=>false]);
+        return respond($response,['enabled'=>$ledgerReady,'journal_ready'=>$ledgerReady&&advanceReversalSchemaReady($db),'ledger_ready'=>$ledgerReady,'execution_enabled'=>false,'qa_execution_enabled'=>$ledgerReady&&advanceCommercialActorAllowed($actor)]);
     });
     $group->get('/dte/advance-reversals/{sale:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$sale=(int)$args['sale'];$db=db();
@@ -282,6 +282,12 @@ function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
         $rows=advanceReversalRows($db,'SELECT id,snapshot_json,snapshot_sha256,created_at FROM advance_reversal_plans WHERE business_id=? AND sale_id=? AND id=?',[$biz,(int)$args['sale'],(int)$args['id']]);
         if(!$rows)fail('Propuesta no encontrada.',404);
         return respond($response,advanceReversalRecord($rows[0]));
+    });
+    $group->post('/dte/advance-reversals/{sale:[0-9]+}/plans/{id:[0-9]+}/execute-qa',static function(Request $request,Response $response,array $args):Response{
+        $actor=adminOnly($request);$body=requestBody($request);
+        $hash=$body['proposal_sha256']??null;$warehouse=$body['warehouse_id']??null;
+        if(array_diff(array_keys($body),['proposal_sha256','warehouse_id','confirmed_qa_only'])||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash)||!is_int($warehouse)||$warehouse<1||($body['confirmed_qa_only']??null)!==true)fail('Confirma la ejecución exclusiva de QA.',422);
+        return respond($response,advanceCommercialExecution(db(),$actor,(int)$args['sale'],(int)$args['id'],$warehouse,$hash,$request));
     });
     foreach(['preview','plans'] as $action)$group->post('/dte/advance-reversals/{sale:[0-9]+}/'.$action,static function(Request $request,Response $response,array $args)use($action):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$uid=(int)$actor['id'];$sale=(int)$args['sale'];$db=db();
@@ -311,7 +317,7 @@ function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
             if(!hash_equals($sha,$digest))fail('El saldo cambió. Calcula una nueva vista previa.',409);
             $q=$db->prepare('INSERT INTO advance_reversal_plans(business_id,sale_id,reservation_id,created_by,request_id,payload_sha256,snapshot_json,snapshot_sha256,reason) VALUES(?,?,?,?,?,?,?,?,?)');
             $q->execute([$biz,$sale,$context['reservation_id'],$uid,$input['request_id'],$payload,advanceReversalJson($snapshot),$digest,$input['reason']]);$id=(int)$db->lastInsertId();
-            $db->commit();return respond($response,['id'=>$id,'snapshot'=>$snapshot,'already_recorded'=>false,'execution_enabled'=>false],201);
+            $db->commit();return respond($response,['id'=>$id,'proposal_sha256'=>$digest,'snapshot'=>$snapshot,'already_recorded'=>false,'execution_enabled'=>false],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
 }

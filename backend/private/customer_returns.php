@@ -148,6 +148,7 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT id,sale_id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$returnId,$biz]);$r=$st->fetch();$st->closeCursor();
             if(!$r)fail('Devolución no encontrada.',404);
+            advanceGuardLegacySaleMutation($db,$biz,(int)$r['sale_id']);
             if($r['resolution']!=='refund')fail('Este caso no contempla reembolso.',409);
             $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
             if($mixed!==$mixedRequest)fail('El reembolso debe corresponder a los medios de la venta original.',422);

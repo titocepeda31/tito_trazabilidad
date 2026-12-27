@@ -7,6 +7,7 @@ on:
       - 'tests/operations*'
       - 'tests/financialMovements*'
       - 'tests/productsPrices*'
+      - 'tests/dteWorkspace*'
       - 'tests/clientHistory*'
       - 'tests/client-history*'
       - 'tests/desktop-shell.jsx'
@@ -27,7 +28,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1 react-test-renderer@18.3.1
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/operationsWorkspace.browser.mjs tests/financialMovements.browser.mjs tests/financialMovements.ui.mjs tests/productsPrices.browser.mjs tests/clientHistory.browser.mjs
+      - run: node --test tests/operationsWorkspace.browser.mjs tests/financialMovements.browser.mjs tests/financialMovements.ui.mjs tests/productsPrices.browser.mjs tests/clientHistory.browser.mjs tests/dteWorkspace.browser.mjs
       - run: node --test tests/*.test.js tests/quoteSellerFlow.test.mjs
       - run: npm run build
       - uses: actions/upload-artifact@v4
@@ -39,4 +40,5 @@ jobs:
             test-results/financial-movements/
             test-results/products-prices/
             test-results/client-history/
+            test-results/dte-workspace/
           retention-days: 14

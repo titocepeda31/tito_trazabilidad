@@ -3057,6 +3057,38 @@
         "tests/qa/qa01-references.sh",
         "tests/receivableReferences.browser.mjs"
       ]
+    },
+    {
+      "id": "DTE-UI-165",
+      "group": "Documentos tributarios: navegación",
+      "expected": "Operación, administración y desarrollo separados; borradores y tarjeta contextuales; NC de ensayo técnica; impuestos en catálogo; escritorio y móvil sin escrituras ni emisión",
+      "routes": [
+        "/dte/config",
+        "/dte/registry",
+        "/dte/sales-review",
+        "/dte/documents",
+        "/dte/payment-policy",
+        "/dte/tax/products"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_config_versions"
+      ],
+      "files": [
+        "tests/dteWorkspace.browser.mjs",
+        "tests/operationsWorkspace.browser.mjs",
+        "tests/qa/dte-auto.sh",
+        "tests/qa/return-authorizations.sh"
+      ],
+      "priority": "UI",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleIssue.jsx",
+        "src/DteCardPolicyPanel.jsx",
+        "src/DteTaxPanel.jsx",
+        "src/ProductsPricesPanel.jsx",
+        "src/dte-workspace.css"
+      ]
     }
   ]
 }

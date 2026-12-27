@@ -16,4 +16,4 @@ async function request(path,options){
  if(path==='/sales/15/dte-test')return {...env,ready:true,enabled:mode!=='disabled',attempts,lines:[{sale_item_id:5,product_name:'Producto',quantity:'1.000',sale_unit:'unidad'}]};
  throw Error('Unexpected request '+path);
 }
-createRoot(document.getElementById('root')).render(mode==='registry'?<DevelopmentDocuments request={request} initialSale=""/>:<DteSaleTest request={request} saleId={15} creditOnly={mode!=='readonly'} readOnly={mode==='readonly'}/>);
+createRoot(document.getElementById('root')).render(mode==='registry'?<DevelopmentDocuments request={request} initialSale="" technical/>:<DteSaleTest request={request} saleId={15} creditOnly={mode!=='readonly'} readOnly={mode==='readonly'}/>);

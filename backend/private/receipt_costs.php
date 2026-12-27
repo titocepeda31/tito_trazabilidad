@@ -57,3 +57,24 @@ function receiptCostEnrichLines(PDO $db,int $biz,array $rows,string $idKey='line
     foreach($rows as &$r)$r['cost_breakdown']=$snap[(int)$r['receipt_id']]['lines'][(int)$r[$idKey]]??null;
     unset($r);return $rows;
 }
+
+// Latest acquisition by receipt date, then receipt/line id. No legacy cost
+// inference: an unclassified most recent receipt must not reuse an older cost.
+function receiptCostAttachLatest(PDO $db,int $biz,array $products):array {
+    if(!$products)return [];
+    $ids=array_map('intval',array_column($products,'id'));
+    $st=$db->prepare('SELECT p.id AS product_id,i.id,i.receipt_id,i.quantity,r.received_at FROM products p JOIN goods_receipt_items i ON i.id=(SELECT li.id FROM goods_receipt_items li JOIN goods_receipts lr ON lr.id=li.receipt_id AND lr.business_id=p.business_id WHERE li.product_id=p.id ORDER BY lr.received_at DESC,lr.id DESC,li.id DESC LIMIT 1) JOIN goods_receipts r ON r.id=i.receipt_id AND r.business_id=p.business_id WHERE p.business_id=? AND p.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+    $st->execute(array_merge([$biz],$ids));$rows=$st->fetchAll();$st->closeCursor();
+    $by=[];
+    foreach(receiptCostEnrichLines($db,$biz,$rows,'id') as $row){
+        $line=$row['cost_breakdown'];$qty=(float)$row['quantity'];
+        $by[(int)$row['product_id']]=[
+            'receipt_id'=>(int)$row['receipt_id'],'received_at'=>$row['received_at'],
+            'unit_base_clp'=>$qty>0&&isset($line['base_clp'])?(float)$line['base_clp']/$qty:null,
+            'unit_effective_clp'=>$qty>0&&isset($line['effective_cost_clp'])?(float)$line['effective_cost_clp']/$qty:null,
+            'tax_treatment'=>$line['tax_treatment']??null
+        ];
+    }
+    foreach($products as &$product)$product['latest_acquisition']=$by[(int)$product['id']]??null;
+    unset($product);return $products;
+}

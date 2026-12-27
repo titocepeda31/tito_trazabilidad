@@ -60,6 +60,21 @@ products_prices_qa(){
  jq -e --argjson old "$rid" --argjson new "$explicit_rid" 'any(.rows[];.receipt_id==$old and .cost_breakdown==null) and any(.rows[];.receipt_id==$new and .cost_breakdown.unit_base_clp==900 and .cost_breakdown.base_clp==1800 and .cost_breakdown.vat_clp==342 and .cost_breakdown.gross_clp==2142 and .cost_breakdown.effective_cost_clp==2142 and .cost_breakdown.catalog_price_clp==3500)' "$qa_tmp/products159.json"
  pp_get 200 "$token" "/inventory/changes?product_id=$pid"
  jq -e '.changes|length==1 and .[0].after.price_clp==3500' "$qa_tmp/products159.json"
+ # Explicit admin-only opt-in, latest per-unit effective cost, no other tenant.
+ pp_get 200 "$token" '/products?after_id=0&include_costs=1'
+ jq -e --argjson id "$pid" --argjson rid "$explicit_rid" 'any(.products[];.id==$id and .latest_acquisition.receipt_id==$rid and .latest_acquisition.unit_base_clp==900 and .latest_acquisition.unit_effective_clp==1071)' "$qa_tmp/products159.json"
+ pp_get 200 "$other" '/products?after_id=0&include_costs=1'
+ jq -e --argjson id "$pid" --argjson other "$other_pid" 'all(.products[];.id!=$id) and any(.products[];.id==$other and .latest_acquisition==null)' "$qa_tmp/products159.json"
+ pp_get 403 "$operator" '/products?after_id=0&include_costs=1'
+ pp_get 200 "$operator" '/products?after_id=0'
+ jq -e 'all(.products[];has("latest_acquisition")|not)' "$qa_tmp/products159.json"
+ # A later unclassified receipt must not show an earlier confirmed cost.
+ local unknown_receipt unknown_rid
+ unknown_receipt=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid' <<< "$receipt")
+ expect_status 201 "$token" /receipts "$unknown_receipt"
+ unknown_rid=$(jq -er '.receipt_id' "$qa_tmp/response.json")
+ pp_get 200 "$token" '/products?after_id=0&include_costs=1'
+ jq -e --argjson id "$pid" --argjson rid "$unknown_rid" 'any(.products[];.id==$id and .latest_acquisition.receipt_id==$rid and .latest_acquisition.unit_effective_clp==null)' "$qa_tmp/products159.json"
  echo '#117/#159: explicit cost snapshot, historical lookup, unchanged catalog/audit and replay passed'
  # More than the legacy1000 limit, all zero stock: cursor must include every active product.
  python3 - <<'PY' | sql

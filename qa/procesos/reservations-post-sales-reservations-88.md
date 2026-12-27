@@ -36,6 +36,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-05 | P0 | Ventas POS | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
 | SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: advance_reversal_execution_items; tabla candidata: advance_reversal_executions |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

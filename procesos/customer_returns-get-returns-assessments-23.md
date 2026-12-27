@@ -1,6 +1,6 @@
 # GET /returns/assessments
 
-backend/private/customer_returns.php:21
+backend/private/customer_returns.php:23
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| customer_return_assessments | R | backend/private/customer_returns.php | 23 |
-| users | R | backend/private/customer_returns.php | 23 |
+| customer_return_assessments | R | backend/private/customer_returns.php | 25 |
+| users | R | backend/private/customer_returns.php | 25 |
 
 ## Funciones llamadas (aproximación transitiva)
 

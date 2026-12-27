@@ -9,14 +9,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | C | backend/private/advance_reservations.php | 47 |
 | serial_reservations | C | backend/private/quotes.php | 514 |
 | serial_reservations | C | backend/private/reservations.php | 109 |
-| serial_reservations | R | backend/private/advance_dispatches.php | 78 |
+| serial_reservations | R | backend/private/advance_dispatches.php | 93 |
 | serial_reservations | R | backend/private/advance_reservations.php | 12 |
 | serial_reservations | R | backend/private/advance_reservations.php | 44 |
 | serial_reservations | R | backend/private/advance_reservations.php | 54 |
 | serial_reservations | R | backend/private/advance_reservations.php | 73 |
 | serial_reservations | R | backend/private/advance_reservations.php | 104 |
 | serial_reservations | R | backend/private/advance_reservations.php | 159 |
-| serial_reservations | R | backend/private/advance_reversals.php | 34 |
+| serial_reservations | R | backend/private/advance_reversals.php | 35 |
 | serial_reservations | R | backend/private/client_commercial_summary.php | 36 |
 | serial_reservations | R | backend/private/dashboard_operations.php | 33 |
 | serial_reservations | R | backend/private/habitual_credit.php | 163 |
@@ -36,7 +36,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | R | backend/private/reservations.php | 101 |
 | serial_reservations | R | backend/private/reservations.php | 117 |
 | serial_reservations | R | backend/private/warehouses.php | 504 |
-| serial_reservations | U | backend/private/advance_dispatches.php | 168 |
+| serial_reservations | U | backend/private/advance_commercial_execution.php | 126 |
+| serial_reservations | U | backend/private/advance_dispatches.php | 186 |
 | serial_reservations | U | backend/private/advance_reversals.php | 218 |
 | serial_reservations | U | backend/private/quotes.php | 536 |
 | serial_reservations | U | backend/private/quotes.php | 561 |

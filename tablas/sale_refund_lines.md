@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | sale_refund_lines | C | backend/private/mixed_refunds.php | 53 |
+| sale_refund_lines | R | backend/private/advance_refund_qa.php | 69 |
 | sale_refund_lines | R | backend/private/bank_reconciliation.php | 47 |
 | sale_refund_lines | R | backend/private/mixed_refunds.php | 11 |
 | sale_refund_lines | R | backend/private/mixed_refunds.php | 38 |

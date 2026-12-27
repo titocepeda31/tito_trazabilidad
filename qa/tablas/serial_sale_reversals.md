@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla matriz QA |
 | DASH-01 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-02 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |

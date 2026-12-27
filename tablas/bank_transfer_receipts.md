@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | bank_transfer_receipts | C | backend/private/bank_transfers.php | 264 |
+| bank_transfer_receipts | R | backend/private/advance_refund_qa.php | 65 |
 | bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 58 |
 | bank_transfer_receipts | R | backend/private/bank_reconciliation.php | 110 |
 | bank_transfer_receipts | R | backend/private/bank_transfers.php | 135 |

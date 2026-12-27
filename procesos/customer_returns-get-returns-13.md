@@ -15,3 +15,4 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| advance_reversal_executions | R | backend/private/advance_commercial_execution.php | 14 |

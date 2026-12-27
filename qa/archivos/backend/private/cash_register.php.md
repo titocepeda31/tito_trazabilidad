@@ -28,6 +28,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions; tabla candidata: customer_returns |
 | SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawer_fund_history; tabla candidata: cash_drawers; tabla candidata: cash_fund_discrepancies; tabla candidata: cash_sessions |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: cash_movements; tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |

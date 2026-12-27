@@ -7,10 +7,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | serial_sale_reversals | C | backend/private/serials.php | 92 |
-| serial_sale_reversals | R | backend/private/advance_reversals.php | 39 |
+| serial_sale_reversals | R | backend/private/advance_commercial_execution.php | 23 |
 | serial_sale_reversals | R | backend/private/advance_reversals.php | 150 |
-| serial_sale_reversals | R | backend/private/customer_returns.php | 94 |
-| serial_sale_reversals | R | backend/private/customer_returns.php | 122 |
+| serial_sale_reversals | R | backend/private/customer_returns.php | 96 |
+| serial_sale_reversals | R | backend/private/customer_returns.php | 124 |
 | serial_sale_reversals | R | backend/private/dashboard_profit.php | 48 |
 | serial_sale_reversals | R | backend/private/habitual_credit.php | 175 |
 | serial_sale_reversals | R | backend/private/management_dashboard.php | 56 |
@@ -25,7 +25,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)

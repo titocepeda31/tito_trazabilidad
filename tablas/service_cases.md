@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | service_cases | C | backend/private/service_cases.php | 301 |
+| service_cases | R | backend/private/advance_reversals.php | 258 |
 | service_cases | R | backend/private/dashboard_operations.php | 37 |
 | service_cases | R | backend/private/habitual_credit.php | 149 |
 | service_cases | R | backend/private/management_dashboard.php | 53 |

@@ -22,7 +22,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| advance_dispatches | R | backend/private/advance_dispatches.php | 18 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 26 |
 | advance_reversal_execution_items | R | backend/private/advance_reversals.php | 99 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 92 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 99 |

@@ -9,8 +9,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservation_items | C | backend/private/advance_reservations.php | 49 |
 | serial_reservation_items | C | backend/private/quotes.php | 516 |
 | serial_reservation_items | C | backend/private/reservations.php | 110 |
-| serial_reservation_items | R | backend/private/advance_dispatches.php | 87 |
-| serial_reservation_items | R | backend/private/advance_dispatches.php | 90 |
+| serial_reservation_items | R | backend/private/advance_dispatches.php | 105 |
+| serial_reservation_items | R | backend/private/advance_dispatches.php | 108 |
 | serial_reservation_items | R | backend/private/advance_reservations.php | 12 |
 | serial_reservation_items | R | backend/private/advance_reservations.php | 107 |
 | serial_reservation_items | R | backend/private/advance_reservations.php | 159 |
@@ -23,7 +23,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservation_items | R | backend/private/quotes.php | 680 |
 | serial_reservation_items | R | backend/private/reservations.php | 58 |
 | serial_reservation_items | R | backend/private/reservations.php | 72 |
-| serial_reservation_items | U | backend/private/advance_dispatches.php | 146 |
+| serial_reservation_items | U | backend/private/advance_dispatches.php | 164 |
 | serial_reservation_items | U | backend/private/quotes.php | 832 |
 | serial_reservation_items | U | backend/private/reservations.php | 64 |
 

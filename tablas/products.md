@@ -10,7 +10,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | C | backend/private/receipts.php | 225 |
 | products | C | backend/public/index.php | 279 |
 | products | R | backend/private/access_roles.php | 135 |
-| products | R | backend/private/advance_dispatches.php | 87 |
+| products | R | backend/private/advance_dispatches.php | 105 |
 | products | R | backend/private/advance_reservations.php | 107 |
 | products | R | backend/private/advance_reversals.php | 40 |
 | products | R | backend/private/advance_reversals.php | 132 |
@@ -20,16 +20,16 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/credit_operations.php | 68 |
 | products | R | backend/private/credit_operations.php | 106 |
 | products | R | backend/private/credit_operations.php | 274 |
-| products | R | backend/private/customer_returns.php | 63 |
-| products | R | backend/private/customer_returns.php | 105 |
-| products | R | backend/private/customer_returns.php | 117 |
-| products | R | backend/private/customer_returns.php | 231 |
-| products | R | backend/private/customer_returns.php | 266 |
+| products | R | backend/private/customer_returns.php | 65 |
+| products | R | backend/private/customer_returns.php | 107 |
+| products | R | backend/private/customer_returns.php | 119 |
+| products | R | backend/private/customer_returns.php | 234 |
+| products | R | backend/private/customer_returns.php | 269 |
 | products | R | backend/private/dashboard_operations.php | 37 |
 | products | R | backend/private/discount_approvals.php | 115 |
 | products | R | backend/private/dte.php | 130 |
 | products | R | backend/private/dte_dispatch_guides.php | 47 |
-| products | R | backend/private/dte_sale_test.php | 121 |
+| products | R | backend/private/dte_sale_test.php | 124 |
 | products | R | backend/private/dte_tax.php | 110 |
 | products | R | backend/private/dte_tax.php | 128 |
 | products | R | backend/private/habitual_credit.php | 149 |
@@ -115,8 +115,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/warehouses.php | 536 |
 | products | R | backend/private/warehouses.php | 580 |
 | products | R | backend/private/warehouses.php | 623 |
-| products | R | backend/private/warranties.php | 124 |
-| products | R | backend/private/warranties.php | 136 |
+| products | R | backend/private/warranties.php | 135 |
+| products | R | backend/private/warranties.php | 147 |
 | products | R | backend/public/index.php | 235 |
 | products | R | backend/public/index.php | 439 |
 | products | R | backend/public/index.php | 525 |
@@ -145,7 +145,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /reports/product-families](../procesos/product_families-get-reports-product-families-26.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [GET /serials/available](../procesos/serials-get-serials-available-120.md)
@@ -163,7 +163,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /traceability/units](../procesos/traceability-get-traceability-units-48.md)
 - [GET /warehouse-adjustments](../procesos/pilot_completion-get-warehouse-adjustments-42.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
-- [GET /warranties/policies](../procesos/warranties-get-warranties-policies-122.md)
+- [GET /warranties/policies](../procesos/warranties-get-warranties-policies-133.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /currency/operation-preview](../procesos/commercial_prices-post-currency-operation-preview-91.md)
@@ -193,7 +193,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)
-- [POST /warranties/policies](../procesos/warranties-post-warranties-policies-126.md)
+- [POST /warranties/policies](../procesos/warranties-post-warranties-policies-137.md)
 
 ## Relaciones históricas de migraciones
 

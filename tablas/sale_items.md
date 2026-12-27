@@ -9,8 +9,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | C | backend/private/habitual_credit.php | 396 |
 | sale_items | C | backend/private/quotes.php | 785 |
 | sale_items | C | backend/public/index.php | 440 |
-| sale_items | R | backend/private/advance_dispatches.php | 87 |
-| sale_items | R | backend/private/advance_dispatches.php | 92 |
+| sale_items | R | backend/private/advance_commercial_execution.php | 123 |
+| sale_items | R | backend/private/advance_dispatches.php | 105 |
+| sale_items | R | backend/private/advance_dispatches.php | 110 |
 | sale_items | R | backend/private/advance_reservations.php | 40 |
 | sale_items | R | backend/private/advance_reversal_finance.php | 65 |
 | sale_items | R | backend/private/advance_reversals.php | 40 |
@@ -22,15 +23,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/credit_operations.php | 68 |
 | sale_items | R | backend/private/credit_operations.php | 274 |
 | sale_items | R | backend/private/credit_operations.php | 355 |
-| sale_items | R | backend/private/customer_returns.php | 63 |
-| sale_items | R | backend/private/customer_returns.php | 91 |
-| sale_items | R | backend/private/customer_returns.php | 105 |
-| sale_items | R | backend/private/customer_returns.php | 117 |
-| sale_items | R | backend/private/customer_returns.php | 231 |
+| sale_items | R | backend/private/customer_returns.php | 65 |
+| sale_items | R | backend/private/customer_returns.php | 93 |
+| sale_items | R | backend/private/customer_returns.php | 107 |
+| sale_items | R | backend/private/customer_returns.php | 119 |
+| sale_items | R | backend/private/customer_returns.php | 234 |
 | sale_items | R | backend/private/dashboard_profit.php | 50 |
 | sale_items | R | backend/private/dte.php | 130 |
 | sale_items | R | backend/private/dte_dispatch_guides.php | 47 |
-| sale_items | R | backend/private/dte_sale_test.php | 121 |
+| sale_items | R | backend/private/dte_sale_test.php | 124 |
 | sale_items | R | backend/private/habitual_credit.php | 172 |
 | sale_items | R | backend/private/habitual_credit.php | 175 |
 | sale_items | R | backend/private/inventory_reports.php | 68 |
@@ -43,15 +44,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/serials.php | 146 |
 | sale_items | R | backend/private/users_sales.php | 223 |
 | sale_items | R | backend/private/warranties.php | 25 |
-| sale_items | R | backend/private/warranties.php | 96 |
-| sale_items | R | backend/private/warranties.php | 160 |
+| sale_items | R | backend/private/warranties.php | 107 |
+| sale_items | R | backend/private/warranties.php | 171 |
 
 ## Rutas candidatas
 
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
-- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /sales](../procesos/index-post-sales-321.md)

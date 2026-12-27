@@ -33,6 +33,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: serial_sale_reversals |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

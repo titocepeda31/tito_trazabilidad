@@ -6,14 +6,14 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| serial_sale_snapshots | C | backend/private/advance_dispatches.php | 138 |
+| serial_sale_snapshots | C | backend/private/advance_dispatches.php | 156 |
 | serial_sale_snapshots | C | backend/private/habitual_credit.php | 391 |
 | serial_sale_snapshots | C | backend/private/quotes.php | 780 |
 | serial_sale_snapshots | C | backend/public/index.php | 435 |
-| serial_sale_snapshots | R | backend/private/advance_dispatches.php | 133 |
-| serial_sale_snapshots | R | backend/private/customer_returns.php | 92 |
-| serial_sale_snapshots | R | backend/private/customer_returns.php | 101 |
-| serial_sale_snapshots | R | backend/private/customer_returns.php | 114 |
+| serial_sale_snapshots | R | backend/private/advance_dispatches.php | 151 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 94 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 103 |
+| serial_sale_snapshots | R | backend/private/customer_returns.php | 116 |
 | serial_sale_snapshots | R | backend/private/serials.php | 156 |
 | serial_sale_snapshots | R | backend/private/service_cases.php | 20 |
 | serial_sale_snapshots | R | backend/private/service_cases.php | 69 |
@@ -21,12 +21,12 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_snapshots | R | backend/private/service_cases.php | 258 |
 | serial_sale_snapshots | R | backend/private/traceability.php | 69 |
 | serial_sale_snapshots | R | backend/private/users_sales.php | 218 |
-| serial_sale_snapshots | R | backend/private/warranties.php | 108 |
+| serial_sale_snapshots | R | backend/private/warranties.php | 119 |
 | serial_sale_snapshots | R | backend/public/index.php | 389 |
 
 ## Rutas candidatas
 
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)

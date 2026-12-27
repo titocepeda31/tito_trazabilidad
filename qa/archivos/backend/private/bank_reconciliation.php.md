@@ -23,6 +23,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: credit_accounts; tabla candidata: customer_returns; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: customer_returns |
 | BAN-01 | P1 | Conciliación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/bank-reconciliation; tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |
 | BAN-02 | P1 | Conciliación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/bank-reconciliation; tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |
 | BAN-03 | P1 | Conciliación | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/bank-reconciliation; tabla candidata: bank_reconciliation_matches; tabla candidata: bank_statement_entries |

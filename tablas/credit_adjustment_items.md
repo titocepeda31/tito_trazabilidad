@@ -9,7 +9,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | credit_adjustment_items | C | backend/private/credit_operations.php | 105 |
 | credit_adjustment_items | R | backend/private/credit_operations.php | 71 |
 | credit_adjustment_items | R | backend/private/credit_operations.php | 274 |
-| credit_adjustment_items | R | backend/private/dte_credit_notes.php | 32 |
+| credit_adjustment_items | R | backend/private/dte_credit_notes.php | 33 |
 | credit_adjustment_items | R | backend/private/habitual_credit.php | 172 |
 | credit_adjustment_items | R | backend/private/sales_history.php | 24 |
 

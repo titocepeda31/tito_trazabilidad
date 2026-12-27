@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | archivo matriz QA |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | archivo matriz QA |

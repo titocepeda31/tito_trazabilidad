@@ -6,11 +6,16 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| advance_reversal_execution_units | C | backend/private/advance_commercial_execution.php | 118 |
+| advance_reversal_execution_units | R | backend/private/advance_commercial_execution.php | 47 |
+| advance_reversal_execution_units | R | backend/private/advance_commercial_execution.php | 54 |
 | advance_reversal_execution_units | R | backend/private/advance_reversals.php | 117 |
 | advance_reversal_execution_units | R | backend/private/advance_reversals.php | 149 |
+| advance_reversal_execution_units | R | backend/private/warranties.php | 95 |
 
 ## Rutas candidatas
 
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 
 ## Relaciones históricas de migraciones
 

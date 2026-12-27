@@ -6,8 +6,9 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| advance_dispatch_items | C | backend/private/advance_dispatches.php | 144 |
-| advance_dispatch_items | R | backend/private/advance_dispatches.php | 49 |
+| advance_dispatch_items | C | backend/private/advance_dispatches.php | 162 |
+| advance_dispatch_items | R | backend/private/advance_dispatches.php | 63 |
+| advance_dispatch_items | R | backend/private/advance_guide_document.php | 53 |
 | advance_dispatch_items | R | backend/private/advance_reversals.php | 57 |
 | advance_dispatch_items | R | backend/private/advance_reversals.php | 135 |
 | advance_dispatch_items | R | backend/private/advance_warranties.php | 84 |

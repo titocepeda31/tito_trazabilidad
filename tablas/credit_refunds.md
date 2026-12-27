@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | credit_refunds | C | backend/private/credit_operations.php | 402 |
+| credit_refunds | R | backend/private/advance_refund_qa.php | 68 |
 | credit_refunds | R | backend/private/credit_operations.php | 21 |
 | credit_refunds | R | backend/private/credit_operations.php | 152 |
 | credit_refunds | R | backend/private/credit_operations.php | 208 |

@@ -6,3 +6,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 |---|---|---|---|
 | COT-06 | P0 | Cotizaciones | tabla candidata: sale_commission_snapshots |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sale_commission_snapshots |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: sale_commission_snapshots |

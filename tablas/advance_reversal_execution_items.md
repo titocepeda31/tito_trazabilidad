@@ -6,14 +6,22 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| advance_reversal_execution_items | C | backend/private/advance_commercial_execution.php | 115 |
 | advance_reversal_execution_items | C | backend/private/advance_reversals.php | 216 |
+| advance_reversal_execution_items | R | backend/private/advance_commercial_execution.php | 35 |
+| advance_reversal_execution_items | R | backend/private/advance_commercial_execution.php | 47 |
+| advance_reversal_execution_items | R | backend/private/advance_commercial_execution.php | 54 |
+| advance_reversal_execution_items | R | backend/private/advance_guide_document.php | 59 |
 | advance_reversal_execution_items | R | backend/private/advance_reversals.php | 99 |
 | advance_reversal_execution_items | R | backend/private/advance_reversals.php | 113 |
 | advance_reversal_execution_items | R | backend/private/advance_reversals.php | 140 |
+| advance_reversal_execution_items | R | backend/private/warranties.php | 95 |
+| advance_reversal_execution_items | R | backend/private/warranties.php | 96 |
 
 ## Rutas candidatas
 
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products/import](../procesos/index-post-products-import-246.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)

@@ -6,12 +6,12 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| warranty_coverage_events | C | backend/private/warranties.php | 116 |
-| warranty_coverage_events | C | backend/private/warranties.php | 199 |
+| warranty_coverage_events | C | backend/private/warranties.php | 127 |
+| warranty_coverage_events | C | backend/private/warranties.php | 210 |
 | warranty_coverage_events | R | backend/private/traceability.php | 34 |
-| warranty_coverage_events | R | backend/private/warranties.php | 109 |
-| warranty_coverage_events | R | backend/private/warranties.php | 152 |
-| warranty_coverage_events | R | backend/private/warranties.php | 161 |
+| warranty_coverage_events | R | backend/private/warranties.php | 120 |
+| warranty_coverage_events | R | backend/private/warranties.php | 163 |
+| warranty_coverage_events | R | backend/private/warranties.php | 172 |
 
 ## Rutas candidatas
 

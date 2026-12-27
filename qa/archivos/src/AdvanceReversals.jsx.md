@@ -4,5 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | módulo PROJECT_MAP (orientativo) |

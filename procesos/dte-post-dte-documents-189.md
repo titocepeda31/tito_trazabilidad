@@ -16,7 +16,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| advance_dispatches | R | backend/private/advance_dispatches.php | 18 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 26 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 92 |
 | business_profiles | R | backend/private/dte.php | 16 |
 | business_uf_rates | R | backend/private/dte.php | 35 |

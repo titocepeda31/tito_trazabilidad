@@ -6,10 +6,10 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| warranty_suspensions | C | backend/private/warranties.php | 172 |
+| warranty_suspensions | C | backend/private/warranties.php | 183 |
 | warranty_suspensions | R | backend/private/warranties.php | 58 |
-| warranty_suspensions | R | backend/private/warranties.php | 176 |
-| warranty_suspensions | U | backend/private/warranties.php | 177 |
+| warranty_suspensions | R | backend/private/warranties.php | 187 |
+| warranty_suspensions | U | backend/private/warranties.php | 188 |
 
 ## Rutas candidatas
 

@@ -54,7 +54,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | habitual_clients | R | backend/private/service_cases.php | 279 |
 | habitual_clients | R | backend/private/service_cases.php | 283 |
 | habitual_clients | R | backend/private/traceability.php | 76 |
-| habitual_clients | R | backend/private/warranties.php | 96 |
+| habitual_clients | R | backend/private/warranties.php | 107 |
 | habitual_clients | R | backend/public/index.php | 426 |
 | habitual_clients | U | backend/private/habitual_credit.php | 207 |
 | habitual_clients | U | backend/private/habitual_credit.php | 244 |
@@ -79,7 +79,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/free-exchanges](../procesos/service_cases-get-service-free-exchanges-165.md)
 - [GET /service/repair-warranties](../procesos/service_cases-get-service-repair-warranties-248.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
-- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
 - [POST /clients](../procesos/habitual_credit-post-clients-224.md)
 - [POST /clients/commercial](../procesos/habitual_credit-post-clients-commercial-196.md)

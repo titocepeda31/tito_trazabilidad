@@ -6,8 +6,14 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| customer_returns | C | backend/private/customer_returns.php | 262 |
-| customer_returns | R | backend/private/advance_reversals.php | 38 |
+| customer_returns | C | backend/private/advance_commercial_execution.php | 95 |
+| customer_returns | C | backend/private/customer_returns.php | 265 |
+| customer_returns | R | backend/private/advance_commercial_execution.php | 22 |
+| customer_returns | R | backend/private/advance_commercial_execution.php | 73 |
+| customer_returns | R | backend/private/advance_commercial_execution.php | 145 |
+| customer_returns | R | backend/private/advance_refund_qa.php | 33 |
+| customer_returns | R | backend/private/advance_refund_qa.php | 65 |
+| customer_returns | R | backend/private/advance_refund_qa.php | 72 |
 | customer_returns | R | backend/private/bank_reconciliation.php | 38 |
 | customer_returns | R | backend/private/bank_reconciliation.php | 47 |
 | customer_returns | R | backend/private/cash_register.php | 194 |
@@ -20,21 +26,21 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/credit_operations.php | 213 |
 | customer_returns | R | backend/private/credit_operations.php | 352 |
 | customer_returns | R | backend/private/customer_returns.php | 15 |
-| customer_returns | R | backend/private/customer_returns.php | 120 |
-| customer_returns | R | backend/private/customer_returns.php | 130 |
-| customer_returns | R | backend/private/customer_returns.php | 148 |
-| customer_returns | R | backend/private/customer_returns.php | 219 |
-| customer_returns | R | backend/private/customer_returns.php | 234 |
+| customer_returns | R | backend/private/customer_returns.php | 122 |
+| customer_returns | R | backend/private/customer_returns.php | 132 |
+| customer_returns | R | backend/private/customer_returns.php | 150 |
+| customer_returns | R | backend/private/customer_returns.php | 222 |
+| customer_returns | R | backend/private/customer_returns.php | 237 |
 | customer_returns | R | backend/private/dashboard_profit.php | 45 |
 | customer_returns | R | backend/private/dte.php | 92 |
 | customer_returns | R | backend/private/dte.php | 117 |
 | customer_returns | R | backend/private/dte_credit_notes.php | 18 |
-| customer_returns | R | backend/private/dte_credit_notes.php | 28 |
+| customer_returns | R | backend/private/dte_credit_notes.php | 29 |
 | customer_returns | R | backend/private/dte_debit_notes.php | 71 |
 | customer_returns | R | backend/private/dte_dispatch_guides.php | 44 |
 | customer_returns | R | backend/private/dte_nd_emission.php | 47 |
 | customer_returns | R | backend/private/dte_return_credit.php | 12 |
-| customer_returns | R | backend/private/dte_sale_test.php | 120 |
+| customer_returns | R | backend/private/dte_sale_test.php | 123 |
 | customer_returns | R | backend/private/habitual_credit.php | 172 |
 | customer_returns | R | backend/private/habitual_credit.php | 178 |
 | customer_returns | R | backend/private/mixed_refunds.php | 11 |
@@ -47,7 +53,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/service_cases.php | 105 |
 | customer_returns | R | backend/private/service_cases.php | 223 |
 | customer_returns | R | backend/private/traceability.php | 69 |
-| customer_returns | U | backend/private/customer_returns.php | 161 |
+| customer_returns | U | backend/private/advance_refund_qa.php | 77 |
+| customer_returns | U | backend/private/customer_returns.php | 164 |
 | customer_returns | U | backend/private/mixed_refunds.php | 55 |
 
 ## Rutas candidatas

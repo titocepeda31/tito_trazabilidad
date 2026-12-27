@@ -4,5 +4,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla matriz QA |
+| GAR-01 | P1 | Garantías | ruta candidata: GET /warranties/coverages |
+| GAR-02 | P1 | Garantías | ruta candidata: GET /warranties/coverages |
+| GAR-03 | P1 | Garantías | ruta candidata: GET /warranties/coverages |
+| GAR-04 | P1 | Garantías | ruta candidata: GET /warranties/coverages |

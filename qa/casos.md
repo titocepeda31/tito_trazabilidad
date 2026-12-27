@@ -227,7 +227,7 @@ UI: Operación, administración y desarrollo separados; borradores y tarjeta con
 
 ## DTE52-SCHEMA-COMMERCIAL — Guías
 
-sandbox: Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP
+sandbox: Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final solo QA explícita, saldo esperado, reintento sin doble salida y guía interna referenciada
 
 ## GAR-01 — Garantías
 
@@ -540,6 +540,10 @@ UI: Solo administrador tiene Crédito; menú y permisos de descuentos conservado
 ## QA-UI-055 — UI-012
 
 UI: Reglas, API, notificaciones, confirmaciones y resultados comerciales originales; no se generan cobros por aprobar crédito.
+
+## RT003-REVERSAL-QA — Inventario anticipado
+
+sandbox: Reversión QA por entrega y serie exacta, cancelación sin stock físico, NC conciliada, medio original, reembolso de efectivo sin duplicar caja y transferencia visible como egreso, comisión histórica informativa y garantías conservadas
 
 ## RT011-UI-RELEASE — Pagos mixtos
 

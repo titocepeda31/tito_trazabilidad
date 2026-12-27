@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | receipt_xml_sources | C | backend/private/receipt_xml.php | 120 |
-| receipt_xml_sources | R | backend/private/advance_dispatches.php | 105 |
+| receipt_xml_sources | R | backend/private/advance_dispatches.php | 123 |
 | receipt_xml_sources | R | backend/private/receipt_xml.php | 72 |
 | receipt_xml_sources | R | backend/private/receipts.php | 71 |
 

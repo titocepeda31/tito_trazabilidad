@@ -1,6 +1,6 @@
-# GET /dte/advance-reversals/settings
+# GET /dte/advance-dispatches
 
-backend/private/advance_reversals.php:263
+backend/private/advance_dispatches.php:249
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,6 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| advance_dispatches | R | backend/private/advance_dispatches.php | 254 |
 
 ## Funciones llamadas (aproximación transitiva)
 

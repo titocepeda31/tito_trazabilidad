@@ -26,8 +26,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/credit_cheques.php | 61 |
 | users | R | backend/private/credit_operations.php | 270 |
 | users | R | backend/private/customer_returns.php | 15 |
-| users | R | backend/private/customer_returns.php | 23 |
-| users | R | backend/private/customer_returns.php | 120 |
+| users | R | backend/private/customer_returns.php | 25 |
+| users | R | backend/private/customer_returns.php | 122 |
 | users | R | backend/private/dashboard_operations.php | 27 |
 | users | R | backend/private/dashboard_operations.php | 30 |
 | users | R | backend/private/dashboard_operations.php | 33 |
@@ -96,7 +96,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/warehouses.php | 501 |
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
-| users | R | backend/private/warranties.php | 152 |
+| users | R | backend/private/warranties.php | 163 |
 | users | R | backend/public/index.php | 316 |
 | users | U | backend/private/pilot_completion.php | 29 |
 | users | U | backend/private/users_sales.php | 203 |
@@ -135,7 +135,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)
 - [GET /returns](../procesos/customer_returns-get-returns-13.md)
-- [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-21.md)
+- [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-23.md)
 - [GET /returns/requests](../procesos/return_authorizations-get-returns-requests-78.md)
 - [GET /sales](../procesos/index-get-sales-299.md)
 - [GET /sales/discount-requests](../procesos/remote_discount_requests-get-sales-discount-requests-193.md)

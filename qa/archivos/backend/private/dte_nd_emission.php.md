@@ -23,6 +23,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-04 | sandbox | Facturación | módulo PROJECT_MAP (orientativo) |
 | DTE-05 | sandbox | Facturación | módulo PROJECT_MAP (orientativo) |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: customer_returns |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |
 | DASH-03 | P1 | Dashboard | tabla candidata: sales |

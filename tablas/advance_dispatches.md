@@ -6,29 +6,30 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| advance_dispatches | C | backend/private/advance_dispatches.php | 142 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 18 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 47 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 72 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 199 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 224 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 236 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 243 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 260 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 281 |
-| advance_dispatches | R | backend/private/advance_dispatches.php | 287 |
+| advance_dispatches | C | backend/private/advance_dispatches.php | 160 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 26 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 61 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 87 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 217 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 242 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 254 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 261 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 278 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 301 |
+| advance_dispatches | R | backend/private/advance_dispatches.php | 307 |
+| advance_dispatches | R | backend/private/advance_guide_document.php | 54 |
 | advance_dispatches | R | backend/private/advance_reversals.php | 51 |
 | advance_dispatches | R | backend/private/advance_reversals.php | 57 |
 | advance_dispatches | R | backend/private/advance_reversals.php | 64 |
 | advance_dispatches | R | backend/private/advance_reversals.php | 135 |
 | advance_dispatches | R | backend/private/advance_warranties.php | 81 |
 | advance_dispatches | R | backend/private/advance_warranties.php | 118 |
-| advance_dispatches | U | backend/private/advance_dispatches.php | 170 |
-| advance_dispatches | U | backend/private/advance_dispatches.php | 294 |
+| advance_dispatches | U | backend/private/advance_dispatches.php | 188 |
+| advance_dispatches | U | backend/private/advance_dispatches.php | 316 |
 
 ## Rutas candidatas
 
-- [GET /dte/advance-dispatches](../procesos/advance_dispatches-get-dte-advance-dispatches-231.md)
+- [GET /dte/advance-dispatches](../procesos/advance_dispatches-get-dte-advance-dispatches-249.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /sales](../procesos/index-post-sales-321.md)
 

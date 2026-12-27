@@ -8,27 +8,27 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sale_warranty_coverages | C | backend/private/advance_warranties.php | 90 |
 | sale_warranty_coverages | C | backend/private/warranties.php | 27 |
-| sale_warranty_coverages | R | backend/private/advance_dispatches.php | 54 |
+| sale_warranty_coverages | R | backend/private/advance_dispatches.php | 68 |
 | sale_warranty_coverages | R | backend/private/advance_warranties.php | 126 |
 | sale_warranty_coverages | R | backend/private/management_dashboard.php | 56 |
 | sale_warranty_coverages | R | backend/private/traceability.php | 34 |
 | sale_warranty_coverages | R | backend/private/warranties.php | 58 |
-| sale_warranty_coverages | R | backend/private/warranties.php | 96 |
-| sale_warranty_coverages | R | backend/private/warranties.php | 109 |
-| sale_warranty_coverages | R | backend/private/warranties.php | 113 |
-| sale_warranty_coverages | R | backend/private/warranties.php | 160 |
-| sale_warranty_coverages | R | backend/private/warranties.php | 176 |
-| sale_warranty_coverages | U | backend/private/warranties.php | 167 |
-| sale_warranty_coverages | U | backend/private/warranties.php | 188 |
-| sale_warranty_coverages | U | backend/private/warranties.php | 192 |
-| sale_warranty_coverages | U | backend/private/warranties.php | 196 |
-| sale_warranty_coverages | U | backend/private/warranties.php | 198 |
+| sale_warranty_coverages | R | backend/private/warranties.php | 107 |
+| sale_warranty_coverages | R | backend/private/warranties.php | 120 |
+| sale_warranty_coverages | R | backend/private/warranties.php | 124 |
+| sale_warranty_coverages | R | backend/private/warranties.php | 171 |
+| sale_warranty_coverages | R | backend/private/warranties.php | 187 |
+| sale_warranty_coverages | U | backend/private/warranties.php | 178 |
+| sale_warranty_coverages | U | backend/private/warranties.php | 199 |
+| sale_warranty_coverages | U | backend/private/warranties.php | 203 |
+| sale_warranty_coverages | U | backend/private/warranties.php | 207 |
+| sale_warranty_coverages | U | backend/private/warranties.php | 209 |
 
 ## Rutas candidatas
 
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
-- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-321.md)
 

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT011-UI-RELEASE | P0 | Pagos mixtos | tabla candidata: sale_payment_lines |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: sale_refund_lines |
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: sale_refund_lines |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: sale_refund_lines |

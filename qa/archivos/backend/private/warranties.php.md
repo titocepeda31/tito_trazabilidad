@@ -34,6 +34,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: credit_accounts; tabla candidata: sale_items; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: advance_reversal_execution_items; tabla candidata: advance_reversal_execution_units; tabla candidata: sale_warranty_coverages |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

@@ -48,6 +48,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GUI-02 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-03 | sandbox | Guías | tabla candidata: quote_dispatches |
 | GUI-04 | sandbox | Guías | tabla candidata: quote_dispatches |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: customer_returns; tabla candidata: serial_sale_reversals |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

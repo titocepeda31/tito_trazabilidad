@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | quote_advance_movements | C | backend/private/quotes.php | 140 |
+| quote_advance_movements | R | backend/private/advance_refund_qa.php | 67 |
 | quote_advance_movements | R | backend/private/bank_reconciliation.php | 35 |
 | quote_advance_movements | R | backend/private/bank_reconciliation.php | 36 |
 | quote_advance_movements | R | backend/private/bank_transfers.php | 91 |

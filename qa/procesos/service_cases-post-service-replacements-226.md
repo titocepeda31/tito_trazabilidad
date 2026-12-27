@@ -17,6 +17,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-05 | P0 | Ventas POS | tabla candidata: sales; tabla candidata: serial_units |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: customer_returns; tabla candidata: serial_sale_reversals |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
 | DASH-03 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |

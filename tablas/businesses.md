@@ -98,7 +98,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)
-- [POST /warranties/policies](../procesos/warranties-post-warranties-policies-126.md)
+- [POST /warranties/policies](../procesos/warranties-post-warranties-policies-137.md)
 
 ## Relaciones históricas de migraciones
 

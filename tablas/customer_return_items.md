@@ -6,12 +6,14 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| customer_return_items | C | backend/private/customer_returns.php | 265 |
+| customer_return_items | C | backend/private/advance_commercial_execution.php | 124 |
+| customer_return_items | C | backend/private/customer_returns.php | 268 |
+| customer_return_items | R | backend/private/advance_commercial_execution.php | 36 |
 | customer_return_items | R | backend/private/catalog_maintenance.php | 73 |
-| customer_return_items | R | backend/private/customer_returns.php | 63 |
-| customer_return_items | R | backend/private/customer_returns.php | 117 |
-| customer_return_items | R | backend/private/customer_returns.php | 234 |
-| customer_return_items | R | backend/private/dte_credit_notes.php | 29 |
+| customer_return_items | R | backend/private/customer_returns.php | 65 |
+| customer_return_items | R | backend/private/customer_returns.php | 119 |
+| customer_return_items | R | backend/private/customer_returns.php | 237 |
+| customer_return_items | R | backend/private/dte_credit_notes.php | 30 |
 | customer_return_items | R | backend/private/habitual_credit.php | 172 |
 | customer_return_items | R | backend/private/sales_history.php | 24 |
 

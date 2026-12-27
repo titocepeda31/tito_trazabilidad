@@ -8,9 +8,9 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 
 - [GET /access/roles](procesos/access_roles-get-access-roles-91.md) — backend/private/access_roles.php:91
 - [GET /access/branch-inventory](procesos/access_roles-get-access-branch-inventory-125.md) — backend/private/access_roles.php:125
-- [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-231.md) — backend/private/advance_dispatches.php:231
+- [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-249.md) — backend/private/advance_dispatches.php:249
 - [GET /sales/advance-settings](procesos/advance_reservations-get-sales-advance-settings-133.md) — backend/private/advance_reservations.php:133
-- [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-263.md) — backend/private/advance_reversals.php:263
+- [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-264.md) — backend/private/advance_reversals.php:264
 - [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — backend/private/bank_card_settlements.php:34
 - [POST /reports/bank-reconciliation/card-settlement-reverse](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-reverse-55.md) — backend/private/bank_card_settlements.php:55
 - [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md) — backend/private/bank_reconciliation.php:117
@@ -56,8 +56,8 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /currency/uf](procesos/currency_units-post-currency-uf-69.md) — backend/private/currency_units.php:69
 - [POST /currency/preview](procesos/currency_units-post-currency-preview-84.md) — backend/private/currency_units.php:84
 - [GET /returns](procesos/customer_returns-get-returns-13.md) — backend/private/customer_returns.php:13
-- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-21.md) — backend/private/customer_returns.php:21
-- [GET /returns/search](procesos/customer_returns-get-returns-search-83.md) — backend/private/customer_returns.php:83
+- [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-23.md) — backend/private/customer_returns.php:23
+- [GET /returns/search](procesos/customer_returns-get-returns-search-85.md) — backend/private/customer_returns.php:85
 - [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — backend/private/delegated_permissions.php:41
 - [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — backend/private/delegated_permissions.php:47
 - [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — backend/private/delegated_permissions.php:79
@@ -82,7 +82,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — backend/private/dte_originals.php:110
 - [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — backend/private/dte_registry.php:133
 - [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — backend/private/dte_registry.php:137
-- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-183.md) — backend/private/dte_sale_test.php:183
+- [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-186.md) — backend/private/dte_sale_test.php:186
 - [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — backend/private/dte_sandbox.php:75
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — backend/private/dte_sandbox.php:80
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — backend/private/dte_tax.php:107
@@ -193,9 +193,9 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /warehouses/stock](procesos/warehouses-get-warehouses-stock-534.md) — backend/private/warehouses.php:534
 - [GET /warehouse-transfers](procesos/warehouses-get-warehouse-transfers-570.md) — backend/private/warehouses.php:570
 - [POST /warehouse-transfers](procesos/warehouses-post-warehouse-transfers-588.md) — backend/private/warehouses.php:588
-- [GET /warranties/policies](procesos/warranties-get-warranties-policies-122.md) — backend/private/warranties.php:122
-- [POST /warranties/policies](procesos/warranties-post-warranties-policies-126.md) — backend/private/warranties.php:126
-- [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-141.md) — backend/private/warranties.php:141
+- [GET /warranties/policies](procesos/warranties-get-warranties-policies-133.md) — backend/private/warranties.php:133
+- [POST /warranties/policies](procesos/warranties-post-warranties-policies-137.md) — backend/private/warranties.php:137
+- [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-152.md) — backend/private/warranties.php:152
 - [GET /health](procesos/index-get-health-172.md) — backend/public/index.php:172
 - [POST /auth/login](procesos/index-post-auth-login-177.md) — backend/public/index.php:177
 - [GET /me](procesos/index-get-me-220.md) — backend/public/index.php:220

@@ -6,11 +6,11 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| dte_credit_note_drafts | C | backend/private/dte_credit_notes.php | 101 |
+| dte_credit_note_drafts | C | backend/private/dte_credit_notes.php | 102 |
 | dte_credit_note_drafts | R | backend/private/dte_credit_notes.php | 18 |
 | dte_credit_note_drafts | R | backend/private/dte_credit_notes.php | 20 |
-| dte_credit_note_drafts | R | backend/private/dte_credit_notes.php | 72 |
-| dte_credit_note_drafts | R | backend/private/dte_credit_notes.php | 99 |
+| dte_credit_note_drafts | R | backend/private/dte_credit_notes.php | 73 |
+| dte_credit_note_drafts | R | backend/private/dte_credit_notes.php | 100 |
 | dte_credit_note_drafts | R | backend/private/dte_external_credit_notes.php | 56 |
 | dte_credit_note_drafts | R | backend/private/dte_nc_discards.php | 40 |
 | dte_credit_note_drafts | R | backend/private/dte_nc_emission.php | 53 |

@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | bank_transfer_sale_references | C | backend/private/bank_transfers.php | 130 |
+| bank_transfer_sale_references | R | backend/private/advance_refund_qa.php | 63 |
 | bank_transfer_sale_references | R | backend/private/bank_transfers.php | 93 |
 | bank_transfer_sale_references | R | backend/private/bank_transfers.php | 108 |
 | bank_transfer_sale_references | R | backend/private/bank_transfers.php | 146 |

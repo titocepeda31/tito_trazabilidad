@@ -21,4 +21,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla matriz QA |
 | COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts |
+| GAR-01 | P1 | Garantías | ruta candidata: GET /warranties/coverages |
+| GAR-02 | P1 | Garantías | ruta candidata: GET /warranties/coverages |
+| GAR-03 | P1 | Garantías | ruta candidata: GET /warranties/coverages |
+| GAR-04 | P1 | Garantías | ruta candidata: GET /warranties/coverages |

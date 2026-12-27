@@ -12,6 +12,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: advance_reversal_executions; tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |

@@ -28,14 +28,15 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
-| SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns; tabla candidata: sale_items; tabla candidata: sales |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: sale_items; tabla candidata: sales |
 | DTE-01 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-02 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
-| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns; tabla candidata: sales |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | tabla candidata: advance_dispatch_items; tabla candidata: advance_dispatches |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | módulo PROJECT_MAP (orientativo); tabla candidata: advance_reversal_execution_items; tabla candidata: advance_reversal_execution_units; tabla candidata: advance_reversal_executions; tabla candidata: serial_sale_reversals |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |
@@ -46,8 +47,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
 | DASH-04 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
 | DASH-05 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
-| DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
-| DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
-| DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
-| DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| GAR-01 | P1 | Garantías | tabla candidata: service_cases |
+| GAR-02 | P1 | Garantías | tabla candidata: service_cases |
+| GAR-03 | P1 | Garantías | tabla candidata: service_cases |
+| GAR-04 | P1 | Garantías | tabla candidata: service_cases |
 | DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

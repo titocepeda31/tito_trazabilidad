@@ -39,6 +39,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GUI-02 | sandbox | Guías | ruta candidata: GET /dte/dispatch-guides; tabla candidata: dte_dispatch_guide_drafts; tabla candidata: quote_dispatches |
 | GUI-03 | sandbox | Guías | ruta candidata: GET /dte/dispatch-guides; tabla candidata: dte_dispatch_guide_drafts; tabla candidata: quote_dispatches |
 | GUI-04 | sandbox | Guías | ruta candidata: GET /dte/dispatch-guides; tabla candidata: dte_dispatch_guide_drafts; tabla candidata: quote_dispatches |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: customer_returns |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |

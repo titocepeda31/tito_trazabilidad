@@ -8,11 +8,11 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | serial_units | C | backend/private/serial_opening.php | 53 |
 | serial_units | C | backend/private/serials.php | 39 |
-| serial_units | R | backend/private/advance_dispatches.php | 103 |
+| serial_units | R | backend/private/advance_dispatches.php | 121 |
 | serial_units | R | backend/private/advance_reservations.php | 110 |
 | serial_units | R | backend/private/advance_reversals.php | 150 |
-| serial_units | R | backend/private/customer_returns.php | 89 |
-| serial_units | R | backend/private/customer_returns.php | 122 |
+| serial_units | R | backend/private/customer_returns.php | 91 |
+| serial_units | R | backend/private/customer_returns.php | 124 |
 | serial_units | R | backend/private/dashboard_operations.php | 37 |
 | serial_units | R | backend/private/dashboard_profit.php | 52 |
 | serial_units | R | backend/private/habitual_credit.php | 149 |
@@ -58,7 +58,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_units | R | backend/private/traceability.php | 69 |
 | serial_units | R | backend/private/users_sales.php | 225 |
 | serial_units | R | backend/private/warehouses.php | 583 |
-| serial_units | R | backend/private/warranties.php | 96 |
+| serial_units | R | backend/private/warranties.php | 107 |
 | serial_units | U | backend/private/serials.php | 51 |
 | serial_units | U | backend/private/serials.php | 66 |
 | serial_units | U | backend/private/serials.php | 91 |
@@ -72,7 +72,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [GET /serials/available](../procesos/serials-get-serials-available-120.md)
 - [GET /serials/units](../procesos/serials-get-serials-units-152.md)
@@ -85,7 +85,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
 - [GET /traceability/units](../procesos/traceability-get-traceability-units-48.md)
-- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)

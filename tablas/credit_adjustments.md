@@ -21,7 +21,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_adjustments | R | backend/private/dte.php | 92 |
 | credit_adjustments | R | backend/private/dte.php | 117 |
 | credit_adjustments | R | backend/private/dte_credit_notes.php | 20 |
-| credit_adjustments | R | backend/private/dte_credit_notes.php | 31 |
+| credit_adjustments | R | backend/private/dte_credit_notes.php | 32 |
 | credit_adjustments | R | backend/private/dte_debit_notes.php | 71 |
 | credit_adjustments | R | backend/private/dte_dispatch_guides.php | 44 |
 | credit_adjustments | R | backend/private/dte_nd_emission.php | 47 |

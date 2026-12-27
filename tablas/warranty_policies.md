@@ -6,20 +6,20 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| warranty_policies | C | backend/private/warranties.php | 137 |
+| warranty_policies | C | backend/private/warranties.php | 148 |
 | warranty_policies | R | backend/private/pilot_setup.php | 43 |
 | warranty_policies | R | backend/private/warranties.php | 19 |
-| warranty_policies | R | backend/private/warranties.php | 124 |
 | warranty_policies | R | backend/private/warranties.php | 135 |
-| warranty_policies | R | backend/private/warranties.php | 180 |
+| warranty_policies | R | backend/private/warranties.php | 146 |
+| warranty_policies | R | backend/private/warranties.php | 191 |
 
 ## Rutas candidatas
 
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /warranties/policies](../procesos/warranties-get-warranties-policies-122.md)
+- [GET /warranties/policies](../procesos/warranties-get-warranties-policies-133.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-321.md)
-- [POST /warranties/policies](../procesos/warranties-post-warranties-policies-126.md)
+- [POST /warranties/policies](../procesos/warranties-post-warranties-policies-137.md)
 
 ## Relaciones históricas de migraciones
 

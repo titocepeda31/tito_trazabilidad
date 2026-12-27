@@ -6,13 +6,13 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| advance_reversal_plans | C | backend/private/advance_reversals.php | 312 |
+| advance_reversal_plans | C | backend/private/advance_reversals.php | 332 |
 | advance_reversal_plans | R | backend/private/advance_reversals.php | 99 |
 | advance_reversal_plans | R | backend/private/advance_reversals.php | 108 |
 | advance_reversal_plans | R | backend/private/advance_reversals.php | 173 |
-| advance_reversal_plans | R | backend/private/advance_reversals.php | 275 |
-| advance_reversal_plans | R | backend/private/advance_reversals.php | 282 |
-| advance_reversal_plans | R | backend/private/advance_reversals.php | 302 |
+| advance_reversal_plans | R | backend/private/advance_reversals.php | 276 |
+| advance_reversal_plans | R | backend/private/advance_reversals.php | 283 |
+| advance_reversal_plans | R | backend/private/advance_reversals.php | 322 |
 
 ## Rutas candidatas
 

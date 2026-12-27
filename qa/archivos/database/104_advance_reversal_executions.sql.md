@@ -20,6 +20,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: sale_items; tabla candidata: sales |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | DTE52-SCHEMA-COMMERCIAL | sandbox | Guías | tabla candidata: advance_dispatch_items; tabla candidata: advance_dispatches |
+| RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: advance_reversal_execution_items; tabla candidata: advance_reversal_execution_units; tabla candidata: advance_reversal_executions |
 | DASH-01 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
 | DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |

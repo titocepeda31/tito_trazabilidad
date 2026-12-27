@@ -9,6 +9,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_movements | C | backend/private/cash_register.php | 105 |
 | cash_movements | C | backend/private/cash_register.php | 144 |
 | cash_movements | C | backend/private/cash_register.php | 554 |
+| cash_movements | R | backend/private/advance_refund_qa.php | 25 |
+| cash_movements | R | backend/private/advance_refund_qa.php | 60 |
 | cash_movements | R | backend/private/cash_register.php | 164 |
 | cash_movements | R | backend/private/cash_register.php | 278 |
 | cash_movements | R | backend/private/cash_register.php | 543 |

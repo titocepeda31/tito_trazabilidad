@@ -1,6 +1,6 @@
-# POST /warranties/policies
+# GET /warranties/policies
 
-backend/private/warranties.php:126
+backend/private/warranties.php:133
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,12 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | R | backend/private/warranties.php | 136 |
-| warranty_policies | C | backend/private/warranties.php | 137 |
+| products | R | backend/private/warranties.php | 135 |
 | warranty_policies | R | backend/private/warranties.php | 135 |
 
 ## Funciones llamadas (aproximación transitiva)
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| businesses | R | backend/private/origin_catalog.php | 38 |

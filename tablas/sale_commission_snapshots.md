@@ -7,6 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | sale_commission_snapshots | C | backend/private/users_sales.php | 111 |
+| sale_commission_snapshots | R | backend/private/advance_commercial_execution.php | 143 |
 | sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 33 |
 | sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 37 |
 | sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 44 |

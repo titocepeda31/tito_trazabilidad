@@ -6,16 +6,22 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| advance_reversal_executions | C | backend/private/advance_commercial_execution.php | 99 |
 | advance_reversal_executions | C | backend/private/advance_reversals.php | 213 |
+| advance_reversal_executions | R | backend/private/advance_commercial_execution.php | 14 |
+| advance_reversal_executions | R | backend/private/advance_commercial_execution.php | 25 |
+| advance_reversal_executions | R | backend/private/advance_commercial_execution.php | 66 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 92 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 99 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 108 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 113 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 140 |
 | advance_reversal_executions | R | backend/private/advance_reversals.php | 176 |
+| advance_reversal_executions | R | backend/private/advance_reversals.php | 286 |
 
 ## Rutas candidatas
 
+- [GET /returns](../procesos/customer_returns-get-returns-13.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)

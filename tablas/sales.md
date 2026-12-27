@@ -9,14 +9,18 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | C | backend/private/habitual_credit.php | 383 |
 | sales | C | backend/private/quotes.php | 777 |
 | sales | C | backend/public/index.php | 431 |
-| sales | R | backend/private/advance_dispatches.php | 78 |
-| sales | R | backend/private/advance_dispatches.php | 260 |
-| sales | R | backend/private/advance_dispatches.php | 287 |
+| sales | R | backend/private/advance_commercial_execution.php | 144 |
+| sales | R | backend/private/advance_dispatches.php | 93 |
+| sales | R | backend/private/advance_dispatches.php | 278 |
+| sales | R | backend/private/advance_dispatches.php | 307 |
+| sales | R | backend/private/advance_refund_qa.php | 23 |
+| sales | R | backend/private/advance_refund_qa.php | 33 |
+| sales | R | backend/private/advance_refund_qa.php | 55 |
 | sales | R | backend/private/advance_reservations.php | 36 |
 | sales | R | backend/private/advance_reservations.php | 104 |
 | sales | R | backend/private/advance_reversal_finance.php | 62 |
 | sales | R | backend/private/advance_reversal_finance.php | 65 |
-| sales | R | backend/private/advance_reversals.php | 34 |
+| sales | R | backend/private/advance_reversals.php | 35 |
 | sales | R | backend/private/advance_warranties.php | 63 |
 | sales | R | backend/private/advance_warranties.php | 81 |
 | sales | R | backend/private/bank_reconciliation.php | 33 |
@@ -43,11 +47,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/credit_operations.php | 195 |
 | sales | R | backend/private/credit_operations.php | 196 |
 | sales | R | backend/private/credit_operations.php | 197 |
-| sales | R | backend/private/customer_returns.php | 58 |
-| sales | R | backend/private/customer_returns.php | 90 |
-| sales | R | backend/private/customer_returns.php | 101 |
-| sales | R | backend/private/customer_returns.php | 114 |
-| sales | R | backend/private/customer_returns.php | 216 |
+| sales | R | backend/private/customer_returns.php | 60 |
+| sales | R | backend/private/customer_returns.php | 92 |
+| sales | R | backend/private/customer_returns.php | 103 |
+| sales | R | backend/private/customer_returns.php | 116 |
+| sales | R | backend/private/customer_returns.php | 219 |
 | sales | R | backend/private/dashboard_operations.php | 40 |
 | sales | R | backend/private/dashboard_profit.php | 34 |
 | sales | R | backend/private/dashboard_profit.php | 50 |
@@ -68,10 +72,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/dte_registry.php | 105 |
 | sales | R | backend/private/dte_sale_issue.php | 14 |
 | sales | R | backend/private/dte_sale_issue.php | 27 |
-| sales | R | backend/private/dte_sale_test.php | 13 |
-| sales | R | backend/private/dte_sale_test.php | 106 |
-| sales | R | backend/private/dte_sale_test.php | 154 |
-| sales | R | backend/private/dte_sale_test.php | 203 |
+| sales | R | backend/private/dte_sale_test.php | 14 |
+| sales | R | backend/private/dte_sale_test.php | 109 |
+| sales | R | backend/private/dte_sale_test.php | 157 |
+| sales | R | backend/private/dte_sale_test.php | 206 |
 | sales | R | backend/private/habitual_credit.php | 169 |
 | sales | R | backend/private/habitual_credit.php | 172 |
 | sales | R | backend/private/habitual_credit.php | 175 |
@@ -112,16 +116,16 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/users_sales.php | 218 |
 | sales | R | backend/private/warehouses.php | 150 |
 | sales | R | backend/private/warranties.php | 25 |
-| sales | R | backend/private/warranties.php | 96 |
-| sales | R | backend/private/warranties.php | 108 |
-| sales | R | backend/private/warranties.php | 160 |
+| sales | R | backend/private/warranties.php | 107 |
+| sales | R | backend/private/warranties.php | 119 |
+| sales | R | backend/private/warranties.php | 171 |
 | sales | R | backend/public/index.php | 296 |
 | sales | R | backend/public/index.php | 316 |
 | sales | R | backend/public/index.php | 389 |
 | sales | R | backend/public/index.php | 510 |
 | sales | U | backend/private/catalog_maintenance.php | 116 |
 | sales | U | backend/private/credit_operations.php | 367 |
-| sales | U | backend/private/customer_returns.php | 292 |
+| sales | U | backend/private/customer_returns.php | 295 |
 | sales | U | backend/private/habitual_credit.php | 386 |
 | sales | U | backend/private/quotes.php | 801 |
 | sales | U | backend/public/index.php | 496 |
@@ -137,13 +141,13 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
-- [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
+- [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /sales](../procesos/index-get-sales-299.md)
 - [GET /sales/last-current](../procesos/index-get-sales-last-current-292.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
-- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
+- [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)

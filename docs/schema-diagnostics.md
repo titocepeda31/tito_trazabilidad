@@ -25,7 +25,7 @@ Cuerpo GET o parámetros adicionales se rechazan. No hay POST. Las consultas de 
 
 Comprueba columnas/tipos/nulabilidad/autoincremento/defaults especificados, collations, motor de las tablas nuevas, PK, índices ordenados/únicos sin prefijo, claves foráneas locales y reglas restrictivas. Normaliza el ancho de visualización de enteros y default CURRENT_TIMESTAMP/NULL entre MySQL y MariaDB. Los valores de DEFAULT solo se comparan internamente y no se exportan. Nombres de base/host, conteos de registros, comentarios, SQL de vistas/triggers, credenciales, nombres/correos de personas y datos de caja no se consultan ni exportan. Se devuelve estructura, no contenido.
 
-`schema_diagnostics_manifest.json` expresa exclusivamente los requisitos de esos tres archivos; pruebas comparan sus hashes con los SQL fuente para detectar desactualización. No se analiza ni ejecuta un SQL subido, no se aplica DDL y no se rellena una tabla de historial. Nuevas migraciones requieren ampliar explícitamente manifiesto/perfil/pruebas.
+`schema_diagnostics_manifest.php` expresa exclusivamente los requisitos de esos tres archivos; pruebas comparan sus hashes con los SQL fuente para detectar desactualización. No se analiza ni ejecuta un SQL subido, no se aplica DDL y no se rellena una tabla de historial. Nuevas migraciones requieren ampliar explícitamente manifiesto/perfil/pruebas.
 
 ## Cómo interpretar
 

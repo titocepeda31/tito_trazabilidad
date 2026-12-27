@@ -14,7 +14,7 @@ function schemaDiagnosticsAuthorize(array $user, mixed $business, mixed $admin):
     if((string)($user['business_id']??'')!==$business||(string)($user['id']??'')!==$admin)fail('Diagnóstico no autorizado.',403);
 }
 function schemaDiagnosticsManifest(): array {
-    return json_decode((string)file_get_contents(__DIR__.'/schema_diagnostics_manifest.json'),true,32,JSON_THROW_ON_ERROR);
+    return require __DIR__.'/schema_diagnostics_manifest.php';
 }
 function schemaDiagnosticsType(string $type): string {
     // MySQL8 omits integer display widths; MariaDB still includes them.

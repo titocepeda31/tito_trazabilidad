@@ -2,6 +2,8 @@ name: DTE52 schema and commercial validation
 on:
   pull_request:
     paths:
+      - 'src/DtePanel.jsx'
+      - 'src/DteSaleIssue.jsx'
       - 'backend/private/dte_*guide*.php'
       - 'backend/private/dte_lab.php'
       - 'backend/tests/dte_guide*'

@@ -47,7 +47,7 @@ export default function DteSaleIssue({request,saleId,onOpen,onConfig,onCard,onRe
  const attempt=data?.emission_attempt;
  const eligible=data&&!attempt&&data.sale.status==='completed'&&data.config_id&&!data.original&&(data.sale.payment_method!=='tarjeta'||data.card?.document_route==='tito');
  return <section className="panel pad formstack">
- <DteSaleTest key={saleId} request={request} saleId={saleId}/>
+ <details className="dte-sale-development"><summary>Documento de desarrollo de esta venta</summary><p className="helper">Consulta de prueba. Las notas de crédito operativas se preparan desde una devolución confirmada.</p><DteSaleTest key={saleId} request={request} saleId={saleId} readOnly/></details>
  <h3>Facturar venta #{saleId}</h3><p>Selecciona el documento de esta venta. Los productos, cantidades y precios se toman del registro original.</p>
  {error&&<p role="alert" className="warning-box">{error}</p>}
  {busy&&<p role="status">Revisando datos tributarios…</p>}

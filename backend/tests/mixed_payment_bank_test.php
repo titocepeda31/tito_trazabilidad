@@ -15,3 +15,12 @@ mixedBankReject(fn()=>bankCardAmounts([$base,$second],8000,391999,'2026-12-16'))
 mixedBankReject(fn()=>bankCardAmounts([$base,array_replace($second,['match_id'=>42])],8000,392000,'2026-12-16'));
 mixedBankReject(fn()=>bankReconExpected(array_replace($base,['method'=>'transferencia']),3000));
 echo "OK conciliación de componentes mixtos\n";
+
+foreach(['sale','credit_payment','advance_receipt','sale_payment_line','bank_transfer_receipt'] as $kind){
+    $source=['kind'=>$kind,'direction'=>'in','instrument'=>'transferencia','reference'=>'  op-001 '];
+    bankReconAssertTransferReference($source,['bank_reference'=>'OP-001']);
+    mixedBankReject(fn()=>bankReconAssertTransferReference($source,['bank_reference'=>'OP-002']));
+    bankReconAssertTransferReference(array_replace($source,['reference'=>null]),['bank_reference'=>'LEGACY']);
+}
+bankReconAssertTransferReference(['direction'=>'in','instrument'=>'cheque','reference'=>'CHEQUE-1'],['bank_reference'=>'BANK-2']);
+bankReconAssertTransferReference(['direction'=>'out','instrument'=>'transferencia','reference'=>'ORIG-1'],['bank_reference'=>'REFUND-2']);

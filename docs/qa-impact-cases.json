@@ -3,7 +3,7 @@
     "ref": "docs/mapa-procesos",
     "path": "docs/procesos/matriz-qa.md",
     "blob_sha": "bbf219ff6eb9cb765545906b557b2aecbdf9175d",
-    "project_map_blob_sha": "f150afeb392cbf215ce2dbc084b4c6816639e4b6"
+    "project_map_blob_sha": "aa75692498118d51d3b319d6f7c896404c559577"
   },
   "cases": [
     {
@@ -11,19 +11,27 @@
       "group": "Transferencias múltiples",
       "expected": "Distribuir un recibo entre tres deudas; remanente correcto",
       "routes": [
-        "/credit/bank-transfers"
+        "/credit/bank-transfers",
+        "/reports/financial-movements"
       ],
       "tables": [
         "bank_transfer_receipts",
         "bank_transfer_allocations",
         "credit_payments"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/ClientsPanel.jsx",
         "src/CreditBankTransfersPanel.jsx",
-        "backend/private/bank_transfers.php"
+        "backend/private/bank_transfers.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -107,7 +115,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteClientPicker.jsx",
+        "src/quote-module.css"
       ]
     },
     {
@@ -131,7 +141,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx"
       ]
     },
     {
@@ -155,7 +167,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx"
       ]
     },
     {
@@ -179,7 +193,9 @@
         "backend/private/quotes.php",
         "backend/private/quote_commercial.php",
         "backend/private/quote_sale_commercial.php",
-        "backend/private/quote_advance_uf.php"
+        "backend/private/quote_advance_uf.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx"
       ]
     },
     {
@@ -330,22 +346,31 @@
     {
       "id": "CRE-01",
       "group": "Créditos",
-      "expected": "Crear crédito con pie y cuotas",
+      "expected": "Crear crédito con pie y cuotas; vendedor con crédito simple sin pie/calendario y autorización individual, sin cobro",
       "routes": [
         "/credit/sales",
-        "/credit/accounts/{id}/payments"
+        "/credit/accounts/{id}/payments",
+        "/credit/approvals",
+        "/credit/approvals/{id}/decision"
       ],
       "tables": [
         "credit_accounts",
         "credit_payments",
-        "credit_installment_plans"
+        "credit_installment_plans",
+        "credit_sale_approvals",
+        "cash_movements"
       ],
       "files": [],
       "priority": "P0",
       "module_files": [
         "src/ClientsPanel.jsx",
         "src/CreditInstallmentForm.jsx",
-        "backend/private/credit_operations.php"
+        "backend/private/credit_operations.php",
+        "src/main.jsx",
+        "src/CreditApprovalWait.jsx",
+        "src/CreditApprovalsPanel.jsx",
+        "backend/private/habitual_credit.php",
+        "backend/private/credit_approvals.php"
       ]
     },
     {
@@ -354,19 +379,27 @@
       "expected": "Abono parcial y total",
       "routes": [
         "/credit/sales",
-        "/credit/accounts/{id}/payments"
+        "/credit/accounts/{id}/payments",
+        "/reports/financial-movements"
       ],
       "tables": [
         "credit_accounts",
         "credit_payments",
         "credit_installment_plans"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/ClientsPanel.jsx",
         "src/CreditInstallmentForm.jsx",
-        "backend/private/credit_operations.php"
+        "backend/private/credit_operations.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -606,15 +639,18 @@
     {
       "id": "CAJ-01",
       "group": "Cajas",
-      "expected": "Abrir con fondo autorizado",
+      "expected": "Abrir con fondo autorizado; reportar diferencia, bloquear apertura pendiente y resolver sin modificar dinero",
       "routes": [
         "/cash/sessions/open",
-        "/cash/sessions/{id}/close"
+        "/cash/sessions/{id}/close",
+        "/cash/fund-discrepancies",
+        "/cash/fund-discrepancies/{id}/resolve"
       ],
       "tables": [
         "cash_sessions",
         "cash_movements",
-        "cash_drawers"
+        "cash_drawers",
+        "cash_fund_discrepancies"
       ],
       "files": [],
       "priority": "P0",
@@ -1292,7 +1328,8 @@
       "expected": "Rol restringido rechaza operación",
       "routes": [
         "/auth/login",
-        "/access/roles"
+        "/access/roles",
+        "/reports/financial-movements"
       ],
       "tables": [
         "users",
@@ -1300,7 +1337,11 @@
         "access_roles",
         "access_user_branches"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/main.jsx",
@@ -1308,7 +1349,10 @@
         "src/AccountPanel.jsx",
         "backend/private/users_sales.php",
         "backend/private/access_roles.php",
-        "backend/private/delegated_permissions.php"
+        "backend/private/delegated_permissions.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -1317,7 +1361,8 @@
       "expected": "Aislamiento entre empresas",
       "routes": [
         "/auth/login",
-        "/access/roles"
+        "/access/roles",
+        "/reports/financial-movements"
       ],
       "tables": [
         "users",
@@ -1325,7 +1370,11 @@
         "access_roles",
         "access_user_branches"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php"
+      ],
       "priority": "P0",
       "module_files": [
         "src/main.jsx",
@@ -1333,7 +1382,10 @@
         "src/AccountPanel.jsx",
         "backend/private/users_sales.php",
         "backend/private/access_roles.php",
-        "backend/private/delegated_permissions.php"
+        "backend/private/delegated_permissions.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -1450,7 +1502,8 @@
       "group": "Dashboard",
       "expected": "Períodos Chile y aislamiento",
       "routes": [
-        "/reports/management-dashboard"
+        "/reports/management-dashboard",
+        "/reports/financial-movements"
       ],
       "tables": [
         "sales",
@@ -1458,12 +1511,20 @@
         "serial_units",
         "receipt_xml_sources"
       ],
-      "files": [],
+      "files": [
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php",
+        "tests/financialMovements.ui.mjs"
+      ],
       "priority": "P1",
       "module_files": [
         "src/ManagementDashboard.jsx",
         "src/FinancialSummary.jsx",
-        "backend/private/management_dashboard.php"
+        "backend/private/management_dashboard.php",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
       ]
     },
     {
@@ -2239,7 +2300,12 @@
         "src/RemoteApprovalsPanel.jsx",
         "src/DtePanel.jsx",
         "src/ClientsPanel.jsx",
-        "src/QuotesPanel.jsx"
+        "src/QuotesPanel.jsx",
+        "src/QuoteClientPicker.jsx",
+        "src/QuoteAdvancesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/quote-module.css",
+        "tests/quoteWorkspace.browser.mjs"
       ],
       "priority": "UI"
     },
@@ -2256,7 +2322,12 @@
         "src/RemoteApprovalsPanel.jsx",
         "src/DtePanel.jsx",
         "src/ClientsPanel.jsx",
-        "src/QuotesPanel.jsx"
+        "src/QuotesPanel.jsx",
+        "src/QuoteClientPicker.jsx",
+        "src/QuoteAdvancesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/quote-module.css",
+        "tests/quoteWorkspace.browser.mjs"
       ],
       "priority": "UI"
     },
@@ -2387,7 +2458,664 @@
         "src/styles.css"
       ],
       "priority": "UI"
+    },
+    {
+      "id": "COT-05",
+      "group": "Cotizaciones",
+      "expected": "Enviar cotización vigente por correo con transporte simulado; sugerir correo vigente del cliente o campo vacío, permitir otro destinatario válido sin modificar ficha ni snapshot; auditar destino real; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido",
+      "routes": [
+        "/quotes",
+        "/quotes/{id:[0-9]+}/mail",
+        "/public/quote/preview",
+        "/public/quote/respond"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "quote_events",
+        "quote_mail_deliveries",
+        "habitual_clients"
+      ],
+      "files": [
+        "tests/qa/quote-mail.sh",
+        "tests/quoteWorkspace.browser.mjs",
+        "database/106_quote_mail_response.sql"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/QuoteMailPanel.jsx",
+        "src/PublicQuoteResponse.jsx",
+        "backend/private/quote_mail.php"
+      ]
+    },
+    {
+      "id": "MAIL-01",
+      "group": "Configuración de correo",
+      "expected": "Configuración SMTP cifrada por empresa, prueba al administrador, activación posterior, envío de cotización y revisión de enlace; sin credenciales en respuestas",
+      "routes": [
+        "/settings/mail",
+        "/settings/mail/test",
+        "/settings/mail/enable",
+        "/quotes/{id:[0-9]+}/mail"
+      ],
+      "tables": [
+        "company_mail_settings",
+        "quote_mail_deliveries"
+      ],
+      "files": [
+        "database/107_company_mail_settings.sql",
+        "tests/qa/company-mail.sh"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/CompanyMailPanel.jsx",
+        "backend/private/company_mail.php",
+        "backend/private/quote_mail.php"
+      ]
+    },
+    {
+      "id": "DTE-ACTIONS-SANDBOX",
+      "group": "OpenFactura Actions",
+      "expected": "Ejecución manual/main, host fijo, conexión, 33/39/52/61 y plazo30/60, XML/PDF, diario previo al POST, recuperación GET-only y corte ante incertidumbre sin filtrar secretos; comandos exactos del propietario en issue97 y dispatch fijo en main, sin interpolación de shell; perfil público explícito y perfil privado sin fallback de Secrets; continuar prefijo confirmado de suite sin duplicar folios, NC referencia original y GET PDF acotado sin reintentar POST; Totales boleta sin TasaIVA según SII y modo independiente sin emitir39 ni importar boleta incierta",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "scripts/openfactura/sandbox.php",
+        "scripts/openfactura/run.php",
+        "backend/tests/openfactura_actions_test.php",
+        ".github/workflows/openfactura-sandbox.yml",
+        "scripts/openfactura/command.py",
+        "scripts/openfactura/test_command.py",
+        ".github/workflows/openfactura-command.yml",
+        "scripts/openfactura/public-demo.json",
+        "backend/private/dte_lab.php",
+        "backend/tests/dte_lab_preflight_test.php"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "backend/private/dte_lab.php",
+        "backend/private/dte_sandbox.php",
+        "backend/private/dte_commercial_reconciliation.php"
+      ]
+    },
+    {
+      "id": "RT011-UI-RELEASE",
+      "group": "Pagos mixtos",
+      "expected": "Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión",
+      "routes": [
+        "/sales/mixed-payment-preview"
+      ],
+      "tables": [
+        "sale_payment_lines"
+      ],
+      "files": [
+        "src/MixedPaymentPreview.jsx",
+        "tests/mixedRelease.browser.mjs"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/MixedPaymentPreview.jsx"
+      ]
+    },
+    {
+      "id": "GUI-LOG-RELEASE",
+      "group": "Guías",
+      "expected": "Guía 52 conserva origen/destino físico, series y valoración; exige logística y no transmite",
+      "routes": [],
+      "tables": [],
+      "files": [
+        "backend/private/dte_guide_emission.php",
+        "backend/tests/dte_guide_logistics_test.php"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "backend/private/dte_guide_emission.php"
+      ]
+    },
+    {
+      "id": "DTE-AUTO-DEV",
+      "group": "Facturación",
+      "expected": "Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos; permisos de devolución/aprobación/anulación independientes, no autoaprobación, NC sucesivas acumuladas y anulación de saldo restante",
+      "routes": [
+        "/sales/{id}/dte-test/auto"
+      ],
+      "tables": [
+        "sales",
+        "customer_returns",
+        "dte_sale_test_attempts",
+        "return_staff_permissions",
+        "return_permission_changes",
+        "return_operation_requests"
+      ],
+      "files": [
+        "src/developmentEmission.js",
+        "src/main.jsx",
+        "src/ReturnsPanel.jsx",
+        "backend/private/dte_sale_test.php",
+        "tests/developmentEmission.test.js",
+        "tests/qa/dte-auto.sh",
+        "backend/private/return_authorizations.php",
+        "tests/qa/return-authorizations.sh"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DteSaleTest.jsx",
+        "src/DteReturnCredit.jsx",
+        "backend/private/dte_sale_test.php"
+      ]
+    },
+    {
+      "id": "DTE52-SCHEMA-COMMERCIAL",
+      "group": "Guías",
+      "expected": "Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP",
+      "routes": [
+        "/dte/dispatch-guides/{dispatch}/{draft}/provider-preview",
+        "/dte/guide-attempts/{id}/reconcile"
+      ],
+      "tables": [
+        "dte_dispatch_guide_drafts",
+        "dte_guide_attempts",
+        "dte_guide_reconciliations",
+        "quote_dispatches",
+        "advance_dispatches",
+        "advance_dispatch_items"
+      ],
+      "files": [
+        "backend/private/dte_dispatch_guides.php",
+        "backend/private/dte_guide_emission.php",
+        "backend/private/dte_guide_reconciliation.php",
+        "scripts/check-dte52-xsd.py",
+        "tests/qa/dte52-commercial.php"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "src/DteDispatchGuides.jsx",
+        "src/DteGuideEmission.jsx",
+        "backend/private/advance_dispatches.php"
+      ]
+    },
+    {
+      "id": "COT-06",
+      "group": "Cotizaciones",
+      "priority": "P0",
+      "expected": "Historial compartido/paginado por empresa, alerta de caja cerrada y retorno; comisión del autor al convertir con A/B/admin; sin duplicados ni movimientos ante bloqueo. Crédito/anticipos/reservas conservan autorización administrativa.",
+      "routes": [
+        "GET /quotes",
+        "GET /quotes/{id}",
+        "POST /quotes/{id}/convert"
+      ],
+      "tables": [
+        "quotes",
+        "quote_items",
+        "quote_events",
+        "sales",
+        "sale_commission_snapshots",
+        "cash_sessions",
+        "cash_movements",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "backend/private/users_sales.php",
+        "src/main.jsx",
+        "src/QuotesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/RoleQuoteForm.jsx"
+      ],
+      "files": [
+        "tests/qa/quote-history.sh",
+        "tests/quoteSellerFlow.test.mjs"
+      ]
+    },
+    {
+      "id": "SALE-121",
+      "group": "Ventas e historial diario",
+      "priority": "P0",
+      "expected": "Hoy Chile, filtros y paginación administrativa completa; cajero sin historial ni agregados, solo última venta del turno abierto; preservar devoluciones y cotizaciones; documento, pago, estado y cobros separados.",
+      "routes": [
+        "GET /sales",
+        "GET /sales/last-current",
+        "GET /sales/{id}",
+        "/reports/financial-movements"
+      ],
+      "tables": [
+        "sales",
+        "sale_items",
+        "cash_sessions",
+        "credit_accounts",
+        "customer_returns",
+        "dte_original_documents"
+      ],
+      "module_files": [
+        "backend/public/index.php",
+        "backend/private/users_sales.php",
+        "backend/private/sales_history.php",
+        "src/main.jsx",
+        "src/saleHistory.js",
+        "src/FinancialSummary.jsx",
+        "src/FinancialMovements.jsx",
+        "src/financialMovements.js",
+        "backend/private/financial_movements.php"
+      ],
+      "files": [
+        "tests/qa/sales-history.sh",
+        "tests/qa/sales-history-policy.php",
+        "tests/saleHistory.test.js",
+        "tests/financialMovements.test.js",
+        "tests/qa/financial-movements.sh",
+        "tests/qa/financial-movements-policy.php",
+        "tests/financialMovements.ui.mjs"
+      ]
+    },
+    {
+      "id": "COT-123",
+      "group": "Cotizaciones y pagos",
+      "priority": "P0",
+      "expected": "Conversión contado/mixto con piloto existente, crédito interno pie único/cuotas/autorización individual, suma y referencias únicas, idempotencia, comisión original y caja operador sin duplicados.",
+      "routes": [
+        "POST /quotes/{id}/convert",
+        "POST /sales/mixed-payment-preview",
+        "GET /credit/approvals/mine/{rid}"
+      ],
+      "tables": [
+        "quotes",
+        "quote_events",
+        "sales",
+        "sale_payment_lines",
+        "credit_accounts",
+        "credit_sale_approvals",
+        "credit_payments",
+        "cash_movements",
+        "sale_commission_snapshots"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "src/QuoteConversionPanel.jsx",
+        "src/CreditApprovalWait.jsx",
+        "src/QuotesPanel.jsx",
+        "backend/private/mixed_payments.php",
+        "backend/private/catalog_maintenance.php"
+      ],
+      "files": [
+        "tests/qa/quote-payments.sh",
+        "tests/quoteSellerFlow.test.mjs",
+        "tests/qa/quote-card.sh",
+        "backend/tests/mixed_card_test.php"
+      ]
+    },
+    {
+      "id": "OPS-UI-134",
+      "group": "Auditoría visual operativa",
+      "priority": "UI",
+      "expected": "1920x1080,1366x768,390x844 y menú expandido/contraído: pantallas prioritarias sin desbordamiento de página, controles proporcionados, formularios de servicio/DTE en columnas, arqueo ancho, importes legibles; cero escrituras ni red externa.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "src/ServiceCasesPanel.jsx",
+        "src/DtePanel.jsx",
+        "src/CashSessionsPanel.jsx",
+        "src/main.jsx",
+        "src/ReturnsPanel.jsx",
+        "src/DteReturnCredit.jsx",
+        "src/receipts.jsx",
+        "src/ClientsPanel.jsx",
+        "src/CreditChequesPanel.jsx",
+        "src/CreditBankTransfersPanel.jsx",
+        "src/RolesPanel.jsx",
+        "src/service-workspace.css",
+        "src/dte-workspace.css",
+        "src/cash-workspace.css",
+        "src/inventory-sales-layout.css"
+      ],
+      "files": [
+        "tests/operationsWorkspace.browser.mjs",
+        "tests/operations-workspace-fixture.jsx",
+        "tests/desktop-shell.jsx",
+        "tests/quoteSellerFlow.test.mjs"
+      ]
+    },
+    {
+      "id": "COT-UI-130",
+      "group": "Cotizaciones UI",
+      "priority": "UI",
+      "expected": "Escritorio aprovecha ancho: columnas de conversión/seguimiento y acciones de envío manual, móvil apilado y sin desbordamiento; un único correo editable en Detalle y Envío y aceptación conserva destino y pestaña, se oculta al imprimir y no aparece para vendedor. Menú retráctil; sin cambios funcionales de pagos/crédito.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "src/QuotesPanel.jsx",
+        "src/QuoteConversionPanel.jsx",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/QuoteAdvancesPanel.jsx",
+        "src/QuoteMailPanel.jsx",
+        "src/RoleQuoteForm.jsx",
+        "src/quote-module.css"
+      ],
+      "files": [
+        "tests/quoteWorkspace.browser.mjs",
+        "tests/quote-workspace-fixture.jsx",
+        "tests/quoteSellerFlow.test.mjs"
+      ]
+    },
+    {
+      "id": "GAR-UI-132",
+      "group": "Garantías",
+      "priority": "UI",
+      "expected": "Garantías:1920x1080,1366x768,390x844, menú expandido/contraído, formularios/checkboxes y cero escrituras.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "src/WarrantiesPanel.jsx",
+        "src/warranty-module.css"
+      ],
+      "files": [
+        "tests/warrantyWorkspace.browser.mjs",
+        "tests/warranty-workspace-fixture.jsx"
+      ]
+    },
+    {
+      "id": "USR-NAME-136",
+      "group": "Usuarios e identidad",
+      "priority": "P1",
+      "expected": "Nombre personal: login/me antes y después de SQL110 idempotente; crear/editar sin alterar permisos, contraseña ni sesiones; aislamiento multiempresa; cabecera admin/vendedor/rol personalizado y Nombre pendiente en PC/móvil con menú contraído.",
+      "routes": [
+        "/auth/login",
+        "/me",
+        "/users",
+        "/users/{id}/update"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "access_user_roles"
+      ],
+      "module_files": [
+        "src/main.jsx",
+        "src/RestrictedWorkspace.jsx",
+        "src/SessionIdentity.jsx",
+        "src/UserFullNameForm.jsx",
+        "src/userIdentity.js",
+        "backend/private/user_identity.php",
+        "backend/private/http.php",
+        "backend/private/users_sales.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "tests/userIdentity.test.js",
+        "tests/user_identity_test.php",
+        "tests/qa/user-identity.sh",
+        "tests/userIdentity.http.mjs",
+        "tests/userIdentity.browser.mjs"
+      ]
+    },
+    {
+      "id": "INF-GRAPHSNIP-138",
+      "group": "Infraestructura de contexto",
+      "priority": "P1",
+      "expected": "Staging rastreado y permitido; sin secretos/symlinks; commits y hashes vigentes; consultas offline de Clientes/Cotizaciones, cobertura explícita y límite de 2500 tokens; medición reproducible byte a byte sin editar módulos comerciales. No equivale a QA funcional del POS. Optimización dirigida sin nombres esperados como oráculo; originales contados completos; siete funciones recuperadas y sin regresiones de tokens frente al mismo pack de control.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "scripts/graphify_source.py",
+        "scripts/graphsnip_context.py",
+        ".github/workflows/graphify-pilot.yml"
+      ],
+      "files": [
+        "scripts/test_graphsnip.py",
+        "scripts/graphsnip/tasks.json"
+      ]
+    },
+    {
+      "id": "INF-CONTEXT-QA-138",
+      "group": "Contexto y resúmenes de QA",
+      "priority": "P1",
+      "expected": "Paquetes de símbolos completos sin repeticiones ni mezcla de commits, medidos contra respuestas ya optimizadas e índice compacto. Resumen Actions de SHA exacto con fallos/pendientes/no ejecutados, sin logs ni falsos aprobados; workflow_run con código confiable y permisos de lectura.",
+      "routes": [],
+      "tables": [],
+      "module_files": [
+        "scripts/graphsnip_bundles.py",
+        "scripts/qa_summary.py",
+        ".github/workflows/qa-summary.yml"
+      ],
+      "files": [
+        "scripts/test_graphsnip_bundles.py",
+        "scripts/test_qa_summary.py"
+      ]
+    },
+    {
+      "id": "CAT-159",
+      "group": "Productos y precios",
+      "priority": "P0",
+      "expected": "Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Recepción #117 conserva precio y auditoría comercial; costo histórico y desglose independientes. Catálogo administrativo muestra última recepción, costo efectivo unitario, venta neta/final y margen referencial CLP; no inventa costos ni impuestos, UF sin margen comparable.",
+      "routes": [
+        "/products",
+        "/products/{id}/update",
+        "/inventory/changes",
+        "/products/{id}/commercial-price-history",
+        "/inventory/products/{id}/life"
+      ],
+      "tables": [
+        "products",
+        "product_changes",
+        "product_commercial_prices",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/ProductsPricesPanel.jsx",
+        "src/ProductEditor.jsx",
+        "src/ProductPriceHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/productCatalog.js",
+        "backend/private/inventory_reports.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "tests/productCatalog.test.js",
+        "tests/productsPrices.browser.mjs",
+        "tests/qa/products-prices.sh"
+      ]
+    },
+    {
+      "id": "COT-129",
+      "group": "Agenda comercial",
+      "priority": "P0",
+      "expected": "Seguimiento automático de cotizaciones enviadas sin respuesta y próximas a vencer/vencidas; día Chile y umbral tres días; filtros, paginación, separación de gestiones manuales, permisos/empresa y lectura sin efectos. Acceso directo administrativo y regreso desde el detalle.",
+      "routes": [
+        "GET /quotes/agenda",
+        "GET /quotes/followups",
+        "POST /quotes/{id}/followups",
+        "POST /quotes/{id}/followups/{fid}/close"
+      ],
+      "tables": [
+        "quotes",
+        "quote_followups"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/QuoteAgendaReminders.jsx",
+        "src/quote-agenda.css",
+        "src/main.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "files": [
+        "tests/qa/quote-agenda.sh",
+        "tests/quoteWorkspace.browser.mjs",
+        "tests/quote-workspace-fixture.jsx"
+      ]
+    },
+    {
+      "id": "COT-161",
+      "group": "Agenda comercial",
+      "priority": "P0",
+      "expected": "Crear contacto o tarea sin cotización o vinculada a cliente, editar con revisión auditada, cerrar con resultado, idempotencia, permisos y empresa; continuidad SQL023 y migración SQL112.",
+      "routes": [
+        "POST /quotes/followups",
+        "POST /quotes/followups/{fid}/edit",
+        "POST /quotes/followups/{fid}/close",
+        "GET /quotes/followups/quotes",
+        "GET /quotes/followups"
+      ],
+      "tables": [
+        "quote_followups",
+        "quote_followup_edits",
+        "habitual_clients",
+        "quotes",
+        "users"
+      ],
+      "files": [
+        "tests/qa/manual-agenda.sh",
+        "tests/quoteWorkspace.browser.mjs"
+      ],
+      "module_files": [
+        "backend/private/quote_manual_agenda.php",
+        "backend/private/quotes.php",
+        "backend/private/habitual_credit.php",
+        "backend/private/dashboard_operations.php",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/ManagementOperations.jsx"
+      ]
+    },
+    {
+      "id": "COM-COST-117",
+      "group": "Recepciones y costos",
+      "priority": "P1",
+      "expected": "Base, IVA y bruto manual/XML, costo recuperable/no recuperable, margen referencial solo con base comparable, descuentos XML, redondeo, idempotencia, aislamiento y precio vigente inalterado; histórico sin reinterpretar; hoja de vida y catálogo #159 conservan snapshot y precio.",
+      "routes": [
+        "/receipts",
+        "/receipts/{id}",
+        "/receipts/supplier-costs"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_cost_snapshots",
+        "receipt_xml_sources",
+        "products",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/receipts.jsx",
+        "src/receiptCosts.js",
+        "src/receipt-costs.css",
+        "backend/private/receipt_costs.php",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php",
+        "backend/private/inventory_reports.php"
+      ],
+      "files": [
+        "tests/receiptCosts.test.js",
+        "tests/qa/receipt-costs.sh",
+        "tests/qa/products-prices.sh"
+      ]
+    },
+    {
+      "id": "UI-HEADER-145",
+      "group": "Identidad de sesión y cabecera",
+      "priority": "UI",
+      "expected": "Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.",
+      "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
+      "tables": [],
+      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/CreditAlertsIndicator.jsx", "src/RestrictedWorkspace.jsx"],
+      "files": ["tests/userIdentity.browser.mjs"]
+    },
+    {
+      "id": "UI-CLIENT-HISTORY-139",
+      "group": "Historial comercial de clientes",
+      "priority": "UI",
+      "expected": "Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.",
+      "routes": ["GET /clients/commercial/{id}/history", "GET /clients/commercial/{id}/summary", "GET /credit/accounts/{id}"],
+      "tables": [],
+      "module_files": ["src/ClientHistoryPanel.jsx", "src/client-commercial-summary.css", "src/ClientCommercialSummary.jsx", "src/ClientReceivablePanel.jsx"],
+      "files": ["tests/clientHistory.browser.mjs", "tests/client-history-fixture.jsx", "tests/client-history.html"]
+    },
+    {
+      "id": "CRE-144",
+      "group": "Cobranza",
+      "priority": "P0",
+      "expected": "Referencia de transferencia obligatoria, normalizada y única por empresa entre orígenes; concurrencia entre cuentas, reintento exacto, permisos y libro diario, sin duplicar venta, inventario ni caja; otros medios opcionales.",
+      "routes": [
+        "POST /credit/accounts/{id}/payments",
+        "GET /credit/accounts/{id}",
+        "GET /reports/financial-summary"
+      ],
+      "tables": [
+        "credit_payments",
+        "credit_accounts",
+        "bank_transfer_receipts",
+        "bank_transfer_sale_references",
+        "quote_advance_movements",
+        "sale_payment_lines"
+      ],
+      "module_files": [
+        "src/ClientReceivablePanel.jsx",
+        "backend/private/habitual_credit.php",
+        "backend/private/bank_transfers.php"
+      ],
+      "files": [
+        "tests/qa/receivable-references.sh",
+        "tests/qa/qa01-references.sh",
+        "tests/receivableReferences.browser.mjs"
+      ]
+    },
+    {
+      "id": "DTE-UI-165",
+      "group": "Documentos tributarios: navegación",
+      "expected": "Operación, administración y desarrollo separados; borradores y tarjeta contextuales; NC y originales 33/39 de ensayo técnicos; historial de intentos y XML sin emisión; impuestos en catálogo; escritorio y móvil sin escrituras ni emisión",
+      "routes": [
+        "/dte/config",
+        "/dte/registry",
+        "/dte/sales-review",
+        "/dte/documents",
+        "/dte/payment-policy",
+        "/dte/tax/products",
+        "/sales/{id}/dte-test",
+        "/dte/sale-test"
+      ],
+      "tables": [
+        "dte_documents",
+        "dte_config_versions"
+      ],
+      "files": [
+        "tests/dteWorkspace.browser.mjs",
+        "tests/operationsWorkspace.browser.mjs",
+        "tests/qa/dte-auto.sh",
+        "tests/qa/return-authorizations.sh"
+      ],
+      "priority": "UI",
+      "module_files": [
+        "src/DtePanel.jsx",
+        "src/DteSaleIssue.jsx",
+        "src/DteSaleTest.jsx",
+        "src/DteCardPolicyPanel.jsx",
+        "src/DteTaxPanel.jsx",
+        "src/ProductsPricesPanel.jsx",
+        "src/dte-workspace.css"
+      ]
+    },
+    {
+      "id": "SCHEMA-88",
+      "group": "Diagnóstico estructural",
+      "priority": "P0",
+      "expected": "Solo administrador/empresa habilitados, estructura de cualquier tabla visible con paginación y perfil SQL084/085/108, metadatos sin registros/defaults, diferencias reales y sin DDL o SQL libre",
+      "routes": [
+        "GET /admin/diagnostics/schema",
+        "GET /admin/diagnostics/tables"
+      ],
+      "tables": [
+        "cash_drawers",
+        "cash_sessions",
+        "cash_drawer_fund_history",
+        "cash_fund_discrepancies"
+      ],
+      "module_files": [
+        "backend/private/schema_diagnostics.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "backend/tests/schema_diagnostics_test.php",
+        "tests/qa/schema-diagnostics.sh"
+      ]
     }
   ]
 }
-

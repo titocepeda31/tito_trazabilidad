@@ -42,6 +42,7 @@ function dteReceiptRecipient(array $r,int $total,?array $rate,string $day):array
     return ['RUTRecep'=>$rut,'RznSocRecep'=>dteProviderText($r['name']??null,'nombre receptor',100)];
 }
 function dteProviderReceipt(array $snapshot,array $review,string $issueDay,?array $rate):array{
+    if(isset($snapshot['payment']['mixed_review']))fail('Pago mixto: borrador exclusivamente interno, sin preparación de envío.',409);
     $type=(int)$review['document_type'];$calc=$review['calculation'];
     $method=$snapshot['payment']['commercial_method']??null;
     $paymentCodes=['efectivo'=>1,'tarjeta'=>2,'transferencia'=>3];
@@ -71,6 +72,7 @@ function dteProviderReceipt(array $snapshot,array $review,string $issueDay,?arra
     return ['response'=>['FOLIO','XML','PDF'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>$type,'Folio'=>0,'FchEmis'=>$issueDay,'IndServicio'=>3,'MedioPago'=>$paymentCodes[$method]],'Emisor'=>$issuer,'Receptor'=>$recipient,'Totales'=>$totals],'Detalle'=>$items]];
 }
 function dteInvoicePayment(array $payment,int $total,string $issueDay):array{
+    if(isset($payment['mixed_review']))fail('Pago mixto: borrador exclusivamente interno, sin preparación de envío.',409);
     $account=$payment['credit_account_id']??null;$method=$payment['commercial_method']??null;
     if($account===null){
         if(!in_array($method,['efectivo','transferencia','tarjeta'],true))fail('Forma de pago al contado no admitida.',409);
@@ -83,6 +85,7 @@ function dteInvoicePayment(array $payment,int $total,string $issueDay):array{
     return ['FmaPago'=>2,'FchVenc'=>$due];
 }
 function dteProviderPayload(array $snapshot,array $review,string $issueDay,?array $rate=null,?array $guide=null):array{
+    if(isset($snapshot['payment']['mixed_review']))fail('Pago mixto: borrador exclusivamente interno, sin preparación de envío.',409);
     $type=(int)$review['document_type'];$calc=$review['calculation'];$detail=$review['line_calculation']??null;
     if(!in_array($type,[33,34,39,41],true))fail('Tipo DTE no admitido.',422);
     if($calc['status']!=='reconciled'||!$detail||!$detail['complete']||$calc['issues']||$detail['issues'])fail('Registra una revisión tributaria conciliada con detalle por producto.',409);

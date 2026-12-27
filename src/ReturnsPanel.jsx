@@ -3,6 +3,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
 import {inChilePeriod,pageSlice} from './historyFilters.js';
 import DteReturnCredit from './DteReturnCredit.jsx';
+import {emitDevelopmentDocument} from './developmentEmission.js';
 
 const pendingKey='tito_pending_customer_return';
 const kindLabels={commercial:'Devolución comercial',warranty:'Garantía por falla de origen'};
@@ -23,12 +24,12 @@ const saleAge=value=>{
   return Math.max(0,Math.round((day(new Date())-day(d))/86400000));
 };
 
-export default function ReturnsPanel({sales,request,notify,onChange,initialSaleId,onOpenDte}){
+export default function ReturnsPanel({isAdmin=false,actorId,permissions={},documentScope,sales,request,notify,onChange,initialSaleId,onOpenDte}){
   const [saleId,setSaleId]=useState(initialSaleId?String(initialSaleId):'');
   const [detail,setDetail]=useState(null);
   const [view,setView]=useState('new');
   const [query,setQuery]=useState(''),[searchResults,setSearchResults]=useState(null),[searchBusy,setSearchBusy]=useState(false),[searchError,setSearchError]=useState('');
-  const autoPick=useRef(null),loadVersion=useRef(0);
+  const autoPick=useRef(null),loadVersion=useRef(0),writeLock=useRef(false);
   const [history,setHistory]=useState([]);
   const [assessments,setAssessments]=useState([]),[assessmentError,setAssessmentError]=useState('');
   const [outcome,setOutcome]=useState('pending_review'),[custody,setCustody]=useState('customer'),[evidence,setEvidence]=useState('');
@@ -50,7 +51,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   const [refundDistribution,setRefundDistribution]=useState(null),[refundParts,setRefundParts]=useState({}),[refundLoading,setRefundLoading]=useState(false),[refundError,setRefundError]=useState('');
   const refundVersion=useRef(0);
   const [ncTarget,setNcTarget]=useState(null);
-  function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale});setView('creditNote');}
+  function openNc(kind,row,sale){setNcTarget({kind,id:row.id,saleId:sale,automaticResult:row.automaticResult});setView('creditNote');}
   const [refundMethod,setRefundMethod]=useState('efectivo');
   const [refundReference,setRefundReference]=useState('');
   const [pending,setPending]=useState(()=>{
@@ -102,6 +103,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
   }
 
   async function loadAssessments(){
+    if(!isAdmin)return;
     try{const data=await request('/returns/assessments');setAssessments(data.assessments||[]);setAssessmentError('');}
     catch(e){setAssessmentError('No se pudo cargar el historial de evaluaciones. Comprueba el despliegue y la migración 014. '+e.message);}
   }
@@ -113,6 +115,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       if(e.status===404)setBackendMissing(true);
       else notify('No se pudieron cargar las devoluciones: '+e.message,'error');
     }finally{setLoading(false);}
+    if(!isAdmin)return;
     try{
       const data=await request('/credit/adjustments');
       setCreditHistory(data.adjustments||[]);
@@ -165,24 +168,29 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
 
   async function saveReturn(body){
     if(body.assessment)return saveAssessment(body);
+    if(writeLock.current)return;writeLock.current=true;
     setBusy(true);
+    let recorded=false;
     try{
-      const result=await request('/sales/'+body.sale_id+'/returns',{
+      const direct=isAdmin||permissions.can_return_without_approval===true;
+      const result=await request('/sales/'+body.sale_id+(direct?'/returns':'/return-requests'),{
         method:'POST',
-        body:{
-          request_id:body.request_id,return_kind:body.return_kind,
-          item_condition:body.item_condition,resolution:body.resolution,
-          reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})
-        }
+        body:(()=>{const payload={request_id:body.request_id,return_kind:body.return_kind,item_condition:body.item_condition,resolution:body.resolution,reason:body.reason,inspection_confirmed:body.inspection_confirmed,items:body.items,...(body.full_mixed_return?{full_mixed_return:true}:{})};return direct?payload:{operation_kind:'return',payload};})()
       });
+      recorded=true;
+      if(!direct){sessionStorage.removeItem(pendingKey);setPending(null);notify('Solicitud #'+result.request_id+' pendiente de aprobación. Sin cambios de stock o dinero.','success');setView('requests');return;}
       sessionStorage.removeItem(pendingKey);
       setPending(null);setQuantities({});setChosenSeries({});setReason('');setInspectionConfirmed(false);
       notify(result.already_recorded?'Devolución ya registrada; no se duplicó stock.':'Devolución #'+result.return_id+' registrada. '+(result.restocked?'Unidades devueltas al stock del local.':'Producto defectuoso registrado sin reingreso a stock vendible.'),'success');
-      if(body.resolution==='refund'&&Number(result.amount_clp)>0&&Number(result.return_id)>0)openNc('customer_return',{id:Number(result.return_id)},Number(body.sale_id));
+      if(body.resolution==='refund'&&Number(result.amount_clp)>0&&Number(result.return_id)>0){
+        const automaticResult=body.confirmed_test_only===true&&body.document_scope===documentScope?await emitDevelopmentDocument(request,{saleId:Number(body.sale_id),documentType:61,returnId:Number(result.return_id),requestId:body.request_id}):null;
+        openNc('customer_return',{id:Number(result.return_id),automaticResult},Number(body.sale_id));
+      }
       await Promise.all([loadHistory(),loadSale(body.sale_id),onChange()]);
     }catch(e){
+      if(recorded){notify('Devolución registrada. No la repitas. No se pudo actualizar la vista: '+e.message,'error');return;}
       if(e.status>=400&&e.status<500&&![408,429].includes(e.status)){sessionStorage.removeItem(pendingKey);setPending(null);notify('Devolución rechazada: '+e.message,'error');await loadSale(body.sale_id);}else notify('No se pudo confirmar la devolución: '+e.message+'. Revisa el historial y reintenta con el mismo identificador; no generes otra devolución.', 'error');
-    }finally{setBusy(false);}
+    }finally{writeLock.current=false;setBusy(false);}
   }
   async function saveAssessment(body){
     setBusy(true);
@@ -213,6 +221,7 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       }
     }
     if(denied){
+      if(!isAdmin){notify('La evaluación de garantías requiere administrador.','error');return;}
       if(reason.trim().length<10){notify('Describe la evaluación con al menos 10 caracteres.','error');return;}
       if(outcome==='rejected'&&(!evidence.trim()||custody!=='customer')){notify('El rechazo requiere evidencia y confirmar que el producto queda con el cliente.','error');return;}
       if(!window.confirm('¿Registrar la evaluación? No se devolverá dinero ni se modificará el inventario.'))return;
@@ -221,11 +230,11 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     }
     const kind=returnKind;
     const notice=kind==='commercial'?'Las unidades aptas para reventa volverán al stock del local.':'Las unidades por garantía quedarán registradas fuera del stock vendible.';
-    if(!window.confirm('¿Registrar devolución de la venta #'+saleId+' por un valor de referencia de '+pesos(total)+'? '+notice+' No se efectúa ningún pago ni documento SII automáticamente.'))return;
+    if(!window.confirm('¿Registrar devolución de la venta #'+saleId+' por un valor de referencia de '+pesos(total)+'? '+notice+' No se efectúa ningún pago ni documento SII. Si existe un original de desarrollo elegible, autorizas solicitar automáticamente su nota de crédito de prueba con las cantidades registradas. Si hay restricciones, se conservará la devolución y se mostrará el bloqueo.'))return;
     const body={
       request_id:newId(),sale_id:Number(saleId),return_kind:kind,
       item_condition:kind==='commercial'?'resellable':'defective',
-      resolution,reason:reason.trim(),inspection_confirmed:true,...(fullMixed?{full_mixed_return:true}:{}),
+      resolution,reason:reason.trim(),inspection_confirmed:true,confirmed_test_only:true,document_scope:documentScope,...(fullMixed?{full_mixed_return:true}:{}),
       items:selected.map(i=>({sale_item_id:Number(i.sale_item_id),quantity:i.selected_qty,...(i.serials?{serial_numbers:i.serials}:{})}))
     };
     sessionStorage.setItem(pendingKey,JSON.stringify(body));
@@ -266,8 +275,10 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
     <SectionNav label="Secciones de devoluciones">
       <SectionNavItem active={view==='new'} onClick={()=>setView('new')}>Nueva devolución</SectionNavItem>
       <SectionNavItem active={view==='history'} onClick={()=>setView('history')}>Historial</SectionNavItem>
-      <SectionNavItem active={view==='assessments'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</SectionNavItem>
+      {isAdmin&&<SectionNavItem active={view==='assessments'} onClick={()=>{setView('assessments');void loadAssessments();}}>Evaluaciones</SectionNavItem>}
+      <SectionNavItem active={view==='requests'} onClick={()=>setView('requests')}>Solicitudes y aprobaciones</SectionNavItem>
     </SectionNav>
+    {view==='requests'&&<ReturnRequests request={request} notify={notify} actorId={actorId} onChanged={async()=>{await loadHistory();await onChange();}}/>}
     {view==='creditNote'&&ncTarget&&<DteReturnCredit key={ncTarget.kind+'-'+ncTarget.id} request={request} target={ncTarget} onClose={()=>{setNcTarget(null);setView('history');}} onOpenDte={onOpenDte}/>}
     {view!=='new'&&pending&&<p className="warning-box">Existe un registro pendiente de confirmar. Revisa el historial y vuelve a Nueva devolución para reintentar el mismo registro.</p>}
     {view==='new'&&<section className="panel pad returns-form-panel">
@@ -459,4 +470,14 @@ export default function ReturnsPanel({sales,request,notify,onChange,initialSaleI
       </div>
     </div>}
   </div>;
+}
+
+function ReturnRequests({request,notify,actorId,onChanged}){
+ const [reviews,setReviews]=useState({});
+ const [rows,setRows]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function load(){try{const r=await request('/returns/requests');setRows(r.requests||[]);setError(r.ready?'':'Pendiente instalación autorizada de SQL109.');}catch(e){setError(e.message);}}
+ useEffect(()=>{void load();},[]);
+ async function decide(r,approved){const reason=window.prompt('Motivo de la decisión (mínimo 5 caracteres)');if(!reason||reason.trim().length<5)return;setBusy(true);try{await request('/returns/requests/'+r.id+'/decision',{method:'POST',body:{approved,reason}});await load();}catch(e){notify(e.message,'error');}finally{setBusy(false);}}
+ async function execute(r){if(!window.confirm('¿Ejecutar la operación aprobada con los productos recibidos e inspeccionados? Si corresponde, se solicitará NC exclusivamente en desarrollo. No se repite el reembolso.'))return;setBusy(true);try{const result=await request('/sales/'+r.sale_id+(r.operation_kind==='void'?'/void':'/returns'),{method:'POST',body:{...r.payload,approval_request_id:Number(r.id)}});notify('Operación comercial registrada. Reembolso por separado.','success');if(result.return_id){const t=await emitDevelopmentDocument(request,{saleId:Number(r.sale_id),documentType:61,returnId:Number(result.return_id),requestId:r.payload.request_id});notify(t.message,t.status==='provider_confirmed'?'success':'info');}await load();await onChanged();}catch(e){notify(e.message+' Comprueba el estado antes de repetir.','error');}finally{setBusy(false);}}
+ return <section className="panel pad formstack"><h3>Solicitudes y aprobaciones</h3><p>Una solicitud pendiente no modifica inventario ni dinero. La aprobación queda vinculada a sus datos; el ejecutor vuelve a comprobar la recepción física.</p><button type="button" disabled={busy} onClick={load}>Actualizar</button>{error&&<p role="alert">{error}</p>}{rows.map(r=><article className="panel pad formstack" key={r.id}><strong>#{r.id} · Venta #{r.sale_id} · {r.operation_kind==='void'?'Anulación':'Devolución'}</strong><p>{r.status} · {r.payload.reason}</p><small>Solicitante #{r.requested_by} · {dateChile(r.created_at)}{r.decided_by?' · Aprobador #'+r.decided_by:''}</small>{r.payload.items?.map(i=><small key={i.sale_item_id}>Línea {i.sale_item_id}: {i.quantity} unidad(es)</small>)}{r.decision_reason&&<p>Decisión: {r.decision_reason}</p>}<button disabled={busy} onClick={async()=>{try{const d=await request('/sales/'+r.sale_id+'/returns');setReviews(v=>({...v,[r.id]:d}));}catch(e){notify(e.message,'error');}}}>Revisar productos y saldo</button>{reviews[r.id]&&<div>{reviews[r.id].items.map(i=><p key={i.sale_item_id}>{i.product_name_snapshot}: {Number(i.quantity)-Number(i.returned_qty)} pendiente(s) · línea {i.sale_item_id}</p>)}</div>}{r.can_decide&&<div><button disabled={busy||!reviews[r.id]} onClick={()=>decide(r,true)}>Aprobar</button><button disabled={busy} onClick={()=>decide(r,false)}>Rechazar</button></div>}{r.status==='approved'&&[Number(r.requested_by),Number(r.decided_by)].includes(actorId)&&<button disabled={busy} onClick={()=>execute(r)}>Ejecutar operación aprobada</button>}</article>)}</section>;
 }

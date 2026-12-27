@@ -1,3 +1,8 @@
+import SessionIdentity from './SessionIdentity.jsx';
+import UserFullNameForm from './UserFullNameForm.jsx';
+import {userDisplayName} from './userIdentity.js';
+import './inventory-sales-layout.css';
+import PublicQuoteResponse from './PublicQuoteResponse.jsx';
 import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -14,15 +19,15 @@ import PosCustomerRut from './PosCustomerRut.jsx';
 import ReceiptsPanel from './receipts.jsx';
 import InventoryHistory from './InventoryHistory.jsx';
 import ProductLife from './ProductLife.jsx';
+import ProductsPricesPanel from './ProductsPricesPanel.jsx';
 import QuotesPanel from './QuotesPanel.jsx';
+import QuoteFollowupsPanel from './QuoteFollowupsPanel.jsx';
 import SaleDraftReview from './SaleDraftReview.jsx';
 import MixedPaymentPreview from './MixedPaymentPreview.jsx';
-import CreditAlertsIndicator from './CreditAlertsIndicator.jsx';
 import CreditInstallmentForm,{emptyCreditPlan} from './CreditInstallmentForm.jsx';
-import {installmentPayload} from './creditInstallments.js';
+import {installmentPayload,commercialCreditDueDate} from './creditInstallments.js';
 import {quoteDateInChile} from './quoteDates.js';
 import {saleReviewKeyOf,saleReviewMatches,saleDraftRows,saleDraftAmountsValid} from './saleDraft.js';
-import {SellerQuotePanel} from './RoleQuoteForm.jsx';
 import ReturnsPanel from './ReturnsPanel.jsx';
 import ServiceCasesPanel from './ServiceCasesPanel.jsx';
 import WarrantiesPanel from './WarrantiesPanel.jsx';
@@ -35,12 +40,14 @@ import PilotSetupPanel from './PilotSetupPanel.jsx';
 import IncidentsPanel from './IncidentsPanel.jsx';
 import DtePanel from './DtePanel.jsx';
 import DteSaleTest from './DteSaleTest.jsx';
+import {emitDevelopmentDocument} from './developmentEmission.js';
 import CurrencyPanel from './CurrencyPanel.jsx';
 import {ProductPriceDraftEntry} from './ProductPriceDraftPanel.jsx';
 import CommercialPriceFields,{commercialPayload} from './CommercialPriceFields.jsx';
 import WarehousesPanel from './WarehousesPanel.jsx';
 import AccountPanel from './AccountPanel.jsx';
 import OrganizationPanel from './OrganizationPanel.jsx';
+import CompanyMailPanel from './CompanyMailPanel.jsx';
 import SalesPointsPanel from './SalesPointsPanel.jsx';
 import OriginCatalogPanel from './OriginCatalogPanel.jsx';
 import SerialsPanel from './SerialsPanel.jsx';
@@ -57,6 +64,7 @@ import useCashierApprovalQueue from './useCashierApprovalQueue.js';
 import CashierRemoteQueue from './CashierRemoteQueue.jsx';
 import useApprovalPushNavigation from './useApprovalPushNavigation.js';
 import PasswordField from './PasswordField.jsx';
+import {saleHistoryDocument,saleHistoryPayment,saleHistoryState} from './saleHistory.js';
 import {terminalVerified,cashSessionVerified,mustVerifyTerminalBeforeMutation} from './terminalSalesGate.js';
 import CashSessionsPanel from './CashSessionsPanel.jsx';
 import {openSaleVoucher} from './saleVoucher.js';
@@ -74,6 +82,7 @@ const menu = [
   { key: 'inicio', label: 'Inicio', ico: '▦' },
   { key: 'incidencias', label: 'Incidencias', ico: '!' },
   { key: 'preparacion', label: 'Puesta en marcha', ico: '✓' },
+  { key: 'productos', label: 'Productos / Precios', ico: '＄' },
   { key: 'inventario', label: 'Inventario', ico: '▤' },
   { key: 'importar', label: 'Importar', ico: '⇧' },
   { key: 'etiquetas', label: 'Etiquetas', ico: '▤' },
@@ -90,8 +99,10 @@ const menu = [
   { key: 'servicio', label: 'Servicio técnico', ico: '⚒' },
   { key: 'clientes', label: 'Clientes', ico: '♧' },
   { key: 'cotizaciones', label: 'Cotizar', ico: '▤' },
+  { key: 'agenda', label: 'Agenda comercial', ico: '◷' },
   { key: 'aprobaciones', label: 'Autorizaciones', ico: '✓' },
   { key: 'organizacion', label: 'Empresas y sucursales', ico: '▦' },
+  { key: 'correo', label: 'Correo electrónico', ico: '✉' },
   { key: 'puntosventa', label: 'Puntos de venta', ico: '▣' },
   { key: 'origen', label: 'Fabricantes y proveedores', ico: '▧' },
   { key: 'series', label: 'Números de serie', ico: '#' },
@@ -116,6 +127,7 @@ const menuGroups = [
       "vender",
       "ventas",
       "cotizaciones",
+      "agenda",
       "clientes",
       "aprobaciones",
       "dte"
@@ -133,6 +145,7 @@ const menuGroups = [
     "key": "inventory",
     "label": "Inventario y compras",
     "keys": [
+      "productos",
       "inventario",
       "recepciones",
       "bodegas",
@@ -158,6 +171,7 @@ const menuGroups = [
     "label": "Administración",
     "keys": [
       "organizacion",
+      "correo",
       "currency",
       "usuarios",
       "roles",
@@ -171,7 +185,7 @@ const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
 function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
 
 const menuSearchAliases={
- inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
+ inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',agenda:'seguimiento cotizacion vencimiento tareas comerciales',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',correo:'smtp correo email remitente configuración',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
 };
 function normalizeMenuSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function filterMenuGroups(groups,query){
@@ -198,6 +212,8 @@ function App() {
   useEffect(()=>{setManagementTarget(old=>old&&old.page!==page?null:old);},[page]);
   useEffect(()=>{setManagementTarget(null);},[token]);
   const [collapsedMenu,setCollapsedMenu]=useState({});
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>{try{return localStorage.getItem('tito.sidebar.collapsed')==='1';}catch{return false;}});
+  useEffect(()=>{try{localStorage.setItem('tito.sidebar.collapsed',sidebarCollapsed?'1':'0');}catch{}},[sidebarCollapsed]);
   const [menuQuery,setMenuQuery]=useState('');
   useEffect(()=>{setMenuQuery('');},[token]);
   const [dteSaleId,setDteSaleId]=useState(null);
@@ -239,7 +255,8 @@ function App() {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(null), 6500);
   }
-  const endSession = () => { setTerminalStatus(null);setCashStatus(null);setToken(''); setUser(null); sessionStorage.removeItem('tito_token'); sessionStorage.removeItem('tito_user'); sessionStorage.removeItem('tito_pending_sale'); sessionStorage.removeItem('tito_last_sale'); sessionStorage.removeItem('tito_pending_remote_sale'); sessionStorage.removeItem('tito_remote_auto_attempted'); sessionStorage.removeItem('tito_remote_sale_queue_v2'); setProducts([]); setSales([]); setLoaded(false); setServerOk(false); setStaffPermissions({can_approve_discounts:false,can_sell_credit:false}); };
+  const [quoteResume,setQuoteResume]=useState(false);
+  const endSession = () => { setQuoteResume(false); setTerminalStatus(null);setCashStatus(null);setToken(''); setUser(null); sessionStorage.removeItem('tito_token'); sessionStorage.removeItem('tito_user'); sessionStorage.removeItem('tito_pending_sale'); sessionStorage.removeItem('tito_last_sale'); sessionStorage.removeItem('tito_pending_remote_sale'); sessionStorage.removeItem('tito_remote_auto_attempted'); sessionStorage.removeItem('tito_remote_sale_queue_v2'); setProducts([]); setSales([]); setLoaded(false); setServerOk(false); setStaffPermissions({can_approve_discounts:false,can_sell_credit:false}); };
   async function request(path, options = {}) {
     try {
       // Antes de cada operación que podría generar una venta validamos el
@@ -254,21 +271,39 @@ function App() {
         const cash=await api('/cash/current',{token});
         setCashStatus(cash);
         if(!cashSessionVerified(cash,status)){
+          if(/^\/quotes\/[1-9]\d*\/convert$/.test(path))throw Object.assign(new ApiError('No tienes una caja abierta.',409),{code:'QUOTE_CASH_CLOSED'});
           goCash('turns');
           throw new ApiError('No hay gaveta abierta de esta sucursal. Abre tu turno de caja antes de vender o cobrar.',409);
         }
       }
       return await api(path,{...options,token});
     } catch (e) {
+      // A drawer can close between preflight and the transactional server check.
+      // Recheck only its state; never replay the commercial mutation here.
+      if(/^\/quotes\/[1-9]\d*\/convert$/.test(path)&&e.status===409&&!e.code){
+        try{const cash=await api('/cash/current',{token});setCashStatus(cash);if(cash?.session?.status!=='open')e.code='QUOTE_CASH_CLOSED';}catch{}
+      }
       if (e instanceof ApiError && e.status === 401) { endSession(); }
       throw e;
     }
   }
+  async function refreshIdentity(){
+    if(!token)return;
+    const data=await request('/me');
+    if(sessionStorage.getItem('tito_token')===token){setUser(data.user);sessionStorage.setItem('tito_user',JSON.stringify(data.user));}
+  }
+  useEffect(()=>{
+    if(!token)return;
+    let alive=true;
+    api('/me',{token}).then(data=>{if(alive&&sessionStorage.getItem('tito_token')===token){setUser(data.user);sessionStorage.setItem('tito_user',JSON.stringify(data.user));}}).catch(e=>{if(alive&&sessionStorage.getItem('tito_token')===token&&e.status===401)endSession();});
+    return()=>{alive=false;};
+  },[token]);
   async function refresh(show = false) {
     if (!token) return;
     if (show) setLoading(true);
     try {
-      const [p, s] = await Promise.all([request('/products'), request('/sales')]);
+      if(show)await refreshIdentity();
+      const [p, s] = await Promise.all([request('/products'), user?.role==='admin'?request('/sales'):Promise.resolve({sales:[]})]);
       setProducts(p.products || []);
       setSales(s.sales || []);
       setLoaded(true); setServerOk(true);
@@ -312,7 +347,7 @@ function App() {
     if(!token||user?.custom_role){setStaffPermissions({can_approve_discounts:false,can_sell_credit:false});return;}
     let alive=true;
     api('/account/staff-permissions',{token}).then(data=>{
-      if(alive)setStaffPermissions({can_approve_discounts:data.can_approve_discounts===true,can_sell_credit:data.can_sell_credit===true});
+      if(alive)setStaffPermissions({can_approve_discounts:data.can_approve_discounts===true,can_sell_credit:data.can_sell_credit===true,can_return_without_approval:data.can_return_without_approval===true,can_approve_returns:data.can_approve_returns===true,can_approve_cancellations:data.can_approve_cancellations===true,can_cancel_without_approval:data.can_cancel_without_approval===true});
     }).catch(()=>{if(alive)setStaffPermissions({can_approve_discounts:false,can_sell_credit:false});});
     return ()=>{alive=false;};
   },[token,page]);
@@ -402,11 +437,11 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const visibleMenu = isAdmin ? menu : menu.filter(m => !['importar','usuarios','recepciones','bodegas','devoluciones','servicio','garantias','clientes','organizacion','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? menu : menu.filter(m => !['productos','agenda','ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
-  function selectMenuModule(key){if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
+  function selectMenuModule(key){if(key==='cotizaciones'&&!quoteResume&&page!=='cotizaciones')setManagementTarget(null);if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
   const critical = products.filter(p => Number(p.stock_qty) <= 5);
   const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
   const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
@@ -426,30 +461,31 @@ function App() {
         <PasswordField label="Contraseña" name="password" autoComplete="current-password" required placeholder="Tu contraseña" />
         <button className="primary wide" disabled={loginBusy}>{loginBusy ? 'Ingresando…' : 'Entrar al sistema'} <span>→</span></button>
       </form>}<div className="auth-foot">Conectado a tu propia API PHP + MySQL</div>
-    </section></div> : <div className="app-shell">
+    </section></div> : <div className={sidebarCollapsed?"app-shell sidebar-collapsed":"app-shell"}>
       <aside className="sidebar">
-        <div className="brand"><span className="brand-box">T</span><span>Tito <strong>POS</strong><small>Panel comercial</small></span></div>
+        <div className="brand"><span className="brand-box">T</span><span className="sidebar-brand-label">Tito <strong>POS</strong><small>Panel comercial</small></span><button type="button" className="sidebar-toggle" aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expandir menú":"Contraer menú"} title={sidebarCollapsed?"Expandir menú":"Contraer menú"} onClick={()=>{setMenuQuery("");setSidebarCollapsed(v=>!v);}}>{sidebarCollapsed?"»":"«"}</button></div>
         <div className="sidebar-tag">ESPACIO DE TRABAJO</div>
-        <MenuSearch dark value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={visibleGroups}/>
+        {!sidebarCollapsed&&<MenuSearch dark value={menuQuery} onChange={setMenuQuery} onSelect={selectMenuModule} groups={visibleGroups}/>}
         <nav aria-label="Menú principal" className="grouped-navigation">{visibleGroups.map(g=>{
           const activeGroup=g.items.some(m=>m.key===(page==='terminal'?'caja':page))||(page==='auditoria'&&g.key==='inventory');
-          const open=searching||activeGroup||!collapsedMenu[g.key];
+          const open=sidebarCollapsed||searching||activeGroup||!collapsedMenu[g.key];
           return <section key={g.key} aria-label={g.label} style={{display:'grid',gap:3}}>
-            {g.key!=='home'&&<button type="button" aria-expanded={open} disabled={searching||activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
-            {open&&g.items.map(item=><button key={item.key} aria-current={(page==='terminal'?'caja':page)===item.key?'page':undefined} className={'navitem '+((page==='terminal'?'caja':page)===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span>{item.ico}</span>{item.label}{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
+            {!sidebarCollapsed&&g.key!=='home'&&<button type="button" aria-expanded={open} disabled={searching||activeGroup} onClick={()=>setCollapsedMenu(old=>({...old,[g.key]:!old[g.key]}))} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,textAlign:'left',background:activeGroup?'#23464d':'#263e4d',border:'1px solid '+(activeGroup?'#39645f':'#385262'),borderRadius:7,color:activeGroup?'#b4f5df':'#f1f6fa',fontSize:12,fontWeight:800,letterSpacing:'.025em',lineHeight:1.35,padding:'9px 10px',margin:'10px 0 4px',textTransform:'uppercase',opacity:1}}>{g.label}<span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{open?'▾':'▸'}</span></button>}
+            {open&&g.items.map(item=><button key={item.key} title={sidebarCollapsed?item.label:undefined} aria-label={item.label+(item.key==='aprobaciones'&&pendingApprovals>0?` (${pendingApprovals} pendientes)`:"")} aria-current={(page==='terminal'?'caja':page)===item.key?'page':undefined} className={'navitem '+((page==='terminal'?'caja':page)===item.key?'selected':'')} style={{width:'100%',padding:'9px 12px',gap:10}} onClick={()=>selectMenuModule(item.key)}><span aria-hidden="true">{item.ico}</span><span className="sidebar-item-label">{item.label}</span>{item.key==='aprobaciones'&&pendingApprovals>0&&<span className="approval-count">{pendingApprovals}</span>}</button>)}
           </section>;
         })}</nav>
-        <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{user?.email || ''}</small></div></div><button className="small-link" onClick={logout}>Cerrar sesión ↗</button></div>
+        <div className="sidebar-bottom"><div className="shop-card"><span className="shop-dot"/ ><div><strong>{user?.business_name || 'Mi negocio'}</strong><small>{userDisplayName(user)}</small></div></div><button className="small-link sidebar-logout" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={logout}><span className="sidebar-item-label">Cerrar sesión </span>↗</button></div>
       </aside>
-      <div className="content-shell"><header className="topbar"><div><div className="topbar-kicker">TITO POS / {menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label.toUpperCase()||'MÁS'}</div><strong>{user?.business_name || 'Mi negocio'}</strong></div><div className="top-right">{isAdmin&&<CreditAlertsIndicator key={user?.business_id} request={request} onOpen={()=>{setCreatingSaleClient(false);setManagementTarget({page:'clientes',alerts:true});setPage('clientes');}}/>}{canApproveDiscounts&&pendingApprovals>0&&<button className="approval-top-action" type="button" onClick={()=>{setApprovalSection('discounts');setPage('aprobaciones');}}>🔔 {pendingApprovals} pendiente{pendingApprovals!==1?'s':''}</button>}<span className="connection"><i className={serverOk?'':'off'}/> {serverOk?'API conectada':'API por comprobar'}</span><button className="ghost mini" onClick={()=>refresh(true)} disabled={loading}>{loading?'Actualizando…':'↻ Actualizar'}</button></div></header>
+      <div className="content-shell"><header className="topbar session-topbar"><div className="session-heading"><div className="topbar-kicker">{user?.business_name || 'Mi negocio'}</div><strong>{menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label||'Más'}</strong></div><div className="top-right"><SessionIdentity key={user?.business_id+':'+user?.id} user={user} serverOk={serverOk} loading={loading} onRefresh={()=>refresh(true)} request={request} onCreditAlerts={isAdmin?()=>{setCreatingSaleClient(false);setManagementTarget({page:'clientes',alerts:true});setPage('clientes');}:undefined} pendingApprovals={pendingApprovals} onApprovals={canApproveDiscounts?()=>{setApprovalSection('discounts');setPage('aprobaciones');}:undefined} onLogout={logout}/></div></header>
       <main className="main-content">
         {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={(p,id)=>{setManagementTarget(p==='clientes'&&id==='alerts'?{page:p,alerts:true}:Number.isSafeInteger(id)&&id>0?{page:p,id}:null);if(p==='dte'){setDteSaleId(Number.isSafeInteger(id)&&id>0?id:null);setDteIssue(true);}if(p==='trazabilidad')setTraceUnitId(null);if(p==='caja')goCash('turns');else setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
         {page==='inicio' && !isAdmin && <><div className="section-intro"><div><p className="eyebrow">RESUMEN GENERAL</p><h2>Tu negocio, en orden.</h2><p className="muted">Productos y movimientos registrados en Tito POS.</p></div><button className="primary" onClick={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}>+ Nueva venta</button></div>
-          <div className="stats-grid"><Stat label="Productos listados" value={products.length} detail="API entrega máximo 1000" ico="▤"/><Stat label="Stock bajo (≤5)" value={critical.length} detail="Productos para revisar" ico="!" warning={critical.length>0}/><Stat label="Valor de inventario" value={pesos(stockValue)} detail="Estimado a precio de venta CLP; excluye UF pendientes" ico="$"/><Stat label="Ventas de hoy" value={salesToday.length} detail="Hora local de Chile (últimas 100 ventas)" ico="✓"/></div>
+          <div className="stats-grid"><Stat label="Productos listados" value={products.length} detail="API entrega máximo 1000" ico="▤"/><Stat label="Stock bajo (≤5)" value={critical.length} detail="Productos para revisar" ico="!" warning={critical.length>0}/><Stat label="Valor de inventario" value={pesos(stockValue)} detail="Estimado a precio de venta CLP; excluye UF pendientes" ico="$"/></div>
           {isAdmin&&<FinancialSummary request={request} notify={notify}/>}
           <section className="panel"><div className="panel-heading"><div><h3>Atención al inventario</h3><p>Productos con cinco unidades o menos</p></div><button className="text-button" onClick={()=>setPage('inventario')}>Ver inventario →</button></div>{!loaded ? <Empty text="Cargando productos…"/> : critical.length===0 ? <Empty text="No se detecta stock bajo en el listado actual."/> : <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Código</th><th>Stock</th></tr></thead><tbody>{critical.slice(0,8).map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td className="mono">{p.sku||p.barcode}</td><td><span className="pill amber">{qtyFormat(p.stock_qty)} {p.sale_unit}</span></td></tr>)}</tbody></table></div>}</section>
         </>}
-        {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} />}
+        {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} onOpenProduct={()=>setPage('productos')} />}
+        {page==='productos' && isAdmin && <ProductsPricesPanel key={String(user?.business_id)+':'+String(user?.id)} request={request} onChange={()=>refresh(false)} notify={notify} canManage={isAdmin}/>}
         {page==='auditoria' && isAdmin && <InventoryHistory request={request} notify={notify} products={products} onBack={()=>setPage('inventario')} />}
         {page==='dte' && isAdmin && <DtePanel request={request} notify={notify} onNavigate={setPage} initialSale={dteSaleId} initialIssue={dteIssue}/>}
         {page==='incidencias' && isAdmin && <IncidentsPanel request={request}/>}
@@ -479,22 +515,24 @@ function App() {
           <div className="inline-actions" style={{flexWrap:'wrap'}}><button type="button" className="primary" onClick={()=>goCash('turns')}>Abrir caja</button>{isAdmin&&<button type="button" className="ghost" onClick={()=>goCash('drawers')}>Crear o asignar gaveta</button>}</div>
           <p className="helper">No se enviarán ventas ni abonos hasta confirmar una sesión abierta de esta sucursal.</p>
         </section>}
-        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={()=>setPage('ventas')} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
+        <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel documentScope={String(user?.business_id)+':'+String(user?.id)} key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} canIssueSaleDocs={isAdmin||user?.role==='cashier'&&!user?.custom_role} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={isAdmin?()=>setPage('ventas'):undefined} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
+        {page==='correo' && isAdmin && <CompanyMailPanel key={user?.business_id} request={request} notify={notify} />}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}
         {page==='trazabilidad' && isAdmin && <TraceabilityPanel request={request} initialUnitId={traceUnitId} onBack={traceUnitId?()=>{setTraceUnitId(null);setPage('series');}:undefined}/>}
         {page==='series' && isAdmin && <SerialsPanel request={request} onChange={refresh} onOpenTrace={id=>{setTraceUnitId(id);setPage('trazabilidad');}}/>}
-        {page==='usuarios' && isAdmin && <UsersPanel request={request} notify={notify} ownId={Number(user?.id)} />}
+        {page==='usuarios' && isAdmin && <UsersPanel onIdentityChanged={refreshIdentity} request={request} notify={notify} ownId={Number(user?.id)} />}
         {page==='roles' && isAdmin && <RolesPanel request={request} />}
         {page==='cuenta' && <AccountPanel user={user} request={request} notify={notify} onPasswordChanged={()=>{endSession();setPage('inicio');notify('Contraseña actualizada. Inicia sesión nuevamente.','success');}} />}
-        {page==='ventas' && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
+        {page==='ventas' && isAdmin && <SalesPanel sales={sales} onRefresh={()=>refresh(true)} request={request} notify={notify} canVoid={isAdmin} canRequestReturns={isAdmin||user?.role==='cashier'} canVoidDirect={isAdmin||staffPermissions.can_cancel_without_approval===true} onIssueDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} onOpenDte={id=>{setDteSaleId(id);setDteIssue(false);setPage('dte');}} onStartReturn={id=>{setReturnSaleId(id);setPage('devoluciones');}} businessName={user?.business_name||'Tito POS'} />}
         {page==='garantias' && isAdmin && <WarrantiesPanel request={request} notify={notify}/>}
         {page==='servicio' && isAdmin && <ServiceCasesPanel request={request} notify={notify} initialCase={managementTarget?.page==='servicio'?managementTarget.id:null}/>}
-        {page==='devoluciones' && isAdmin && <ReturnsPanel sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
+        {page==='devoluciones' && <ReturnsPanel isAdmin={isAdmin} actorId={Number(user?.id)} permissions={staffPermissions} documentScope={String(user?.business_id)+':'+String(user?.id)} sales={sales} request={request} notify={notify} initialSaleId={returnSaleId} onOpenDte={id=>{setDteSaleId(id);setPage('dte');}} onChange={()=>refresh(false)} />}
         {page==='clientes' && isAdmin && <ClientsPanel initialAlerts={managementTarget?.page==='clientes'&&managementTarget.alerts?managementTarget:null} initialCollection={managementTarget?.page==='clientes'?managementTarget.id:null} request={request} notify={notify} onChange={()=>refresh(false)} createForSale={creatingSaleClient} onSaleClientDone={c=>{setCreatingSaleClient(false);if(c)setSaleClientResult(c);setPage('vender');}} />}
-        {page==='cotizaciones' && isAdmin && <QuotesPanel initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} products={products} request={request} notify={notify} onSale={()=>refresh(true)} businessName={user?.business_name||'Tito POS'} />}
-        {page==='cotizaciones' && user?.role==='cashier' && !user?.custom_role && <SellerQuotePanel request={request}/> }
+        {page==='agenda'&&isAdmin&&<QuoteFollowupsPanel key={user?.business_id} request={request} notify={notify} backLabel="Volver a cotizaciones" onBack={()=>{if(!quoteResume)setManagementTarget(null);setPage('cotizaciones');}} onQuote={id=>{if(quoteResume){notify('Retoma primero la conversión pendiente de tu cotización.','error');setPage('cotizaciones');return;}setManagementTarget({page:'cotizaciones',id,fromAgenda:true});setPage('cotizaciones');}}/>}
+        {page==='caja'&&quoteResume&&<section className="panel pad formstack"><p>La conversión de tu cotización está pendiente. Abre la caja y retoma la operación.</p><button type="button" className="primary" onClick={()=>setPage('cotizaciones')}>Retomar cotización</button></section>}
+        {(isAdmin||(user?.role==='cashier'&&!user?.custom_role))&&<div hidden={page!=='cotizaciones'}>{(page==='cotizaciones'||quoteResume)&&<QuotesPanel operationScope={String(user?.business_id)+':'+String(user?.id)} initialQuote={managementTarget?.page==='cotizaciones'?managementTarget.id:null} onBackToAgenda={isAdmin&&managementTarget?.fromAgenda?()=>{setManagementTarget(null);setQuoteResume(false);setPage('agenda');}:undefined} onOpenAgenda={isAdmin?()=>setPage('agenda'):undefined} products={products} request={request} notify={notify} onSale={()=>{setQuoteResume(false);return refresh(true);}} businessName={user?.business_name||'Tito POS'} staffMode={!isAdmin} onOpenCash={()=>{setQuoteResume(true);goCash('turns');}}/>}</div>}
         {page==='aprobaciones' && (isAdmin||canApproveDiscounts) && <section className="approvals-module">
           <div className="section-intro"><div><p className="eyebrow">SUPERVISIÓN</p><h2>Autorizaciones</h2><p className="muted">{isAdmin?'Solicitudes de descuento y crédito, y su historial.':'Solicitudes de descuento y su historial.'}</p></div></div>
           <SectionNav label="Secciones de autorizaciones">
@@ -513,11 +551,10 @@ function App() {
 }
 function Stat({ label, value, detail, ico, warning }) { return <div className="stat-card"><div className="stat-head"><span>{label}</span><span className={'stat-icon '+(warning?'warn':'')}>{ico}</span></div><strong>{value}</strong><small>{detail}</small></div>; }
 function Empty({text}) { return <div className="empty">{text}</div>; }
-function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
+function Inventory({products,request,onChange,notify,canManage,onOpenHistory,onOpenProduct}) {
   const [lifeProduct,setLifeProduct]=useState(null);
-  const [commercialSettings,setCommercialSettings]=useState(null),[commercialSettingsError,setCommercialSettingsError]=useState('');
-  useEffect(()=>{if(!canManage)return;let active=true;request('/currency/settings').then(r=>{if(active)setCommercialSettings({...r.settings,commercial_enabled:r.catalog_commercial_enabled===true});}).catch(e=>{if(active)setCommercialSettingsError(e.message);});return()=>{active=false;};},[request,canManage]);
-  const [query,setQuery]=useState(''); const [showNew,setShowNew]=useState(false); const [adjust,setAdjust]=useState(null); const [edit,setEdit]=useState(null); const [saving,setSaving]=useState(false);
+  const [catalogProduct,setCatalogProduct]=useState(null);
+  const [query,setQuery]=useState(''); const [adjust,setAdjust]=useState(null); const [saving,setSaving]=useState(false);
   const [stockView,setStockView]=useState('all'); const [stockOrder,setStockOrder]=useState('name'); const [inventoryPage,setInventoryPage]=useState(1);
   const [localById,setLocalById]=useState(null);
   const [locationById,setLocationById]=useState({});
@@ -564,31 +601,6 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
   const inventoryPageData=pageSlice(visible,inventoryPage,30);
   const zeroStockCount=products.filter(p=>stockFor(p)<=0).length;
   useEffect(()=>setInventoryPage(1),[query,stockView,stockOrder,stockLocation]);
-  async function add(e) {
-    e.preventDefault(); const f=new FormData(e.currentTarget); setSaving(true);
-    try { await request('/products',{method:'POST',body:{name:String(f.get('name')).trim(),sku:String(f.get('sku')).trim()||null,barcode:String(f.get('barcode')).trim()||null,generate_missing_sku:f.get('auto_sku')==='on',...commercialPayload(f),stock_qty:Number(f.get('stock')),sale_unit:String(f.get('unit'))}}); notify('Producto creado correctamente.','success');setShowNew(false);onChange(); }
-    catch(err){notify(err.message,'error');} finally{setSaving(false);}
-  }
-  async function editProduct(e) {
-    e.preventDefault();
-    if(!edit)return;
-    const f=new FormData(e.currentTarget);
-    const body={
-      name:String(f.get('name')||'').trim(),
-      sku:String(f.get('sku')||'').trim()||null,
-      barcode:String(f.get('barcode')||'').trim()||null,
-      ...commercialPayload(f),
-      generate_missing_sku:f.get('auto_sku')==='on'
-    };
-    if(!body.sku&&!body.barcode&&!body.generate_missing_sku){notify('Debes ingresar un SKU o código de barras.','error');return;}
-    setSaving(true);
-    try{
-      await request('/products/'+edit.id+'/update',{method:'POST',body});
-      notify('Producto actualizado; cambio registrado en auditoría.','success');
-      setEdit(null);onChange();
-    }catch(error){notify(error.message,'error');}
-    finally{setSaving(false);}
-  }
   async function sendStockAdjustment(body){
     setSaving(true);
     try{
@@ -630,8 +642,9 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
     const body={request_id:newId(),product_id:Number(adjust.id),warehouse_code:adjustCode,delta_qty:delta,reason:String(f.get('reason')).trim()};
     sessionStorage.setItem('tito_pending_adjust',JSON.stringify(body));setPendingAdjustment(body);sendStockAdjustment(body);
   }
+  if(catalogProduct&&canManage)return <ProductsPricesPanel request={request} onChange={onChange} notify={notify} canManage={canManage} initialProduct={catalogProduct} onReturnInventory={()=>setCatalogProduct(null)}/>;
   if(lifeProduct&&canManage)return <ProductLife key={lifeProduct.id} product={lifeProduct} request={request} onBack={()=>setLifeProduct(null)}/>;
-  return <><div className="section-intro"><div><p className="eyebrow">GESTIÓN DE PRODUCTOS</p><h2>Inventario</h2><p className="muted">Busca por nombre, SKU o código de barras.</p></div>{canManage&&<div className="inline-actions"><button className="ghost" onClick={onOpenHistory}>◷ Historial y exportación</button><button className="primary" onClick={()=>setShowNew(true)}>+ Agregar producto</button></div>}</div>
+  return <><div className="section-intro"><div><p className="eyebrow">EXISTENCIAS Y MOVIMIENTOS</p><h2>Inventario</h2><p className="muted">Busca por nombre, SKU o código de barras.</p></div>{canManage&&<div className="inline-actions"><button className="ghost" onClick={onOpenHistory}>◷ Historial y exportación</button><button className="ghost" onClick={()=>onOpenProduct?.(null)}>Productos / Precios</button></div>}</div>
     <section className="panel">
       <div className="inventory-status-summary"><strong>{products.length} productos cargados</strong><span>{stocksReady?zeroStockCount:'—'} sin stock · {stocksReady?products.length-zeroStockCount:'—'} con existencias</span><small>{chosenLocation?'Disponibilidad en '+chosenLocation.name:'Stock global de la empresa'}; unidades, kilos o litros según producto.</small></div>
       <div className="list-filters inventory-filters">
@@ -644,19 +657,9 @@ function Inventory({products,request,onChange,notify,canManage,onOpenHistory}) {
         <label>Ordenar<select value={stockOrder} onChange={e=>setStockOrder(e.target.value)}><option value="name">Nombre A–Z</option><option value="stock_desc">Mayor stock primero</option><option value="stock_asc">Menor stock primero</option></select></label>
       </div>
       {stockLocation!=='total'&&!stocksReady&&<p className="warning-box">Cargando saldos de la ubicación… No se mostrarán existencias cero hasta verificar el servidor.</p>}
-      <div className="table-wrap"><table><thead><tr><th>Producto</th><th>SKU / Código</th><th>Precio</th><th>{chosenLocation?'Stock en '+chosenLocation.name:'Stock total'}</th><th></th></tr></thead><tbody>{inventoryPageData.rows.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small className="sub">{p.sale_unit}</small></td><td className="mono">{p.sku||'—'}<small className="sub">{p.barcode||'Sin código de barras'}</small></td><td>{p.price_unit==='UF'&&p.commercial_price?<><strong>{Number(p.commercial_price.final_amount).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</strong><small className="sub">Ref. {pesos(p.price_clp)} · {p.commercial_price.reference_date}</small><small className="sub">Precio original en UF</small></>:pesos(p.price_clp)}</td><td><span className={'pill '+(stockFor(p)===0?'red':stockFor(p)<=5?'amber':'green')}>{qtyFormat(stockFor(p))} {p.sale_unit}</span>{stockLocation==='total'&&locationById[Number(p.id)]&&<small className="sub">Local original: {qtyFormat(locationById[Number(p.id)].local)} · Bodega original: {qtyFormat(locationById[Number(p.id)].bodega)}</small>}</td><td>{canManage&&<div className="inline-actions"><button className="ghost mini" onClick={()=>setLifeProduct(p)}>Hoja de vida</button><button className="ghost mini" onClick={()=>setEdit(p)}>Editar</button><button className="ghost mini" onClick={()=>{setAdjustCode('local');setAdjust(p);}}>Ajustar stock</button></div>}</td></tr>)}</tbody></table>{stocksReady&&visible.length===0&&<Empty text="No hay productos que coincidan con estos filtros."/>}</div>
+      <div className="table-wrap"><table><thead><tr><th>Producto</th><th>SKU / Código</th><th>Precio</th><th>{chosenLocation?'Stock en '+chosenLocation.name:'Stock total'}</th><th></th></tr></thead><tbody>{inventoryPageData.rows.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small className="sub">{p.sale_unit}</small></td><td className="mono">{p.sku||'—'}<small className="sub">{p.barcode||'Sin código de barras'}</small></td><td>{p.price_unit==='UF'&&p.commercial_price?<><strong>{Number(p.commercial_price.final_amount).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</strong><small className="sub">Ref. {pesos(p.price_clp)} · {p.commercial_price.reference_date}</small><small className="sub">Precio original en UF</small></>:pesos(p.price_clp)}</td><td><span className={'pill '+(stockFor(p)===0?'red':stockFor(p)<=5?'amber':'green')}>{qtyFormat(stockFor(p))} {p.sale_unit}</span>{stockLocation==='total'&&locationById[Number(p.id)]&&<small className="sub">Local original: {qtyFormat(locationById[Number(p.id)].local)} · Bodega original: {qtyFormat(locationById[Number(p.id)].bodega)}</small>}</td><td>{canManage&&<div className="inline-actions"><button className="ghost mini" onClick={()=>setLifeProduct(p)}>Hoja de vida</button><button className="ghost mini" onClick={()=>setCatalogProduct(p)}>Gestionar producto</button><button className="ghost mini" onClick={()=>{setAdjustCode('local');setAdjust(p);}}>Ajustar stock</button></div>}</td></tr>)}</tbody></table>{stocksReady&&visible.length===0&&<Empty text="No hay productos que coincidan con estos filtros."/>}</div>
       <div className="list-pagination"><span>Mostrando {inventoryPageData.rows.length} de {inventoryPageData.total} productos filtrados · Página {inventoryPageData.page} de {inventoryPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={inventoryPageData.page<=1} onClick={()=>setInventoryPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={inventoryPageData.page>=inventoryPageData.pages} onClick={()=>setInventoryPage(p=>p+1)}>Siguiente →</button></div></div>
     </section>
-    {showNew && <Modal title="Nuevo producto" onClose={()=>setShowNew(false)}><form className="formstack" onSubmit={add}><label>Nombre<input required name="name" maxLength="120" placeholder="Ej. Tornillo 2 pulgadas"/></label><div className="field-row"><label>SKU<input name="sku" maxLength="50" placeholder="FER-001"/></label><label>Código de barras<input name="barcode" maxLength="50" placeholder="780…"/></label></div>{commercialSettings?.commercial_enabled?<CommercialPriceFields settings={commercialSettings}/>:<><label>Precio (CLP)<input name="price" type="number" min="0" max="1000000000" step="1" required/></label><p className="helper">{commercialSettingsError||'UF disponible cuando esté instalado SQL 040 y actualizado el backend.'}</p></>}<div className="field-row"><label>Stock inicial<input name="stock" type="number" min="0" max="1000000000" step="0.001" defaultValue="0" required /></label></div><label>Unidad<select name="unit"><option value="unidad">Unidad</option><option value="kg">Kg</option><option value="litro">Litro</option></select></label><label><input type="checkbox" name="auto_sku"/> Generar SKU interno si queda vacío</label><p className="helper">Conserva los códigos del proveedor. Si no hay SKU ni código de barras, activa la generación automática.</p><button className="primary wide" disabled={saving}>{saving?'Guardando…':'Guardar producto'}</button></form></Modal>}
-    {edit&&<Modal title={'Editar producto · '+edit.name} onClose={()=>setEdit(null)}>
-      <form className="formstack" onSubmit={editProduct}>
-        <label>Nombre<input name="name" required maxLength="120" defaultValue={edit.name}/></label>
-        <div className="field-row"><label>SKU<input name="sku" maxLength="50" defaultValue={edit.sku||''}/></label><label>Código de barras<input name="barcode" maxLength="50" defaultValue={edit.barcode||''}/></label></div>
-        {!edit.sku&&<label><input type="checkbox" name="auto_sku"/> Asignar SKU interno si queda vacío</label>}{commercialSettings?.commercial_enabled?<CommercialPriceFields key={edit.id} product={edit} settings={commercialSettings} request={request}/>:edit.uf_sale_blocked?<p role="alert">Actualiza el backend para editar precios UF.</p>:<label>Precio de lista (CLP)<input name="price" type="number" min="0" max="1000000000" step="1" defaultValue={edit.price_clp} required/></label>}
-        <p className="helper">Stock actual: {qtyFormat(edit.stock_qty)} {edit.sale_unit}. Para cambiar existencias, usa «Ajustar stock» y selecciona la ubicación. Las ventas anteriores conservan sus precios registrados.</p>
-        <button className="primary wide" disabled={saving||(edit.uf_sale_blocked&&!commercialSettings?.commercial_enabled)}>{saving?'Guardando…':'Guardar cambios'}</button>
-      </form>
-    </Modal>}
     {adjust && <Modal title={'Ajustar stock · '+adjust.name} onClose={()=>{if(!saving)setAdjust(null);}}>
       <form className="formstack" onSubmit={adjustStock}>
         <p className="muted">Stock total empresa: <strong>{qtyFormat(adjust.stock_qty)} {adjust.sale_unit}</strong>. El ajuste modifica la ubicación seleccionada y cambia también el total.</p>
@@ -819,7 +822,7 @@ function ImportPanel({request,refresh,notify}) {
     {result&&<div className="success-summary"><strong>Importación finalizada</strong><p>Creados: {result.created} · Actualizados: {result.updated} · Sin cambios: {result.unchanged} · Stock ajustado: {result.stock_adjusted}</p></div>}</section>
   </>;
 }
-function SellPanel({ products, request, refresh, notify, canDiscount, canApproveDiscount, canRegisterCredit, isAdmin, terminalStatus, cashStatus, onCashChanged, onOpenCash, onShowSales, onOpenDte, businessName, active, newSaleRequest, onCreateClient, createdClient, onClientConsumed }) {
+function SellPanel({ documentScope, products, request, refresh, notify, canDiscount, canApproveDiscount, canRegisterCredit, canIssueSaleDocs, isAdmin, terminalStatus, cashStatus, onCashChanged, onOpenCash, onShowSales, onOpenDte, businessName, active, reviewVisible, newSaleRequest, onCreateClient, createdClient, onClientConsumed }) {
   const [localById,setLocalById]=useState(null);
   const [reservedById,setReservedById]=useState({}),[dispatchReservation,setDispatchReservation]=useState(null);
   const [saleLocationId,setSaleLocationId]=useState(null);
@@ -863,15 +866,17 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   const [advanceEnabled,setAdvanceEnabled]=useState(false),[deferredDelivery,setDeferredDelivery]=useState(false);
   useEffect(()=>{let alive=true;request('/sales/advance-settings').then(d=>{if(alive)setAdvanceEnabled(d.enabled===true);}).catch(()=>{if(alive)setAdvanceEnabled(false);});return()=>{alive=false;};},[active]);
   const [search,setSearch]=useState('');const [cart,setCart]=useState([]);const [payment,setPayment]=useState('efectivo');const [busy,setBusy]=useState(false);const [pending,setPending]=useState(()=>{try{const p=JSON.parse(sessionStorage.getItem('tito_pending_sale')||'null');return p?.discount_request_id?null:p;}catch{return null;}});
-  const [lastSale,setLastSale]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('tito_last_sale')||'null');}catch{return null;}});
+  const [lastSale,setLastSale]=useState(null);
+  useEffect(()=>{if(!active)return;let alive=true;setLastSale(null);request('/sales/last-current').then(r=>{if(!alive)return;let cached=null;try{cached=JSON.parse(sessionStorage.getItem('tito_last_sale')||'null');}catch{}setLastSale(r.sale?{...(Number(cached?.id)===Number(r.sale.id)&&cached?.document_scope===documentScope?cached:{}),id:Number(r.sale.id),total:Number(r.sale.total_clp),payment:r.sale.payment_method,is_credit:r.sale.is_credit===true}:null);}).catch(()=>{if(alive)setLastSale(null);});return()=>{alive=false;};},[active,isAdmin,cashStatus?.session?.id,documentScope]);
   const [checkoutDoc,setCheckoutDoc]=useState('none');
   const [bankRef,setBankRef]=useState(''),[bankRefSettings,setBankRefSettings]=useState(null);
   useEffect(()=>{if(!active)return;let alive=true;setBankRefSettings(null);request('/sales/bank-transfer-settings').then(r=>{if(alive)setBankRefSettings(r);}).catch(()=>{if(alive)setBankRefSettings(null);});return()=>{alive=false;};},[active]);
   const bankRefValid=payment!=='transferencia'||(!bankRef.trim()?!bankRefSettings?.reference_required:/^[A-Za-z0-9._:-]{1,120}$/.test(bankRef.trim()));
   const [saleReviewKey,setSaleReviewKey]=useState(null);
+  const [mixedReview,setMixedReview]=useState(null);
   const [saleDocBusy,setSaleDocBusy]=useState(false);
-  const canTestDoc=isAdmin&&['efectivo','transferencia'].includes(payment);
-  function pendingDocumentType(requestId){try{const d=JSON.parse(sessionStorage.getItem('tito_pending_sale_document')||'null');return d?.request_id===requestId&&['33','39'].includes(d.type)?d.type:null;}catch{return null;}}
+  const canTestDoc=canIssueSaleDocs&&['efectivo','transferencia'].includes(payment);
+  function pendingDocumentType(requestId){try{const d=JSON.parse(sessionStorage.getItem('tito_pending_sale_document')||'null');return d?.request_id===requestId&&d.scope===documentScope&&['33','39'].includes(d.type)?d.type:null;}catch{return null;}}
   function clearPendingDocument(requestId){if(pendingDocumentType(requestId))sessionStorage.removeItem('tito_pending_sale_document');}
   const [remoteBusy,setRemoteBusy]=useState(false);
   const [serialClients,setSerialClients]=useState([]),[serialClient,setSerialClient]=useState(''),[serialClientQuery,setSerialClientQuery]=useState(''),[serialClientError,setSerialClientError]=useState('');
@@ -883,8 +888,8 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   const [creditMode,setCreditMode]=useState('CLP_FIXED');
   const [creditDueDate,setCreditDueDate]=useState('');
   const [creditNotes,setCreditNotes]=useState('');
-  const [planAvailable,setPlanAvailable]=useState(false),[usePlan,setUsePlan]=useState(false),[creditPlan,setCreditPlan]=useState(emptyCreditPlan);
-  useEffect(()=>{let alive=true;if(canRegisterCredit&&active)request('/credit/installment-settings').then(r=>{if(alive)setPlanAvailable(r.available===true);}).catch(()=>{if(alive)setPlanAvailable(false);});else setPlanAvailable(false);return()=>{alive=false;};},[isAdmin,canRegisterCredit,active]);
+  const [planAvailable,setPlanAvailable]=useState(false),[creditApprovalAvailable,setCreditApprovalAvailable]=useState(false),[usePlan,setUsePlan]=useState(false),[creditPlan,setCreditPlan]=useState(emptyCreditPlan);
+  useEffect(()=>{let alive=true;setPlanAvailable(false);setCreditApprovalAvailable(false);if(canRegisterCredit&&active)request('/credit/installment-settings').then(r=>{if(alive){setPlanAvailable(r.available===true);setCreditApprovalAvailable(r.approval_available===true);}}).catch(()=>{if(alive){setPlanAvailable(false);setCreditApprovalAvailable(false);}});return()=>{alive=false;};},[isAdmin,canRegisterCredit,active]);
   const {queue:remoteQueue,addRequest:addRemoteRequest,registerApproved:retryRemote,cancelRequest:cancelRemote,dismissRequest:dismissRemote}=
     useCashierApprovalQueue({request,refresh,notify});
   const [approvalPlan,setApprovalPlan]=useState(null);
@@ -931,9 +936,10 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   },[reviewKey,commercialMode,saleCurrency?.enabled,active,reviewRevision,Boolean(pending),discountInvalid]);
   useEffect(()=>{if(payment==='credito'&&!canRegisterCredit)setPayment('efectivo');},[canRegisterCredit,payment]);
   const total=commercialMode?(validReview?.commercial?.total_clp??0):cart.reduce((acc,c)=>acc+Math.round(Number(c.unitPrice)*c.quantity),0);
-  const planned=payment==='credito'&&(!isAdmin||usePlan);
+  const planned=payment==='credito'&&usePlan;
   const planPayload=planned?installmentPayload(creditPlan,total,quoteDateInChile()):null;
-  const planValid=!planned||(planAvailable&&creditMode==='CLP_FIXED'&&Boolean(planPayload));
+  const commercialDue30=commercialCreditDueDate(quoteDateInChile(),30),commercialDue60=commercialCreditDueDate(quoteDateInChile(),60);
+  const planValid=payment!=='credito'||(canRegisterCredit&&(isAdmin||creditApprovalAvailable)&&(isAdmin||creditMode==='CLP_FIXED')&&(!planned||(planAvailable&&creditMode==='CLP_FIXED'&&Boolean(planPayload))));
   const listTotal=commercialMode?(validReview?.commercial?.list_total_clp??total):cart.reduce((acc,c)=>acc+Math.round(Number(c.product.price_clp)*c.quantity),0);
   const discountTotal=Math.max(0,listTotal-total);
   const lock=!!pending||!!creditPending||!!approvalPlan||busy;
@@ -966,7 +972,7 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       const receipt={id:Number(result.sale_id),total:Number(result.total_clp),payment:'credito',is_credit:true,items:salePayload.items.length,when:new Date().toISOString()};
       sessionStorage.setItem('tito_last_sale',JSON.stringify(receipt));setLastSale(receipt);
       sessionStorage.removeItem('tito_pending_credit_sale');setCreditPending(null);
-      setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCheckoutDoc('none');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);
+      setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCheckoutDoc('none');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setUsePlan(false);setCreditPlan(emptyCreditPlan());setCreditMode('CLP_FIXED');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);
       notify(result.already_recorded?'Esta venta a crédito ya estaba registrada.':'Venta a crédito #'+receipt.id+' registrada; el pago quedó PENDIENTE.','success');
       await refresh();await loadStoreStock();
     }catch(err){
@@ -992,17 +998,28 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   }
   async function register(salePayload) {
     setBusy(true);
+    let recorded=false;
     try {
       const data=await request('/sales',{method:'POST',body:salePayload});
-      const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString(),test_document_type:isAdmin?pendingDocumentType(salePayload.request_id):null,deferred_delivery:data.deferred_delivery===true,reservation_id:data.reservation_id??null};
+      const receipt={id:Number(data.sale_id),total:Number(data.total_clp),payment:salePayload.payment_method,items:salePayload.items.length,when:new Date().toISOString(),document_scope:documentScope,test_document_type:canIssueSaleDocs?pendingDocumentType(salePayload.request_id):null,deferred_delivery:data.deferred_delivery===true,reservation_id:data.reservation_id??null};
+      if(['33','39'].includes(receipt.test_document_type)&&!receipt.deferred_delivery)receipt.automatic_document={status:'sending',message:'Solicitando documento de desarrollo…'};
+      recorded=true;
+      sessionStorage.removeItem('tito_pending_sale');setPending(null);
       sessionStorage.setItem('tito_last_sale',JSON.stringify(receipt));
       clearPendingDocument(salePayload.request_id);
       setLastSale(receipt);
+      setDispatchReservation(null);setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCheckoutDoc('none');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);
       notify('Venta #'+receipt.id+(receipt.deferred_delivery?' registrada con entrega pendiente. Factura pendiente de emisión.':' registrada correctamente.'),'success');
+      if(['33','39'].includes(receipt.test_document_type)&&!receipt.deferred_delivery){
+        setSaleDocBusy(true);
+        try{receipt.automatic_document=await emitDevelopmentDocument(request,{saleId:receipt.id,documentType:Number(receipt.test_document_type),requestId:salePayload.request_id});sessionStorage.setItem('tito_last_sale',JSON.stringify(receipt));setLastSale({...receipt});}
+        finally{setSaleDocBusy(false);}
+      }
       await onCashChanged();
       sessionStorage.removeItem('tito_pending_sale');setPending(null);
-      setDispatchReservation(null);setCart([]);resetCustomer();setSearch('');setPayment('efectivo');setCheckoutDoc('none');setCreditClientId('');setCreditDueDate('');setCreditNotes('');setOperationUnit(saleCurrency?.enabled?saleCurrency.settings.default_unit:'CLP');setCommercialReview(null);refresh();await loadStoreStock();
+      refresh();await loadStoreStock();
     } catch(e) {
+      if(recorded){notify('Venta registrada. No la repitas. No se pudo actualizar la vista: '+e.message,'error');return;}
       if (e.status>=400 && e.status<500 && e.status!==408 && e.status!==429) {
         sessionStorage.removeItem('tito_pending_sale');setPending(null);clearPendingDocument(salePayload.request_id);
         if(salePayload.commercial){setCommercialReview(null);setReviewRevision(n=>n+1);}
@@ -1011,7 +1028,6 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
     } finally {setBusy(false);}
   }
   function checkout() {
-    if(payment==='mixto'){notify('Pagos mixtos en revisión: no se puede confirmar la venta.','error');return;}
     if(!saleReviewMatches(saleReviewKey,saleDraftSnapshot)||!canReview){notify('Revisa los datos de la venta antes de confirmar.','error');return;}
     setSaleReviewKey(null);
     if(lock||busy||saleDocBusy||!saleLocationId||(!legacyStock&&localById===null)||!cart.length){if(!legacyStock&&localById===null)notify('No fue posible cargar el stock del local.','error');return;}
@@ -1045,20 +1061,20 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
       const pendingCredit=isAdmin?body:{...body,_approval_wait:true};sessionStorage.setItem('tito_pending_credit_sale',JSON.stringify(pendingCredit));setCreditPending(pendingCredit);if(isAdmin)void registerCredit(body);
       return;
     }
-    const body={request_id:newId(),warehouse_id:saleLocationId,payment_method:payment,...(deferredDelivery?{deferred_delivery:true}:{}),...(payment==='transferencia'&&bankRefSettings?.reference_ready&&bankRef.trim()?{bank_reference:bankRef.trim().toUpperCase()}:{}),customer_mode:serialClient?'registered':'consumer_final',...(serialClient?{client_id:Number(serialClient)}:{}),...(dispatchReservation?{reservation_id:Number(dispatchReservation.id)}:{}),...(commercialMode?{commercial:{operation_unit:operationUnit,expected:validReview.expected,...(commercialDiscounts.length?{discounts:commercialDiscounts}:{})}}:{}),items:cart.map(c=>({
+    const body={request_id:newId(),warehouse_id:saleLocationId,payment_method:payment,...(payment==='mixto'?{payments:mixedReview.lines,expected_total_clp:total}:{}),...(deferredDelivery?{deferred_delivery:true}:{}),...(payment==='transferencia'&&bankRefSettings?.reference_ready&&bankRef.trim()?{bank_reference:bankRef.trim().toUpperCase()}:{}),customer_mode:serialClient?'registered':'consumer_final',...(serialClient?{client_id:Number(serialClient)}:{}),...(dispatchReservation?{reservation_id:Number(dispatchReservation.id)}:{}),...(commercialMode?{commercial:{operation_unit:operationUnit,expected:validReview.expected,...(commercialDiscounts.length?{discounts:commercialDiscounts}:{})}}:{}),items:cart.map(c=>({
       product_id:Number(c.product.id),quantity:Number(c.quantity),...(!deferredDelivery&&Number(c.product.serial_control)===1?{serial_numbers:c.serials}:{}),
       ...(!commercialMode&&Number(c.unitPrice)<Number(c.product.price_clp)?{unit_price_clp:Number(c.unitPrice),discount_reason:c.discountReason||'Precio negociado'}:{})
     }))};
     if(deferredDelivery&&!window.confirm('¿Registrar venta de prueba por '+pesos(total)+' con entrega posterior de todos los productos? Se registrará el pago y compromiso sin salida física. Factura de desarrollo pendiente.'))return;
     if(!deferredDelivery&&commercialMode&&!window.confirm('¿Confirmar venta al contado por '+pesos(total)+'? Se conserva la unidad '+operationUnit+' y el valor UF revisado.'))return;
+    if(deferredDelivery&&isAdmin)sessionStorage.setItem('tito_pending_sale_document',JSON.stringify({request_id:body.request_id,type:'33',scope:documentScope}));
+    else if(canTestDoc&&['33','39'].includes(checkoutDoc))sessionStorage.setItem('tito_pending_sale_document',JSON.stringify({request_id:body.request_id,type:checkoutDoc,scope:documentScope}));
+    else sessionStorage.removeItem('tito_pending_sale_document');
     if(!canDiscount&&(commercialMode?commercialDiscounts.length>0:cart.some(c=>Number(c.unitPrice)<Number(c.product.price_clp)))){
       if(canApproveDiscount){void registerDelegatedDiscount(body);return;}
       setApprovalPlan(body);
       return;
     }
-    if(deferredDelivery&&isAdmin)sessionStorage.setItem('tito_pending_sale_document',JSON.stringify({request_id:body.request_id,type:'33'}));
-    else if(canTestDoc&&['33','39'].includes(checkoutDoc))sessionStorage.setItem('tito_pending_sale_document',JSON.stringify({request_id:body.request_id,type:checkoutDoc}));
-    else sessionStorage.removeItem('tito_pending_sale_document');
     sessionStorage.setItem('tito_pending_sale',JSON.stringify(body));setPending(body);register(body);
   }
   async function approveDiscount(e){
@@ -1102,11 +1118,12 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
   const selectedPosCustomer=serialClients.find(c=>String(c.id)===serialClient);
   const customerSelected=!!serialClient||(!identificationRequired&&!serialClientQuery.trim());
   const draftRows=saleDraftRows(cart,commercialMode?(validReview?.commercial||{}):null);
-  const saleDraftSnapshot=[draftRows,cart.map(c=>[c.product.id,c.discountReason,c.commercialDiscount,c.commercialDiscountReason]),serialClient,serialClientQuery,selectedPosCustomer?.name,selectedPosCustomer?.rut,creditClientId,payment,bankRef.trim(),checkoutDoc,deferredDelivery,canTestDoc,creditMode,creditDueDate,creditNotes,planned,creditPlan,planAvailable,saleLocationId,dispatchReservation?.id,commercialMode,operationUnit,validReview?.expected,total,discountTotal,cashStatus?.session?.id];
+  const saleDraftSnapshot=[draftRows,cart.map(c=>[c.product.id,c.discountReason,c.commercialDiscount,c.commercialDiscountReason]),serialClient,serialClientQuery,selectedPosCustomer?.name,selectedPosCustomer?.rut,creditClientId,payment,bankRef.trim(),checkoutDoc,deferredDelivery,canTestDoc,creditMode,creditDueDate,creditNotes,planned,creditPlan,planAvailable,creditApprovalAvailable,saleLocationId,dispatchReservation?.id,commercialMode,operationUnit,validReview?.expected,total,discountTotal,cashStatus?.session?.id];
   const saleDraftKey=saleReviewKeyOf(saleDraftSnapshot);
   const draftOpen=saleReviewMatches(saleReviewKey,saleDraftSnapshot);
-  useEffect(()=>{if(saleReviewKey!==null&&saleReviewKey!==saleDraftKey)setSaleReviewKey(null);},[saleDraftKey,saleReviewKey]);
-  const canReview=payment!=='mixto'&&bankRefValid&&planValid&&cart.length>0&&customerSelected&&saleLocationId&&!lock&&!saleDocBusy&&saleDraftAmountsValid(draftRows,total)&&(!commercialMode||Boolean(validReview&&!commercialLoading&&!discountInvalid&&saleCurrency?.enabled));
+  useEffect(()=>{if(saleReviewKey!==null&&(!active||!reviewVisible||saleReviewKey!==saleDraftKey))setSaleReviewKey(null);},[active,reviewVisible,saleDraftKey,saleReviewKey]);
+  const mixedOperational=payment==='mixto'&&!commercialMode&&!hasSerialCart&&!dispatchReservation&&!deferredDelivery&&discountTotal===0;
+  const canReview=(payment!=='mixto'||(mixedOperational&&mixedReview?.key===saleDraftKey))&&bankRefValid&&planValid&&cart.length>0&&customerSelected&&saleLocationId&&!lock&&!saleDocBusy&&saleDraftAmountsValid(draftRows,total)&&(!commercialMode||Boolean(validReview&&!commercialLoading&&!discountInvalid&&saleCurrency?.enabled));
   if(showPosClient)return <PosClientCreate request={request} initialRut={serialClientQuery} warehouseId={saleLocationId} onBack={()=>setShowPosClient(false)} onDone={c=>{customerSearchVersion.current++;setSerialClients(old=>[c,...old.filter(x=>String(x.id)!==String(c.id))]);setSerialClient(String(c.id));setCreditClientId(String(c.id));setCustomerMode('registered');setSerialClientQuery(c.rut||'');setRutLookup('found');setSerialClientError('');setShowPosClient(false);notify('Cliente seleccionado para esta venta.','success');}}/>;
   return <><div className="section-intro" style={{marginBottom:12}}><div><h2>Punto de venta</h2><p className="muted">Busca o escanea productos para vender.</p></div></div>
     <section className="panel" style={{padding:"12px 16px",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12}}>
@@ -1127,13 +1144,13 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
         <div role="status"><strong style={{color:"#087b5f"}}>✓ {lastSale.is_credit?'Crédito registrado':'Última venta confirmada'} #{lastSale.id} · {pesos(lastSale.total)}</strong><span className="helper"> · {lastSale.is_credit?'Pago pendiente':lastSale.payment}</span></div>
         <div className="inline-actions" style={{flexWrap:"wrap"}}>
           <button type="button" className="ghost mini" onClick={printLastSale} disabled={busy||saleDocBusy}>Voucher</button>
-          <button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={onShowSales}>Historial</button>
+          <button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={onShowSales} hidden={!isAdmin}>Historial</button>
           {isAdmin&&<button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={()=>onOpenDte(lastSale.id)}>Documento</button>}
           <button type="button" className="ghost mini" disabled={busy||saleDocBusy} onClick={()=>{sessionStorage.removeItem('tito_last_sale');setLastSale(null);}} aria-label="Ocultar resumen de última venta">×</button>
         </div>
       </div>
       {lastSale.deferred_delivery&&<p className="helper">Entrega pendiente · Reserva #{lastSale.reservation_id}. Factura de desarrollo desde el administrador; no hay salida física.</p>}
-      {isAdmin&&['33','39'].includes(lastSale.test_document_type)&&<DteSaleTest key={lastSale.id} request={request} saleId={lastSale.id} checkoutType={lastSale.test_document_type} onBusyChange={setSaleDocBusy}/>}
+      {canIssueSaleDocs&&lastSale.document_scope===documentScope&&['33','39'].includes(lastSale.test_document_type)&&<DteSaleTest key={lastSale.id+'-'+(lastSale.automatic_document?.status||'pending')} request={request} saleId={lastSale.id} checkoutType={lastSale.test_document_type} readOnly={!isAdmin} onBusyChange={setSaleDocBusy} automaticResult={lastSale.automatic_document}/>}
     </section>}
     {saleLocationId&&<ReservationsPanel compact key={saleLocationId} request={request} notify={notify} warehouseId={saleLocationId} products={reservableProducts} onChanged={loadStoreStock} onDispatch={prepareDispatch} disabled={lock||busy||!!dispatchReservation||cart.length>0}/>}
     {dispatchReservation&&<section className="panel pad"><strong>Preparando reserva #{dispatchReservation.id} · {dispatchReservation.client_name}</strong><p>{dispatchReservation.items.map(i=>i.name+' × '+i.quantity).join(' · ')}</p><button type="button" className="ghost" disabled={lock||busy} onClick={()=>{setDispatchReservation(null);setCart([]);setSerialClient('');}}>Salir de preparación sin cancelar reserva</button></section>}
@@ -1157,14 +1174,14 @@ function SellPanel({ products, request, refresh, notify, canDiscount, canApprove
           <div className="item-subtotal">Subtotal: <strong>{commercialMode?(commercialLine?pesos(commercialLine.subtotal_clp):'Pendiente'):pesos(Number(c.unitPrice)*c.quantity)}</strong></div>
         </div>;
       })}</div>}
-      <div className="cart-bottom"><PosCustomerRut value={serialClientQuery} onChange={changeCustomerRut} onLookup={()=>searchSerialClients()} status={rutLookup} error={serialClientError} customer={selectedPosCustomer} required={identificationRequired} disabled={lock||busy||saleDocBusy||!!dispatchReservation} reservation={!!dispatchReservation} onCreate={()=>setShowPosClient(true)}/>{!canApproveDiscount&&discountTotal>0&&<p className="discount-approval-notice"><strong>Se requiere autorización del administrador.</strong> El cajero no puede completar esta venta con descuento sin su aprobación.</p>}<label>Medio de pago<select value={payment} onChange={e=>{setPayment(e.target.value);setBankRef('');if(!['efectivo','transferencia'].includes(e.target.value))setCheckoutDoc('none');}} disabled={lock}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>{!deferredDelivery&&<><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option><option value="mixto">Pagos mixtos · vista previa</option></>}{canRegisterCredit&&!deferredDelivery&&<option value="credito">Crédito · pagar después</option>}</select></label>{payment==='transferencia'&&bankRefSettings?.reference_ready&&<label>Referencia bancaria<input value={bankRef} maxLength={120} disabled={lock||busy} required={bankRefSettings.reference_required} onChange={e=>setBankRef(e.target.value)} placeholder="Identificador del comprobante"/><small className="helper">Usa el identificador del banco, no el monto. Cada transferencia tiene su propia referencia.</small>{!bankRefValid&&<small>Ingresa una referencia válida, sin espacios.</small>}</label>}{canTestDoc&&!deferredDelivery&&<label>Documento de venta · desarrollo<select value={checkoutDoc} disabled={lock||busy} onChange={e=>setCheckoutDoc(e.target.value)}><option value="none">Sin DTE de prueba / emitir después</option><option value="39">Boleta de prueba (39)</option><option value="33">Factura de prueba (33)</option></select><small className="helper">Se registra la venta una sola vez. Luego puedes emitir aquí mismo con OpenFactura desarrollo.</small></label>}{payment==='credito'&&canRegisterCredit&&<div className="credit-checkout-fields">
+      <div className="cart-bottom"><PosCustomerRut value={serialClientQuery} onChange={changeCustomerRut} onLookup={()=>searchSerialClients()} status={rutLookup} error={serialClientError} customer={selectedPosCustomer} required={identificationRequired} disabled={lock||busy||saleDocBusy||!!dispatchReservation} reservation={!!dispatchReservation} onCreate={()=>setShowPosClient(true)}/>{!canApproveDiscount&&discountTotal>0&&<p className="discount-approval-notice"><strong>Se requiere autorización del administrador.</strong> El cajero no puede completar esta venta con descuento sin su aprobación.</p>}<label>Medio de pago<select value={payment} onChange={e=>{setPayment(e.target.value);setBankRef('');if(!['efectivo','transferencia'].includes(e.target.value))setCheckoutDoc('none');}} disabled={lock}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option>{!deferredDelivery&&<><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option><option value="mixto">Pagos mixtos · revisión</option></>}{!deferredDelivery&&<option value="credito" disabled={!canRegisterCredit}>Crédito comercial o interno{!canRegisterCredit?' · sin permiso':''}</option>}</select></label>{!canRegisterCredit&&!deferredDelivery&&<small className="helper">No estás autorizado para vender a crédito. Solicita habilitación al administrador.</small>}{payment==='transferencia'&&bankRefSettings?.reference_ready&&<label>Referencia bancaria<input value={bankRef} maxLength={120} disabled={lock||busy} required={bankRefSettings.reference_required} onChange={e=>setBankRef(e.target.value)} placeholder="Identificador del comprobante"/><small className="helper">Usa el identificador del banco, no el monto. Cada transferencia tiene su propia referencia.</small>{!bankRefValid&&<small>Ingresa una referencia válida, sin espacios.</small>}</label>}{canTestDoc&&!deferredDelivery&&<label>Documento de venta · desarrollo<select value={checkoutDoc} disabled={lock||busy} onChange={e=>setCheckoutDoc(e.target.value)}><option value="none">Sin DTE de prueba / emitir después</option><option value="39">Boleta de prueba (39)</option><option value="33">Factura de prueba (33)</option></select><small className="helper">Se registra la venta una sola vez. Al confirmar se solicitará automáticamente este documento en OpenFactura desarrollo, con los datos de prueba configurados y el IVA 19% supuesto. No es oficial.</small></label>}{payment==='credito'&&canRegisterCredit&&<div className="credit-checkout-fields">
         <p className="warning-box">{planned?'El pie se registra solo al confirmar la venta; el saldo restante queda por cobrar.':'Esta operación entregará mercadería ahora y dejará todo el monto como deuda pendiente. No se contabiliza como dinero recibido.'}</p>
-        {commercialMode&&operationUnit==='UF'&&<label>Modalidad de deuda<select value={saleCurrency?.indexed_credit_enabled?creditMode:'CLP_FIXED'} disabled={lock} onChange={e=>{setCreditMode(e.target.value);if(e.target.value==='UF_INDEXED')setUsePlan(false);}}><option value="CLP_FIXED">Fija en pesos al emitir</option><option value="UF_INDEXED" disabled={!saleCurrency?.indexed_credit_enabled}>Reajustable en UF{saleCurrency?.indexed_credit_enabled?'':' · pendiente de habilitación'}</option></select></label>}{commercialMode&&<p className="helper">{creditMode==='UF_INDEXED'&&operationUnit==='UF'&&saleCurrency?.indexed_credit_enabled?'Saldo en UF; se aplica la tasa de cada pago.':'La deuda y los abonos posteriores permanecen en pesos.'} {planned?'Se registra únicamente el pie recibido.':'No se cobra al confirmar.'}</p>}{selectedPosCustomer&&Number(selectedPosCustomer.credit_enabled)!==1&&<p className="warning-box">El cliente no está habilitado para crédito. Solicita autorización al administrador.</p>}
-        {isAdmin&&(planAvailable||planned)&&<label><input type="checkbox" checked={usePlan} disabled={lock||(!planAvailable&&!usePlan)||creditMode==='UF_INDEXED'} onChange={e=>setUsePlan(e.target.checked)}/> Venta con pie inicial y cuotas</label>}
-        {!isAdmin&&<p className="helper">El administrador debe autorizar esta venta antes de confirmarla. {!planAvailable?'La autorización de crédito aún no está disponible.':''}</p>}{planned?<CreditInstallmentForm form={creditPlan} onChange={setCreditPlan} total={total} today={quoteDateInChile()} disabled={lock}/>:<label>Fecha comprometida de pago (opcional)<input type="date" value={creditDueDate} disabled={lock} onChange={e=>setCreditDueDate(e.target.value)}/></label>}
+        {commercialMode&&operationUnit==='UF'&&isAdmin&&<label>Modalidad de deuda<select value={saleCurrency?.indexed_credit_enabled?creditMode:'CLP_FIXED'} disabled={lock} onChange={e=>{setCreditMode(e.target.value);if(e.target.value==='UF_INDEXED')setUsePlan(false);}}><option value="CLP_FIXED">Fija en pesos al emitir</option><option value="UF_INDEXED" disabled={!saleCurrency?.indexed_credit_enabled}>Reajustable en UF{saleCurrency?.indexed_credit_enabled?'':' · pendiente de habilitación'}</option></select></label>}{commercialMode&&<p className="helper">{creditMode==='UF_INDEXED'&&operationUnit==='UF'&&saleCurrency?.indexed_credit_enabled?'Saldo en UF; se aplica la tasa de cada pago.':'La deuda y los abonos posteriores permanecen en pesos.'} {planned?'Se registra únicamente el pie recibido.':'No se cobra al confirmar.'}</p>}{selectedPosCustomer&&Number(selectedPosCustomer.credit_enabled)!==1&&<p className="warning-box">El cliente no está habilitado para crédito. Solicita autorización al administrador.</p>}
+        <label>Modalidad de crédito<select value={usePlan?'cuotas':'simple'} disabled={lock} onChange={e=>setUsePlan(e.target.value==='cuotas')}><option value="simple">Crédito simple / comercial · pagar después</option><option value="cuotas" disabled={!planAvailable||creditMode==='UF_INDEXED'}>Crédito interno con pie inicial y cuotas{!planAvailable?' · no disponible':''}</option></select></label>
+        {!isAdmin&&<p className="helper">El administrador debe autorizar esta venta antes de confirmarla. {!creditApprovalAvailable?'La autorización de crédito aún no está disponible.':''}</p>}{planned?<CreditInstallmentForm form={creditPlan} onChange={setCreditPlan} total={total} today={quoteDateInChile()} disabled={lock}/>:<>{creditMode==='CLP_FIXED'&&<div><strong>Plazo comercial (sin pie ni cuotas)</strong><div className="action-row"><button type="button" className={creditDueDate===commercialDue30?'primary mini':'ghost mini'} aria-pressed={creditDueDate===commercialDue30} disabled={lock} onClick={()=>setCreditDueDate(commercialDue30)}>30 días</button> <button type="button" className={creditDueDate===commercialDue60?'primary mini':'ghost mini'} aria-pressed={creditDueDate===commercialDue60} disabled={lock} onClick={()=>setCreditDueDate(commercialDue60)}>60 días</button></div><small className="helper">Días corridos desde hoy (fecha de venta en Chile). Ajusta la fecha según la recepción de la factura y el acuerdo aplicable.</small>{creditDueDate>commercialDue30&&<p className="warning-box">Plazo superior a 30 días: verifica el acuerdo excepcional y los requisitos aplicables antes de emitir la factura. Registra su referencia en la observación.</p>}</div>}<label>Fecha comprometida de pago (opcional)<input type="date" value={creditDueDate} disabled={lock} onChange={e=>setCreditDueDate(e.target.value)}/></label></>}
         <label>Observación (opcional)<input maxLength={250} value={creditNotes} disabled={lock} onChange={e=>setCreditNotes(e.target.value)} placeholder="Ej. Don Cristóbal autorizó pagar el viernes"/></label>
       </div>}{discountTotal>0&&<div className="discount-total"><span>Total antes de rebajas</span><span>{pesos(listTotal)}</span><strong>Descuentos aplicados</strong><strong>-{pesos(discountTotal)}</strong></div>}{commercialMode&&<div className="panel pad"><p className="helper">{discountInvalid?'Indica un porcentaje válido (0,01 a 99,99) y un motivo para cada rebaja.':commercialLoading?'Calculando con UF registrada…':commercialError||(!validReview?'Completa las cantidades para revisar los importes.':'UF aplicada el '+validReview.commercial.settlement_date+': $'+Number(validReview.commercial.clp_per_uf).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2}))}</p>{validReview&&<p><strong>{Number(validReview.commercial.total_uf).toLocaleString('es-CL',{maximumFractionDigits:6})} UF</strong>{operationUnit==='CLP'?' · equivalencia referencial':' · importe comercial'}</p>}<button type="button" className="ghost mini" disabled={lock||busy||commercialLoading||!cart.length} onClick={()=>setReviewRevision(n=>n+1)}>Actualizar importes</button></div>}<div className="grand-total"><span>Total a cobrar</span><strong>{commercialMode&&!validReview?'Pendiente':pesos(total)}</strong></div>
-      {creditPending?creditPending._approval_wait?<CreditApprovalWait key={creditPending.request_id} body={Object.fromEntries(Object.entries(creditPending).filter(([k])=>k!=='_approval_wait'))} request={request} busy={busy} onFinish={b=>registerCredit({...b,_approval_wait:true})} onClear={()=>{sessionStorage.removeItem('tito_pending_credit_sale');setCreditPending(null);setSaleReviewKey(null);}}/>:<div className="warning-box"><strong>Venta a crédito pendiente de confirmación</strong><p>Reintenta el MISMO registro. No crees una segunda venta mientras verificas el resultado.</p><button className="primary wide" disabled={busy} onClick={()=>registerCredit(creditPending)}>{busy?'Verificando…':'Reintentar el mismo crédito'}</button></div>:pending?<><button className="primary wide" disabled={busy} onClick={()=>register(pending)}>{busy?'Verificando…':'Reintentar exactamente la venta pendiente'}</button><button className="ghost wide" disabled={busy} onClick={()=>{if(window.confirm('Solo descarta este intento si verificaste que no existe una venta pendiente en el sistema. ¿Deseas descartarlo?')){sessionStorage.removeItem('tito_pending_sale');clearPendingDocument(pending.request_id);setPending(null);}}}>Descartar intento (revisar antes)</button></>:<>{payment==='mixto'?<MixedPaymentPreview total={total} request={request} canCredit={canRegisterCredit} disabled={lock||saleDocBusy||cart.length===0} cartKey={saleDraftKey}/>:draftOpen&&canReview?<SaleDraftReview businessName={businessName} customer={selectedPosCustomer} warehouse={saleLocations.find(x=>Number(x.id)===Number(saleLocationId))?.name||cashStatus.session.warehouse_name} payment={payment} documentLabel={deferredDelivery?'Factura de prueba · entrega posterior':canTestDoc&&checkoutDoc==='33'?'Factura de prueba':canTestDoc&&checkoutDoc==='39'?'Boleta de prueba':'Registro interno / emisión posterior'} rows={draftRows} total={total} discount={discountTotal} ufLabel={commercialMode&&operationUnit==='UF'?'Unidad comercial UF · '+(validReview?.commercial?.total_uf??'')+' UF':null} creditLabel={payment==='credito'?(planned&&planPayload?'Pie '+pesos(planPayload.initial_payment_clp)+' · '+planPayload.initial_payment_method+' · Saldo '+pesos(total-planPayload.initial_payment_clp)+' · '+planPayload.installments.map((r,i)=>'Cuota '+(i+1)+': '+r.due_on+' '+pesos(r.amount_clp)).join(' | '):'Sin cobro al confirmar · '+(creditDueDate?'Vencimiento '+creditDueDate:'Vencimiento por definir')):null} source={deferredDelivery?'Venta de prueba con entrega posterior: no descuenta existencias al confirmar.':undefined} confirmLabel={deferredDelivery?'Registrar venta con entrega posterior':payment==='credito'&&!isAdmin?'Solicitar autorización':'Confirmar venta'} onBack={()=>setSaleReviewKey(null)} onConfirm={checkout}/>:<button type="button" className="primary wide" disabled={!canReview} onClick={()=>setSaleReviewKey(saleDraftKey)}>Revisar borrador de venta</button>}</>}
+      {creditPending?creditPending._approval_wait?<CreditApprovalWait key={creditPending.request_id} body={Object.fromEntries(Object.entries(creditPending).filter(([k])=>k!=='_approval_wait'))} request={request} busy={busy} onFinish={b=>registerCredit({...b,_approval_wait:true})} onClear={()=>{sessionStorage.removeItem('tito_pending_credit_sale');setCreditPending(null);setSaleReviewKey(null);}}/>:<div className="warning-box"><strong>Venta a crédito pendiente de confirmación</strong><p>Reintenta el MISMO registro. No crees una segunda venta mientras verificas el resultado.</p><button className="primary wide" disabled={busy} onClick={()=>registerCredit(creditPending)}>{busy?'Verificando…':'Reintentar el mismo crédito'}</button></div>:pending?<><button className="primary wide" disabled={busy} onClick={()=>register(pending)}>{busy?'Verificando…':'Reintentar exactamente la venta pendiente'}</button><button className="ghost wide" disabled={busy} onClick={()=>{if(window.confirm('Solo descarta este intento si verificaste que no existe una venta pendiente en el sistema. ¿Deseas descartarlo?')){sessionStorage.removeItem('tito_pending_sale');clearPendingDocument(pending.request_id);setPending(null);}}}>Descartar intento (revisar antes)</button></>:<>{payment==='mixto'?<MixedPaymentPreview total={total} request={request} canCredit={canRegisterCredit} disabled={lock||saleDocBusy||cart.length===0} cartKey={saleDraftKey} canOperational={mixedOperational&&customerSelected&&Boolean(saleLocationId)} onInvalidate={()=>{setMixedReview(null);setSaleReviewKey(null);}} onReview={lines=>{setMixedReview({key:saleDraftKey,lines});setSaleReviewKey(saleDraftKey);}}/>:<button type="button" className="primary wide" disabled={!canReview} onClick={()=>setSaleReviewKey(saleDraftKey)}>Revisar borrador de venta</button>}{active&&reviewVisible&&draftOpen&&canReview&&<SaleDraftReview modal businessName={businessName} customer={selectedPosCustomer} warehouse={saleLocations.find(x=>Number(x.id)===Number(saleLocationId))?.name||cashStatus.session.warehouse_name} payment={payment} documentLabel={deferredDelivery?'Factura de prueba · entrega posterior':canTestDoc&&checkoutDoc==='33'?'Factura de prueba':canTestDoc&&checkoutDoc==='39'?'Boleta de prueba':'Registro interno / emisión posterior'} rows={draftRows} total={total} discount={discountTotal} ufLabel={commercialMode&&operationUnit==='UF'?'Unidad comercial UF · '+(validReview?.commercial?.total_uf??'')+' UF':null} creditLabel={payment==='credito'?(planned&&planPayload?'Pie '+pesos(planPayload.initial_payment_clp)+' · '+planPayload.initial_payment_method+' · Saldo '+pesos(total-planPayload.initial_payment_clp)+' · '+planPayload.installments.map((r,i)=>'Cuota '+(i+1)+': '+r.due_on+' '+pesos(r.amount_clp)).join(' | '):'Sin cobro al confirmar · '+(creditDueDate?'Vencimiento '+creditDueDate:'Vencimiento por definir')):null} source={canTestDoc&&!deferredDelivery&&['33','39'].includes(checkoutDoc)?'Al confirmar esta venta autorizas la emisión automática del documento seleccionado exclusivamente en desarrollo, con emisor/receptor de prueba e IVA 19% supuesto. La venta se conserva si el envío falla.':payment==='mixto'?'Piloto interno sin emisión tributaria. '+mixedReview?.lines.map(l=>(l.method==='efectivo'?'Efectivo':'Transferencia')+' '+pesos(l.amount_clp)+(l.reference?' · Ref. '+l.reference:'')).join(' | '):deferredDelivery?'Venta de prueba con entrega posterior: no descuenta existencias al confirmar.':undefined} confirmLabel={deferredDelivery?'Registrar venta con entrega posterior':payment==='credito'&&!isAdmin?'Solicitar autorización':'Confirmar venta'} onBack={()=>setSaleReviewKey(null)} onConfirm={checkout}/>}</>}
       <p className="helper">Registro interno de venta. No constituye boleta ni factura del SII.</p></div></section></div>
     {approvalPlan&&<Modal title="Autorizar descuento de esta venta" onClose={()=>{if(!busy){setApprovalPlan(null);setApprovalPassword('');setApprovalEmail('');}}}>
       <div className="discount-approval-summary">
@@ -1194,14 +1211,16 @@ function timeChile(raw) {
     : String(raw);
 }
 
-function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte,onStartReturn,businessName}) {
+function SalesPanel({sales,onRefresh,request,notify,canVoid,canRequestReturns,canVoidDirect,onOpenDte,onIssueDte,onStartReturn,businessName}) {
+  const [historyRows,setHistoryRows]=useState(sales),[historyTotals,setHistoryTotals]=useState(null),[historyNext,setHistoryNext]=useState(null),[historyLoading,setHistoryLoading]=useState(false);
+  const historySequence=useRef(0);
   const [detail,setDetail]=useState(null);
   const [salesSection,setSalesSection]=useState('history');
   const [discountAuthorization,setDiscountAuthorization]=useState(null);
   const [voidTarget,setVoidTarget]=useState(null);
   const [returnCount,setReturnCount]=useState(null);
   const [creditSales,setCreditSales]=useState({});
-  const [salesQuery,setSalesQuery]=useState(''); const [salesPeriod,setSalesPeriod]=useState('all'); const [salesStatus,setSalesStatus]=useState('all'); const [salesPage,setSalesPage]=useState(1);
+  const [salesQuery,setSalesQuery]=useState(''); const [salesPeriod,setSalesPeriod]=useState('today'); const [salesStatus,setSalesStatus]=useState('all'); const [salesPage,setSalesPage]=useState(1);
   useEffect(()=>{
     if(!canVoid)return;
     let active=true;
@@ -1209,15 +1228,17 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
     return ()=>{active=false;};
   },[sales,canVoid]);
   const [busy,setBusy]=useState(false);
-  const completed=sales.filter(s=>(s.status||'completed')==='completed');
+  async function loadHistory(before=null){const sequence=++historySequence.current;setHistoryLoading(true);try{const p=new URLSearchParams({period:salesPeriod,status:salesStatus,q:salesQuery,...(before?{before}:{})});const d=await request('/sales?'+p);if(sequence===historySequence.current){setHistoryRows(old=>before?[...old,...d.sales]:d.sales||[]);setHistoryTotals(d.totals);setHistoryNext(d.next_before);}}catch(e){notify(e.message,'error');}finally{if(sequence===historySequence.current)setHistoryLoading(false);}}
+  useEffect(()=>{const t=setTimeout(()=>void loadHistory(),200);return()=>clearTimeout(t);},[salesPeriod,salesStatus,salesQuery,sales]);
+  const completed=historyRows.filter(s=>(s.status||'completed')==='completed');
   const total=completed.reduce((sum,s)=>sum+Number(s.total_clp),0);
-  const filteredSales=useMemo(()=>sales.filter(s=>{
+  const filteredSales=useMemo(()=>historyRows.filter(s=>{
     const q=salesQuery.trim().toLocaleLowerCase('es-CL');
     const status=s.status||'completed';
-    return (!q||[s.id,s.seller_email,s.warehouse_name,s.payment_method,creditSales[s.id]?'Crédito':''].some(x=>String(x??'').toLocaleLowerCase('es-CL').includes(q)))
+    return (!q||[s.id,s.client_name,s.seller_email,s.warehouse_name,s.payment_method,saleHistoryPayment(s),creditSales[s.id]?'Crédito':''].some(x=>String(x??'').toLocaleLowerCase('es-CL').includes(q)||(q==='credito'&&Boolean(s.credit))))
       &&(salesStatus==='all'||status===salesStatus)
       &&inChilePeriod(s.created_at,salesPeriod);
-  }),[sales,salesQuery,salesStatus,salesPeriod,creditSales]);
+  }),[historyRows,salesQuery,salesStatus,salesPeriod,creditSales]);
   const salesPageData=pageSlice(filteredSales,salesPage,20);
   useEffect(()=>setSalesPage(1),[salesQuery,salesPeriod,salesStatus]);
   async function printExistingSale(){
@@ -1235,7 +1256,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
       setDetail(sale);
       setDiscountAuthorization(null);
       setReturnCount(null);
-      if(canVoid){
+      if(canRequestReturns){
         try{const info=await request('/sales/'+id+'/returns');setReturnCount((info.returns||[]).length);}
         catch(e){if(e.status!==404)notify('No se pudo revisar el historial de devoluciones: '+e.message,'error');}
       }
@@ -1257,15 +1278,18 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
     e.preventDefault();
     if(!voidTarget)return;
     if(creditSales[voidTarget.id]){notify('Las ventas a crédito no pueden anularse directamente mientras exista una cuenta por cobrar.','error');return;}
-    if(returnCount===null||returnCount>0){notify('Esta venta tiene devoluciones o no se pudo verificar su estado. No se puede anular por completo.','error');return;}
+    if(returnCount===null){notify('No se pudo verificar el estado de devoluciones.','error');return;}
     const f=new FormData(e.currentTarget);
     const reason=String(f.get('reason')||'').trim();
     if(reason.length<5){notify('El motivo debe contener al menos 5 caracteres.','error');return;}
     if(voidTarget.serial_client_name&&f.get('serial_inspection_confirmed')!=='on'){notify('Confirma la recepción física y estado de todas las series vendidas.','error');return;}
-    if(!window.confirm('¿Anular la venta #'+voidTarget.id+' y reponer todo su stock? No se reembolsará dinero ni se anularán documentos tributarios.'))return;
+    if(!window.confirm((canVoidDirect?'¿Confirmar anulación':'¿Solicitar autorización para anular')+' de la venta #'+voidTarget.id+'? Solo se procesa el saldo no devuelto. Si corresponde, se solicitará NC en desarrollo; el reembolso se registra por separado.'))return;
     setBusy(true);
     try{
-      const result=await request('/sales/'+voidTarget.id+'/void',{method:'POST',body:{reason,...(voidTarget.serial_client_name?{serial_inspection_confirmed:f.get('serial_inspection_confirmed')==='on'}:{})}});
+      const payload={request_id:newId(),reason,serial_inspection_confirmed:f.get('serial_inspection_confirmed')==='on'};
+      const result=await request('/sales/'+voidTarget.id+(canVoidDirect?'/void':'/return-requests'),{method:'POST',body:canVoidDirect?payload:{operation_kind:'void',payload}});
+      if(!canVoidDirect){notify('Solicitud pendiente de aprobación. No se modificó la venta ni el stock.','success');setVoidTarget(null);return;}
+      if(result.return_id){const tax=await emitDevelopmentDocument(request,{saleId:Number(result.sale_id),documentType:61,returnId:Number(result.return_id),requestId:payload.request_id});notify(tax.message,tax.status==='provider_confirmed'?'success':'info');}
       setVoidTarget(null);
       notify('Venta #'+result.sale_id+' anulada. Stock repuesto; comprueba cualquier devolución de dinero por separado.','success');
       await onRefresh();
@@ -1278,18 +1302,19 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
   const showBreakdown=showSummary&&salesSection==='breakdown';
   return <div className="sales-page">
     <div className="section-intro"><div><p className="eyebrow">HISTORIAL</p><h2>Ventas registradas</h2><p className="muted">{showBreakdown?'Revisa cómo se componen las ventas netas y los cobros registrados.':showSummary?'Consulta los principales indicadores de ventas y cobros.':'Selecciona una venta para revisar sus productos y descuentos.'}</p></div>{!showSummary&&<button type="button" className="ghost" disabled={busy} onClick={onRefresh}>↻ Actualizar</button>}</div>
-    {canVoid&&<SectionNav label="Secciones de ventas"><SectionNavItem active={!showSummary} disabled={busy} onClick={()=>setSalesSection('history')}>Historial de ventas</SectionNavItem><SectionNavItem active={showSummary&&!showBreakdown} disabled={busy} onClick={()=>setSalesSection('summary')}>Resumen financiero</SectionNavItem><SectionNavItem active={showBreakdown} disabled={busy} onClick={()=>setSalesSection('breakdown')}>Desglose financiero</SectionNavItem></SectionNav>}
+    {canVoid&&<SectionNav label="Secciones de ventas"><SectionNavItem active={!showSummary} disabled={busy} onClick={()=>setSalesSection('history')}>Historial de ventas</SectionNavItem><SectionNavItem active={showSummary&&!showBreakdown} disabled={busy} onClick={()=>setSalesSection('summary')}>Libro diario · resumen financiero</SectionNavItem><SectionNavItem active={showBreakdown} disabled={busy} onClick={()=>setSalesSection('breakdown')}>Desglose financiero</SectionNavItem></SectionNav>}
     <div className="sales-history" hidden={showSummary}>
-    <div className="panel stats-grid two sales-stats"><Stat label="Ventas listadas" value={sales.length} detail="Máximo 100 (incluye anuladas)" ico="◷"/><Stat label="Ventas vigentes (bruto)" value={pesos(total)} detail="Sin descontar devoluciones; máximo 100 ventas. NO representa cobros." ico="$"/></div>
+    <div className="panel stats-grid two sales-stats"><Stat label="Ventas listadas" value={historyTotals?.count??historyRows.length} detail="Filtro actual (incluye anuladas)" ico="◷"/><Stat label="Ventas vigentes (bruto)" value={pesos(historyTotals?.gross_clp??total)} detail="Filtro actual, sin descontar devoluciones. No representa cobros." ico="$"/></div>
     <section className="panel pad sales-list">
       <div className="sales-list-heading"><h3>Historial de ventas</h3></div>
       <div className="list-filters sales-filters">
         <label>Buscar venta<input type="search" placeholder="N.º, vendedor o medio de pago…" value={salesQuery} onChange={e=>setSalesQuery(e.target.value)}/></label>
-        <label>Período<select value={salesPeriod} onChange={e=>setSalesPeriod(e.target.value)}><option value="all">Últimas cargadas</option><option value="today">Hoy</option><option value="week">Esta semana</option><option value="month">Este mes</option></select></label>
+        <label>Período<select value={salesPeriod} onChange={e=>setSalesPeriod(e.target.value)}><option value="all">Todo el historial</option><option value="today">Hoy</option><option value="week">Esta semana</option><option value="month">Este mes</option></select></label>
         <label>Estado<select value={salesStatus} onChange={e=>setSalesStatus(e.target.value)}><option value="all">Todas</option><option value="completed">Vigentes</option><option value="voided">Anuladas</option></select></label>
-      </div><p className="list-filter-note">Los filtros y páginas se aplican solo a las últimas {sales.length} ventas descargadas (máximo 100); no consultan el historial completo del servidor.</p>
-      <div className="table-wrap"><table><thead><tr><th>Venta</th><th>Cliente</th><th>Fecha Chile</th><th>Vendedor</th><th>Sucursal</th><th>Medio</th><th>Estado</th><th>Total</th><th>Detalle</th></tr></thead><tbody>{salesPageData.rows.map(s=><tr key={s.id}><td><strong>#{s.id}</strong></td><td>{s.client_name||(s.customer_mode==='consumer_final'?'Consumidor final':'—')}</td><td>{timeChile(s.created_at)}</td><td>{s.seller_email||'—'}</td><td>{s.warehouse_name||'Local original'}</td><td className="capitalize">{creditSales[s.id]?"Crédito":s.payment_method}</td><td><span className={'pill '+((s.status||'completed')==='voided'?'amber':'green')}>{(s.status||'completed')==='voided'?'Anulada':'Vigente'}</span></td><td><strong className={(s.status||'completed')==='voided'?'muted':''}>{pesos(s.total_clp)}</strong></td><td><button className="ghost mini" disabled={busy} onClick={()=>openSale(s.id)}>Ver</button></td></tr>)}</tbody></table>{filteredSales.length===0&&<Empty text={sales.length===0?"Todavía no hay ventas registradas.":"No hay ventas que coincidan con estos filtros en los registros cargados."}/>}</div>
+      </div><p className="list-filter-note">Filtros del servidor · fechas de Chile. Las ventas y los cobros se consultan por separado en Libro diario.</p>
+      <div className="table-wrap"><table><thead><tr><th>Venta</th><th>Cliente</th><th>Fecha Chile</th><th>Vendedor</th><th>Sucursal</th><th>Documento</th><th>Modalidad / pago</th><th>Estado</th><th>Total</th><th>Detalle</th></tr></thead><tbody>{salesPageData.rows.map(s=><tr key={s.id}><td><strong>#{s.id}</strong></td><td>{s.client_name||(s.customer_mode==='consumer_final'?'Consumidor final':'—')}</td><td>{timeChile(s.created_at)}</td><td>{s.seller_email||'—'}</td><td>{s.warehouse_name||'Local original'}</td><td>{saleHistoryDocument(s)}{s.credit_notes?.map((n,i)=><small className="sub" key={i}>NC{n.environment==='development'?' de prueba':''} #{n.folio}</small>)}</td><td>{saleHistoryPayment(s)}<small className="sub">{s.payment_lines?.map(l=>l.method+': '+pesos(l.amount_clp)).join(' + ')}</small></td><td><span className={'pill '+((s.status||'completed')==='voided'?'amber':'green')}>{saleHistoryState(s)}</span></td><td><strong className={(s.status||'completed')==='voided'?'muted':''}>{pesos(s.total_clp)}</strong></td><td><button className="ghost mini" disabled={busy} onClick={()=>openSale(s.id)}>Ver</button></td></tr>)}</tbody></table>{filteredSales.length===0&&<Empty text={sales.length===0?"Todavía no hay ventas registradas.":"No hay ventas que coincidan con estos filtros en los registros cargados."}/>}</div>
       <div className="list-pagination"><span>{salesPageData.total} ventas encontradas · Página {salesPageData.page} de {salesPageData.pages}</span><div className="inline-actions"><button type="button" className="ghost mini" disabled={salesPageData.page<=1} onClick={()=>setSalesPage(p=>p-1)}>← Anterior</button><button type="button" className="ghost mini" disabled={salesPageData.page>=salesPageData.pages} onClick={()=>setSalesPage(p=>p+1)}>Siguiente →</button></div></div></section>
+      {historyNext&&<button type="button" className="ghost" disabled={historyLoading} onClick={()=>loadHistory(historyNext)}>Cargar más ventas</button>}
     </div>
     {canVoid&&<div className="sales-summary" hidden={!showSummary}><FinancialSummary request={request} notify={notify} variant="compact" view={showBreakdown?'breakdown':'overview'}/></div>}
     {detail&&<Modal className="sale-detail-dialog" title={'Venta #'+detail.sale.id+' · '+(detail.sale.warehouse_name||'Local original')} onClose={()=>setDetail(null)}>
@@ -1309,8 +1334,8 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
       </div>
       {canVoid&&detail.sale.status!=='voided'&&creditSales[detail.sale.id]&&<p className="warning-box">Esta venta es a crédito. Para registrar una devolución, una anulación completa o un reembolso, usa Más → Clientes → Documentos por cobrar → Ver / gestionar. Allí se ajustan conjuntamente deuda e inventario.</p>}
 
-      {canVoid&&detail.sale.status!=='voided'&&!creditSales[detail.sale.id]&&<div className="sale-return-actions"><button className="primary wide" type="button" disabled={busy} onClick={()=>{setDetail(null);onStartReturn(detail.sale.id);}}>↩ Registrar devolución de productos</button>
-        {returnCount===0?<button className="ghost wide danger-button" disabled={busy} onClick={()=>setVoidTarget(detail.sale)}>Anular esta venta y reponer todo el stock</button>:<p className="helper">{returnCount>0?'Esta venta ya tiene devoluciones: no corresponde una anulación total.': 'La anulación total requiere verificar el historial de devoluciones en la API.'}</p>}
+      {canRequestReturns&&detail.sale.status!=='voided'&&!creditSales[detail.sale.id]&&<div className="sale-return-actions"><button className="primary wide" type="button" disabled={busy} onClick={()=>{setDetail(null);onStartReturn(detail.sale.id);}}>↩ Registrar devolución de productos</button>
+        {returnCount!==null?<button className="ghost wide danger-button" disabled={busy} onClick={()=>setVoidTarget(detail.sale)}>{canVoidDirect?'Anular venta (solo saldo pendiente)':'Solicitar anulación de venta'}</button>:<p className="helper">Comprueba primero las devoluciones de la venta.</p>}
       </div>}
       <p className="helper">Registro interno de venta. No reemplaza boleta o factura del SII.</p>
       </div>
@@ -1318,7 +1343,7 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
     {voidTarget&&<Modal className="sale-void-dialog" title={'Anular venta #'+voidTarget.id} onClose={()=>setVoidTarget(null)}>
       <div className="warning-box"><strong>Operación irreversible desde Tito POS</strong><p>Se mantendrá el registro y se devolverán las cantidades al inventario una sola vez. No hay reembolso bancario ni anulación de boletas SII.</p></div>
       <form className="formstack" onSubmit={voidSale}>
-        {voidTarget.serial_client_name&&<label className="sales-inspection-check"><input type="checkbox" name="serial_inspection_confirmed" required/> Confirmo que recibí físicamente todas las series de la venta, están completas y aptas para reventa.</label>}
+        {<label className="sales-inspection-check"><input type="checkbox" name="serial_inspection_confirmed" required/> Confirmo que recibí físicamente todos los productos pendientes de devolver, incluidas sus series, y están aptos para reventa.</label>}
         <label>Motivo de anulación<textarea name="reason" required minLength="5" maxLength="250" rows="3" placeholder="Ej. Venta registrada por error"/></label>
         <button className="primary wide" disabled={busy}>{busy?'Procesando…':'Confirmar anulación'}</button>
       </form>
@@ -1326,8 +1351,9 @@ function SalesPanel({sales,onRefresh,request,notify,canVoid,onOpenDte,onIssueDte
   </div>;
 }
 
-function UsersPanel({request,notify,ownId}) {
+function UsersPanel({request,notify,ownId,onIdentityChanged}) {
   const [users,setUsers]=useState([]);
+  const [nameAvailable,setNameAvailable]=useState(false);
   const [salesLocations,setSalesLocations]=useState([]);
   const [staff,setStaff]=useState([]);
   const [staffEvents,setStaffEvents]=useState([]);
@@ -1335,6 +1361,7 @@ function UsersPanel({request,notify,ownId}) {
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [showNew,setShowNew]=useState(false);
+  const [newRole,setNewRole]=useState('cashier');
   const [resetUser,setResetUser]=useState(null);
   const [managedId,setManagedId]=useState(null);
   const [detailTab,setDetailTab]=useState('access');
@@ -1352,7 +1379,7 @@ function UsersPanel({request,notify,ownId}) {
   const managed=users.find(u=>Number(u.id)===managedId);
   const managedStaff=managed?staffIndex.get(Number(managed.id)):null;
   const managedCommission=managed?commissions.index.get(Number(managed.id)):null;
-  const filtered=users.filter(u=>[u.email,u.role==='admin'?'Administrador':'Cajero vendedor',locationLabel(u),Number(u.is_active)===1?'Activo':'Desactivado'].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
+  const filtered=users.filter(u=>[u.full_name,u.email,u.role==='admin'?'Administrador':'Cajero vendedor',locationLabel(u),Number(u.is_active)===1?'Activo':'Desactivado'].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
   const userBusy=busy||commissions.busy;
   useEffect(()=>{if(managedId!==null||showActivity||showNew){detailHeading.current?.focus({preventScroll:true});detailHeading.current?.scrollIntoView({block:'start'});}else if(returnFocus.current){listHeading.current?.focus({preventScroll:true});returnFocus.current=false;}},[managedId,showActivity,showNew,showCommissionReport]);
   function openUser(id,tab='access'){if(userBusy)return;const person=users.find(u=>Number(u.id)===Number(id));if(!person)return;commissions.cancelEdit();commissions.clearHistory();setResetUser(tab==='password'?person:null);setDetailTab(tab);setManagedId(Number(id));if(tab==='commission')void commissions.readHistory(person);}
@@ -1365,7 +1392,7 @@ function UsersPanel({request,notify,ownId}) {
     return salesLocations.length===1?salesLocations[0].name+' (automática)':'Sin asignar';
   }
   async function load() {
-    try { const [data,w]=await Promise.all([request('/users'),request('/warehouses')]);setUsers(data.users||[]);setSalesLocations((w.warehouses||[]).filter(x=>Number(x.is_sales_location)===1&&Number(x.is_active)===1)); }
+    try { const [data,w]=await Promise.all([request('/users'),request('/warehouses')]);setUsers(data.users||[]);setNameAvailable(data.full_name_ready===true);setSalesLocations((w.warehouses||[]).filter(x=>Number(x.is_sales_location)===1&&Number(x.is_active)===1)); }
     catch(e){notify(e.message,'error');}
     finally{setLoading(false);}
   }
@@ -1411,6 +1438,10 @@ function UsersPanel({request,notify,ownId}) {
     }catch(error){notify('No se actualizaron los permisos: '+error.message,'error');}
     finally{setBusy(false);}
   }
+  async function changeReturnPermission(person,key,enabled){
+    if(!window.confirm((enabled?'¿Habilitar':'¿Revocar')+' este permiso de devolución para '+person.email+'?'))return;
+    setBusy(true);try{const keys=['can_return_without_approval','can_approve_returns','can_approve_cancellations','can_cancel_without_approval'];const body=Object.fromEntries(keys.map(k=>[k,k===key?enabled:Number(person[k])===1]));await request('/staff/return-permissions/'+person.id,{method:'POST',body});await loadStaff();notify('Permisos de devolución actualizados.','success');}catch(e){notify(e.message,'error');}finally{setBusy(false);}
+  }
   async function create(e) {
     e.preventDefault();
     const f=new FormData(e.currentTarget);
@@ -1419,7 +1450,8 @@ function UsersPanel({request,notify,ownId}) {
     setBusy(true);
     try {
       await request('/users',{method:'POST',body:{
-        email:String(f.get('email')||'').trim(),role:String(f.get('role')||'cashier'),password
+        ...(f.has('full_name')?{full_name:String(f.get('full_name')||'').trim()||null}:{}),email:String(f.get('email')||'').trim(),role:String(f.get('role')||'cashier'),password,
+        ...(f.get('role')==='cashier'?{can_sell_credit:f.has('can_sell_credit'),can_return_without_approval:f.has('can_return_without_approval')}:{})
       }});
       notify('Usuario creado correctamente.','success');setShowNew(false);returnFocus.current=true;await refreshUsers();
     }catch(e){notify(e.message,'error');}
@@ -1428,7 +1460,7 @@ function UsersPanel({request,notify,ownId}) {
   async function update(id,body,label) {
     if(!window.confirm(label))return;
     setBusy(true);
-    try {await request('/users/'+id+'/update',{method:'POST',body});notify('Usuario actualizado.','success');await load();await loadStaff();}
+    try {await request('/users/'+id+'/update',{method:'POST',body});notify('Usuario actualizado.','success');await load();await loadStaff();if(body.full_name!==undefined&&Number(id)===Number(ownId))await onIdentityChanged?.();}
     catch(e){notify(e.message,'error');}
     finally{setBusy(false);}
   }
@@ -1444,19 +1476,19 @@ function UsersPanel({request,notify,ownId}) {
   }
   return <>
     {!managedId&&!showNew&&<>
-    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div>{!showActivity&&!showCommissionReport&&<button type="button" className="primary" disabled={userBusy} onClick={()=>setShowNew(true)}>+ Nuevo usuario</button>}</div>
+    <div className="section-intro users-intro"><div><p className="eyebrow">ACCESOS</p><h2 ref={listHeading} tabIndex={-1}>Usuarios</h2><p className="muted">Administra accesos, comisiones y permisos desde una sola ficha.</p></div>{!showActivity&&!showCommissionReport&&<button type="button" className="primary" disabled={userBusy} onClick={()=>{setNewRole('cashier');setShowNew(true);}}>+ Nuevo usuario</button>}</div>
     <SectionNav label="Secciones de usuarios"><SectionNavItem active={!showActivity&&!showCommissionReport} disabled={userBusy} onClick={backToUsers}>Usuarios registrados</SectionNavItem><SectionNavItem active={showCommissionReport} disabled={userBusy} onClick={openReport}>Reporte de comisiones</SectionNavItem><SectionNavItem active={showActivity} disabled={userBusy} onClick={openActivity}>Actividad de permisos</SectionNavItem></SectionNav>
     </>}
     {showCommissionReport&&<CommissionMonthlyReport request={request} onBack={backToUsers}/>}
     {!managedId&&!showActivity&&!showNew&&!showCommissionReport&&<>
     <section className="panel users-unified">
-      <div className="users-toolbar"><input aria-label="Buscar usuario por correo, rol, sucursal o estado" placeholder="Buscar por correo, rol, sucursal o estado…" value={filter} onChange={e=>setFilter(e.target.value)}/><small>{filtered.length} de {users.length} usuarios</small><button className="ghost mini" disabled={loading||userBusy||commissions.loading} onClick={refreshUsers}>Actualizar</button></div>
+      <div className="users-toolbar"><input aria-label="Buscar usuario por nombre, correo, rol, sucursal o estado" placeholder="Buscar por nombre, correo, rol, sucursal o estado…" value={filter} onChange={e=>setFilter(e.target.value)}/><small>{filtered.length} de {users.length} usuarios</small><button className="ghost mini" disabled={loading||userBusy||commissions.loading} onClick={refreshUsers}>Actualizar</button></div>
       {commissions.error&&<p className="warning-box" role="alert">Comisiones: {commissions.error}</p>}
       {staffError&&<p className="warning-box" role="alert">Permisos: {staffError}</p>}
       <div className="table-wrap"><table className="users-compact-table"><thead><tr><th scope="col">N.º</th><th scope="col">Usuario</th><th>Sucursal de caja</th><th>Comisión</th><th>Permisos especiales</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{filtered.map((u,index)=>{
         const c=commissions.index.get(Number(u.id)),staffUser=staffIndex.get(Number(u.id)),active=Number(u.is_active)===1;
-        const permissionText=u.role==='admin'?'Administrador':!delegationAvailable||!staffUser?'No disponible':!active?'Inactivo':[Number(staffUser.can_approve_discounts)===1?'Descuentos':null,Number(staffUser.can_sell_credit)===1?'Fiados':null].filter(Boolean).join(' · ')||'Sin delegaciones';
-        return <tr key={u.id}><td className="users-row-number" data-label="N.º">{index+1}</td><td data-label="Usuario"><strong>{u.email}</strong><small className="sub">{u.role==='admin'?'Administrador':'Cajero / vendedor'}{Number(u.id)===ownId?' · Tu cuenta':''}</small></td><td data-label="Sucursal de caja">{locationLabel(u)}</td><td data-label="Comisión"><button type="button" className="ghost mini users-cell-link" disabled={userBusy} aria-label={'Comisión de '+u.email} onClick={()=>openUser(u.id,'commission')}>{commissions.loading?'…':!commissions.available?'No disponible':commissionPct(c?.commission_bps)}</button></td><td data-label="Permisos especiales"><button type="button" className="ghost mini users-cell-link" disabled={userBusy} aria-label={'Permisos de '+u.email} onClick={()=>openUser(u.id,'permissions')}>{permissionText}</button></td><td data-label="Estado"><span className={'pill '+(active?'green':'amber')}>{active?'Activo':'Desactivado'}</span></td><td data-label="Acciones"><button type="button" className="ghost mini" disabled={userBusy} aria-label={'Gestionar '+u.email} onClick={()=>openUser(u.id)}>Gestionar</button><button type="button" className="ghost mini" disabled={userBusy} aria-label={'Cambiar contraseña de '+u.email} onClick={()=>openUser(u.id,'password')}>Contraseña</button></td></tr>;
+        const permissionText=u.role==='admin'?'Administrador':!delegationAvailable||!staffUser?'No disponible':!active?'Inactivo':[Number(staffUser.can_approve_discounts)===1?'Descuentos':null,Number(staffUser.can_sell_credit)===1?'Fiados':null,Number(staffUser.can_return_without_approval)===1?'Devoluciones':null,Number(staffUser.can_approve_returns)===1?'Aprobar devoluciones':null,Number(staffUser.can_approve_cancellations)===1?'Aprobar anulaciones':null,Number(staffUser.can_cancel_without_approval)===1?'Anular ventas':null].filter(Boolean).join(' · ')||'Sin delegaciones';
+        return <tr key={u.id}><td className="users-row-number" data-label="N.º">{index+1}</td><td data-label="Usuario"><strong>{userDisplayName(u)}</strong><small className="sub">{u.email}</small><small className="sub">{u.role==='admin'?'Administrador':'Cajero / vendedor'}{Number(u.id)===ownId?' · Tu cuenta':''}</small></td><td data-label="Sucursal de caja">{locationLabel(u)}</td><td data-label="Comisión"><button type="button" className="ghost mini users-cell-link" disabled={userBusy} aria-label={'Comisión de '+u.email} onClick={()=>openUser(u.id,'commission')}>{commissions.loading?'…':!commissions.available?'No disponible':commissionPct(c?.commission_bps)}</button></td><td data-label="Permisos especiales"><button type="button" className="ghost mini users-cell-link" disabled={userBusy} aria-label={'Permisos de '+u.email} onClick={()=>openUser(u.id,'permissions')}>{permissionText}</button></td><td data-label="Estado"><span className={'pill '+(active?'green':'amber')}>{active?'Activo':'Desactivado'}</span></td><td data-label="Acciones"><button type="button" className="ghost mini" disabled={userBusy} aria-label={'Gestionar '+u.email} onClick={()=>openUser(u.id)}>Gestionar</button><button type="button" className="ghost mini" disabled={userBusy} aria-label={'Cambiar contraseña de '+u.email} onClick={()=>openUser(u.id,'password')}>Contraseña</button></td></tr>;
       })}</tbody></table>{loading&&<Empty text="Cargando usuarios…"/>}{!loading&&!filtered.length&&<Empty text={users.length?'No hay coincidencias.':'No hay usuarios registrados.'}/>}</div>
     </section>
     </>}
@@ -1464,11 +1496,11 @@ function UsersPanel({request,notify,ownId}) {
       <SectionNav label="Secciones de usuario">{[['access','Acceso y sucursal'],['commission','Comisiones'],['permissions','Permisos'],['password','Contraseña']].map(([key,label])=><SectionNavItem key={key} active={detailTab===key} disabled={userBusy} onClick={()=>selectDetailTab(key)}>{label}</SectionNavItem>)}</SectionNav>
       <section className="panel pad user-detail-content">
       <div className="users-manage-sections">
-        {detailTab==='access'&&<section><h3>Acceso y sucursal</h3><div className="catalog-form"><label>Rol<select value={managed.role} disabled={userBusy||Number(managed.id)===ownId} onChange={e=>update(managed.id,{role:e.target.value},'¿Cambiar el rol de '+managed.email+'?')}><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></label>
+        {detailTab==='access'&&<section><h3>Acceso y sucursal</h3><UserFullNameForm user={managed} available={nameAvailable} busy={userBusy} onSave={update}/><div className="catalog-form"><label>Rol<select value={managed.role} disabled={userBusy||Number(managed.id)===ownId} onChange={e=>update(managed.id,{role:e.target.value},'¿Cambiar el rol de '+managed.email+'?')}><option value="admin">Administrador</option><option value="cashier">Cajero</option></select></label>
         <label>Sucursal de caja<select value={managed.sales_warehouse_id||''} disabled={userBusy||Number(managed.is_active)!==1||!salesLocations.length} onChange={e=>changeSalesLocation(managed,Number(e.target.value))}><option value="" disabled>Automática si existe una sola ubicación de caja</option>{salesLocations.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select></label></div><div className="inline-actions"><button className="ghost mini" disabled={userBusy||Number(managed.id)===ownId} onClick={()=>update(managed.id,{is_active:!Number(managed.is_active)},'¿Cambiar el estado de '+managed.email+'?')}>{Number(managed.is_active)?'Desactivar usuario':'Activar usuario'}</button></div></section>}
         {detailTab==='password'&&resetUser&&<section><h3>Cambiar contraseña</h3><form className="catalog-form" onSubmit={reset}><PasswordField label="Nueva contraseña" minLength={12} maxLength={72} name="password" required autoComplete="new-password"/><PasswordField label="Repetir nueva contraseña" minLength={12} maxLength={72} name="confirm" required autoComplete="new-password"/><div className="catalog-form-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>selectDetailTab('access')}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Actualizar contraseña'}</button></div></form></section>}
         {detailTab==='commission'&&<section><h3>Comisión de venta</h3>{commissions.error&&<p role="alert" className="warning-box">{commissions.error}</p>}<p>{!commissions.available?'No disponible':commissionPct(managedCommission?.commission_bps)}</p><div className="inline-actions"><button className="ghost mini" disabled={userBusy||commissions.loading||!commissions.available||Number(managed.is_active)!==1} onClick={()=>commissions.openEdit(managed,managedCommission)}>Cambiar porcentaje</button><button className="ghost mini" disabled={userBusy||!commissions.available} onClick={()=>commissions.readHistory(managed)}>Actualizar historial</button></div>{commissions.editor}{commissions.historyView}</section>}
-        {detailTab==='permissions'&&<section><h3>Permisos especiales</h3>{managed.role==='admin'?<p className="muted">El administrador tiene permisos de su rol; no necesita delegaciones de cajero.</p>:!delegationAvailable||!managedStaff?<p className="muted">No se pudieron consultar los permisos de este usuario.</p>:<><div className="user-permission-list"><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_approve_discounts)===1} onChange={e=>changeDelegation(managedStaff,'can_approve_discounts',e.target.checked)}/>Autorizar descuentos propios</label><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_sell_credit)===1} onChange={e=>changeDelegation(managedStaff,'can_sell_credit',e.target.checked)}/>Registrar fiados</label></div><p className="helper">No permite editar catálogo, autorizar clientes nuevos ni modificar límites de crédito.</p></>}</section>}
+        {detailTab==='permissions'&&<section><h3>Permisos especiales</h3>{managed.role==='admin'?<p className="muted">El administrador tiene permisos de su rol; no necesita delegaciones de cajero.</p>:!delegationAvailable||!managedStaff?<p className="muted">No se pudieron consultar los permisos de este usuario.</p>:<><div className="user-permission-list"><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_approve_discounts)===1} onChange={e=>changeDelegation(managedStaff,'can_approve_discounts',e.target.checked)}/>Autorizar descuentos propios</label><label className="staff-switch"><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1} checked={Number(managedStaff.can_sell_credit)===1} onChange={e=>changeDelegation(managedStaff,'can_sell_credit',e.target.checked)}/>Registrar fiados</label>{[['can_return_without_approval','Realizar devoluciones sin aprobación'],['can_approve_returns','Aprobar devoluciones de otros'],['can_approve_cancellations','Aprobar anulaciones de otros'],['can_cancel_without_approval','Anular ventas sin aprobación (incluye propias)']].map(([key,label])=><label className="staff-switch" key={key}><input type="checkbox" disabled={userBusy||Number(managed.is_active)!==1||!managedStaff.return_permissions_ready} checked={Number(managedStaff[key])===1} onChange={e=>changeReturnPermission(managedStaff,key,e.target.checked)}/>{label}</label>)}{!managedStaff.return_permissions_ready&&<p className="helper">Permisos de devolución pendientes de instalación autorizada de SQL109.</p>}</div><p className="helper">No permite editar catálogo, autorizar clientes nuevos ni modificar límites de crédito.</p></>}</section>}
       </div></section>
     </div>}
     {showActivity&&<section className="panel pad catalog-editor"><h3 ref={detailHeading} tabIndex={-1}>Actividad de autorizaciones</h3>
@@ -1478,9 +1510,10 @@ function UsersPanel({request,notify,ownId}) {
       {staffEvents.map(event=><article className="commission-event" key={event.id}><strong>{({discount_authorized:'Descuento propio autorizado',discount_approved:'Solicitud aprobada',discount_rejected:'Solicitud rechazada',credit_sale:'Venta a crédito'})[event.event_type]||event.event_type}</strong><p>{event.actor_email} · {timeChile(event.created_at)}</p><small>{event.sale_id?'Venta #'+event.sale_id:event.description}{event.amount_clp===null?'':' · '+pesos(event.amount_clp)}</small></article>)}
       <p className="helper">Un descuento autorizado no garantiza que la venta haya terminado. Confirma su cierre en Ventas. Los avisos push requieren dispositivo registrado del administrador.</p>
     </section>}
-    {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" defaultValue="cashier"><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label><PasswordField label="Contraseña (mínimo 12 caracteres)" name="password" minLength={12} maxLength={72} required autoComplete="new-password"/><PasswordField label="Repetir contraseña" name="confirm" minLength={12} required autoComplete="new-password"/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
+    {showNew&&<div className="user-detail-page"><button type="button" className="ghost mini" disabled={busy} onClick={backToUsers}>← Volver a usuarios</button><div className="section-intro user-detail-heading"><div><p className="eyebrow">ACCESOS</p><h2 ref={detailHeading} tabIndex={-1}>Crear usuario</h2></div></div><section className="panel pad user-detail-content"><form className="catalog-form" onSubmit={create}><label>Nombre completo<input name="full_name" autoComplete="name" maxLength={160} required disabled={busy||!nameAvailable}/>{!nameAvailable&&<small className="helper">Nombre pendiente de instalación autorizada de SQL110.</small>}</label><label>Correo<input type="email" name="email" required maxLength="190" autoComplete="off"/></label><label>Rol<select name="role" value={newRole} onChange={e=>setNewRole(e.target.value)}><option value="cashier">Cajero</option><option value="admin">Administrador</option></select></label>{newRole==='cashier'&&<div className="catalog-wide user-permission-list"><label className="staff-switch"><input type="checkbox" name="can_sell_credit" defaultChecked/> Registrar fiados (crédito interno)</label><label className="staff-switch"><input type="checkbox" name="can_return_without_approval" defaultChecked/> Realizar devoluciones sin autorización individual</label><p className="helper">Puedes desmarcar estos permisos. El crédito conserva su autorización por venta.</p></div>}<PasswordField label="Contraseña (mínimo 12 caracteres)" name="password" minLength={12} maxLength={72} required autoComplete="new-password"/><PasswordField label="Repetir contraseña" name="confirm" minLength={12} required autoComplete="new-password"/><p className="helper catalog-wide">Entrega la contraseña de forma privada al trabajador. No se envían correos automáticamente.</p><div className="catalog-form-actions"><button type="submit" className="primary" disabled={busy}>{busy?'Guardando…':'Crear usuario'}</button></div></form></section></div>}
   </>;
 }
 function Modal({title,onClose,children,className=''}) { useEffect(()=>{function esc(e){if(e.key==='Escape')onClose();}document.addEventListener('keydown',esc);return()=>document.removeEventListener('keydown',esc);},[onClose]);return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className={className?`modal ${className}`:"modal"} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h3>{title}</h3><button className="ghost close" onClick={onClose} aria-label="Cerrar">×</button></div>{children}</div></div>}
 
-createRoot(document.getElementById('root')).render(new URLSearchParams(window.location.search).get('platform')==='1'?<PlatformPanel/>:<App/>);
+const quoteResponseToken=new URLSearchParams(window.location.hash.slice(1)).get('cotizacion');
+createRoot(document.getElementById('root')).render(quoteResponseToken!==null?<PublicQuoteResponse token={quoteResponseToken}/>:new URLSearchParams(window.location.search).get('platform')==='1'?<PlatformPanel/>:<App/>);

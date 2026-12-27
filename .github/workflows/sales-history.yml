@@ -1,0 +1,44 @@
+name: Sales daily history QA
+on:
+  pull_request:
+    branches: [main, ux/144-financial-breakdown]
+    paths: ['backend/private/sales_history.php', 'backend/private/users_sales.php', 'backend/public/index.php', 'src/main.jsx', 'src/saleHistory.js', 'src/FinancialSummary.jsx', 'src/FinancialMovements.jsx', 'src/financialMovements.js', 'src/financial-movements.css', 'backend/private/financial_movements.php', 'backend/private/credit_operations.php', 'tests/qa/financial-movements*', 'tests/financialMovements.test.js', 'tests/financialMovements.ui.mjs', 'tests/qa/check-schema.sh', 'tests/qa/products-prices.sh', 'tests/productCatalog.test.js', 'tests/qa/sales-history*', 'tests/saleHistory.test.js', '.github/workflows/sales-history.yml']
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+          coverage: none
+      - run: bash scripts/check-backend.sh
+      - name: Disposable MariaDB and all commercial regressions
+        env:
+          QA_PRODUCTS_PRICES: 1
+        run: |
+          set -o pipefail
+          bash tests/qa/check-schema.sh 2>&1 | tee /tmp/sales121.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sales121-http-evidence
+          path: /tmp/sales121.log
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false react-test-renderer@18.3.1
+      - run: node --test tests/*.test.js
+      - run: node --test tests/financialMovements.ui.mjs
+      - run: npm run build

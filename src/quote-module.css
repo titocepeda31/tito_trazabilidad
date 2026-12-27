@@ -1,0 +1,164 @@
+/* Cotización: navegación común y secciones independientes, sin cambios de API. */
+.quote-workspace{min-width:0;display:grid;gap:12px;margin-top:0}
+.quote-workspace .quote-detail-actions{margin:0;align-items:flex-start;gap:12px}
+.quote-detail-actions h2{margin:6px 0}
+.quote-detail-kpis{display:grid;gap:7px;text-align:right}
+.quote-detail-kpis strong{font-size:21px;white-space:nowrap}
+.quote-state{color:#087d60;background:#eaf8f1;border-radius:8px;padding:5px 10px;font-weight:650;text-align:center}
+.quote-workspace .section-nav{margin-bottom:0}
+.quote-section-stack{display:grid;gap:14px;min-width:0}
+.quote-section-stack>.panel{min-width:0}
+.quote-section-stack h3,.quote-form-heading{margin:0}
+.quote-sharing{align-items:start}
+.quote-print-view{min-width:0;overflow-x:auto}
+.quote-form-heading{border-bottom:1px solid #e2eaee;padding-bottom:8px}
+.quote-advance-amount{display:block;margin-top:5px;font-weight:650;color:#087d60}
+@media(max-width:680px){.quote-detail-kpis{text-align:left}.quote-detail-actions .quote-detail-kpis{width:100%;grid-template-columns:1fr auto;align-items:center}.quote-section-stack .inline-actions>button{width:100%;flex:1 1 100%}.quote-section-stack .panel{padding:14px}}
+@media print{.quote-print-view[hidden]{display:block!important}.quote-print-view{overflow:visible}}
+
+/* Shared module rhythm: one header, one navigation bar, independent panels. */
+.quote-module{display:grid;gap:16px;min-width:0}
+.quote-module>.section-intro,.quote-module>.section-nav{margin:0}
+.quote-module .section-intro h2{margin:6px 0}
+.quote-module .section-intro .inline-actions{flex-wrap:wrap}
+.quote-module .quote-form{margin:0;padding:20px}
+.quote-module .quote-form>.panel-heading{margin-bottom:16px}
+.quote-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,.43fr);align-items:start;gap:16px}
+.quote-editor-section{display:grid;align-content:start;gap:14px;min-width:0;padding:16px;border:1px solid #e2eaee;border-radius:12px;background:#fff}
+.quote-editor-client{grid-column:1/-1}
+.quote-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.quote-form-fields>*{min-width:0}
+.quote-form-fields>.quote-client-picker,.quote-form-fields>.quote-wide-field,.quote-form-fields>p,.quote-form-fields>.warning-box,.quote-form-fields>.receipt-total,.quote-form-fields>.formstack,.quote-form-fields>.quote-check{grid-column:1/-1}
+.quote-client-picker{display:grid;gap:7px;position:relative;min-width:0}
+.quote-combo-field{display:flex;align-items:center;gap:8px;min-width:0}
+.quote-combo-field input{min-width:0;flex:1}
+.quote-combo-results{border:1px solid #c9dcd6;border-radius:9px;max-height:248px;overflow-y:auto;background:#fff;box-shadow:0 5px 14px #24384212}
+.quote-combo-results p{margin:0;padding:12px;color:#435365;font-size:13px}
+.quote-combo-option{display:grid;gap:4px;text-align:left;width:100%;padding:12px;border:0;border-bottom:1px solid #edf1f3;background:#fff;color:#243842;white-space:normal}
+.quote-combo-option small{color:#536773;font-size:12px}
+.quote-combo-option:hover,.quote-combo-option[aria-selected="true"],.quote-combo-option:focus-visible{background:#eaf8f1;outline:1px solid #0d9d78;outline-offset:-1px}
+.quote-editor .receipt-product-picker{margin:0}
+.quote-editor .receipt-item-values{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.quote-editor .receipt-line-total{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:#f4f8f7;padding:8px 12px;border-radius:8px}
+.quote-editor-total{background:#f8fbfa}
+.quote-editor-total .receipt-total strong{overflow-wrap:anywhere}
+.quote-module .panel{min-width:0}
+.quote-module .quote-section-stack>.panel{margin:0}
+.quote-module .quote-sharing>button,.quote-module .quote-section-stack>section>button{white-space:normal}
+.quote-money-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.quote-money-summary>div{display:grid;gap:8px;align-content:start;background:#f7f9fa;border:1px solid #e3eaed;padding:14px;border-radius:9px;min-width:0}
+.quote-money-summary small{font-size:12px;color:#536773;font-weight:650;overflow-wrap:anywhere}
+.quote-money-summary strong{font-size:19px;line-height:1.2;color:#243842;overflow-wrap:anywhere}
+.quote-money-summary>.quote-money-available{background:#eaf8f1;border-color:#c0e9d9}
+.quote-money-available strong{color:#087d60}
+.quote-advances .warning-box,.quote-conversion .warning-box{margin:0}
+.quote-advance-form>button{justify-self:end;min-width:180px}
+.quote-history-entry{display:grid;gap:6px;border-bottom:1px solid #e5ecee;padding:14px 0;overflow-wrap:anywhere}
+.quote-history-entry:last-child{border-bottom:0}
+.quote-check{display:flex;align-items:center;gap:10px}
+.quote-check input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:#079d76;flex:none}
+.quote-conversion .quote-form-fields>div:not(.quote-form-fields){grid-column:1/-1}
+@media(max-width:1100px){.quote-editor{grid-template-columns:1fr}.quote-editor-client{grid-column:auto}}
+@media(max-width:760px){
+ .quote-module{gap:12px}.quote-module .quote-form{padding:12px}
+ .quote-editor-section{padding:12px;gap:12px}
+ .quote-form-fields{grid-template-columns:minmax(0,1fr);gap:12px}
+ .quote-money-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quote-money-summary>div{padding:11px}
+ .quote-money-summary strong{font-size:17px}
+ .quote-advance-form>button{justify-self:stretch;width:100%;min-width:0}
+ .quote-module .section-intro .inline-actions{width:100%}.quote-module .section-intro .inline-actions>button{flex:1}
+ .quote-list-table table,.quote-list-table tbody,.quote-list-table tr{display:block;min-width:0;width:100%}
+ .quote-list-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .quote-list-table tbody{display:grid;gap:10px;padding:12px}
+ .quote-list-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid #e3eaed;border-radius:10px;padding:12px}
+ .quote-list-table td{display:block;border:0;padding:0;min-width:0;overflow-wrap:anywhere}
+ .quote-list-table td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:#536773;margin-bottom:3px}
+ .quote-list-table td[data-label="Cliente"],.quote-list-table td:last-child{grid-column:1/-1}
+ .quote-list-table td:last-child button{width:100%;min-height:42px}
+ .quote-module .quote-list-panel .toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .quote-module .quote-list-panel .toolbar input{width:100%}
+}
+
+/* Vencimiento visible en listado y en todas las pestañas del detalle. */
+.quote-state-expired{display:inline-block;color:#9f220f;background:#ffebe6;border:1px solid #f4b8aa}
+.quote-expiry-warning{border:1px solid #edb4a6;border-left:5px solid #b83220;border-radius:10px;background:#fff5f2;color:#712a1e;padding:16px;margin:16px 0;gap:12px}
+.quote-expiry-warning h3{color:#9f220f;margin:0 0 6px}
+.quote-expiry-warning p{margin:0;line-height:1.5}
+.quote-expiry-warning label{color:#712a1e}
+.quote-expiry-warning button{align-self:flex-start}
+@media(max-width:680px){.quote-expiry-warning button{width:100%}}
+@media print{.quote-expiry-warning{display:none!important}}
+
+/* Desktop workspace: local to quotes; no sidebar or global form overrides. */
+.quote-module{width:100%;max-width:none}
+.quote-module>.panel{margin:0}
+.quote-mail-controls{display:grid;gap:12px;min-width:0}
+.quote-module .table-wrap{max-width:100%;min-width:0;overflow-x:auto}
+.quote-module input,.quote-module select,.quote-module textarea{max-width:100%;min-width:0}
+.quote-module .inline-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.quote-module .inline-actions>button{min-height:40px}
+.quote-followups>.section-intro,.quote-followups>.warning-box{grid-column:1/-1}
+.quote-staff-form>.role-quote-line,.quote-staff-form>h3,.quote-staff-form>p,.quote-staff-form>.role-error{grid-column:1/-1}
+.quote-module .quote-sale-products table{min-width:540px}
+.quote-module .quote-sale-products td:first-child{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:1000px){
+ .quote-module .quote-list-panel .compact-filters{display:grid;grid-template-columns:minmax(260px,1fr) minmax(180px,240px);gap:16px;align-items:end}
+ .quote-module .quote-list-panel .compact-filters input{width:100%}
+ .quote-workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .quote-workflow-grid>section:last-child{grid-column:1/-1}
+ .quote-module .quote-form-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quote-module .quote-editor-client .quote-client-picker{grid-column:span 2}
+ .quote-module .quote-editor-client .quote-wide-field{grid-column:1/-1}
+ .quote-staff-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .quote-staff-form>.quote-client-picker,.quote-staff-form>label:has(input[name=notes]){grid-column:1/-1}
+ .quote-staff-form>.helper{align-self:center}
+ .quote-staff-form>button{justify-self:start;width:auto;min-width:180px}
+ .quote-staff-form>button[type=submit]{justify-self:end;grid-column:2}
+ .quote-module .quote-advance-form>.quote-form-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quote-mail-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+ .quote-mail-controls>label{grid-column:1;grid-row:1}
+ .quote-mail-controls>button{grid-column:2;grid-row:1;min-height:42px}
+ .quote-mail-controls>p{grid-column:1/-1;margin:0}
+ .quote-mail-form>h3,.quote-mail-form>h4,.quote-mail-form>p{grid-column:1/-1}
+ .quote-mail-form>button{justify-self:start;min-height:42px}
+ .quote-followups:has(.quote-followup-form){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}
+ .quote-followup-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .quote-followup-form>h3,.quote-followup-form>p,.quote-followup-form>label:has(textarea),.quote-followup-form>.inline-actions{grid-column:1/-1}
+ .quote-followup-history>label{max-width:300px}
+}
+@media(min-width:1200px){
+ .quote-conversion{grid-template-columns:minmax(320px,.85fr) minmax(0,1.15fr);align-items:start}
+ .quote-conversion>*{grid-column:1/-1}
+ .quote-conversion>.quote-sale-conditions{grid-column:1}
+ .quote-conversion>.quote-sale-products{grid-column:2}
+ .quote-conversion .quote-sale-conditions .quote-form-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quote-editor .receipt-item-values{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quote-editor .receipt-line-total{grid-column:auto;display:grid;justify-content:start;gap:8px;align-self:stretch}
+}
+@media(max-width:760px){
+ .quote-module .inline-actions>button{flex:1 1 auto;min-height:44px}
+ .quote-staff-form>.role-quote-line{grid-template-columns:minmax(0,1fr)}
+ .quote-followups .quote-followup-form,.quote-followups .quote-followup-history{width:100%}
+}
+@media print{
+ .quote-conversion,.quote-followups,.quote-workflow-grid,.quote-staff-form{display:block}
+}
+
+/* Direct mail stays shared between document and workflow; manual actions sit side by side. */
+.quote-direct-mail{min-width:0}
+.quote-direct-mail[hidden]{display:none}
+.quote-direct-mail>.panel{margin:0}
+.quote-workflow-actions>section{min-width:0;align-content:start}
+.quote-workflow-actions>section h3{margin-bottom:4px}
+.quote-workflow-actions>section>button{justify-self:start;max-width:100%}
+.quote-direct-mail .quote-mail-controls>label{min-width:0}
+.quote-direct-mail .quote-mail-controls>button{white-space:normal}
+@media(min-width:1000px){
+ .quote-workflow-grid.quote-workflow-actions>section:last-child{grid-column:auto}
+ .quote-workflow-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+}
+@media(max-width:760px){
+ .quote-workflow-actions>section>button{justify-self:stretch;width:100%}
+}
+@media print{.quote-direct-mail{display:none!important}}

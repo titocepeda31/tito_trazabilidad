@@ -16,6 +16,9 @@ export function bankMatchSuggestions(sources,entries){
    for(const b of byAmount.get(amountKey(s))||[]){
      const days=day(b.booked_on)-day(s.date);if(!Number.isFinite(days))continue;
      const exactRef=Boolean(ref(s.reference))&&ref(s.reference)===ref(b.bank_reference);
+     if(s.direction==='in'&&(s.instrument??s.method)==='transferencia'&&ref(s.reference)&&!exactRef)continue;
+     if(b.reserved_transfer_id!=null&&(s.kind!=='bank_transfer_receipt'||String(s.id)!==String(b.reserved_transfer_id)))continue;
+     if(s.kind==='bank_transfer_receipt'&&String(s.bank_entry_id)!==String(b.id))continue;
      // No convertir números ni eliminar ceros/puntuación de referencias.
      if(Math.abs(days)>(exactRef?7:3))continue;
      const item={source:s,entry:b,days,exactRef};options.push(item);

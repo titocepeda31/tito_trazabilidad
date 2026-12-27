@@ -1,5 +1,16 @@
 // RT-013: una cuenta por venta, no por cuota, cheque o movimiento.
 export const collectionStates={pending:'Pendiente',partial:'Pago parcial',overdue:'Vencida',paid:'Cobrada',adjusted:'Cerrada por ajustes',voided:'Anulada'};
+// Labels describe local evidence, not fiscal approval. Never substitute sale_id for folio.
+export function saleDocumentLabel(a){
+  const d=a.sale_document;
+  const type=({33:'Factura',34:'Factura exenta',39:'Boleta',41:'Boleta exenta'})[d?.document_type];
+  if(!type)return 'Sin DTE registrado';
+  if(d.state==='draft')return type+' · borrador sin folio';
+  if(!d.folio)return 'Sin DTE registrado';
+  if(d.state==='test')return type+' N° '+d.folio+' · PRUEBA (no tributaria)';
+  if(d.state==='original')return type+' N° '+d.folio+(d.source==='external_manual'?' · externo registrado':' · original registrado');
+  return 'Sin DTE registrado';
+}
 const n=v=>Number(v??0);
 export function collectionState(a,today){
   if(a.status==='voided')return 'voided';
@@ -33,7 +44,7 @@ export function filterCollections(rows,{query='',state='open',from='',to='',curr
     const s=collectionState(a,today);
     const created=String(a.created_at??'').slice(0,10);
     return (state==='all'||(state==='open'?['pending','partial','overdue'].includes(s):state==='refund'?n(a.refund_due_clp)>0:state===s))
-      &&(!q||[a.client_name,a.sale_id,a.id].some(v=>String(v??'').toLocaleLowerCase('es-CL').includes(q)))
+      &&(!q||[a.client_name,a.sale_id,a.id,a.sale_document?.folio,saleDocumentLabel(a)].some(v=>String(v??'').toLocaleLowerCase('es-CL').includes(q)))
       &&(!from||created>=from)&&(!to||created<=to)&&(currency==='all'||(a.credit_mode||'CLP_FIXED')===currency);
   }).sort((a,b)=>{
     const priority=s=>s==='overdue'?0:['pending','partial'].includes(s)?1:2;

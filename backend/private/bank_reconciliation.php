@@ -69,6 +69,12 @@ function bankReconSources(PDO $db,int $biz,array $w):array{
     }
     usort($rows,static fn($a,$b)=>[$a['date'],$a['kind'],$a['id']]<=>[$b['date'],$b['kind'],$b['id']]);return $rows;
 }
+// Solo ingresos por transferencia real; los cheques y liquidaciones tienen otra identidad.
+function bankReconAssertTransferReference(array $source,array $bank):void{
+    if(($source['direction']??null)!=='in'||($source['instrument']??null)!=='transferencia')return;
+    $ref=strtoupper(trim((string)($source['reference']??'')));
+    if($ref!==''&&$ref!==strtoupper(trim((string)($bank['bank_reference']??''))))fail('La referencia del cobro no coincide con el movimiento bancario.',409);
+}
 function bankReconExpected(array $source,int $fee):int{
     if($fee<0||$fee>=$source['amount_clp']||($fee>0&&($source['method']!=='tarjeta'||$source['direction']!=='in')))fail('Comisión inválida: solo cobro de tarjeta, menor al importe.',422);
     return $source['amount_clp']-$fee;
@@ -137,7 +143,7 @@ function registerBankReconRoutes(RouteCollectorProxy $group):void{
             if(!$source||!$bank||$source['match_id']||$bank['match_id'])fail('Movimiento no disponible o ya conciliado.',409);
             if(in_array($kind,['sale_payment_line','sale_refund_line'],true)&&!bankMixedSourceReady($db,'bank_reconciliation_matches',$kind))fail('Falta SQL 094/095 para conciliar este componente.',503);
             if(($kind==='bank_transfer_receipt'&&($source['bank_entry_id']!==$bid||($bank['reserved_transfer_id']??null)!==$sid))||($kind!=='bank_transfer_receipt'&&($bank['reserved_transfer_id']??null)!==null))fail('El movimiento está reservado para su transferencia original.',409);
-            if($kind==='sale'&&$source['method']==='transferencia'&&$source['reference']!==null&&strtoupper(trim((string)$source['reference']))!==strtoupper(trim((string)$bank['bank_reference'])))fail('La referencia de la venta no coincide con el movimiento bancario.',409);
+            bankReconAssertTransferReference($source,$bank);
             if($source['direction']!==$bank['direction']||bankReconExpected($source,$fee)!==(int)$bank['amount_clp'])fail('Diferencia de monto o sentido; no se concilió.',409);
             $s=$db->prepare('INSERT INTO bank_reconciliation_matches(business_id,bank_entry_id,source_kind,source_id,source_amount_clp,source_method,source_direction,source_on,fee_clp,reason,created_by,request_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');$s->execute([$biz,$bid,$kind,$sid,$source['amount_clp'],$source['method'],$source['direction'],$source['date'],$fee,$reason,$uid,$rid,$hash]);$id=(int)$db->lastInsertId();$db->commit();return respond($response,['ok'=>true,'match_id'=>$id],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}

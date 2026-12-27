@@ -9,6 +9,7 @@ on:
       - 'database/111_receipt_cost_snapshots.sql'
       - 'tests/receiptCosts.test.js'
       - 'tests/qa/receipt-costs.sh'
+      - 'tests/qa/products-prices.sh'
       - 'tests/qa/check-schema.sh'
       - '.github/workflows/receipt-costs.yml'
 permissions:
@@ -33,3 +34,5 @@ jobs:
           extensions: mbstring, pdo_mysql, dom, curl
           coverage: none
       - run: bash tests/qa/check-schema.sh
+        env:
+          QA_PRODUCTS_PRICES: 1

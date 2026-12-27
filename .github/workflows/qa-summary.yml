@@ -1,0 +1,90 @@
+name: QA concise summary
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/qa_summary.py'
+      - 'scripts/test_qa_summary.py'
+      - '.github/workflows/qa-summary.yml'
+      - 'docs/context-qa.md'
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: 'Commit SHA to summarize (empty uses selected ref)'
+        required: false
+        type: string
+  workflow_run:
+    workflows:
+      - Technical checks
+      - Database impact index
+      - Graphify pilot
+      - Warranty desktop UX QA
+      - User identity QA
+      - Quote seller and cash QA
+      - Sales daily history QA
+      - Development tax automation QA
+      - Quote payment components QA
+      - Quote UX QA
+      - Company mail QA
+      - QA isolated SQL100
+      - Operations desktop UX QA
+      - DTE52 schema and commercial validation
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: qa-summary-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || inputs.source_commit || github.sha }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p test_qa_summary.py -v
+  snapshot:
+    needs: verify
+    if: always() && (needs.verify.result == 'success' || github.event_name == 'workflow_run')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # workflow_run must execute trusted default-branch code, never the triggering PR.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref }}
+      - name: Select exact source commit
+        id: target
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_run':
+              sha = event['workflow_run']['head_sha']
+          elif os.environ['GITHUB_EVENT_NAME'] == 'pull_request':
+              sha = event['pull_request']['head']['sha']
+          else:
+              sha = event.get('inputs', {}).get('source_commit') or os.environ['GITHUB_SHA']
+          assert re.fullmatch('[0-9a-f]{40}', sha), 'A full commit SHA is required'
+          with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
+              output.write('sha=' + sha + '\n')
+          PY
+      - name: QA snapshot — read this summary before full logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_SOURCE_COMMIT: ${{ steps.target.outputs.sha }}
+        run: python3 scripts/qa_summary.py --repository "$GITHUB_REPOSITORY" --source-commit "$QA_SOURCE_COMMIT" --output "$RUNNER_TEMP/qa-summary"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qa-summary-${{ steps.target.outputs.sha }}
+          path: ${{ runner.temp }}/qa-summary/
+          if-no-files-found: warn
+          retention-days: 7

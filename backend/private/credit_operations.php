@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/credit_refund_allocations.php';
 require_once __DIR__.'/bank_transfers.php';
+require_once __DIR__.'/financial_movements.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -138,7 +139,7 @@ function titoCreditFinancialSummary(PDO $db,int $biz): array {
     $returnsCredit=$one("SELECT COALESCE(SUM(a.amount_clp),0) FROM credit_adjustments a JOIN credit_accounts c ON c.id=a.account_id AND c.business_id=a.business_id JOIN sales s ON s.id=c.sale_id AND s.business_id=c.business_id WHERE a.business_id=? AND a.kind='return' AND s.status='completed'",[$biz]);
     // Cobros declarados, no conciliados con bancos. Al anular una venta pagada
     // el cobro histórico sigue hasta que se registre un reembolso confirmado.
-    $immediate=$one("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s LEFT JOIN credit_accounts c ON c.sale_id=s.id WHERE s.business_id=? AND c.id IS NULL",[$biz]);
+    $immediate=$one("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s LEFT JOIN credit_accounts c ON c.sale_id=s.id AND c.business_id=s.business_id WHERE s.business_id=? AND c.id IS NULL",[$biz]);
     $transferReady=bankTransferReady($db);
     $transferGuard=$transferReady?' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id)':'';
     $creditPaid=$one('SELECT COALESCE(SUM(p.amount_clp),0) FROM credit_payments p WHERE p.business_id=? AND p.advance_quote_id IS NULL'.$transferGuard,[$biz]);
@@ -178,19 +179,9 @@ function titoCreditFinancialSummary(PDO $db,int $biz): array {
  * sesión MySQL; refunded_at es DATETIME UTC guardado con UTC_TIMESTAMP().
  */
 function titoCreditFinancialPeriod(PDO $db,int $biz,string $period,?DateTimeImmutable $referenceNow=null):array{
-    if(!in_array($period,['today','week','month'],true))fail('Período financiero inválido.',422);
-    $tz=new DateTimeZone('America/Santiago');
-    $now=$referenceNow!==null?$referenceNow->setTimezone($tz):new DateTimeImmutable('now',$tz);
-    if($period==='today'){
-        $start=$now->setTime(0,0);
-        $end=$start->modify('+1 day');
-    }elseif($period==='week'){
-        $start=$now->modify('monday this week')->setTime(0,0);
-        $end=$start->modify('+7 days');
-    }else{
-        $start=$now->modify('first day of this month')->setTime(0,0);
-        $end=$start->modify('+1 month');
-    }
+    $window=titoFinancialWindow($period,$referenceNow);
+    if($window===null)fail('Período financiero inválido.',422);
+    [$start,$end]=$window;
     $from=$start->getTimestamp();$to=$end->getTimestamp();
     $filter=static fn(string $column):string=>"UNIX_TIMESTAMP($column)>=? AND UNIX_TIMESTAMP($column)<?";
     $sum=static function(string $sql,array $params)use($db):int{
@@ -203,7 +194,7 @@ function titoCreditFinancialPeriod(PDO $db,int $biz,string $period,?DateTimeImmu
     $void=$sum("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s WHERE s.business_id=? AND s.status='voided' AND $saleWindow",[$biz,$from,$to]);
     $immediateReturns=$sum("SELECT COALESCE(SUM(r.amount_clp),0) FROM customer_returns r JOIN sales s ON s.id=r.sale_id AND s.business_id=r.business_id WHERE r.business_id=? AND s.status='completed' AND r.resolution='refund' AND $saleWindow",[$biz,$from,$to]);
     $creditReturns=$sum("SELECT COALESCE(SUM(a.amount_clp),0) FROM credit_adjustments a JOIN credit_accounts c ON c.id=a.account_id AND c.business_id=a.business_id JOIN sales s ON s.id=c.sale_id AND s.business_id=c.business_id WHERE a.business_id=? AND a.kind='return' AND s.status='completed' AND $saleWindow",[$biz,$from,$to]);
-    $immediate=$sum("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s LEFT JOIN credit_accounts c ON c.sale_id=s.id WHERE s.business_id=? AND c.id IS NULL AND $saleWindow",[$biz,$from,$to]);
+    $immediate=$sum("SELECT COALESCE(SUM(s.total_clp),0) FROM sales s LEFT JOIN credit_accounts c ON c.sale_id=s.id AND c.business_id=s.business_id WHERE s.business_id=? AND c.id IS NULL AND $saleWindow",[$biz,$from,$to]);
     $payWindow=$filter('p.created_at');
     $transferReady=bankTransferReady($db);
     $transferGuard=$transferReady?' AND NOT EXISTS(SELECT 1 FROM bank_transfer_allocations l WHERE l.business_id=p.business_id AND l.payment_id=p.id)':'';
@@ -262,6 +253,15 @@ function registerCreditOperationsRoutes(RouteCollectorProxy $group): void {
             ? titoCreditFinancialSummary($db,$biz)
             : titoCreditFinancialPeriod($db,$biz,$period);
         return respond($response,['summary'=>$summary]);
+    });
+    $group->get('/reports/financial-movements',static function(Request $request,Response $response):Response{
+        $u=adminOnly($request);$filter=titoFinancialMovementFilters($request->getQueryParams());$db=db();
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');$db->beginTransaction();
+        try{
+            $result=titoFinancialMovementRead($db,(int)$u['business_id'],$filter);
+            $db->commit();
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        return respond($response->withHeader('Cache-Control','no-store'),$result);
     });
     $group->get('/credit/accounts/{id:[0-9]+}/adjustments',static function(Request $request,Response $response,array $args):Response{
         $u=adminOnly($request);$biz=(int)$u['business_id'];$id=(int)$args['id'];$db=db();

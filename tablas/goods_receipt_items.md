@@ -7,7 +7,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | goods_receipt_items | C | backend/private/receipts.php | 182 |
-| goods_receipt_items | R | backend/private/inventory_reports.php | 63 |
+| goods_receipt_items | R | backend/private/inventory_reports.php | 65 |
 | goods_receipt_items | R | backend/private/receipts.php | 47 |
 | goods_receipt_items | R | backend/private/receipts.php | 55 |
 | goods_receipt_items | R | backend/private/receipts.php | 66 |

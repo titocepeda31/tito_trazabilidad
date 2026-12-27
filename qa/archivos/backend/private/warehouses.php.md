@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-03 | P0 | Cajas | ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAT-159 | P0 | Productos y precios | tabla candidata: products; tabla candidata: warehouse_stocks |
 | COM-01 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
 | COM-02 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
 | COM-03 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |

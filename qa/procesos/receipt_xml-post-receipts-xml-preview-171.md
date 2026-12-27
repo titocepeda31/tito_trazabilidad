@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| CAT-159 | P0 | Productos y precios | tabla candidata: products |
 | COM-01 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-02 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-03 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |

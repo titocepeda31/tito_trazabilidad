@@ -8,7 +8,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 |---|---|---|---|
 | product_changes | C | backend/private/catalog_maintenance.php | 47 |
 | product_changes | C | backend/private/product_families.php | 74 |
-| product_changes | R | backend/private/inventory_reports.php | 35 |
+| product_changes | R | backend/private/inventory_reports.php | 37 |
 
 ## Rutas candidatas
 

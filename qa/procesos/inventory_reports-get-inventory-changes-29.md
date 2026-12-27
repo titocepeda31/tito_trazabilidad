@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: users |
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
+| CAT-159 | P0 | Productos y precios | ruta matriz QA; tabla candidata: product_changes; tabla candidata: products |
 | COM-01 | P0 | Compras XML | tabla candidata: products |
 | COM-02 | P0 | Compras XML | tabla candidata: products |
 | COM-03 | P0 | Compras XML | tabla candidata: products |

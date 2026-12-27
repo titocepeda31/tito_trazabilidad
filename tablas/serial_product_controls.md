@@ -21,7 +21,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_product_controls | R | backend/private/serials.php | 10 |
 | serial_product_controls | R | backend/private/serials.php | 134 |
 | serial_product_controls | R | backend/private/warehouses.php | 536 |
-| serial_product_controls | R | backend/public/index.php | 230 |
+| serial_product_controls | R | backend/public/index.php | 232 |
 
 ## Rutas candidatas
 
@@ -31,10 +31,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /serials/products](../procesos/serials-get-serials-products-130.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /products/import](../procesos/index-post-products-import-235.md)
+- [POST /products/import](../procesos/index-post-products-import-241.md)
 - [POST /receipts](../procesos/receipts-post-receipts-73.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
-- [POST /sales](../procesos/index-post-sales-310.md)
+- [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
@@ -42,7 +42,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-506.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-512.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 

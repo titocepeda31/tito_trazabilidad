@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| CAT-159 | P0 | Productos y precios | ruta candidata: POST /products |
 | CAT-01 | P1 | Catálogo | ruta candidata: POST /products |
 | CAT-02 | P1 | Catálogo | ruta candidata: POST /products |
 | CAT-03 | P1 | Catálogo | ruta candidata: POST /products |

@@ -37,7 +37,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /auth/login](../procesos/index-post-auth-login-176.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /organization/branches](../procesos/organization-post-organization-branches-63.md)
-- [POST /sales](../procesos/index-post-sales-310.md)
+- [POST /sales](../procesos/index-post-sales-316.md)
 
 ## Relaciones históricas de migraciones
 

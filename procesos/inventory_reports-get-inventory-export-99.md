@@ -1,6 +1,6 @@
-# GET /sales
+# GET /inventory/export
 
-backend/public/index.php:288
+backend/private/inventory_reports.php:99
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,10 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sale_point_snapshots | R | backend/public/index.php | 305 |
-| sales | R | backend/public/index.php | 305 |
-| users | R | backend/public/index.php | 305 |
-| warehouses | R | backend/public/index.php | 305 |
+| products | R | backend/private/inventory_reports.php | 104 |
 
 ## Funciones llamadas (aproximación transitiva)
 

@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | R | backend/public/index.php | 230 |
-| serial_product_controls | R | backend/public/index.php | 230 |
+| products | R | backend/public/index.php | 232 |
+| serial_product_controls | R | backend/public/index.php | 232 |
 
 ## Funciones llamadas (aproximación transitiva)
 

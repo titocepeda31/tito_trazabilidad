@@ -46,9 +46,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/habitual_credit.php | 160 |
 | users | R | backend/private/habitual_credit.php | 269 |
 | users | R | backend/private/inventory_reports.php | 18 |
-| users | R | backend/private/inventory_reports.php | 35 |
-| users | R | backend/private/inventory_reports.php | 62 |
-| users | R | backend/private/inventory_reports.php | 83 |
+| users | R | backend/private/inventory_reports.php | 37 |
+| users | R | backend/private/inventory_reports.php | 64 |
+| users | R | backend/private/inventory_reports.php | 85 |
 | users | R | backend/private/monthly_closures.php | 15 |
 | users | R | backend/private/onesignal_push.php | 65 |
 | users | R | backend/private/organization.php | 48 |
@@ -97,7 +97,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
 | users | R | backend/private/warranties.php | 152 |
-| users | R | backend/public/index.php | 305 |
+| users | R | backend/public/index.php | 311 |
 | users | U | backend/private/pilot_completion.php | 29 |
 | users | U | backend/private/users_sales.php | 203 |
 | users | U | backend/private/warehouses.php | 424 |
@@ -137,7 +137,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /returns](../procesos/customer_returns-get-returns-13.md)
 - [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-21.md)
 - [GET /returns/requests](../procesos/return_authorizations-get-returns-requests-78.md)
-- [GET /sales](../procesos/index-get-sales-288.md)
+- [GET /sales](../procesos/index-get-sales-294.md)
 - [GET /sales/discount-requests](../procesos/remote_discount_requests-get-sales-discount-requests-193.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
@@ -157,7 +157,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
-- [POST /sales](../procesos/index-post-sales-310.md)
+- [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)

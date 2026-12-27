@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla candidata: access_roles; tabla candidata: access_user_branches; tabla candidata: sessions; tabla candidata: users |
 | ACC-04 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla candidata: access_roles; tabla candidata: access_user_branches; tabla candidata: sessions; tabla candidata: users |
 | ACC-05 | P0 | Accesos | módulo PROJECT_MAP (orientativo); ruta candidata: GET /access/roles; ruta candidata: POST /auth/login; tabla candidata: access_roles; tabla candidata: access_user_branches; tabla candidata: sessions; tabla candidata: users |
+| CAT-159 | P0 | Productos y precios | tabla candidata: products; tabla candidata: warehouse_stocks |
 | COM-01 | P0 | Compras XML | tabla candidata: products |
 | COM-02 | P0 | Compras XML | tabla candidata: products |
 | COM-03 | P0 | Compras XML | tabla candidata: products |

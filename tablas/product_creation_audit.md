@@ -6,7 +6,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| product_creation_audit | R | backend/private/inventory_reports.php | 62 |
+| product_creation_audit | R | backend/private/inventory_reports.php | 64 |
 | product_creation_audit | R | backend/private/product_creations.php | 32 |
 
 ## Rutas candidatas

@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sales | C | backend/private/habitual_credit.php | 383 |
 | sales | C | backend/private/quotes.php | 777 |
-| sales | C | backend/public/index.php | 420 |
+| sales | C | backend/public/index.php | 426 |
 | sales | R | backend/private/advance_dispatches.php | 78 |
 | sales | R | backend/private/advance_dispatches.php | 260 |
 | sales | R | backend/private/advance_dispatches.php | 287 |
@@ -77,9 +77,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/habitual_credit.php | 175 |
 | sales | R | backend/private/habitual_credit.php | 178 |
 | sales | R | backend/private/habitual_credit.php | 181 |
-| sales | R | backend/private/inventory_reports.php | 65 |
-| sales | R | backend/private/inventory_reports.php | 75 |
-| sales | R | backend/private/inventory_reports.php | 88 |
+| sales | R | backend/private/inventory_reports.php | 67 |
+| sales | R | backend/private/inventory_reports.php | 77 |
+| sales | R | backend/private/inventory_reports.php | 90 |
 | sales | R | backend/private/management_dashboard.php | 56 |
 | sales | R | backend/private/management_dashboard.php | 92 |
 | sales | R | backend/private/management_dashboard.php | 109 |
@@ -115,16 +115,16 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/warranties.php | 96 |
 | sales | R | backend/private/warranties.php | 108 |
 | sales | R | backend/private/warranties.php | 160 |
-| sales | R | backend/public/index.php | 285 |
-| sales | R | backend/public/index.php | 305 |
-| sales | R | backend/public/index.php | 378 |
-| sales | R | backend/public/index.php | 499 |
+| sales | R | backend/public/index.php | 291 |
+| sales | R | backend/public/index.php | 311 |
+| sales | R | backend/public/index.php | 384 |
+| sales | R | backend/public/index.php | 505 |
 | sales | U | backend/private/catalog_maintenance.php | 116 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 292 |
 | sales | U | backend/private/habitual_credit.php | 386 |
 | sales | U | backend/private/quotes.php | 801 |
-| sales | U | backend/public/index.php | 485 |
+| sales | U | backend/public/index.php | 491 |
 
 ## Rutas candidatas
 
@@ -138,8 +138,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-83.md)
-- [GET /sales](../procesos/index-get-sales-288.md)
-- [GET /sales/last-current](../procesos/index-get-sales-last-current-281.md)
+- [GET /sales](../procesos/index-get-sales-294.md)
+- [GET /sales/last-current](../procesos/index-get-sales-last-current-287.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [GET /service/replacements](../procesos/service_cases-get-service-replacements-213.md)
@@ -152,7 +152,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
-- [POST /sales](../procesos/index-post-sales-310.md)
+- [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: users |
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
+| CAT-159 | P0 | Productos y precios | tabla candidata: products |
 | COM-01 | P0 | Compras XML | módulo PROJECT_MAP (orientativo); ruta candidata: GET /receipts; ruta candidata: POST /receipts; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-02 | P0 | Compras XML | módulo PROJECT_MAP (orientativo); ruta candidata: GET /receipts; ruta candidata: POST /receipts; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-03 | P0 | Compras XML | módulo PROJECT_MAP (orientativo); ruta candidata: GET /receipts; ruta candidata: POST /receipts; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |

@@ -73,6 +73,10 @@ P1: Familia duplicada rechazada
 
 P1: Asignación de familia de otra empresa rechazada
 
+## CAT-159 — Productos y precios
+
+P0: Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Integración de costos #117 sigue separada.
+
 ## COM-01 — Compras XML
 
 P0: Preview sin persistencia

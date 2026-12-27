@@ -10,10 +10,10 @@
   "schema_map_tables": 157,
   "schema_map_declarations": 2643,
   "qa_impact": {
-    "catalog_cases": 137,
+    "catalog_cases": 138,
     "tablas": 187,
     "tablas_without_candidates": 64,
-    "archivos": 481,
+    "archivos": 489,
     "archivos_without_candidates": 195,
     "procesos": 199,
     "procesos_without_candidates": 42,

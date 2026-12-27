@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-03 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-04 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| CAT-159 | P0 | Productos y precios | ruta candidata: GET /inventory/changes |
 | COM-01 | P0 | Compras XML | ruta candidata: GET /receipts |
 | COM-02 | P0 | Compras XML | ruta candidata: GET /receipts |
 | COM-03 | P0 | Compras XML | ruta candidata: GET /receipts |

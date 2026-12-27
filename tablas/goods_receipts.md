@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | goods_receipts | C | backend/private/receipts.php | 176 |
-| goods_receipts | R | backend/private/inventory_reports.php | 63 |
+| goods_receipts | R | backend/private/inventory_reports.php | 65 |
 | goods_receipts | R | backend/private/origin_catalog.php | 51 |
 | goods_receipts | R | backend/private/receipt_xml.php | 74 |
 | goods_receipts | R | backend/private/receipt_xml.php | 135 |

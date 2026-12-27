@@ -47,7 +47,7 @@ export default function FinancialMovements({request,summary}){
     {error&&<div className="finance-error" role="alert">{error} <button type="button" className="ghost mini" onClick={()=>{setError('');setLoading(true);setRetry(n=>n+1);}}>Reintentar</button></div>}
     {data&&!loading&&<>
       <div className="finance-movement-totals" aria-live="polite">
-        <span>{data.totals.count} movimientos encontrados</span><span>Ventas (variación): <strong>{pesos(data.totals.sales_clp)}</strong></span><span>Cobros netos: <strong>{pesos(data.totals.cash_clp)}</strong></span>
+        <span>Movimientos encontrados<strong>{data.totals.count}</strong></span><span>Variación de ventas<strong>{pesos(data.totals.sales_clp)}</strong></span><span>Cobros netos<strong>{pesos(data.totals.cash_clp)}</strong></span>
       </div>
       {data.movements.length?<div className="table-wrap finance-movement-scroll"><table>
         <thead><tr><th>Fecha</th><th>Cliente</th><th>Movimiento / referencia</th><th>Medio</th><th>Importe</th><th>Efecto venta</th><th>Efecto cobro</th><th>Operador</th></tr></thead>

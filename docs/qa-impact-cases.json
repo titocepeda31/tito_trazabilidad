@@ -2462,7 +2462,7 @@
     {
       "id": "COT-05",
       "group": "Cotizaciones",
-      "expected": "Enviar cotización vigente por correo con transporte simulado; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido",
+      "expected": "Enviar cotización vigente por correo con transporte simulado; sugerir correo vigente del cliente o campo vacío, permitir otro destinatario válido sin modificar ficha ni snapshot; auditar destino real; vista no altera estado; aceptar o rechazar con token válido, impedir repetición y acceso indebido",
       "routes": [
         "/quotes",
         "/quotes/{id:[0-9]+}/mail",
@@ -2478,6 +2478,7 @@
       ],
       "files": [
         "tests/qa/quote-mail.sh",
+        "tests/quoteWorkspace.browser.mjs",
         "database/106_quote_mail_response.sql"
       ],
       "priority": "P0",
@@ -2778,7 +2779,7 @@
       "id": "COT-UI-130",
       "group": "Cotizaciones UI",
       "priority": "UI",
-      "expected": "Escritorio aprovecha ancho: columnas de conversión/seguimiento, formularios de vendedor/correo, móvil sin desbordamiento y menú retráctil; sin cambios funcionales de pagos/crédito.",
+      "expected": "Escritorio aprovecha ancho: columnas de conversión/seguimiento y acciones de envío manual, móvil apilado y sin desbordamiento; un único correo editable en Detalle y Envío y aceptación conserva destino y pestaña, se oculta al imprimir y no aparece para vendedor. Menú retráctil; sin cambios funcionales de pagos/crédito.",
       "routes": [],
       "tables": [],
       "module_files": [
@@ -2879,6 +2880,182 @@
       "files": [
         "scripts/test_graphsnip_bundles.py",
         "scripts/test_qa_summary.py"
+      ]
+    },
+    {
+      "id": "CAT-159",
+      "group": "Productos y precios",
+      "priority": "P0",
+      "expected": "Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Recepción #117 conserva precio y auditoría comercial; costo histórico y desglose independientes.",
+      "routes": [
+        "/products",
+        "/products/{id}/update",
+        "/inventory/changes",
+        "/products/{id}/commercial-price-history",
+        "/inventory/products/{id}/life"
+      ],
+      "tables": [
+        "products",
+        "product_changes",
+        "product_commercial_prices",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/ProductsPricesPanel.jsx",
+        "src/ProductEditor.jsx",
+        "src/ProductPriceHistory.jsx",
+        "src/ProductLife.jsx",
+        "src/productCatalog.js",
+        "backend/private/inventory_reports.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "tests/productCatalog.test.js",
+        "tests/productsPrices.browser.mjs",
+        "tests/qa/products-prices.sh"
+      ]
+    },
+    {
+      "id": "COT-129",
+      "group": "Agenda comercial",
+      "priority": "P0",
+      "expected": "Seguimiento automático de cotizaciones enviadas sin respuesta y próximas a vencer/vencidas; día Chile y umbral tres días; filtros, paginación, separación de gestiones manuales, permisos/empresa y lectura sin efectos. Acceso directo administrativo y regreso desde el detalle.",
+      "routes": [
+        "GET /quotes/agenda",
+        "GET /quotes/followups",
+        "POST /quotes/{id}/followups",
+        "POST /quotes/{id}/followups/{fid}/close"
+      ],
+      "tables": [
+        "quotes",
+        "quote_followups"
+      ],
+      "module_files": [
+        "backend/private/quotes.php",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/QuoteAgendaReminders.jsx",
+        "src/quote-agenda.css",
+        "src/main.jsx",
+        "src/QuotesPanel.jsx"
+      ],
+      "files": [
+        "tests/qa/quote-agenda.sh",
+        "tests/quoteWorkspace.browser.mjs",
+        "tests/quote-workspace-fixture.jsx"
+      ]
+    },
+    {
+      "id": "COT-161",
+      "group": "Agenda comercial",
+      "priority": "P0",
+      "expected": "Crear contacto o tarea sin cotización o vinculada a cliente, editar con revisión auditada, cerrar con resultado, idempotencia, permisos y empresa; continuidad SQL023 y migración SQL112.",
+      "routes": [
+        "POST /quotes/followups",
+        "POST /quotes/followups/{fid}/edit",
+        "POST /quotes/followups/{fid}/close",
+        "GET /quotes/followups/quotes",
+        "GET /quotes/followups"
+      ],
+      "tables": [
+        "quote_followups",
+        "quote_followup_edits",
+        "habitual_clients",
+        "quotes",
+        "users"
+      ],
+      "files": [
+        "tests/qa/manual-agenda.sh",
+        "tests/quoteWorkspace.browser.mjs"
+      ],
+      "module_files": [
+        "backend/private/quote_manual_agenda.php",
+        "backend/private/quotes.php",
+        "backend/private/habitual_credit.php",
+        "backend/private/dashboard_operations.php",
+        "src/QuoteFollowupsPanel.jsx",
+        "src/ManagementOperations.jsx"
+      ]
+    },
+    {
+      "id": "COM-COST-117",
+      "group": "Recepciones y costos",
+      "priority": "P1",
+      "expected": "Base, IVA y bruto manual/XML, costo recuperable/no recuperable, margen referencial solo con base comparable, descuentos XML, redondeo, idempotencia, aislamiento y precio vigente inalterado; histórico sin reinterpretar; hoja de vida y catálogo #159 conservan snapshot y precio.",
+      "routes": [
+        "/receipts",
+        "/receipts/{id}",
+        "/receipts/supplier-costs"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_cost_snapshots",
+        "receipt_xml_sources",
+        "products",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/receipts.jsx",
+        "src/receiptCosts.js",
+        "src/receipt-costs.css",
+        "backend/private/receipt_costs.php",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php",
+        "backend/private/inventory_reports.php"
+      ],
+      "files": [
+        "tests/receiptCosts.test.js",
+        "tests/qa/receipt-costs.sh",
+        "tests/qa/products-prices.sh"
+      ]
+    },
+    {
+      "id": "UI-HEADER-145",
+      "group": "Identidad de sesión y cabecera",
+      "priority": "UI",
+      "expected": "Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.",
+      "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
+      "tables": [],
+      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/CreditAlertsIndicator.jsx", "src/RestrictedWorkspace.jsx"],
+      "files": ["tests/userIdentity.browser.mjs"]
+    },
+    {
+      "id": "UI-CLIENT-HISTORY-139",
+      "group": "Historial comercial de clientes",
+      "priority": "UI",
+      "expected": "Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.",
+      "routes": ["GET /clients/commercial/{id}/history", "GET /clients/commercial/{id}/summary", "GET /credit/accounts/{id}"],
+      "tables": [],
+      "module_files": ["src/ClientHistoryPanel.jsx", "src/client-commercial-summary.css", "src/ClientCommercialSummary.jsx", "src/ClientReceivablePanel.jsx"],
+      "files": ["tests/clientHistory.browser.mjs", "tests/client-history-fixture.jsx", "tests/client-history.html"]
+    },
+    {
+      "id": "CRE-144",
+      "group": "Cobranza",
+      "priority": "P0",
+      "expected": "Referencia de transferencia obligatoria, normalizada y única por empresa entre orígenes; concurrencia entre cuentas, reintento exacto, permisos y libro diario, sin duplicar venta, inventario ni caja; otros medios opcionales.",
+      "routes": [
+        "POST /credit/accounts/{id}/payments",
+        "GET /credit/accounts/{id}",
+        "GET /reports/financial-summary"
+      ],
+      "tables": [
+        "credit_payments",
+        "credit_accounts",
+        "bank_transfer_receipts",
+        "bank_transfer_sale_references",
+        "quote_advance_movements",
+        "sale_payment_lines"
+      ],
+      "module_files": [
+        "src/ClientReceivablePanel.jsx",
+        "backend/private/habitual_credit.php",
+        "backend/private/bank_transfers.php"
+      ],
+      "files": [
+        "tests/qa/receivable-references.sh",
+        "tests/qa/qa01-references.sh",
+        "tests/receivableReferences.browser.mjs"
       ]
     }
   ]

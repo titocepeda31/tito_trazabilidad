@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
+require_once __DIR__.'/receipt_costs.php';
 
 /** Vistas de auditoría y exportación de catálogo, aisladas por negocio. */
 function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
@@ -32,8 +33,10 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
         $limit=min(200,max(1,(int)($q['limit']??100)));
         $before=isset($q['before_id'])?(int)$q['before_id']:0;
         if($before<0)fail('Filtro inválido.',422);
+        $pid=isset($q['product_id'])?filter_var($q['product_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]):null;
+        if($pid===false)fail('Producto inválido.',422);
         $sql='SELECT c.id,c.product_id,p.name AS product_name,c.old_values_json,c.new_values_json,c.created_at,u.email AS actor_email FROM product_changes c JOIN products p ON p.id=c.product_id AND p.business_id=c.business_id JOIN users u ON u.id=c.changed_by WHERE c.business_id=?';
-        $params=[$biz];if($before>0){$sql.=' AND c.id<?';$params[]=$before;}
+        $params=[$biz];if($pid!==null){$sql.=' AND c.product_id=?';$params[]=$pid;}if($before>0){$sql.=' AND c.id<?';$params[]=$before;}
         $st=db()->prepare($sql.' ORDER BY c.id DESC LIMIT '.($limit+1));
         $st->execute($params);$rows=$st->fetchAll();
         $hasMore=count($rows)>$limit;
@@ -44,7 +47,7 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
             unset($r['old_values_json'],$r['new_values_json']);
         }
         unset($r);
-        return respond($response,['changes'=>$rows,'next_before_id'=>$hasMore?(int)end($rows)['id']:null]);
+        return respond($response,['changes'=>$rows,'next_before_id'=>$hasMore?(int)end($rows)['id']:null]+($pid!==null?['product_id'=>$pid]:[]));
     });
 
     // Hoja de vida: consultas de solo lectura; los movimientos y documentos
@@ -90,6 +93,7 @@ function registerInventoryReportRoutes(RouteCollectorProxy $group): void {
         if($before>0){$sql.=' AND '.$cursor.'<?';$params[]=$before;}
         $st=$db->prepare($sql.' ORDER BY '.$cursor.' DESC LIMIT 51');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
         $more=count($rows)>50;if($more)array_pop($rows);
+        if($tab==='receipts')$rows=receiptCostEnrichLines($db,$biz,$rows,'id');
         return respond($response->withHeader('Cache-Control','no-store'),$summary+['rows'=>$rows,'next_before_id'=>$more?(int)end($rows)['id']:null,'next_page'=>null]);
     });
 

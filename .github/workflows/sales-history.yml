@@ -2,7 +2,7 @@ name: Sales daily history QA
 on:
   pull_request:
     branches: [main, ux/144-financial-breakdown]
-    paths: ['backend/private/sales_history.php', 'backend/private/users_sales.php', 'backend/public/index.php', 'src/main.jsx', 'src/saleHistory.js', 'src/FinancialSummary.jsx', 'src/FinancialMovements.jsx', 'src/financialMovements.js', 'src/financial-movements.css', 'backend/private/financial_movements.php', 'backend/private/credit_operations.php', 'tests/qa/financial-movements*', 'tests/financialMovements.test.js', 'tests/financialMovements.ui.mjs', 'tests/qa/check-schema.sh', 'tests/qa/sales-history*', 'tests/saleHistory.test.js', '.github/workflows/sales-history.yml']
+    paths: ['backend/private/sales_history.php', 'backend/private/users_sales.php', 'backend/public/index.php', 'src/main.jsx', 'src/saleHistory.js', 'src/FinancialSummary.jsx', 'src/FinancialMovements.jsx', 'src/financialMovements.js', 'src/financial-movements.css', 'backend/private/financial_movements.php', 'backend/private/credit_operations.php', 'tests/qa/financial-movements*', 'tests/financialMovements.test.js', 'tests/financialMovements.ui.mjs', 'tests/qa/check-schema.sh', 'tests/qa/products-prices.sh', 'tests/productCatalog.test.js', 'tests/qa/sales-history*', 'tests/saleHistory.test.js', '.github/workflows/sales-history.yml']
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,8 @@ jobs:
           coverage: none
       - run: bash scripts/check-backend.sh
       - name: Disposable MariaDB and all commercial regressions
+        env:
+          QA_PRODUCTS_PRICES: 1
         run: |
           set -o pipefail
           bash tests/qa/check-schema.sh 2>&1 | tee /tmp/sales121.log

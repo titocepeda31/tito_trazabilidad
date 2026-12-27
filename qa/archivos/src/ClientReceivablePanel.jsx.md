@@ -4,5 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| CRE-144 | P0 | Cobranza | módulo PROJECT_MAP (orientativo) |

@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | tabla candidata: credit_accounts |
 | CRE-03 | P0 | Créditos | tabla candidata: credit_accounts |
 | CRE-04 | P0 | Créditos | tabla candidata: credit_accounts |
+| CRE-144 | P0 | Cobranza | tabla candidata: credit_accounts |
 | INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
 | INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |
 | INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |

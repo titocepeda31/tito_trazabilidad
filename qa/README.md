@@ -24,10 +24,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [bank_card_settlements](tablas/bank_card_settlements.md) — 4 candidatos
 - [bank_reconciliation_matches](tablas/bank_reconciliation_matches.md) — 13 candidatos
 - [bank_statement_entries](tablas/bank_statement_entries.md) — 17 candidatos
-- [bank_transfer_allocations](tablas/bank_transfer_allocations.md) — 18 candidatos
+- [bank_transfer_allocations](tablas/bank_transfer_allocations.md) — 19 candidatos
 - [bank_transfer_batches](tablas/bank_transfer_batches.md) — 0 candidatos; sin cobertura detectada
-- [bank_transfer_receipts](tablas/bank_transfer_receipts.md) — 22 candidatos
-- [bank_transfer_sale_references](tablas/bank_transfer_sale_references.md) — 13 candidatos
+- [bank_transfer_receipts](tablas/bank_transfer_receipts.md) — 23 candidatos
+- [bank_transfer_sale_references](tablas/bank_transfer_sale_references.md) — 14 candidatos
 - [branch_warehouses](tablas/branch_warehouses.md) — 0 candidatos; sin cobertura detectada
 - [branches](tablas/branches.md) — 15 candidatos
 - [brands](tablas/brands.md) — 0 candidatos; sin cobertura detectada
@@ -35,7 +35,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [business_access_state](tablas/business_access_state.md) — 6 candidatos
 - [business_currency_settings](tablas/business_currency_settings.md) — 19 candidatos
 - [business_profiles](tablas/business_profiles.md) — 10 candidatos
-- [business_uf_rates](tablas/business_uf_rates.md) — 29 candidatos
+- [business_uf_rates](tablas/business_uf_rates.md) — 30 candidatos
 - [businesses](tablas/businesses.md) — 57 candidatos
 - [cash_drawer_fund_history](tablas/cash_drawer_fund_history.md) — 0 candidatos; sin cobertura detectada
 - [cash_drawers](tablas/cash_drawers.md) — 13 candidatos
@@ -45,23 +45,23 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [cash_sessions](tablas/cash_sessions.md) — 20 candidatos
 - [client_import_batches](tablas/client_import_batches.md) — 0 candidatos; sin cobertura detectada
 - [company_mail_settings](tablas/company_mail_settings.md) — 1 candidatos
-- [credit_accounts](tablas/credit_accounts.md) — 24 candidatos
+- [credit_accounts](tablas/credit_accounts.md) — 25 candidatos
 - [credit_adjustment_items](tablas/credit_adjustment_items.md) — 0 candidatos; sin cobertura detectada
-- [credit_adjustments](tablas/credit_adjustments.md) — 14 candidatos
+- [credit_adjustments](tablas/credit_adjustments.md) — 15 candidatos
 - [credit_cheque_collections](tablas/credit_cheque_collections.md) — 17 candidatos
 - [credit_cheque_events](tablas/credit_cheque_events.md) — 0 candidatos; sin cobertura detectada
 - [credit_cheques](tablas/credit_cheques.md) — 0 candidatos; sin cobertura detectada
-- [credit_initial_payment_lines](tablas/credit_initial_payment_lines.md) — 9 candidatos
-- [credit_installment_plans](tablas/credit_installment_plans.md) — 14 candidatos
-- [credit_payments](tablas/credit_payments.md) — 28 candidatos
+- [credit_initial_payment_lines](tablas/credit_initial_payment_lines.md) — 10 candidatos
+- [credit_installment_plans](tablas/credit_installment_plans.md) — 15 candidatos
+- [credit_payments](tablas/credit_payments.md) — 29 candidatos
 - [credit_refund_payment_links](tablas/credit_refund_payment_links.md) — 0 candidatos; sin cobertura detectada
-- [credit_refunds](tablas/credit_refunds.md) — 14 candidatos
+- [credit_refunds](tablas/credit_refunds.md) — 15 candidatos
 - [credit_sale_approvals](tablas/credit_sale_approvals.md) — 5 candidatos
-- [credit_uf_accounts](tablas/credit_uf_accounts.md) — 14 candidatos
-- [credit_uf_payment_snapshots](tablas/credit_uf_payment_snapshots.md) — 9 candidatos
+- [credit_uf_accounts](tablas/credit_uf_accounts.md) — 15 candidatos
+- [credit_uf_payment_snapshots](tablas/credit_uf_payment_snapshots.md) — 10 candidatos
 - [customer_return_assessments](tablas/customer_return_assessments.md) — 0 candidatos; sin cobertura detectada
 - [customer_return_items](tablas/customer_return_items.md) — 0 candidatos; sin cobertura detectada
-- [customer_returns](tablas/customer_returns.md) — 24 candidatos
+- [customer_returns](tablas/customer_returns.md) — 25 candidatos
 - [discount_authorization_failures](tablas/discount_authorization_failures.md) — 0 candidatos; sin cobertura detectada
 - [dte_attempt_reviews](tablas/dte_attempt_reviews.md) — 0 candidatos; sin cobertura detectada
 - [dte_card_sale_evidence](tablas/dte_card_sale_evidence.md) — 5 candidatos
@@ -103,7 +103,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [dte_tax_reviews](tablas/dte_tax_reviews.md) — 5 candidatos
 - [goods_receipt_items](tablas/goods_receipt_items.md) — 5 candidatos
 - [goods_receipts](tablas/goods_receipts.md) — 5 candidatos
-- [habitual_clients](tablas/habitual_clients.md) — 33 candidatos
+- [habitual_clients](tablas/habitual_clients.md) — 34 candidatos
 - [manufacturers](tablas/manufacturers.md) — 13 candidatos
 - [monthly_collection_closures](tablas/monthly_collection_closures.md) — 0 candidatos; sin cobertura detectada
 - [monthly_collection_reopenings](tablas/monthly_collection_reopenings.md) — 0 candidatos; sin cobertura detectada
@@ -130,7 +130,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [products](tablas/products.md) — 42 candidatos
 - [qa_incident_events](tablas/qa_incident_events.md) — 0 candidatos; sin cobertura detectada
 - [qa_incidents](tablas/qa_incidents.md) — 0 candidatos; sin cobertura detectada
-- [quote_advance_movements](tablas/quote_advance_movements.md) — 22 candidatos
+- [quote_advance_movements](tablas/quote_advance_movements.md) — 23 candidatos
 - [quote_advance_uf_snapshots](tablas/quote_advance_uf_snapshots.md) — 0 candidatos; sin cobertura detectada
 - [quote_commercial_versions](tablas/quote_commercial_versions.md) — 6 candidatos
 - [quote_dispatches](tablas/quote_dispatches.md) — 5 candidatos
@@ -154,11 +154,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [sale_commission_snapshots](tablas/sale_commission_snapshots.md) — 11 candidatos
 - [sale_discount_approvals](tablas/sale_discount_approvals.md) — 5 candidatos
 - [sale_items](tablas/sale_items.md) — 24 candidatos
-- [sale_payment_lines](tablas/sale_payment_lines.md) — 24 candidatos
+- [sale_payment_lines](tablas/sale_payment_lines.md) — 25 candidatos
 - [sale_point_snapshots](tablas/sale_point_snapshots.md) — 10 candidatos
 - [sale_refund_lines](tablas/sale_refund_lines.md) — 8 candidatos
 - [sale_warranty_coverages](tablas/sale_warranty_coverages.md) — 18 candidatos
-- [sales](tablas/sales.md) — 39 candidatos
+- [sales](tablas/sales.md) — 40 candidatos
 - [sales_point_events](tablas/sales_point_events.md) — 0 candidatos; sin cobertura detectada
 - [sales_point_terminals](tablas/sales_point_terminals.md) — 9 candidatos
 - [sales_points](tablas/sales_points.md) — 9 candidatos
@@ -181,7 +181,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [suppliers](tablas/suppliers.md) — 5 candidatos
 - [trim](tablas/trim.md) — 5 candidatos
 - [unit_warranties](tablas/unit_warranties.md) — 13 candidatos
-- [users](tablas/users.md) — 40 candidatos
+- [users](tablas/users.md) — 41 candidatos
 - [warehouse_adjustments](tablas/warehouse_adjustments.md) — 0 candidatos; sin cobertura detectada
 - [warehouse_stocks](tablas/warehouse_stocks.md) — 25 candidatos
 - [warehouse_transfer_items](tablas/warehouse_transfer_items.md) — 4 candidatos
@@ -209,13 +209,13 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/advance_reversals.php](archivos/backend/private/advance_reversals.php.md) — 46 candidatos
 - [backend/private/advance_warranties.php](archivos/backend/private/advance_warranties.php.md) — 19 candidatos
 - [backend/private/bank_card_settlements.php](archivos/backend/private/bank_card_settlements.php.md) — 4 candidatos
-- [backend/private/bank_reconciliation.php](archivos/backend/private/bank_reconciliation.php.md) — 31 candidatos
+- [backend/private/bank_reconciliation.php](archivos/backend/private/bank_reconciliation.php.md) — 32 candidatos
 - [backend/private/bank_statement_import.php](archivos/backend/private/bank_statement_import.php.md) — 4 candidatos
 - [backend/private/bank_transfer_allocations.php](archivos/backend/private/bank_transfer_allocations.php.md) — 0 candidatos; sin cobertura detectada
-- [backend/private/bank_transfers.php](archivos/backend/private/bank_transfers.php.md) — 29 candidatos
+- [backend/private/bank_transfers.php](archivos/backend/private/bank_transfers.php.md) — 30 candidatos
 - [backend/private/bootstrap.php](archivos/backend/private/bootstrap.php.md) — 23 candidatos
 - [backend/private/cash_register.php](archivos/backend/private/cash_register.php.md) — 34 candidatos
-- [backend/private/catalog_maintenance.php](archivos/backend/private/catalog_maintenance.php.md) — 36 candidatos
+- [backend/private/catalog_maintenance.php](archivos/backend/private/catalog_maintenance.php.md) — 37 candidatos
 - [backend/private/client_commercial_summary.php](archivos/backend/private/client_commercial_summary.php.md) — 25 candidatos
 - [backend/private/client_debt_history.php](archivos/backend/private/client_debt_history.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/client_import.php](archivos/backend/private/client_import.php.md) — 8 candidatos
@@ -224,33 +224,33 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/company_mail.php](archivos/backend/private/company_mail.php.md) — 1 candidatos
 - [backend/private/credit_alerts.php](archivos/backend/private/credit_alerts.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/credit_approvals.php](archivos/backend/private/credit_approvals.php.md) — 12 candidatos
-- [backend/private/credit_cheque_collections.php](archivos/backend/private/credit_cheque_collections.php.md) — 9 candidatos
-- [backend/private/credit_cheques.php](archivos/backend/private/credit_cheques.php.md) — 20 candidatos
-- [backend/private/credit_installments.php](archivos/backend/private/credit_installments.php.md) — 14 candidatos
-- [backend/private/credit_mixed_initial.php](archivos/backend/private/credit_mixed_initial.php.md) — 14 candidatos
-- [backend/private/credit_operations.php](archivos/backend/private/credit_operations.php.md) — 48 candidatos
-- [backend/private/credit_refund_allocations.php](archivos/backend/private/credit_refund_allocations.php.md) — 9 candidatos
+- [backend/private/credit_cheque_collections.php](archivos/backend/private/credit_cheque_collections.php.md) — 10 candidatos
+- [backend/private/credit_cheques.php](archivos/backend/private/credit_cheques.php.md) — 21 candidatos
+- [backend/private/credit_installments.php](archivos/backend/private/credit_installments.php.md) — 15 candidatos
+- [backend/private/credit_mixed_initial.php](archivos/backend/private/credit_mixed_initial.php.md) — 15 candidatos
+- [backend/private/credit_operations.php](archivos/backend/private/credit_operations.php.md) — 49 candidatos
+- [backend/private/credit_refund_allocations.php](archivos/backend/private/credit_refund_allocations.php.md) — 10 candidatos
 - [backend/private/credit_sale_documents.php](archivos/backend/private/credit_sale_documents.php.md) — 12 candidatos
-- [backend/private/credit_uf.php](archivos/backend/private/credit_uf.php.md) — 20 candidatos
-- [backend/private/currency_units.php](archivos/backend/private/currency_units.php.md) — 24 candidatos
-- [backend/private/customer_returns.php](archivos/backend/private/customer_returns.php.md) — 43 candidatos
+- [backend/private/credit_uf.php](archivos/backend/private/credit_uf.php.md) — 21 candidatos
+- [backend/private/currency_units.php](archivos/backend/private/currency_units.php.md) — 25 candidatos
+- [backend/private/customer_returns.php](archivos/backend/private/customer_returns.php.md) — 44 candidatos
 - [backend/private/dashboard_operations.php](archivos/backend/private/dashboard_operations.php.md) — 50 candidatos
-- [backend/private/dashboard_profit.php](archivos/backend/private/dashboard_profit.php.md) — 26 candidatos
+- [backend/private/dashboard_profit.php](archivos/backend/private/dashboard_profit.php.md) — 27 candidatos
 - [backend/private/delegated_permissions.php](archivos/backend/private/delegated_permissions.php.md) — 26 candidatos
 - [backend/private/direct_commercial_sales.php](archivos/backend/private/direct_commercial_sales.php.md) — 9 candidatos
 - [backend/private/discount_approvals.php](archivos/backend/private/discount_approvals.php.md) — 35 candidatos
-- [backend/private/dte.php](archivos/backend/private/dte.php.md) — 47 candidatos
+- [backend/private/dte.php](archivos/backend/private/dte.php.md) — 48 candidatos
 - [backend/private/dte_attempt_history.php](archivos/backend/private/dte_attempt_history.php.md) — 5 candidatos
 - [backend/private/dte_attempt_reviews.php](archivos/backend/private/dte_attempt_reviews.php.md) — 0 candidatos; sin cobertura detectada
-- [backend/private/dte_card_policy.php](archivos/backend/private/dte_card_policy.php.md) — 23 candidatos
+- [backend/private/dte_card_policy.php](archivos/backend/private/dte_card_policy.php.md) — 24 candidatos
 - [backend/private/dte_commercial_emission.php](archivos/backend/private/dte_commercial_emission.php.md) — 19 candidatos
 - [backend/private/dte_commercial_files.php](archivos/backend/private/dte_commercial_files.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_commercial_mail.php](archivos/backend/private/dte_commercial_mail.php.md) — 26 candidatos
 - [backend/private/dte_commercial_reconciliation.php](archivos/backend/private/dte_commercial_reconciliation.php.md) — 7 candidatos
 - [backend/private/dte_commercial_recovery.php](archivos/backend/private/dte_commercial_recovery.php.md) — 6 candidatos
-- [backend/private/dte_credit_notes.php](archivos/backend/private/dte_credit_notes.php.md) — 16 candidatos
-- [backend/private/dte_debit_notes.php](archivos/backend/private/dte_debit_notes.php.md) — 22 candidatos
-- [backend/private/dte_dispatch_guides.php](archivos/backend/private/dte_dispatch_guides.php.md) — 48 candidatos
+- [backend/private/dte_credit_notes.php](archivos/backend/private/dte_credit_notes.php.md) — 17 candidatos
+- [backend/private/dte_debit_notes.php](archivos/backend/private/dte_debit_notes.php.md) — 23 candidatos
+- [backend/private/dte_dispatch_guides.php](archivos/backend/private/dte_dispatch_guides.php.md) — 49 candidatos
 - [backend/private/dte_external_credit_notes.php](archivos/backend/private/dte_external_credit_notes.php.md) — 4 candidatos
 - [backend/private/dte_guide_emission.php](archivos/backend/private/dte_guide_emission.php.md) — 11 candidatos
 - [backend/private/dte_guide_reconciliation.php](archivos/backend/private/dte_guide_reconciliation.php.md) — 10 candidatos
@@ -261,34 +261,34 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/dte_nc_emission.php](archivos/backend/private/dte_nc_emission.php.md) — 9 candidatos
 - [backend/private/dte_nc_reconciliation.php](archivos/backend/private/dte_nc_reconciliation.php.md) — 4 candidatos
 - [backend/private/dte_nc_recovery.php](archivos/backend/private/dte_nc_recovery.php.md) — 0 candidatos; sin cobertura detectada
-- [backend/private/dte_nd_emission.php](archivos/backend/private/dte_nd_emission.php.md) — 27 candidatos
+- [backend/private/dte_nd_emission.php](archivos/backend/private/dte_nd_emission.php.md) — 28 candidatos
 - [backend/private/dte_nd_reconciliation.php](archivos/backend/private/dte_nd_reconciliation.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_nd_recovery.php](archivos/backend/private/dte_nd_recovery.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_original_verifications.php](archivos/backend/private/dte_original_verifications.php.md) — 6 candidatos
 - [backend/private/dte_originals.php](archivos/backend/private/dte_originals.php.md) — 6 candidatos
 - [backend/private/dte_provider_preview.php](archivos/backend/private/dte_provider_preview.php.md) — 5 candidatos
-- [backend/private/dte_registry.php](archivos/backend/private/dte_registry.php.md) — 23 candidatos
+- [backend/private/dte_registry.php](archivos/backend/private/dte_registry.php.md) — 24 candidatos
 - [backend/private/dte_retry_requests.php](archivos/backend/private/dte_retry_requests.php.md) — 0 candidatos; sin cobertura detectada
-- [backend/private/dte_return_credit.php](archivos/backend/private/dte_return_credit.php.md) — 11 candidatos
+- [backend/private/dte_return_credit.php](archivos/backend/private/dte_return_credit.php.md) — 12 candidatos
 - [backend/private/dte_review_associations.php](archivos/backend/private/dte_review_associations.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_review_folio_checks.php](archivos/backend/private/dte_review_folio_checks.php.md) — 6 candidatos
-- [backend/private/dte_sale_issue.php](archivos/backend/private/dte_sale_issue.php.md) — 23 candidatos
-- [backend/private/dte_sale_test.php](archivos/backend/private/dte_sale_test.php.md) — 36 candidatos
+- [backend/private/dte_sale_issue.php](archivos/backend/private/dte_sale_issue.php.md) — 24 candidatos
+- [backend/private/dte_sale_test.php](archivos/backend/private/dte_sale_test.php.md) — 37 candidatos
 - [backend/private/dte_sandbox.php](archivos/backend/private/dte_sandbox.php.md) — 1 candidatos
 - [backend/private/dte_sandbox_files.php](archivos/backend/private/dte_sandbox_files.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_sandbox_mail.php](archivos/backend/private/dte_sandbox_mail.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_sandbox_recovery.php](archivos/backend/private/dte_sandbox_recovery.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/dte_tax.php](archivos/backend/private/dte_tax.php.md) — 24 candidatos
 - [backend/private/financial_movements.php](archivos/backend/private/financial_movements.php.md) — 11 candidatos
-- [backend/private/habitual_credit.php](archivos/backend/private/habitual_credit.php.md) — 62 candidatos
+- [backend/private/habitual_credit.php](archivos/backend/private/habitual_credit.php.md) — 63 candidatos
 - [backend/private/http.php](archivos/backend/private/http.php.md) — 1 candidatos
 - [backend/private/import_products.php](archivos/backend/private/import_products.php.md) — 20 candidatos
 - [backend/private/inventory_reports.php](archivos/backend/private/inventory_reports.php.md) — 35 candidatos
 - [backend/private/management_dashboard.php](archivos/backend/private/management_dashboard.php.md) — 43 candidatos
-- [backend/private/mixed_payments.php](archivos/backend/private/mixed_payments.php.md) — 30 candidatos
-- [backend/private/mixed_refunds.php](archivos/backend/private/mixed_refunds.php.md) — 8 candidatos
+- [backend/private/mixed_payments.php](archivos/backend/private/mixed_payments.php.md) — 31 candidatos
+- [backend/private/mixed_refunds.php](archivos/backend/private/mixed_refunds.php.md) — 9 candidatos
 - [backend/private/monthly_closures.php](archivos/backend/private/monthly_closures.php.md) — 7 candidatos
-- [backend/private/monthly_collections.php](archivos/backend/private/monthly_collections.php.md) — 29 candidatos
+- [backend/private/monthly_collections.php](archivos/backend/private/monthly_collections.php.md) — 30 candidatos
 - [backend/private/onesignal_push.php](archivos/backend/private/onesignal_push.php.md) — 7 candidatos
 - [backend/private/organization.php](archivos/backend/private/organization.php.md) — 7 candidatos
 - [backend/private/origin_catalog.php](archivos/backend/private/origin_catalog.php.md) — 47 candidatos
@@ -301,13 +301,13 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/product_labels.php](archivos/backend/private/product_labels.php.md) — 24 candidatos
 - [backend/private/product_price_drafts.php](archivos/backend/private/product_price_drafts.php.md) — 19 candidatos
 - [backend/private/qa_incidents.php](archivos/backend/private/qa_incidents.php.md) — 7 candidatos
-- [backend/private/quote_advance_uf.php](archivos/backend/private/quote_advance_uf.php.md) — 4 candidatos
+- [backend/private/quote_advance_uf.php](archivos/backend/private/quote_advance_uf.php.md) — 5 candidatos
 - [backend/private/quote_commercial.php](archivos/backend/private/quote_commercial.php.md) — 29 candidatos
 - [backend/private/quote_mail.php](archivos/backend/private/quote_mail.php.md) — 10 candidatos
 - [backend/private/quote_manual_agenda.php](archivos/backend/private/quote_manual_agenda.php.md) — 15 candidatos
 - [backend/private/quote_presentation.php](archivos/backend/private/quote_presentation.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/quote_sale_commercial.php](archivos/backend/private/quote_sale_commercial.php.md) — 4 candidatos
-- [backend/private/quotes.php](archivos/backend/private/quotes.php.md) — 54 candidatos
+- [backend/private/quotes.php](archivos/backend/private/quotes.php.md) — 55 candidatos
 - [backend/private/receipt_costs.php](archivos/backend/private/receipt_costs.php.md) — 5 candidatos
 - [backend/private/receipt_xml.php](archivos/backend/private/receipt_xml.php.md) — 24 candidatos
 - [backend/private/receipts.php](archivos/backend/private/receipts.php.md) — 31 candidatos
@@ -316,7 +316,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/reservations.php](archivos/backend/private/reservations.php.md) — 30 candidatos
 - [backend/private/return_approval_policy.php](archivos/backend/private/return_approval_policy.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/return_authorizations.php](archivos/backend/private/return_authorizations.php.md) — 25 candidatos
-- [backend/private/sales_history.php](archivos/backend/private/sales_history.php.md) — 31 candidatos
+- [backend/private/sales_history.php](archivos/backend/private/sales_history.php.md) — 32 candidatos
 - [backend/private/sales_points.php](archivos/backend/private/sales_points.php.md) — 13 candidatos
 - [backend/private/serial_opening.php](archivos/backend/private/serial_opening.php.md) — 28 candidatos
 - [backend/private/serials.php](archivos/backend/private/serials.php.md) — 39 candidatos
@@ -327,8 +327,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/user_identity.php](archivos/backend/private/user_identity.php.md) — 1 candidatos
 - [backend/private/users_sales.php](archivos/backend/private/users_sales.php.md) — 45 candidatos
 - [backend/private/warehouses.php](archivos/backend/private/warehouses.php.md) — 47 candidatos
-- [backend/private/warranties.php](archivos/backend/private/warranties.php.md) — 44 candidatos
-- [backend/public/index.php](archivos/backend/public/index.php.md) — 40 candidatos
+- [backend/private/warranties.php](archivos/backend/private/warranties.php.md) — 45 candidatos
+- [backend/public/index.php](archivos/backend/public/index.php.md) — 41 candidatos
 - [backend/tests/cash_blind_close_test.php](archivos/backend/tests/cash_blind_close_test.php.md) — 6 candidatos
 - [backend/tests/dte_guide_logistics_test.php](archivos/backend/tests/dte_guide_logistics_test.php.md) — 1 candidatos
 - [backend/tests/dte_lab_preflight_test.php](archivos/backend/tests/dte_lab_preflight_test.php.md) — 1 candidatos
@@ -359,7 +359,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/022_reservation_expiry.sql](archivos/database/022_reservation_expiry.sql.md) — 9 candidatos
 - [database/023_quote_followups.sql](archivos/database/023_quote_followups.sql.md) — 2 candidatos
 - [database/024_credit_serial_reversals.sql](archivos/database/024_credit_serial_reversals.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/025_quote_advances.sql](archivos/database/025_quote_advances.sql.md) — 19 candidatos
+- [database/025_quote_advances.sql](archivos/database/025_quote_advances.sql.md) — 20 candidatos
 - [database/026_service_cases.sql](archivos/database/026_service_cases.sql.md) — 4 candidatos
 - [database/027_warranty_coverages.sql](archivos/database/027_warranty_coverages.sql.md) — 4 candidatos
 - [database/028_warranty_review_suspensions.sql](archivos/database/028_warranty_review_suspensions.sql.md) — 4 candidatos
@@ -426,14 +426,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [database/090_supplier_contacts.sql](archivos/database/090_supplier_contacts.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/091_credit_installment_plans.sql](archivos/database/091_credit_installment_plans.sql.md) — 4 candidatos
 - [database/092_credit_sale_approvals.sql](archivos/database/092_credit_sale_approvals.sql.md) — 2 candidatos
-- [database/093_sale_payment_lines.sql](archivos/database/093_sale_payment_lines.sql.md) — 2 candidatos
+- [database/093_sale_payment_lines.sql](archivos/database/093_sale_payment_lines.sql.md) — 3 candidatos
 - [database/094_mixed_payment_bank_sources.sql](archivos/database/094_mixed_payment_bank_sources.sql.md) — 4 candidatos
 - [database/095_mixed_sale_refund_lines.sql](archivos/database/095_mixed_sale_refund_lines.sql.md) — 8 candidatos
 - [database/096_credit_initial_payment_lines.sql](archivos/database/096_credit_initial_payment_lines.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/097_credit_refund_payment_links.sql](archivos/database/097_credit_refund_payment_links.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/098_credit_cheques.sql](archivos/database/098_credit_cheques.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/099_credit_cheque_collections.sql](archivos/database/099_credit_cheque_collections.sql.md) — 0 candidatos; sin cobertura detectada
-- [database/100_bank_transfer_receipts.sql](archivos/database/100_bank_transfer_receipts.sql.md) — 8 candidatos
+- [database/100_bank_transfer_receipts.sql](archivos/database/100_bank_transfer_receipts.sql.md) — 9 candidatos
 - [database/101_advance_dispatches.sql](archivos/database/101_advance_dispatches.sql.md) — 1 candidatos
 - [database/102_advance_dispatch_warranties.sql](archivos/database/102_advance_dispatch_warranties.sql.md) — 0 candidatos; sin cobertura detectada
 - [database/103_advance_reversal_plans.sql](archivos/database/103_advance_reversal_plans.sql.md) — 0 candidatos; sin cobertura detectada
@@ -473,7 +473,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/ClientCommercialSummary.jsx](archivos/src/ClientCommercialSummary.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/ClientHistoryPanel.jsx](archivos/src/ClientHistoryPanel.jsx.md) — 12 candidatos
 - [src/ClientImportPanel.jsx](archivos/src/ClientImportPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/ClientReceivablePanel.jsx](archivos/src/ClientReceivablePanel.jsx.md) — 0 candidatos; sin cobertura detectada
+- [src/ClientReceivablePanel.jsx](archivos/src/ClientReceivablePanel.jsx.md) — 1 candidatos
 - [src/ClientsPanel.jsx](archivos/src/ClientsPanel.jsx.md) — 32 candidatos
 - [src/CommercialClientsPanel.jsx](archivos/src/CommercialClientsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CommercialPriceFields.jsx](archivos/src/CommercialPriceFields.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -633,6 +633,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/receiptCosts.js](archivos/src/receiptCosts.js.md) — 1 candidatos
 - [src/receiptHistoryFilters.js](archivos/src/receiptHistoryFilters.js.md) — 7 candidatos
 - [src/receipts.jsx](archivos/src/receipts.jsx.md) — 35 candidatos
+- [src/receivable-layout.css](archivos/src/receivable-layout.css.md) — 0 candidatos; sin cobertura detectada
 - [src/remoteApprovalPagination.js](archivos/src/remoteApprovalPagination.js.md) — 0 candidatos; sin cobertura detectada
 - [src/remoteAutoSale.js](archivos/src/remoteAutoSale.js.md) — 0 candidatos; sin cobertura detectada
 - [src/remoteSaleQueue.js](archivos/src/remoteSaleQueue.js.md) — 0 candidatos; sin cobertura detectada
@@ -670,12 +671,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/qa/financial-movements.sh](archivos/tests/qa/financial-movements.sh.md) — 6 candidatos
 - [tests/qa/manual-agenda.sh](archivos/tests/qa/manual-agenda.sh.md) — 1 candidatos
 - [tests/qa/products-prices.sh](archivos/tests/qa/products-prices.sh.md) — 2 candidatos
+- [tests/qa/qa01-references.sh](archivos/tests/qa/qa01-references.sh.md) — 1 candidatos
 - [tests/qa/quote-agenda.sh](archivos/tests/qa/quote-agenda.sh.md) — 1 candidatos
 - [tests/qa/quote-card.sh](archivos/tests/qa/quote-card.sh.md) — 1 candidatos
 - [tests/qa/quote-history.sh](archivos/tests/qa/quote-history.sh.md) — 1 candidatos
 - [tests/qa/quote-mail.sh](archivos/tests/qa/quote-mail.sh.md) — 1 candidatos
 - [tests/qa/quote-payments.sh](archivos/tests/qa/quote-payments.sh.md) — 1 candidatos
 - [tests/qa/receipt-costs.sh](archivos/tests/qa/receipt-costs.sh.md) — 1 candidatos
+- [tests/qa/receivable-references.sh](archivos/tests/qa/receivable-references.sh.md) — 1 candidatos
 - [tests/qa/return-authorizations.sh](archivos/tests/qa/return-authorizations.sh.md) — 1 candidatos
 - [tests/qa/sales-history-policy.php](archivos/tests/qa/sales-history-policy.php.md) — 1 candidatos
 - [tests/qa/sales-history.sh](archivos/tests/qa/sales-history.sh.md) — 1 candidatos
@@ -685,6 +688,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 6 candidatos
 - [tests/receiptCosts.test.js](archivos/tests/receiptCosts.test.js.md) — 1 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos
+- [tests/receivableReferences.browser.mjs](archivos/tests/receivableReferences.browser.mjs.md) — 1 candidatos
 - [tests/saleHistory.test.js](archivos/tests/saleHistory.test.js.md) — 1 candidatos
 - [tests/userIdentity.browser.mjs](archivos/tests/userIdentity.browser.mjs.md) — 1 candidatos
 - [tests/userIdentity.http.mjs](archivos/tests/userIdentity.http.mjs.md) — 1 candidatos
@@ -700,17 +704,17 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/advance-dispatches](procesos/advance_dispatches-get-dte-advance-dispatches-231.md) — 1 candidatos
 - [GET /sales/advance-settings](procesos/advance_reservations-get-sales-advance-settings-133.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/advance-reversals/settings](procesos/advance_reversals-get-dte-advance-reversals-settings-263.md) — 0 candidatos; sin cobertura detectada
-- [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — 31 candidatos
+- [POST /reports/bank-reconciliation/card-settlement](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md) — 32 candidatos
 - [POST /reports/bank-reconciliation/card-settlement-reverse](procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-reverse-55.md) — 4 candidatos
-- [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md) — 31 candidatos
+- [GET /reports/bank-reconciliation](procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md) — 32 candidatos
 - [POST /reports/bank-reconciliation/entries](procesos/bank_reconciliation-post-reports-bank-reconciliation-entries-122.md) — 4 candidatos
-- [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md) — 31 candidatos
+- [POST /reports/bank-reconciliation/match](procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md) — 32 candidatos
 - [POST /reports/bank-reconciliation/reverse](procesos/bank_reconciliation-post-reports-bank-reconciliation-reverse-151.md) — 4 candidatos
-- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-191.md) — 9 candidatos
+- [GET /credit/bank-transfers](procesos/bank_transfers-get-credit-bank-transfers-191.md) — 10 candidatos
 - [GET /sales/bank-transfer-settings](procesos/bank_transfers-get-sales-bank-transfer-settings-175.md) — 0 candidatos; sin cobertura detectada
-- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-234.md) — 29 candidatos
-- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-208.md) — 27 candidatos
-- [GET /cash/current](procesos/cash_register-get-cash-current-242.md) — 43 candidatos
+- [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-234.md) — 30 candidatos
+- [POST /credit/bank-transfers/preview](procesos/bank_transfers-post-credit-bank-transfers-preview-208.md) — 28 candidatos
+- [GET /cash/current](procesos/cash_register-get-cash-current-242.md) — 44 candidatos
 - [GET /cash/drawers](procesos/cash_register-get-cash-drawers-282.md) — 12 candidatos
 - [GET /cash/fund-discrepancies](procesos/cash_register-get-cash-fund-discrepancies-415.md) — 17 candidatos
 - [GET /cash/history](procesos/cash_register-get-cash-history-258.md) — 19 candidatos
@@ -731,10 +735,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /credit/approvals/mine/{rid}](procesos/credit_approvals-get-credit-approvals-mine-rid-39.md) — 9 candidatos
 - [POST /credit/approvals/mine/{rid}/cancel](procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md) — 9 candidatos
 - [GET /credit/cheques](procesos/credit_cheques-get-credit-cheques-44.md) — 0 candidatos; sin cobertura detectada
-- [POST /credit/cheques](procesos/credit_cheques-post-credit-cheques-63.md) — 22 candidatos
-- [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-239.md) — 8 candidatos
+- [POST /credit/cheques](procesos/credit_cheques-post-credit-cheques-63.md) — 23 candidatos
+- [GET /credit/adjustments](procesos/credit_operations-get-credit-adjustments-239.md) — 9 candidatos
 - [GET /reports/financial-movements](procesos/credit_operations-get-reports-financial-movements-257.md) — 17 candidatos
-- [GET /reports/financial-summary](procesos/credit_operations-get-reports-financial-summary-245.md) — 34 candidatos
+- [GET /reports/financial-summary](procesos/credit_operations-get-reports-financial-summary-245.md) — 35 candidatos
 - [GET /credit/uf/status](procesos/credit_uf-get-credit-uf-status-137.md) — 0 candidatos; sin cobertura detectada
 - [GET /currency/settings](procesos/currency_units-get-currency-settings-33.md) — 0 candidatos; sin cobertura detectada
 - [GET /currency/uf](procesos/currency_units-get-currency-uf-43.md) — 0 candidatos; sin cobertura detectada
@@ -746,7 +750,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /currency/uf/sync-range](procesos/currency_units-post-currency-uf-sync-range-51.md) — 0 candidatos; sin cobertura detectada
 - [GET /returns](procesos/customer_returns-get-returns-13.md) — 13 candidatos
 - [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-21.md) — 7 candidatos
-- [GET /returns/search](procesos/customer_returns-get-returns-search-83.md) — 32 candidatos
+- [GET /returns/search](procesos/customer_returns-get-returns-search-83.md) — 33 candidatos
 - [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — 8 candidatos
 - [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — 7 candidatos
 - [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — 8 candidatos
@@ -757,7 +761,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/config](procesos/dte-get-dte-config-155.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/documents](procesos/dte-get-dte-documents-179.md) — 19 candidatos
 - [POST /dte/config](procesos/dte-post-dte-config-158.md) — 0 candidatos; sin cobertura detectada
-- [POST /dte/documents](procesos/dte-post-dte-documents-189.md) — 59 candidatos
+- [POST /dte/documents](procesos/dte-post-dte-documents-189.md) — 60 candidatos
 - [POST /dte/sandbox/check](procesos/dte-post-dte-sandbox-check-175.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/reviews](procesos/dte_attempt_reviews-get-dte-reviews-52.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/payment-policy](procesos/dte_card_policy-get-dte-payment-policy-51.md) — 0 candidatos; sin cobertura detectada
@@ -770,38 +774,38 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /dte/sandbox/lookup](procesos/dte_lookup-get-dte-sandbox-lookup-63.md) — 0 candidatos; sin cobertura detectada
 - [GET /dte/originals](procesos/dte_originals-get-dte-originals-110.md) — 6 candidatos
 - [GET /dte/registry](procesos/dte_registry-get-dte-registry-137.md) — 0 candidatos; sin cobertura detectada
-- [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — 23 candidatos
+- [GET /dte/sales-review](procesos/dte_registry-get-dte-sales-review-133.md) — 24 candidatos
 - [GET /dte/sale-test](procesos/dte_sale_test-get-dte-sale-test-183.md) — 1 candidatos
 - [GET /dte/sandbox/attempts](procesos/dte_sandbox-get-dte-sandbox-attempts-75.md) — 0 candidatos; sin cobertura detectada
 - [POST /dte/sandbox/attempts](procesos/dte_sandbox-post-dte-sandbox-attempts-80.md) — 1 candidatos
 - [GET /dte/tax/products](procesos/dte_tax-get-dte-tax-products-107.md) — 19 candidatos
 - [POST /dte/tax/products](procesos/dte_tax-post-dte-tax-products-114.md) — 19 candidatos
-- [GET /clients](procesos/habitual_credit-get-clients-214.md) — 18 candidatos
-- [GET /clients/commercial](procesos/habitual_credit-get-clients-commercial-108.md) — 18 candidatos
-- [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-251.md) — 18 candidatos
+- [GET /clients](procesos/habitual_credit-get-clients-214.md) — 19 candidatos
+- [GET /clients/commercial](procesos/habitual_credit-get-clients-commercial-108.md) — 19 candidatos
+- [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-251.md) — 19 candidatos
 - [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-274.md) — 7 candidatos
 - [POST /clients](procesos/habitual_credit-post-clients-224.md) — 2 candidatos
 - [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-196.md) — 2 candidatos
-- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-277.md) — 78 candidatos
+- [POST /credit/sales](procesos/habitual_credit-post-credit-sales-277.md) — 79 candidatos
 - [GET /health](procesos/index-get-health-171.md) — 0 candidatos; sin cobertura detectada
 - [GET /me](procesos/index-get-me-219.md) — 1 candidatos
 - [GET /products](procesos/index-get-products-228.md) — 19 candidatos
 - [GET /sales](procesos/index-get-sales-294.md) — 21 candidatos
-- [GET /sales/last-current](procesos/index-get-sales-last-current-287.md) — 22 candidatos
+- [GET /sales/last-current](procesos/index-get-sales-last-current-287.md) — 23 candidatos
 - [POST /auth/login](procesos/index-post-auth-login-176.md) — 6 candidatos
 - [POST /auth/logout](procesos/index-post-auth-logout-222.md) — 6 candidatos
 - [POST /products](procesos/index-post-products-248.md) — 28 candidatos
 - [POST /products/import](procesos/index-post-products-import-241.md) — 24 candidatos
-- [POST /sales](procesos/index-post-sales-316.md) — 75 candidatos
+- [POST /sales](procesos/index-post-sales-316.md) — 76 candidatos
 - [POST /stock/adjust](procesos/index-post-stock-adjust-512.md) — 24 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — 26 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — 19 candidatos
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — 26 candidatos
-- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — 18 candidatos
-- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — 61 candidatos
-- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — 58 candidatos
+- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — 19 candidatos
+- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — 62 candidatos
+- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — 59 candidatos
 - [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-126.md) — 15 candidatos
-- [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — 35 candidatos
+- [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — 36 candidatos
 - [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — 7 candidatos
 - [GET /reports/monthly-collections](procesos/monthly_collections-get-reports-monthly-collections-134.md) — 7 candidatos
 - [POST /account/push-subscriptions/register](procesos/onesignal_push-post-account-push-subscriptions-register-78.md) — 0 candidatos; sin cobertura detectada

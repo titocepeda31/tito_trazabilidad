@@ -8,3 +8,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-02 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | COT-03 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | COT-04 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
+| CRE-144 | P0 | Cobranza | tabla candidata: quote_advance_movements |

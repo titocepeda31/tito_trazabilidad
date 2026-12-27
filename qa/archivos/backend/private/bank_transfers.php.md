@@ -12,6 +12,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla candidata: credit_accounts; tabla candidata: credit_payments |
+| CRE-144 | P0 | Cobranza | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-summary; tabla candidata: bank_transfer_receipts; tabla candidata: bank_transfer_sale_references; tabla candidata: credit_accounts; tabla candidata: credit_payments; tabla candidata: quote_advance_movements; tabla candidata: sale_payment_lines |
 | POS-01 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
 | POS-02 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: sales |

@@ -153,6 +153,10 @@ P0: Calendario y mora correctos
 
 P0: Rechazar sobrepago y reversar ajuste según reglas
 
+## CRE-144 — Cobranza
+
+P0: Referencia de transferencia obligatoria, normalizada y única por empresa entre orígenes; concurrencia entre cuentas, reintento exacto, permisos y libro diario, sin duplicar venta, inventario ni caja; otros medios opcionales.
+
 ## DASH-01 — Dashboard
 
 P1: Totales coinciden con ventas completas

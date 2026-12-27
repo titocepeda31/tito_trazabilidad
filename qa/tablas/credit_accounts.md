@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla matriz QA |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla matriz QA |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales; tabla matriz QA |
+| CRE-144 | P0 | Cobranza | ruta candidata: GET /reports/financial-summary; tabla matriz QA |
 | RT014-01 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
 | RT014-02 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |
 | RT014-03 | P0 | Transferencias múltiples | ruta candidata: POST /credit/bank-transfers |

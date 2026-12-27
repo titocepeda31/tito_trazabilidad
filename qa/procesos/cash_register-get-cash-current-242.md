@@ -17,6 +17,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: cash_movements; tabla candidata: sale_payment_lines; tabla candidata: sales |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | CRE-01 | P0 | Créditos | tabla candidata: cash_movements |
+| CRE-144 | P0 | Cobranza | tabla candidata: sale_payment_lines |
 | POS-01 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-02 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |
 | POS-03 | P0 | Ventas POS | tabla candidata: cash_movements; tabla candidata: sales |

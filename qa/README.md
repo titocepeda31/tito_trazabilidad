@@ -319,6 +319,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/sales_history.php](archivos/backend/private/sales_history.php.md) — 33 candidatos
 - [backend/private/sales_points.php](archivos/backend/private/sales_points.php.md) — 14 candidatos
 - [backend/private/schema_diagnostics.php](archivos/backend/private/schema_diagnostics.php.md) — 1 candidatos
+- [backend/private/schema_diagnostics_manifest.php](archivos/backend/private/schema_diagnostics_manifest.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/serial_opening.php](archivos/backend/private/serial_opening.php.md) — 28 candidatos
 - [backend/private/serials.php](archivos/backend/private/serials.php.md) — 41 candidatos
 - [backend/private/service_cases.php](archivos/backend/private/service_cases.php.md) — 44 candidatos

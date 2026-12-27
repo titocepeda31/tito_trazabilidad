@@ -2608,10 +2608,13 @@
     {
       "id": "DTE52-SCHEMA-COMMERCIAL",
       "group": "Guías",
-      "expected": "Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP",
+      "expected": "Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final solo QA explícita, saldo esperado, reintento sin doble salida y guía interna referenciada",
       "routes": [
         "/dte/dispatch-guides/{dispatch}/{draft}/provider-preview",
-        "/dte/guide-attempts/{id}/reconcile"
+        "/dte/guide-attempts/{id}/reconcile",
+        "/sales/reservations/{id}/advance-dispatch-preview",
+        "/sales/reservations/{id}/advance-dispatch",
+        "/dte/advance-dispatches/{id}/guide-preview"
       ],
       "tables": [
         "dte_dispatch_guide_drafts",
@@ -2626,13 +2629,18 @@
         "backend/private/dte_guide_emission.php",
         "backend/private/dte_guide_reconciliation.php",
         "scripts/check-dte52-xsd.py",
-        "tests/qa/dte52-commercial.php"
+        "tests/qa/dte52-commercial.php",
+        "backend/private/advance_guide_document.php",
+        "backend/tests/advance_dispatch_test.php",
+        "tests/advanceDispatch.browser.mjs"
       ],
       "priority": "sandbox",
       "module_files": [
         "src/DteDispatchGuides.jsx",
         "src/DteGuideEmission.jsx",
-        "backend/private/advance_dispatches.php"
+        "backend/private/advance_dispatches.php",
+        "src/ReservationsPanel.jsx",
+        "backend/private/advance_reservations.php"
       ]
     },
     {

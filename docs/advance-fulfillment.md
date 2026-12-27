@@ -74,3 +74,37 @@ Integración de lectura: los saldos de propuestas, cobertura FIFO, listado de re
 ## Estimación comercial de reversión (17-12-2026)
 La vista previa separa importes brutos estimados de anulación pendiente y devolución física, usando cantidades originales, subtotales históricos y total de venta conciliado. Distribución proporcional acumulada en pesos enteros con redondeo half-up y aritmética sin overflow; los pesos residuales se asignan al completar cantidades. Las cantidades ya registradas en SQL 104 se consideran exclusivamente como base de la estimación, no como evidencia de reembolso previo. Si no coincide el total de líneas, no se muestra importe. No altera el hash ni el esquema de propuestas existentes; la estimación no queda aprobada ni persistida al guardar. Debe recalcularse y conciliarse con cobros, ajustes previos y documento original antes de cualquier escritura financiera.
 Pruebas de cálculo puro, importes límite, redondeo y consulta con datos ficticios en el fixture SQL 104. La ejecución previa 50184489663 aprobó backend y frontend con pruebas de anulaciones y protección de devoluciones. Nuevas pruebas de finanzas pendientes de CI. Sigue bloqueada la ejecución efectiva: falta conciliación de pagos (incluido medio y caja), garantías, comisiones y DTE/NC, prueba de concurrencia y rollback integral. No se modifica ni repite SQL 104, no se fusiona ni despliega.
+
+## Retoma RT-003 (27-12-2026) — despacho explícito de QA y guía 52 interna
+
+Reimplementación dirigida del PR #39 sobre main; no importar el cambio de transporte
+DTE antiguo ni abrir las reversiones comerciales. Sin migración nueva: requiere
+estructura 101, 102, 104 y pruebas de factura ya existentes (verificar esquema antes
+de configurar). Solo administrador estándar y empresa de ensayo explícitamente
+habilitada con `TITO_ADVANCE_DISPATCH_QA_<business_id>=1`, además de las banderas
+existentes de venta anticipada y DTE de desarrollo; deshabilitado por defecto. No
+configurar en hosting compartido ni con datos reales.
+
+1. Desde el POS de ensayo, registrar venta anticipada y recuperar factura 33 de
+   desarrollo. Recibir existencias en la misma bodega.
+2. Abrir Reservas y despacho, preparar entrega, seleccionar cantidades y series
+   reales y validar. La simulación no escribe. La confirmación exige el saldo
+   exacto de la última validación; el servidor revalida factura, empresa, bodega,
+   FIFO y series dentro de la transacción.
+3. Registrar entrega de prueba. Cada solicitud conserva UUID y carga completa
+   durante el reintento de una respuesta incierta en la vista abierta. No genera
+   segunda venta, cobro ni comisión; registra salida y garantías de esa entrega.
+   Si cambia el saldo con otra operación, volver a validar. Tras recargar la
+   página, revisar historial antes de iniciar otra solicitud.
+4. En Documentos tributarios > Piloto y herramientas técnicas > Guías internas
+   anticipadas, elegir la entrega. La vista previa usa líneas de la factura 33
+   original, cantidades parciales, referencia y fecha de salida dentro de
+   Transporte. Se guarda/recupera JSON interno sin folio oficial, sin envío al
+   proveedor ni permiso de transporte. Diferencias tributarias o precios
+   unitarios no representables bloquean el borrador.
+
+Pendiente: factura y guía comercial reales, ejecución de cancelación/devolución
+con conciliación integral de garantía, reembolso, comisión y NC; confirmar reglas
+financieras y QA real antes de abrirlas. No se habilita retiro en una bodega
+distinta (requerimiento aparte). La prueba de DB de DTE52 utiliza datos sintéticos
+y respuesta de proveedor ficticia; no acredita emisión ni transporte real.

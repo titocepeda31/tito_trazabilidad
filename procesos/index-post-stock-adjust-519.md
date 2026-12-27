@@ -1,6 +1,6 @@
 # POST /stock/adjust
 
-backend/public/index.php:517
+backend/public/index.php:519
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | R | backend/public/index.php | 525 |
-| products | U | backend/public/index.php | 535 |
+| products | R | backend/public/index.php | 527 |
+| products | U | backend/public/index.php | 537 |
 
 ## Funciones llamadas (aproximación transitiva)
 
@@ -22,6 +22,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_product_controls | R | backend/private/serials.php | 10 |
 | serial_reservation_items | R | backend/private/advance_reservations.php | 12 |
 | serial_reservations | R | backend/private/advance_reservations.php | 12 |
-| stock_movements | C | backend/private/bootstrap.php | 63 |
+| stock_movements | C | backend/private/bootstrap.php | 65 |
 | warehouse_stocks | R | backend/private/reservations.php | 46 |
 | warehouses | R | backend/private/warehouses.php | 143 |

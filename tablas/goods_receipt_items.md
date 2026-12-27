@@ -15,7 +15,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 ## Rutas candidatas
 
-- [GET /products](../procesos/index-get-products-229.md)
+- [GET /products](../procesos/index-get-products-231.md)
 - [GET /receipts](../procesos/receipts-get-receipts-53.md)
 - [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-40.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)

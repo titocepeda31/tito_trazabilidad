@@ -20,6 +20,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-04 | P0 | Compras XML | tabla candidata: products |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | INV-01 | P0 | Inventario | tabla candidata: products |
 | INV-02 | P0 | Inventario | tabla candidata: products |
 | INV-03 | P0 | Inventario | tabla candidata: products |

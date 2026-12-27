@@ -1,6 +1,6 @@
-# GET /health
+# POST /auth/logout
 
-backend/public/index.php:172
+backend/public/index.php:225
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,6 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| sessions | D | backend/public/index.php | 227 |
 
 ## Funciones llamadas (aproximación transitiva)
 

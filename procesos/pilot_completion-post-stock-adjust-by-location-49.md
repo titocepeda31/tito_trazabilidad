@@ -30,5 +30,5 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_product_controls | R | backend/private/serials.php | 10 |
 | serial_reservation_items | R | backend/private/advance_reservations.php | 12 |
 | serial_reservations | R | backend/private/advance_reservations.php | 12 |
-| stock_movements | C | backend/private/bootstrap.php | 63 |
+| stock_movements | C | backend/private/bootstrap.php | 65 |
 | warehouse_stocks | R | backend/private/reservations.php | 46 |

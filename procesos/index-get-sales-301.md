@@ -1,6 +1,6 @@
-# POST /auth/logout
+# GET /sales
 
-backend/public/index.php:223
+backend/public/index.php:301
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sessions | D | backend/public/index.php | 225 |
+| sale_point_snapshots | R | backend/public/index.php | 318 |
+| sales | R | backend/public/index.php | 318 |
+| users | R | backend/public/index.php | 318 |
+| warehouses | R | backend/public/index.php | 318 |
 
 ## Funciones llamadas (aproximación transitiva)
 

@@ -20,7 +20,8 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /access/roles](../procesos/access_roles-get-access-roles-91.md)
-- [POST /auth/login](../procesos/index-post-auth-login-177.md)
+- [GET /admin/db-manager/status](../procesos/db_manager-get-admin-db-manager-status-92.md)
+- [POST /auth/login](../procesos/index-post-auth-login-178.md)
 
 ## Relaciones históricas de migraciones
 

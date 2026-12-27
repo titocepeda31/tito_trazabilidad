@@ -4,4 +4,4 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| stock_movements | C | backend/private/bootstrap.php | 63 |
+| stock_movements | C | backend/private/bootstrap.php | 65 |

@@ -29,6 +29,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: sessions; tabla candidata: users |
 | INV-01 | P0 | Inventario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /warehouse-transfers; ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | INV-02 | P0 | Inventario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /warehouse-transfers; ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | INV-03 | P0 | Inventario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /warehouse-transfers; ruta candidata: POST /stock/adjust; ruta candidata: POST /warehouse-transfers; tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |

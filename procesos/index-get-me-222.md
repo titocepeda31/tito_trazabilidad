@@ -1,6 +1,6 @@
 # GET /me
 
-backend/public/index.php:220
+backend/public/index.php:222
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

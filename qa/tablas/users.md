@@ -26,6 +26,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-144 | P0 | Cobranza | ruta candidata: GET /reports/financial-summary |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla matriz QA |
 | INV-01 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
 | INV-02 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |
 | INV-03 | P0 | Inventario | ruta candidata: GET /warehouse-transfers |

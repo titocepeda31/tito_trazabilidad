@@ -10,5 +10,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: return_permission_changes; tabla candidata: return_staff_permissions |
 | USR-NAME-136 | P1 | Usuarios e identidad | ruta matriz QA; tabla candidata: users |

@@ -11,6 +11,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | CRE-02 | P0 | Créditos | ruta matriz QA |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | RT014-01 | P0 | Transferencias múltiples | ruta matriz QA |
 | SALE-121 | P0 | Ventas e historial diario | ruta matriz QA; tabla candidata: dte_original_documents |
 | DTE-01 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |

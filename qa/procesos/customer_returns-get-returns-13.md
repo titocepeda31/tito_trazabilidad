@@ -10,6 +10,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: customer_returns |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
 | RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: advance_reversal_executions; tabla candidata: customer_returns |

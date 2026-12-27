@@ -18,7 +18,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 ## Rutas candidatas
 
-- [POST /products](../procesos/index-post-products-253.md)
+- [POST /products](../procesos/index-post-products-255.md)
 - [POST /quotes](../procesos/quotes-post-quotes-302.md)
 
 ## Relaciones históricas de migraciones

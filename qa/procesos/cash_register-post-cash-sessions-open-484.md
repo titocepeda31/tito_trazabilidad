@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-04 | P0 | Cajas | ruta matriz QA; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
 | SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers; tabla candidata: cash_fund_discrepancies; tabla candidata: cash_sessions |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

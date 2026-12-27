@@ -177,6 +177,10 @@ P1: Costo desconocido no inventa utilidad
 
 P1: Períodos Chile y aislamiento
 
+## DBM-INTEGRATION — Gestor privado de migraciones
+
+P0: Deshabilitado por defecto; propietarios explícitos; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sesiones/roles verificados y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores
+
 ## DEV-01 — Devoluciones y NC
 
 P1: Devolución parcial con stock correcto

@@ -18,7 +18,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /warranties/policies](../procesos/warranties-get-warranties-policies-133.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-321.md)
+- [POST /sales](../procesos/index-post-sales-323.md)
 - [POST /warranties/policies](../procesos/warranties-post-warranties-policies-137.md)
 
 ## Relaciones históricas de migraciones

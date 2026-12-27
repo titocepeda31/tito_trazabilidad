@@ -12,4 +12,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: credit_sale_approvals |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | CRE-01 | P0 | Créditos | ruta matriz QA; tabla candidata: credit_sale_approvals |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

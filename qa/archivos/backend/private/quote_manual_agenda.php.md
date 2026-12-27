@@ -18,4 +18,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes |
 | COT-129 | P0 | Agenda comercial | tabla candidata: quote_followups; tabla candidata: quotes |
 | COT-161 | P0 | Agenda comercial | módulo PROJECT_MAP (orientativo); ruta candidata: GET /quotes/followups/quotes; ruta candidata: POST /quotes/followups; tabla candidata: habitual_clients; tabla candidata: quote_followup_edits; tabla candidata: quote_followups; tabla candidata: quotes; tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

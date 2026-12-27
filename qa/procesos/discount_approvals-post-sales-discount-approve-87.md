@@ -21,6 +21,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions; tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sales |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | INV-01 | P0 | Inventario | tabla candidata: products |
 | INV-02 | P0 | Inventario | tabla candidata: products |
 | INV-03 | P0 | Inventario | tabla candidata: products |

@@ -32,6 +32,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-03 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments |
 | CRE-04 | P0 | Créditos | tabla candidata: credit_accounts; tabla candidata: credit_installment_plans; tabla candidata: credit_payments |
 | CRE-144 | P0 | Cobranza | tabla candidata: bank_transfer_receipts; tabla candidata: credit_accounts; tabla candidata: credit_payments; tabla candidata: quote_advance_movements |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | INV-02 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | INV-03 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units; tabla candidata: warehouse_stocks |

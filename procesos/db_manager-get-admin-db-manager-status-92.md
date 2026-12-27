@@ -1,6 +1,6 @@
-# POST /auth/login
+# GET /admin/db-manager/status
 
-backend/public/index.php:177
+backend/private/db_manager.php:92
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,9 +8,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| business_access_state | R | backend/public/index.php | 196 |
-| businesses | R | backend/public/index.php | 194 |
-| sessions | C | backend/public/index.php | 204 |
 
 ## Funciones llamadas (aproximación transitiva)
 

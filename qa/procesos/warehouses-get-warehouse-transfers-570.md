@@ -10,6 +10,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | INV-01 | P0 | Inventario | ruta matriz QA |
 | INV-02 | P0 | Inventario | ruta matriz QA |
 | INV-03 | P0 | Inventario | ruta matriz QA |

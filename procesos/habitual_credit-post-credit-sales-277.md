@@ -105,7 +105,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_units | R | backend/private/serials.php | 32 |
 | serial_units | R | backend/private/serials.php | 65 |
 | serial_units | U | backend/private/serials.php | 66 |
-| stock_movements | C | backend/private/bootstrap.php | 63 |
+| stock_movements | C | backend/private/bootstrap.php | 65 |
 | unit_warranties | R | backend/private/warranties.php | 25 |
 | users | R | backend/private/credit_approvals.php | 30 |
 | users | R | backend/private/delegated_permissions.php | 13 |

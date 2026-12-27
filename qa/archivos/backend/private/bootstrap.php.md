@@ -13,6 +13,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CRE-02 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-03 | P0 | Créditos | ruta candidata: POST /credit/sales |
 | CRE-04 | P0 | Créditos | ruta candidata: POST /credit/sales |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | módulo PROJECT_MAP (orientativo) |
 | INV-01 | P0 | Inventario | ruta candidata: POST /stock/adjust |
 | INV-02 | P0 | Inventario | ruta candidata: POST /stock/adjust |
 | INV-03 | P0 | Inventario | ruta candidata: POST /stock/adjust |

@@ -16,6 +16,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-06 | P0 | Cotizaciones | módulo PROJECT_MAP (orientativo) |
 | COT-129 | P0 | Agenda comercial | módulo PROJECT_MAP (orientativo) |
 | CRE-01 | P0 | Créditos | módulo PROJECT_MAP (orientativo) |
+| DBM-INTEGRATION | P0 | Gestor privado de migraciones | módulo PROJECT_MAP (orientativo) |
 | INV-01 | P0 | Inventario | módulo PROJECT_MAP (orientativo) |
 | INV-02 | P0 | Inventario | módulo PROJECT_MAP (orientativo) |
 | INV-03 | P0 | Inventario | módulo PROJECT_MAP (orientativo) |

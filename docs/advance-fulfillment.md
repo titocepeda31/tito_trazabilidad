@@ -164,3 +164,18 @@ El registro ordinario de reembolso permanece bloqueado para anticipos.
 No se requiere SQL nueva; las migraciones previas y flags QA son requisitos.
 No activar en empresas con datos reales. Pruebas MariaDB desechable en
 tests/qa/dte52-commercial.php; no equivalen a emisión ni dinero real.
+
+### Aceptación de interfaz de reversión (datos ficticios)
+
+La regresión `tests/advanceReversal.browser.mjs` monta el componente real
+con API simulada: propuesta por serie, guardado, confirmación de ejecución,
+bloqueo de reembolso sin NC, efectivo/transferencia, referencia obligatoria,
+respuesta incierta y recuperación desde historial sin repetir escrituras.
+El botón de consulta del reembolso se oculta si se desactiva el permiso QA.
+La prueba de navegador no acredita pagos reales ni sustituye la prueba
+transaccional de MariaDB o la aceptación autenticada de Alejandro.
+
+Antes de activar: confirmar la regla de comisión parcial y el mes de ajuste;
+no gestionar remuneraciones ni pagos. Mantener coberturas históricas y no
+extinguir derechos por defecto. La política de garantías requiere validación
+del negocio y normativa aplicable; no se cambia en esta etapa.

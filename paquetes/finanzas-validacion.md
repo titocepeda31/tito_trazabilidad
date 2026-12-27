@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: eb11ef7198bbc13fce27d69054a9094074aaca91
+SOURCE_COMMIT: 4f56224e9e2f8432c5d1b073773a853853b82dfb
 
 
 
@@ -26,7 +26,7 @@ Originales del mismo commit:
 
 
 
-- [backend/private/financial_movements.php](https://github.com/titocepeda31/tito_trazabilidad/blob/eb11ef7198bbc13fce27d69054a9094074aaca91/backend/private/financial_movements.php)
+- [backend/private/financial_movements.php](https://github.com/titocepeda31/tito_trazabilidad/blob/4f56224e9e2f8432c5d1b073773a853853b82dfb/backend/private/financial_movements.php)
 
 
 

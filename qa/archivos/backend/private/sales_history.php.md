@@ -21,6 +21,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | tabla candidata: sale_items; tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: sale_items; tabla candidata: sales |
 | SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /sales/last-current; tabla candidata: cash_sessions; tabla candidata: credit_accounts; tabla candidata: customer_returns; tabla candidata: dte_original_documents; tabla candidata: sale_items; tabla candidata: sales |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_sessions |
 | DTE-01 | sandbox | Facturación | tabla candidata: dte_original_documents |
 | DTE-02 | sandbox | Facturación | tabla candidata: dte_original_documents |
 | DTE-03 | sandbox | Facturación | tabla candidata: dte_original_documents |

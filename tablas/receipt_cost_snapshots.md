@@ -11,7 +11,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /products](../procesos/index-get-products-228.md)
+- [GET /products](../procesos/index-get-products-229.md)
 - [GET /receipts](../procesos/receipts-get-receipts-53.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
 

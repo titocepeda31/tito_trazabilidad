@@ -1,6 +1,6 @@
-# GET /sales
+# GET /health
 
-backend/public/index.php:298
+backend/public/index.php:172
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,10 +8,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sale_point_snapshots | R | backend/public/index.php | 315 |
-| sales | R | backend/public/index.php | 315 |
-| users | R | backend/public/index.php | 315 |
-| warehouses | R | backend/public/index.php | 315 |
 
 ## Funciones llamadas (aproximación transitiva)
 

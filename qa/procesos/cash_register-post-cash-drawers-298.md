@@ -14,6 +14,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawer_fund_history; tabla candidata: cash_drawers |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-002 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |

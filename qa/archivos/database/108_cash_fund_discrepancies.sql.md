@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | CAJ-01 | P0 | Cajas | tabla candidata: cash_fund_discrepancies |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_fund_discrepancies |

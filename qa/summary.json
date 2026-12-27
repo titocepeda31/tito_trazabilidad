@@ -1,10 +1,10 @@
 {
-  "catalog_cases": 143,
+  "catalog_cases": 144,
   "tablas": 188,
-  "tablas_without_candidates": 64,
-  "archivos": 503,
-  "archivos_without_candidates": 188,
-  "procesos": 199,
+  "tablas_without_candidates": 63,
+  "archivos": 506,
+  "archivos_without_candidates": 187,
+  "procesos": 201,
   "procesos_without_candidates": 37,
   "unlinked_cases": 0,
   "catalog_missing_files": 0

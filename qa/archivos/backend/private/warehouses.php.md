@@ -39,6 +39,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions; tabla candidata: sales |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |

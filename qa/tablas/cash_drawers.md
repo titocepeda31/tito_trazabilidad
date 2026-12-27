@@ -17,4 +17,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla matriz QA |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /sales/discount-requests |

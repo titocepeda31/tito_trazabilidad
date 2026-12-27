@@ -1,6 +1,6 @@
 # Venta POS
 
-[POST /sales](index-post-sales-320.md)
+[POST /sales](index-post-sales-321.md)
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,15 +8,15 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| habitual_clients | R | backend/public/index.php | 425 |
-| products | R | backend/public/index.php | 438 |
-| sale_items | C | backend/public/index.php | 439 |
-| sales | C | backend/public/index.php | 430 |
-| sales | R | backend/public/index.php | 388 |
-| sales | R | backend/public/index.php | 509 |
-| sales | U | backend/public/index.php | 495 |
-| serial_sale_snapshots | C | backend/public/index.php | 434 |
-| serial_sale_snapshots | R | backend/public/index.php | 388 |
+| habitual_clients | R | backend/public/index.php | 426 |
+| products | R | backend/public/index.php | 439 |
+| sale_items | C | backend/public/index.php | 440 |
+| sales | C | backend/public/index.php | 431 |
+| sales | R | backend/public/index.php | 389 |
+| sales | R | backend/public/index.php | 510 |
+| sales | U | backend/public/index.php | 496 |
+| serial_sale_snapshots | C | backend/public/index.php | 435 |
+| serial_sale_snapshots | R | backend/public/index.php | 389 |
 
 ## Indirecto
 

@@ -26,6 +26,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: cash_movements |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions; tabla candidata: customer_returns |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawer_fund_history; tabla candidata: cash_drawers; tabla candidata: cash_fund_discrepancies; tabla candidata: cash_sessions |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: customer_returns |
 | DEV-01 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |

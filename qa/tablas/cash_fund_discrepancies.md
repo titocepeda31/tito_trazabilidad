@@ -8,3 +8,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-03 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
 | CAJ-04 | P0 | Cajas | ruta candidata: POST /cash/sessions/open |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla matriz QA |

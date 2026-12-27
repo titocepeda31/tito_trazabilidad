@@ -154,6 +154,8 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /sales/reservations](procesos/reservations-post-sales-reservations-88.md) — backend/private/reservations.php:88
 - [GET /returns/requests](procesos/return_authorizations-get-returns-requests-78.md) — backend/private/return_authorizations.php:78
 - [GET /sales-points](procesos/sales_points-get-sales-points-38.md) — backend/private/sales_points.php:38
+- [GET /admin/diagnostics/tables](procesos/schema_diagnostics-get-admin-diagnostics-tables-136.md) — backend/private/schema_diagnostics.php:136
+- [GET /admin/diagnostics/schema](procesos/schema_diagnostics-get-admin-diagnostics-schema-152.md) — backend/private/schema_diagnostics.php:152
 - [POST /serials/opening/preview](procesos/serial_opening-post-serials-opening-preview-25.md) — backend/private/serial_opening.php:25
 - [GET /serials/opening/batches](procesos/serial_opening-get-serials-opening-batches-29.md) — backend/private/serial_opening.php:29
 - [POST /serials/opening](procesos/serial_opening-post-serials-opening-34.md) — backend/private/serial_opening.php:34
@@ -194,17 +196,17 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /warranties/policies](procesos/warranties-get-warranties-policies-122.md) — backend/private/warranties.php:122
 - [POST /warranties/policies](procesos/warranties-post-warranties-policies-126.md) — backend/private/warranties.php:126
 - [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-141.md) — backend/private/warranties.php:141
-- [GET /health](procesos/index-get-health-171.md) — backend/public/index.php:171
-- [POST /auth/login](procesos/index-post-auth-login-176.md) — backend/public/index.php:176
-- [GET /me](procesos/index-get-me-219.md) — backend/public/index.php:219
-- [POST /auth/logout](procesos/index-post-auth-logout-222.md) — backend/public/index.php:222
-- [GET /products](procesos/index-get-products-228.md) — backend/public/index.php:228
-- [POST /products/import](procesos/index-post-products-import-245.md) — backend/public/index.php:245
-- [POST /products](procesos/index-post-products-252.md) — backend/public/index.php:252
-- [GET /sales/last-current](procesos/index-get-sales-last-current-291.md) — backend/public/index.php:291
-- [GET /sales](procesos/index-get-sales-298.md) — backend/public/index.php:298
-- [POST /sales](procesos/index-post-sales-320.md) — backend/public/index.php:320
-- [POST /stock/adjust](procesos/index-post-stock-adjust-516.md) — backend/public/index.php:516
+- [GET /health](procesos/index-get-health-172.md) — backend/public/index.php:172
+- [POST /auth/login](procesos/index-post-auth-login-177.md) — backend/public/index.php:177
+- [GET /me](procesos/index-get-me-220.md) — backend/public/index.php:220
+- [POST /auth/logout](procesos/index-post-auth-logout-223.md) — backend/public/index.php:223
+- [GET /products](procesos/index-get-products-229.md) — backend/public/index.php:229
+- [POST /products/import](procesos/index-post-products-import-246.md) — backend/public/index.php:246
+- [POST /products](procesos/index-post-products-253.md) — backend/public/index.php:253
+- [GET /sales/last-current](procesos/index-get-sales-last-current-292.md) — backend/public/index.php:292
+- [GET /sales](procesos/index-get-sales-299.md) — backend/public/index.php:299
+- [POST /sales](procesos/index-post-sales-321.md) — backend/public/index.php:321
+- [POST /stock/adjust](procesos/index-post-stock-adjust-517.md) — backend/public/index.php:517
 
 ## Tablas
 

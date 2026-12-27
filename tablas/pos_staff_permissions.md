@@ -21,7 +21,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 - [GET /staff/permissions](../procesos/delegated_permissions-get-staff-permissions-47.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-320.md)
+- [POST /sales](../procesos/index-post-sales-321.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/mixed-payment-preview](../procesos/mixed_payments-post-sales-mixed-payment-preview-126.md)
 - [POST /users](../procesos/users_sales-post-users-125.md)

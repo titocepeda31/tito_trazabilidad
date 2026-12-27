@@ -21,6 +21,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | tabla candidata: sales |
 | POS-05 | P0 | Ventas POS | tabla candidata: sales |
 | SALE-121 | P0 | Ventas e historial diario | ruta matriz QA; tabla candidata: cash_sessions; tabla candidata: credit_accounts; tabla candidata: sales |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_sessions |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
 | DASH-01 | P1 | Dashboard | tabla candidata: sales |
 | DASH-02 | P1 | Dashboard | tabla candidata: sales |

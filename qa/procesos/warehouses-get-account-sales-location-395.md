@@ -16,4 +16,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

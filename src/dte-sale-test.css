@@ -1,0 +1,16 @@
+.dte-test-form{gap:16px}
+.dte-test-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dte-test-heading h3,.dte-test-heading p{margin:0}
+.dte-test-heading p{flex:1 1 240px}
+.dte-test-heading button,.dte-test-footer button{width:auto;flex:none}
+.dte-test-record{display:grid;gap:8px;padding:14px}
+.dte-test-record p{margin:0}
+.dte-test-record .inline-actions{display:flex;flex-wrap:wrap;gap:8px}
+.dte-test-record .inline-actions button{width:auto;flex:none}
+.dte-test-editor{display:grid;gap:14px;border:1px solid #dce7e3;border-radius:10px;padding:16px}
+.dte-test-editor table{min-width:480px}
+.dte-test-editor td:nth-child(2),.dte-test-editor th:nth-child(2){text-align:right}
+.dte-test-editor td:last-child,.dte-test-editor th:last-child{width:180px}
+.dte-test-editor input[type=number]{width:100%;max-width:160px;text-align:right}
+.dte-test-footer{display:flex;justify-content:flex-end;border-top:1px solid #dce7e3;padding-top:12px}
+@media(max-width:600px){.dte-test-editor{padding:12px}.dte-test-footer button{width:100%}}

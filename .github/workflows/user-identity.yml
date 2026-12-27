@@ -1,0 +1,53 @@
+name: User identity QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'backend/**'
+      - 'database/110_user_full_name.sql'
+      - 'tests/user*'
+      - 'tests/qa/user-identity.sh'
+      - '.github/workflows/user-identity.yml'
+permissions:
+  contents: read
+jobs:
+  identity-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+          coverage: none
+      - run: php tests/user_identity_test.php
+      - run: bash tests/qa/user-identity.sh
+  identity-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1 react-test-renderer@18.3.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/userIdentity.test.js
+      - run: node --test tests/userIdentity.browser.mjs
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: user-identity-pc-mobile
+          path: test-results/user-identity/
+          retention-days: 14

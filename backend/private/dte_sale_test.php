@@ -1,9 +1,19 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/return_authorizations.php';
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 
+// Checkout permission: ordinary cashier, own sale only; no administrative DTE access.
+function dteSaleTestAuthorize(PDO $db,array $u,int $sale,?int $type=null,?int $returnId=null):void{
+    if(!in_array($u['role']??null,['admin','cashier'],true)||!empty($u['custom_role']))fail('Sin permiso para emitir documentos de venta.',403);
+    if(($u['role']??null)==='cashier'&&$type===61){if($returnId===null||!returnTaxAllowed($db,$u,$sale,$returnId))fail('Sin devolución autorizada para esta nota.',403);return;}
+    if(($u['role']??null)==='cashier'&&$returnId===null&&returnTaxAllowed($db,$u,$sale))return;
+    $s=dteOne($db,'SELECT sold_by,payment_method FROM sales WHERE business_id=? AND id=?',[(int)$u['business_id'],$sale]);
+    if(!$s)fail('Venta no encontrada.',404);
+    if($u['role']==='cashier'&&((int)$s['sold_by']!==(int)$u['id']||!in_array($s['payment_method'],['efectivo','transferencia'],true)))fail('Sin permiso sobre esta venta.',403);
+}
 function dteSaleTestReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='dte_sale_test_attempts'");
     $ok=(int)$s->fetchColumn()===1;$s->closeCursor();return $ok;
@@ -29,7 +39,13 @@ function dteSaleTestInput(array $b):array{
     if($returnId!==null&&(!is_int($returnId)||$returnId<1||$type!==61||$qty!==[]))fail('Origen de devolución de prueba inválido.',422);
     return [$type,$qty,$returnId];
 }
-function dteSaleTestSource(int $sale,int $type):string{return ($type===61?'note:':'sale:').$sale;}
+function dteSaleTestSource(int $sale,int $type,?int $returnId=null):string{return $type===61&&$returnId!==null?'return:'.$returnId:($type===61?'note:':'sale:').$sale;}
+function dteSaleTestExisting(PDO $db,int $biz,int $sale,int $type,?int $returnId):?array{
+    $row=dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND source_key=?',[$biz,dteSaleTestSource($sale,$type,$returnId)]);
+    if($row||$type!==61||$returnId===null)return $row;
+    foreach(dteSaleTestRows($db,$biz,$sale) as $r)if((int)$r['document_type']===61){$a=dteSaleTestAttempt($db,$biz,(int)$r['id']);$p=json_decode($a['snapshot_json'],true,64,JSON_THROW_ON_ERROR);if(($p['source_kind']??null)==='customer_return'&&(int)($p['source_id']??0)===$returnId)return ['id'=>$a['id']];}
+    return null;
+}
 function dteSaleTestTax(array $lines,int $type,int $total):array{
     if(!$lines||count($lines)>80||$total<1||$total>1000000)fail('Prueba: 1 a 80 líneas y hasta $1.000.000 CLP.',422);
     $calc=dteTaxCalculate($lines,'gross',$type,$total);$detail=dteTaxDetail($lines,$calc);
@@ -86,10 +102,10 @@ function dteSaleTestNotePayload(array $base,array $fixture,array $note,string $d
 }
 function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities,?int $returnId=null):array{
     advanceRequireInvoiceType($db,$biz,$sale,$type);
-    $source=dteSaleTestSource($sale,$type);$day=quoteToday();
+    $source=dteSaleTestSource($sale,$type,$returnId);$day=quoteToday();
     $s=dteOne($db,'SELECT id,status,created_at,total_clp,payment_method FROM sales WHERE business_id=? AND id=? FOR UPDATE',[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
-    if($s['status']!=='completed'||dteOne($db,'SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Usa venta de prueba vigente al contado, efectivo o transferencia.',409);
+    if(!in_array($s['status'],$type===61?['completed','voided']:['completed'],true)||dteOne($db,'SELECT id FROM credit_accounts WHERE business_id=? AND sale_id=?',[$biz,$sale]))fail('Usa venta de prueba vigente al contado, efectivo o transferencia.',409);
     $mixed=null;$method=$s['payment_method'];
     if($method==='otro'){
         $mixed=dteMixedPaymentReview($db,$biz,$s+['credit_account_id'=>null]);
@@ -115,8 +131,51 @@ function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities
     if(!$mixed&&isset($base['mixed_review_sha256']))fail('Falta el desglose mixto de la factura de prueba.',409);
     $original=['declared'=>['document_type'=>$o['type'],'folio'=>(int)$a['folio'],'issue_on'=>$o['day'],'issuer_rut'=>$o['issuer'],'recipient_rut'=>$o['recipient'],'net_clp'=>$o['net'],'vat_clp'=>$o['vat'],'exempt_clp'=>$o['exempt'],'total_clp'=>$o['total']],'lines'=>$base['lines']];
     $sourceData=$returnId===null?dteSaleTestSimulatedSource($base,$quantities,$sale,$day):dteNcSource($db,$biz,['sale_id'=>$sale],'customer_return',$returnId);
-    $note=dteNcBuild($original,$sourceData,[]);
+    $prior=[];
+    foreach(dteSaleTestRows($db,$biz,$sale) as $row){
+        if((int)$row['document_type']!==61)continue;
+        $previous=dteSaleTestAttempt($db,$biz,(int)$row['id']);$snap=json_decode($previous['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+        if($returnId===null||($snap['source_kind']??null)!=='customer_return'||$previous['status']!=='provider_confirmed'||(int)$previous['reference_id']!==(int)$a['id'])fail('Nota anterior sin conciliar o simulada; requiere revisión, no reenvío.',409);
+        if((int)$snap['source_id']===$returnId)fail('Ya existe nota para esta devolución.',409);
+        $prior[]=$snap;
+    }
+    $note=dteNcBuild($original,$sourceData,$prior);
     return ['payload'=>dteSaleTestNotePayload($base,$fixture,$note,$day),'snapshot'=>$note,'reference_id'=>(int)$a['id']];
+}
+// Reuses the same source key, company lock and durable reservation as manual emission.
+// The automatic route accepts commercial consent, never arbitrary payloads or simulated quantities.
+function dteSaleTestEmit(PDO $db,array $u,int $sale,array $b,bool $automatic=false):array{
+    if(!$automatic&&($u['role']??null)!=='admin')fail('Solo administrador.',403);
+    $biz=(int)$u['business_id'];
+        if(array_diff(array_keys($b),$automatic?['document_type','return_id','request_id','confirmed_test_only']:['document_type','quantities','return_id','request_id','sha256','confirmed_test_only'])||($b['confirmed_test_only']??null)!==true)fail('Confirma prueba sin efecto tributario ni comercial.',422);
+        [$type,$qty,$returnId]=dteSaleTestInput($b);dteSaleTestAuthorize($db,$u,$sale,$type,$returnId);$rid=titoCreditUuid($b['request_id']??null);$sha=$b['sha256']??null;
+        if(!$automatic&&(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha)))fail('Prepara primero la prueba.',422);
+        if($automatic&&(($type===61)!==($returnId!==null)))fail('La nota automática requiere una devolución registrada.',422);
+        if(!dteOne($db,'SELECT id FROM sales WHERE business_id=? AND id=?',[$biz,$sale]))fail('Venta no encontrada.',404);
+        if(!dteSaleTestReady($db)||!dteSaleTestEnabled($biz))fail('Habilita configuración privada de desarrollo y SQL 080.',503);
+        $source=dteSaleTestSource($sale,$type,$returnId);$fixture=dteSandboxFixture($biz,quoteToday(),true);$issuer=$fixture['dte']['Encabezado']['Emisor']['RUTEmisor'];$key=dteLabKey($biz,$issuer);
+        $db->beginTransaction();try{
+            originLockCompany($db,$biz);
+            $existing=dteSaleTestExisting($db,$biz,$sale,$type,$returnId);
+            if($existing){
+                if(!$automatic)fail('Ya existe una prueba de esta operación; no reemitas.',409);
+                $old=dteSaleTestAttempt($db,$biz,(int)$existing['id']);
+                $snapshot=json_decode($old['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+                if((int)$old['sale_id']!==$sale||(int)$old['document_type']!==$type||($type===61&&(($snapshot['source_kind']??null)!=='customer_return'||(int)($snapshot['source_id']??0)!==$returnId)))fail('Existe otro documento para esta operación. No reemitir.',409);
+                $db->commit();
+                return ['ok'=>true,'reused'=>true,'attempt_id'=>(int)$old['id'],'status'=>$old['status'],'folio'=>$old['folio'],'environment'=>'development','production_enabled'=>false];
+            }
+            dteSaleTestGuard($db,$biz);dteReviewTestGuard($db,$biz);
+            $x=dteSaleTestBuild($db,$biz,$sale,$type,$qty,$returnId);
+            if(!dteSaleTestEnabled($biz)||(!$automatic&&!hash_equals($sha,dteSandboxHash($x)))||$x['payload']['dte']['Encabezado']['Emisor']['RUTEmisor']!==$issuer)fail('Vista previa cambió; vuelve a prepararla.',409);
+            $p=$x['payload'];$body=dteSandboxJson($p);$snapshot=dteSandboxJson($x['snapshot']);$idem=dteSandboxUuid();
+            $s=$db->prepare('INSERT INTO dte_sale_test_attempts(business_id,actor_id,sale_id,source_key,reference_id,request_id,idempotency_key,payload_sha256,payload_json,snapshot_json,snapshot_sha256,sandbox_rut,document_type,issue_on) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $s->execute([$biz,(int)$u['id'],$sale,$source,$x['reference_id'],$rid,$idem,hash('sha256',$body),$body,$snapshot,hash('sha256',$snapshot),$issuer,$type,$p['dte']['Encabezado']['IdDoc']['FchEmis']]);$id=(int)$db->lastInsertId();$db->commit();
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        try{$r=dteSandboxSend($key,$idem,$body);}catch(Throwable $e){$r=dteSandboxResult(0,null);}
+        $s=$db->prepare("UPDATE dte_sale_test_attempts SET status=?,http_status=?,provider_token=?,folio=?,provider_code=?,finished_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='reserved'");
+        $s->execute([$r['status'],$r['http_status'],$r['provider_token'],$r['sandbox_folio'],$r['provider_code'],$biz,$id]);if($s->rowCount()!==1)fail('Resultado incierto. No reemitas.',409);
+        return ['ok'=>true,'attempt_id'=>$id,'status'=>$r['status'],'folio'=>$r['sandbox_folio'],'environment'=>'development','production_enabled'=>false];
 }
 function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
     $root='/sales/{id:[0-9]+}/dte-test';
@@ -140,9 +199,10 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
         return respond($response->withHeader('Cache-Control','no-store'),['ready'=>$ready,'environment'=>'development','production_enabled'=>false,'rows'=>$rows,'page'=>$page,'more'=>$more]);
     });
     $group->get($root,static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$biz=(int)$u['business_id'];$sale=(int)$args['id'];$db=db();
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$sale=(int)$args['id'];$db=db();dteSaleTestAuthorize($db,$u,$sale);
         if(!dteOne($db,'SELECT id FROM sales WHERE business_id=? AND id=?',[$biz,$sale]))fail('Venta no encontrada.',404);
-        $ready=dteSaleTestReady($db);$rows=$ready?dteSaleTestRows($db,$biz,$sale):[];$lines=[];
+        $ready=dteSaleTestReady($db);$rows=$ready?dteSaleTestRows($db,$biz,$sale):[];$lines=[];if($u['role']!=='admin')$rows=array_values(array_filter($rows,static function($row)use($db,$u,$biz,$sale){if(in_array((int)$row['document_type'],[33,39],true))return true;$a=dteSaleTestAttempt($db,$biz,(int)$row['id']);$p=json_decode($a['snapshot_json'],true,64,JSON_THROW_ON_ERROR);return ($p['source_kind']??null)==='customer_return'&&returnTaxAllowed($db,$u,$sale,(int)$p['source_id']);}));
+        foreach($rows as &$row)if((int)$row['document_type']===61){$saved=dteSaleTestAttempt($db,$biz,(int)$row['id']);$p=json_decode($saved['snapshot_json'],true,64,JSON_THROW_ON_ERROR);$row['return_id']=($p['source_kind']??null)==='customer_return'?(int)$p['source_id']:null;}unset($row);
         foreach($rows as $a)if(in_array((int)$a['document_type'],[33,39],true)){$saved=dteSaleTestAttempt($db,$biz,(int)$a['id']);$lines=json_decode($saved['snapshot_json'],true,64,JSON_THROW_ON_ERROR)['lines'];break;}
         return respond($response->withHeader('Cache-Control','no-store'),['ready'=>$ready,'environment'=>'development','production_enabled'=>false,'enabled'=>dteSaleTestEnabled($biz),'attempts'=>$rows,'lines'=>$lines]);
     });
@@ -153,32 +213,22 @@ function registerDteSaleTestRoutes(RouteCollectorProxy $group):void{
         $db->beginTransaction();try{originLockCompany($db,$biz);$x=dteSaleTestBuild($db,$biz,$sale,$type,$qty,$returnId);$db->rollBack();}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
         return respond($response->withHeader('Cache-Control','no-store'),['environment'=>'development','production_enabled'=>false,'enabled'=>dteSaleTestEnabled($biz),'sale_id'=>$sale,'document_type'=>$type,'sha256'=>dteSandboxHash($x),'payload'=>$x['payload']]);
     });
+    $group->post($root.'/auto',static function(Request $request,Response $response,array $args):Response{
+        $u=$request->getAttribute('currentUser');$sale=(int)$args['id'];$b=requestBody($request);
+        try{return respond($response,dteSaleTestEmit(db(),$u,$sale,$b,true),201);}
+        catch(Throwable $e){
+            // Persist a minimal blocked-event record in the existing PHP log; no customer data/payload.
+            error_log('DTE_AUTO_BLOCKED '.json_encode(['business_id'=>(int)$u['business_id'],'actor_id'=>(int)$u['id'],'sale_id'=>$sale,'http_status'=>$e instanceof HttpError?$e->status:500,'document_type'=>is_int($b['document_type']??null)?$b['document_type']:null,'return_id'=>is_int($b['return_id']??null)?$b['return_id']:null],JSON_THROW_ON_ERROR));
+            throw $e;
+        }
+    });
     $group->post($root.'/emit',static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$sale=(int)$args['id'];$b=requestBody($request);
-        if(array_diff(array_keys($b),['document_type','quantities','return_id','request_id','sha256','confirmed_test_only'])||($b['confirmed_test_only']??null)!==true)fail('Confirma prueba sin efecto tributario ni comercial.',422);
-        if(!dteSaleTestReady($db)||!dteSaleTestEnabled($biz))fail('Habilita configuración privada de desarrollo y SQL 080.',503);
-        [$type,$qty,$returnId]=dteSaleTestInput($b);$rid=titoCreditUuid($b['request_id']??null);$sha=$b['sha256']??null;
-        if(!is_string($sha)||!preg_match('/^[a-f0-9]{64}$/D',$sha))fail('Prepara primero la prueba.',422);
-        $source=dteSaleTestSource($sale,$type);$fixture=dteSandboxFixture($biz,quoteToday(),true);$issuer=$fixture['dte']['Encabezado']['Emisor']['RUTEmisor'];$key=dteLabKey($biz,$issuer);
-        $db->beginTransaction();try{
-            originLockCompany($db,$biz);
-            if(dteOne($db,'SELECT id FROM dte_sale_test_attempts WHERE business_id=? AND source_key=?',[$biz,$source]))fail('Ya existe una prueba de esta operación; no reemitas.',409);
-            dteSaleTestGuard($db,$biz);dteReviewTestGuard($db,$biz);
-            $x=dteSaleTestBuild($db,$biz,$sale,$type,$qty,$returnId);
-            if(!dteSaleTestEnabled($biz)||!hash_equals($sha,dteSandboxHash($x))||$x['payload']['dte']['Encabezado']['Emisor']['RUTEmisor']!==$issuer)fail('Vista previa cambió; vuelve a prepararla.',409);
-            $p=$x['payload'];$body=dteSandboxJson($p);$snapshot=dteSandboxJson($x['snapshot']);$idem=dteSandboxUuid();
-            $s=$db->prepare('INSERT INTO dte_sale_test_attempts(business_id,actor_id,sale_id,source_key,reference_id,request_id,idempotency_key,payload_sha256,payload_json,snapshot_json,snapshot_sha256,sandbox_rut,document_type,issue_on) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-            $s->execute([$biz,(int)$u['id'],$sale,$source,$x['reference_id'],$rid,$idem,hash('sha256',$body),$body,$snapshot,hash('sha256',$snapshot),$issuer,$type,$p['dte']['Encabezado']['IdDoc']['FchEmis']]);$id=(int)$db->lastInsertId();$db->commit();
-        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-        try{$r=dteSandboxSend($key,$idem,$body);}catch(Throwable $e){$r=dteSandboxResult(0,null);}
-        $s=$db->prepare("UPDATE dte_sale_test_attempts SET status=?,http_status=?,provider_token=?,folio=?,provider_code=?,finished_at=UTC_TIMESTAMP() WHERE business_id=? AND id=? AND status='reserved'");
-        $s->execute([$r['status'],$r['http_status'],$r['provider_token'],$r['sandbox_folio'],$r['provider_code'],$biz,$id]);if($s->rowCount()!==1)fail('Resultado incierto. No reemitas.',409);
-        return respond($response,['ok'=>true,'attempt_id'=>$id,'status'=>$r['status'],'environment'=>'development','production_enabled'=>false],201);
+        return respond($response,dteSaleTestEmit(db(),adminOnly($request),(int)$args['id'],requestBody($request)),201);
     });
     $group->post('/dte/sale-test/{id:[0-9]+}/files/{kind:xml|pdf}',static function(Request $request,Response $response,array $args):Response{
-        $u=adminOnly($request);$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];$kind=$args['kind'];
+        $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$db=db();$id=(int)$args['id'];$kind=$args['kind'];
         if(!dteSaleTestReady($db)||requestBody($request)!==[])fail('Solicitud no admitida.',422);
-        $a=dteSaleTestAttempt($db,$biz,$id);$o=dteLabOrigin($a);
+        $a=dteSaleTestAttempt($db,$biz,$id);$snap=json_decode($a['snapshot_json'],true,64,JSON_THROW_ON_ERROR);dteSaleTestAuthorize($db,$u,(int)$a['sale_id'],(int)$a['document_type'],(int)$a['document_type']===61&&($snap['source_kind']??null)==='customer_return'?(int)$snap['source_id']:null);$o=dteLabOrigin($a);
         if($a['status']!=='provider_confirmed'||!$a['folio']||!$a['provider_token'])fail('Falta folio de prueba confirmado.',409);
         $bytes=$a[$kind.'_bytes'];$sha=$a[$kind.'_sha256'];
         if($bytes!==null){if(!is_string($bytes)||strlen($bytes)<1||strlen($bytes)>2097152||!is_string($sha)||!hash_equals($sha,hash('sha256',$bytes)))fail('Archivo inconsistente.',409);}

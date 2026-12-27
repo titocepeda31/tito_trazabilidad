@@ -1,0 +1,20 @@
+/* #134: scoped layout; service operations and authorization are unchanged. */
+.service-workspace{display:grid;gap:16px;min-width:0}
+.service-workspace>.section-intro{margin:0 0 6px}
+.service-workspace .panel,.service-workspace .formstack,.service-workspace label{min-width:0}
+.service-workspace .formstack{max-width:none}
+.service-workspace .panel>p{margin:0;line-height:1.6}
+.service-workspace .table-wrap{max-width:100%;overflow:auto}
+.service-workspace .receipt-item{min-width:0;overflow-wrap:anywhere}
+.service-workspace .inline-actions{flex-wrap:wrap}
+@media(min-width:1000px){
+ .service-workspace form.formstack{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-items:start}
+ .service-workspace form.formstack>:not(label),.service-workspace form.formstack>label:has(textarea){grid-column:1/-1}
+ .service-workspace form.formstack>button{justify-self:end;width:auto;min-width:160px}
+ .service-workspace form.formstack>p{margin:0}
+}
+@media(min-width:1500px){
+ .service-workspace[data-view=detail]:has(>form){grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:start}
+ .service-workspace[data-view=detail]>.section-intro,.service-workspace[data-view=detail]>.panel:last-child{grid-column:1/-1}
+}
+@media(max-width:760px){.service-workspace>.panel{padding:16px}.service-workspace form.formstack>button{white-space:normal;min-height:44px}}

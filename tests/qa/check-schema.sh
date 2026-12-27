@@ -35,6 +35,8 @@ sql < database/108_cash_fund_discrepancies.sql
 sql < database/108_cash_fund_discrepancies.sql
 test "$(sql -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies'")" = 4
 test "$(sql -e "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies' AND NON_UNIQUE=0")" = 2
+sql < database/109_return_authorizations.sql
+sql < database/109_return_authorizations.sql
 sql < tests/qa/fixtures/rt014-seed.sql
 test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
 test "$(sql -e "SELECT COUNT(*) FROM users")" = 3
@@ -700,3 +702,30 @@ qa_dte_restart
 expect_status 409 "$token" /sales "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .payments[1].reference="QA-PILOT-OFF"' <<< "$pilot_sale")"
 expect_status 200 "$token" /sales "$pilot_sale"
 echo 'RT011 actual company pilot: cash/transfer isolated, card/discount/reference guards, replay, stock/cash and deactivation passed'
+
+source tests/qa/dte-auto.sh
+source tests/qa/return-authorizations.sh
+
+if [[ "${QA_DTE52:-}" = 1 ]]; then
+  php tests/qa/dte52-commercial.php "${auto_sales[5]}"
+fi
+
+source tests/qa/quote-history.sh
+
+source tests/qa/sales-history.sh
+
+source tests/qa/quote-payments.sh
+
+source tests/qa/quote-card.sh
+
+source tests/qa/financial-movements.sh
+
+source tests/qa/quote-agenda.sh
+source tests/qa/manual-agenda.sh
+
+source tests/qa/receipt-costs.sh
+
+if [[ "${QA_PRODUCTS_PRICES:-}" = 1 ]]; then source tests/qa/products-prices.sh; fi
+source tests/qa/receivable-references.sh
+
+if [[ "${QA_SCHEMA_DIAGNOSTICS:-}" = 1 ]]; then source tests/qa/schema-diagnostics.sh; fi

@@ -116,9 +116,10 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
     registerSellerCommissionRoutes($group);
     $group->get('/users',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);
-        $st=db()->prepare('SELECT id,email,role,is_active,sales_warehouse_id,created_at FROM users WHERE business_id=? ORDER BY id DESC LIMIT 200');
+        $db=db();
+        $st=$db->prepare('SELECT id,email,'.userFullNameSql($db).' AS full_name,role,is_active,sales_warehouse_id,created_at FROM users WHERE business_id=? ORDER BY id DESC LIMIT 200');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['users'=>$st->fetchAll()]);
+        return respond($response,['users'=>$st->fetchAll(),'full_name_ready'=>userFullNameReady($db)]);
     });
 
     $group->post('/users',static function(Request $request,Response $response): Response {
@@ -129,14 +130,39 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $role=$b['role']??null;
         if (!in_array($role,['admin','cashier'],true)) fail('Rol inválido.',422);
         $hash=newPasswordHash($b['password']??null);
+        // Explicit opt-in from the new-user form; legacy API clients retain their permissions.
+        foreach(['can_sell_credit','can_return_without_approval'] as $key){
+            if(array_key_exists($key,$b)&&!is_bool($b[$key]))fail('Permisos booleanos requeridos.',422);
+        }
+        $credit=$role==='cashier'&&($b['can_sell_credit']??false);
+        $returns=$role==='cashier'&&($b['can_return_without_approval']??false);
+        $db=db();$biz=(int)$admin['business_id'];$actor=(int)$admin['id'];
+        $hasName=array_key_exists('full_name',$b);
+        $fullName=$hasName?userFullNameValue($b['full_name']):null;
+        if($hasName&&!userFullNameReady($db))fail('Nombre pendiente de instalación autorizada de SQL110.',503);
+        if($returns&&!returnAuthReady($db))fail('Instala y verifica SQL109.',503);
         try {
-            $st=db()->prepare('INSERT INTO users(business_id,email,password_hash,role,is_active) VALUES(?,?,?,?,1)');
-            $st->execute([(int)$admin['business_id'],$email,$hash,$role]);
-        } catch(PDOException $e) {
-            if((int)($e->errorInfo[1]??0)===1062)fail('El correo ya está registrado.',409);
+            $db->beginTransaction();
+            $st=$db->prepare('INSERT INTO users(business_id,email,password_hash,role,is_active'.($hasName?',full_name':'').') VALUES(?,?,?,?,1'.($hasName?',?':'').')');
+            $params=[$biz,$email,$hash,$role];if($hasName)$params[]=$fullName;
+            $st->execute($params);
+            $id=(int)$db->lastInsertId();
+            if($credit){
+                $db->prepare('INSERT INTO pos_staff_permissions(business_id,user_id,can_approve_discounts,can_sell_credit,updated_by) VALUES(?,?,0,1,?)')->execute([$biz,$id,$actor]);
+                $db->prepare('INSERT INTO pos_staff_permission_changes(business_id,target_user_id,changed_by,old_discounts,new_discounts,old_credit,new_credit,changed_at) VALUES(?,?,?,0,0,0,1,UTC_TIMESTAMP())')->execute([$biz,$id,$actor]);
+            }
+            if($returns){
+                $db->prepare('INSERT INTO return_staff_permissions(business_id,user_id,can_return_without_approval,can_approve_returns,can_approve_cancellations,can_cancel_without_approval,updated_by) VALUES(?,?,1,0,0,0,?)')->execute([$biz,$id,$actor]);
+                $before=array_fill_keys(RETURN_PERMISSIONS,0);$after=$before;$after['can_return_without_approval']=1;
+                $db->prepare('INSERT INTO return_permission_changes(business_id,target_user_id,changed_by,before_json,after_json) VALUES(?,?,?,?,?)')->execute([$biz,$id,$actor,json_encode($before,JSON_THROW_ON_ERROR),json_encode($after,JSON_THROW_ON_ERROR)]);
+            }
+            $db->commit();
+        } catch(Throwable $e) {
+            if($db->inTransaction())$db->rollBack();
+            if($e instanceof PDOException&&(int)($e->errorInfo[1]??0)===1062)fail('El correo ya está registrado.',409);
             throw $e;
         }
-        return respond($response,['ok'=>true,'user_id'=>(int)db()->lastInsertId()],201);
+        return respond($response,['ok'=>true,'user_id'=>$id],201);
     });
 
     // Operación POST para no requerir nuevos métodos CORS en el hosting compartido.
@@ -145,11 +171,14 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $biz=(int)$admin['business_id'];
         $id=(int)$args['id'];
         $b=requestBody($request);
-        if (!array_key_exists('is_active',$b) && !array_key_exists('role',$b) && !array_key_exists('password',$b)) fail('No hay cambios.',422);
+        if (!array_key_exists('is_active',$b) && !array_key_exists('role',$b) && !array_key_exists('password',$b) && !array_key_exists('full_name',$b)) fail('No hay cambios.',422);
         if (array_key_exists('role',$b) && !in_array($b['role'],['admin','cashier'],true))fail('Rol inválido.',422);
         if (array_key_exists('is_active',$b) && !is_bool($b['is_active']))fail('Estado inválido.',422);
         $hash=array_key_exists('password',$b)?newPasswordHash($b['password']):null;
         $db=db();
+        $hasName=array_key_exists('full_name',$b);
+        $fullName=$hasName?userFullNameValue($b['full_name']):null;
+        if($hasName&&!userFullNameReady($db))fail('Nombre pendiente de instalación autorizada de SQL110.',503);
         try {
             $db->beginTransaction();
             $st=$db->prepare('SELECT id,role,is_active FROM users WHERE id=? AND business_id=? FOR UPDATE');
@@ -171,8 +200,8 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
                 $st->execute([$biz]);
                 if(count($st->fetchAll())<=1)fail('No se puede desactivar el último administrador.',409);
             }
-            $st=$db->prepare('UPDATE users SET role=?,is_active=?'.($hash!==null?',password_hash=?':'').' WHERE id=? AND business_id=?');
-            $params=[$newRole,$newActive];if($hash!==null)$params[]=$hash;
+            $st=$db->prepare('UPDATE users SET role=?,is_active=?'.($hash!==null?',password_hash=?':'').($hasName?',full_name=?':'').' WHERE id=? AND business_id=?');
+            $params=[$newRole,$newActive];if($hash!==null)$params[]=$hash;if($hasName)$params[]=$fullName;
             array_push($params,$id,$biz);$st->execute($params);
             if (!$newActive || $hash!==null || $newRole!==$target['role']) {
                 $st=$db->prepare('DELETE FROM sessions WHERE user_id=?');$st->execute([$id]);
@@ -188,7 +217,7 @@ function registerUserAndSaleDetailRoutes(RouteCollectorProxy $group): void {
         $admin=($user['role']??'')==='admin';
         $sql='SELECT s.id,s.status,s.voided_at,s.void_reason,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,vu.email AS voided_by_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,ss.client_name AS serial_client_name,s.client_id,COALESCE(s.client_name_snapshot,ss.client_name) AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN users vu ON vu.id=s.voided_by AND vu.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id LEFT JOIN serial_sale_snapshots ss ON ss.sale_id=s.id AND ss.business_id=s.business_id WHERE s.id=? AND s.business_id=?';
         $params=[$id,$biz];
-        if(!$admin){$sql.=' AND s.sold_by=?';$params[]=(int)$user['id'];}
+        if(!$admin){if(($user['role']??'')!=='cashier'||($user['custom_role']??null)!==null||saleLastCurrentId(db(),$user)!==$id)fail('Venta no encontrada.',404);$sql.=' AND s.sold_by=?';$params[]=(int)$user['id'];}
         $st=db()->prepare($sql.' LIMIT 1');$st->execute($params);$sale=$st->fetch();
         if(!$sale)fail('Venta no encontrada.',404);
         $st=db()->prepare('SELECT si.id,si.product_id,COALESCE(si.product_name_snapshot,p.name) AS product_name,p.sku,si.quantity,si.unit_price_clp,COALESCE(si.list_price_clp,si.unit_price_clp) AS list_price_clp,si.discount_reason,si.subtotal_clp FROM sale_items si JOIN products p ON p.id=si.product_id AND p.business_id=? WHERE si.sale_id=? ORDER BY si.id');

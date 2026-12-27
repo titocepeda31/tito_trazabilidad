@@ -1,0 +1,6 @@
+/* #134: fixes for existing inventory dialog and sale amounts only. */
+.inventory-product-dialog{width:min(100%,640px)}
+.inventory-product-dialog .formstack{gap:14px}
+.inventory-product-dialog label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px}
+.inventory-product-dialog input[type=checkbox]{width:18px;height:18px;min-height:18px;padding:0;margin:0;flex:0 0 18px;accent-color:#079d76}
+.sales-list>.table-wrap td:nth-child(9){white-space:nowrap;font-variant-numeric:tabular-nums}

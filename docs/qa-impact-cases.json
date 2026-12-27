@@ -3010,6 +3010,16 @@
       ]
     },
     {
+      "id": "UI-CLIENT-HISTORY-139",
+      "group": "Historial comercial de clientes",
+      "priority": "UI",
+      "expected": "Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.",
+      "routes": ["GET /clients/commercial/{id}/history", "GET /clients/commercial/{id}/summary", "GET /credit/accounts/{id}"],
+      "tables": [],
+      "module_files": ["src/ClientHistoryPanel.jsx", "src/client-commercial-summary.css", "src/ClientCommercialSummary.jsx", "src/ClientReceivablePanel.jsx"],
+      "files": ["tests/clientHistory.browser.mjs", "tests/client-history-fixture.jsx", "tests/client-history.html"]
+    },
+    {
       "id": "CRE-144",
       "group": "Cobranza",
       "priority": "P0",

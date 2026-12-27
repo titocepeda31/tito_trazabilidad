@@ -29,42 +29,61 @@ test('actual application header: roles, restored sessions, pending names and col
   assert.ok((await identity.textContent()).includes(kind==='admin'?'Administrador':kind==='custom'?'Encargada de bodega':'Vendedor / cajero'));
   assert.equal((await page.locator('header').textContent()).includes(user.email),false);
   const header=page.locator('header.session-topbar'),heading=header.locator('.session-heading');
+  const trigger=identity.locator('.session-menu-trigger'),panel=identity.locator('.session-menu-panel');
   const creditAlert=header.getByRole('button',{name:/Alertas de cobranza: 1 vencidas/});
   const discountAlert=header.locator('.approval-top-action');
   if(kind!=='custom'){
    assert.equal(await heading.locator('.topbar-kicker').textContent(),user.business_name);
    assert.equal(await heading.locator('strong').textContent(),'Inicio');
-   await header.getByText('Conectado',{exact:true}).waitFor();
-   if(kind==='admin'){await creditAlert.waitFor();await discountAlert.waitFor();}
-   else{assert.equal(await creditAlert.count(),0);assert.equal(await discountAlert.count(),0);}
-  }else{assert.equal(await creditAlert.count(),0);assert.equal(await discountAlert.count(),0);}
-  assert.equal(await identity.getByRole('button').count(),0);
+  }
+  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+  assert.equal(await panel.isVisible(),false);
+  assert.equal(await identity.getByRole('button').count(),1);
+  if(kind==='admin')await trigger.locator('.session-alert-badge').getByText('2',{exact:true}).waitFor();
+  else assert.equal(await trigger.locator('.session-alert-badge').count(),0);
 
   for(const collapsed of [false,true]){
    if(collapsed&&viewport.width>760&&kind!=='custom')await page.getByRole('button',{name:'Contraer menú',exact:true}).click();
    await identity.waitFor({state:'visible'});
    const box=await identity.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=viewport.width+1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,kind+' horizontal overflow');
+   await page.screenshot({path:`${dir}/${kind}-${viewport.width}-${collapsed?'collapsed':'expanded'}-closed.png`,fullPage:true});
+   await trigger.click();await panel.waitFor();
+   assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+   await panel.getByText(kind==='admin'?'Administrador':kind==='custom'?'Encargada de bodega':'Vendedor / cajero',{exact:true}).waitFor();
+   if(kind!=='custom')await header.getByText('Conectado',{exact:true}).waitFor();
+   if(kind==='admin'){await creditAlert.waitFor();await discountAlert.waitFor();}
+   else{assert.equal(await creditAlert.count(),0);assert.equal(await discountAlert.count(),0);}
+   const dropdown=await panel.boundingBox();assert.ok(dropdown.x>=0&&dropdown.x+dropdown.width<=viewport.width+1);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,kind+' dropdown overflow');
    assert.deepEqual(errors,[]);
-   report.push({viewport,kind,collapsed,identity:await identity.textContent(),box});
-   await page.screenshot({path:`${dir}/${kind}-${viewport.width}-${collapsed?'collapsed':'expanded'}.png`,fullPage:true});
+   report.push({viewport,kind,collapsed,identity:await identity.textContent(),box,dropdown});
+   await page.screenshot({path:`${dir}/${kind}-${viewport.width}-${collapsed?'collapsed':'expanded'}-open.png`,fullPage:true});
+   await page.keyboard.press('Escape');assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+   assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
+   await trigger.click();await page.locator('header').click({position:{x:4,y:4}});assert.equal(await panel.isVisible(),false);
   }
   if(kind==='admin'){
-   await creditAlert.click();
+   await trigger.click();await creditAlert.click();
    await heading.getByText('Clientes',{exact:true}).waitFor();
+   assert.equal(await panel.isVisible(),false);
    const creditTab=page.getByRole('navigation',{name:'Gestión de clientes'}).getByRole('button',{name:'Documentos por cobrar'});
    assert.equal(await creditTab.getAttribute('aria-current'),'page');
-   await discountAlert.click();
+   await trigger.click();await discountAlert.click();
    await heading.getByText('Autorizaciones',{exact:true}).waitFor();
+   assert.equal(await panel.isVisible(),false);
    assert.equal(await page.getByRole('navigation',{name:'Secciones de autorizaciones'}).getByRole('button',{name:'Descuentos'}).getAttribute('aria-current'),'page');
-   offline=true;await header.getByRole('button',{name:/Actualizar/}).click();
-   await header.getByText('Conexión por comprobar',{exact:true}).waitFor();
-   offline=false;await header.getByRole('button',{name:/Actualizar/}).click();
-   await header.getByText('Conectado',{exact:true}).waitFor();
+   await trigger.click();offline=true;await panel.getByRole('button',{name:/Actualizar/}).click();
+   await panel.getByText('Conexión por comprobar',{exact:true}).waitFor();
+   offline=false;await panel.getByRole('button',{name:/Actualizar/}).click();
+   await panel.getByText('Conectado',{exact:true}).waitFor();
    assert.deepEqual(errors,[]);
-   expired=true;await page.locator('header').getByRole('button',{name:/Actualizar/}).click();
+   expired=true;await panel.getByRole('button',{name:/Actualizar/}).click();
    await page.waitForFunction(()=>sessionStorage.getItem('tito_token')===null);
    assert.equal(await page.getByRole('group',{name:'Usuario conectado'}).count(),0);
+  }else if(kind==='custom'){
+   await trigger.click();await panel.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
+   await page.waitForFunction(()=>sessionStorage.getItem('tito_token')===null);
   }
   await page.close();
  }

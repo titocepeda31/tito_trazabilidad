@@ -1,16 +1,36 @@
 /* Identity remains in the topbar, independent from collapsed navigation. */
-.session-identity{display:grid;gap:3px;min-width:0;max-width:280px;line-height:1.35;overflow-wrap:anywhere}
-.session-identity>strong{font-size:13px;font-weight:800}
-.session-identity>span{font-size:12px;color:#5e7480}
 .topbar.session-topbar{height:auto;min-height:83px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap;row-gap:12px}
 .session-topbar>.top-right{min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:12px}
 .user-name-form{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid #e1e8eb}
 .user-name-form>.helper{align-self:center}
+/* Compact account disclosure: controls remain mounted for background alert polling. */
+.topbar.session-topbar{position:relative;height:auto;min-height:72px;overflow:visible}
+.session-topbar>.top-right{margin-left:auto;max-width:100%;width:auto;min-width:0}
+.session-heading{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.session-heading>strong{font-size:20px;line-height:1.2}
+.session-heading .topbar-kicker{font-size:11px;letter-spacing:.06em;margin:0}
+.session-identity{position:relative;min-width:0;max-width:100%;line-height:1.35;margin-left:auto}
+.session-menu-trigger{display:flex;align-items:center;gap:9px;max-width:100%;min-height:44px;padding:5px 9px 5px 5px;background:transparent;border:1px solid transparent;border-radius:10px;text-align:left;color:#263c48}
+.session-menu-trigger:hover,.session-menu-trigger[aria-expanded="true"]{background:#f3f7f6;border-color:#dce7e4}
+.session-menu-trigger:focus-visible{outline:2px solid #087f68;outline-offset:2px}
+.session-avatar{flex:0 0 36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 36%,#42675e 0 5px,transparent 5.5px),radial-gradient(ellipse 9px 10px at 50% 86%,#42675e 0 95%,transparent 100%),#e8f1ef}
+.session-menu-name{min-width:0;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:800}
+.session-menu-chevron{width:8px;height:8px;border:solid #5e7480;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 4px 2px;flex:none}
+.session-menu-trigger[aria-expanded="true"] .session-menu-chevron{transform:rotate(225deg);margin-bottom:0}
+.session-alert-badge{flex:none;min-width:20px;padding:2px 5px;border-radius:999px;text-align:center;font-size:11px;font-weight:800;color:#fff;background:#a63e23}
+.session-menu-panel{position:absolute;z-index:40;top:calc(100% + 8px);right:0;width:min(280px,calc(100vw - 36px));background:#fff;border:1px solid #dce5e8;border-radius:12px;box-shadow:0 14px 36px #172b3926;padding:12px;max-height:calc(100vh - 112px);overflow-y:auto}
+.session-menu-panel[hidden]{display:none}
+.session-menu-info{display:grid;gap:7px;padding:4px 6px 12px;border-bottom:1px solid #e5ebed}
+.session-menu-role{font-weight:700;color:#46606d;font-size:13px;overflow-wrap:anywhere}
+.session-topbar .session-menu-panel .connection{display:inline-flex;align-items:center;font-size:12px;white-space:normal}
+.session-menu-panel .connection i{flex:none}
+.session-menu-actions{display:grid;gap:5px;padding-top:8px}
+.session-menu-actions>button{width:100%;min-height:38px;justify-content:flex-start;text-align:left;white-space:normal;border:0;border-radius:6px;box-shadow:none;background:#fff;color:#2b3b47;padding:8px;font-weight:650}
+.session-menu-actions>button:hover:not(:disabled){background:#edf5f2}
+.session-menu-actions>.session-menu-logout{color:#a33a27;border-top:1px solid #e5ebed;border-radius:0}
 @media(max-width:760px){
- .topbar.session-topbar{min-height:65px;gap:10px}
- .session-topbar>.top-right{width:100%;justify-content:space-between}
- .session-topbar .session-identity{flex:1 1 180px;max-width:none}
- .session-topbar>.session-identity{flex:1 1 170px;max-width:none}
+ .topbar.session-topbar{min-height:64px;padding-top:9px;padding-bottom:9px;gap:8px;flex-wrap:wrap}
+ .session-heading>strong{font-size:18px}
+ .session-topbar>.top-right{width:auto;justify-content:flex-end}
+ .session-menu-name{max-width:min(30vw,150px)}
 }
-
-.session-heading{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.session-heading>strong{font-size:20px;line-height:1.2}.session-heading .topbar-kicker{font-size:11px;letter-spacing:.06em}.session-topbar .session-identity{position:relative;padding-left:48px;min-height:40px;align-content:center}.session-topbar .session-identity::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:#e8f1ef}.session-topbar .session-identity::after{content:"";position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:20px;background:radial-gradient(circle at 50% 25%,#42675e 0 4px,transparent 4.5px),radial-gradient(ellipse at 50% 100%,#42675e 0 8px,transparent 8.5px)}.session-topbar .connection{display:inline-flex;align-items:center;font-size:11px;white-space:normal}.session-topbar .connection i{flex:none}.session-topbar>.top-right{gap:14px}@media(max-width:760px){.session-heading>strong{font-size:18px}.session-topbar>.top-right{gap:10px;justify-content:flex-start}.session-topbar .session-identity{flex:1 1 150px}}

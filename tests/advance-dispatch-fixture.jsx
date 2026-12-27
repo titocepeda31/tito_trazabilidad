@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import ReservationsPanel from '../src/ReservationsPanel.jsx';
 import '../src/styles.css';
 const mode=new URLSearchParams(location.search).get('mode');
-const product={id:1,name:'Equipo QA',sale_unit:'unidad',serial_control:1,allocated_quantity:'2.000',pending_stock_quantity:'0.000',quantity:'2.000',remaining_quantity:'2.000',dispatched_quantity:'0.000'};
+const product={id:1,product_id:1,name:'Equipo QA',sale_unit:'unidad',serial_control:1,allocated_quantity:'2.000',pending_stock_quantity:'0.000',quantity:'2.000',remaining_quantity:'2.000',dispatched_quantity:'0.000'};
 const row={id:12,sale_id:41,client_name:'Cliente QA',status:'pending',advance_commitment:true,items:[product]};
 const calls=[];let completed=false;
 window.dispatchCalls=calls;

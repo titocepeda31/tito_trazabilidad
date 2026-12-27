@@ -31,7 +31,7 @@ export default function ReservationsPanel({request,notify,warehouseId,products,o
  async function simulateAdvance(){
   if(disabled||busy||retry.current||advanceRetry.current||!dispatchPlan)return;
   const items=Object.entries(dispatchAmounts).filter(([,q])=>q!==''&&q!=='0').map(([id,q])=>{const numbers=(dispatchSerials[id]||'').split(/\r?\n/).map(n=>n.trim()).filter(Boolean);return {product_id:Number(id),quantity:q,...(numbers.length?{serial_numbers:numbers}:{})};});
-  if(!items.length||items.some(i=>!/^\d{1,10}(?:\.\d{1,3})?$/.test(i.quantity)||Number(i.quantity)<=0)){setError('Ingresa cantidades positivas con hasta tres decimales.');return;}
+  if(!items.length||items.some(i=>!Number.isSafeInteger(i.product_id)||i.product_id<=0||!/^\d{1,10}(?:\.\d{1,3})?$/.test(i.quantity)||Number(i.quantity)<=0)){setError('Ingresa cantidades positivas con hasta tres decimales.');return;}
   const v=++dispatchSeq.current;setBusy(true);setError('');setDispatchPreview(null);
   try{const p=await request('/sales/reservations/'+dispatchPlan.id+'/advance-dispatch-preview',{method:'POST',body:{warehouse_id:Number(warehouseId),items}});if(v===dispatchSeq.current)setDispatchPreview({...p,body:{warehouse_id:Number(warehouseId),request_id:newId(),items:items.map(i=>({...i,expected_pending_milli:p.items.find(x=>Number(x.product_id)===i.product_id)?.pending_before_milli}))}});}
   catch(e){if(v===dispatchSeq.current)setError(e.message);}

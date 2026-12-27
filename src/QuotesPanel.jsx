@@ -21,7 +21,7 @@ const statusOf=q=>q.effective_status||q.status;
 const quoteExpired=q=>['draft','sent','accepted'].includes(q.status)&&Boolean(q.valid_until)&&q.valid_until<quoteDateInChile();
 const displayStatus=q=>quoteExpired(q)?'expired':statusOf(q);
 const eventNames={email_queued:'Correo registrado',created:'Creada',reopened:'Reabierta para revisión',edited:'Borrador editado',sent:'Envío registrado',accepted:'Aceptación registrada',rejected:'Rechazo registrado',converted:'Convertida en venta',reserved:'Reserva registrada',reservation_cancelled:'Reserva cancelada',partial_dispatch:'Despacho parcial',reservation_expired:'Reserva vencida cerrada',reservation_date_changed:'Fecha límite modificada'};
-export default function QuotesPanel({products,request,notify,onSale,businessName,initialQuote=null,staffMode=false,onOpenCash,operationScope=''}){
+export default function QuotesPanel({products,request,notify,onSale,businessName,initialQuote=null,staffMode=false,onOpenCash,operationScope='',onBackToAgenda,onOpenAgenda}){
   const [quotes,setQuotes]=useState([]),[nextBefore,setNextBefore]=useState(null);
   const listSequence=React.useRef(0);
   const [commercialSettings,setCommercialSettings]=useState(null),[commercialEnabled,setCommercialEnabled]=useState(false),[operationUnit,setOperationUnit]=useState('CLP'),[review,setReview]=useState(null),[reviewError,setReviewError]=useState(''),[reviewing,setReviewing]=useState(false);
@@ -30,6 +30,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
   const [quoteQuery,setQuoteQuery]=useState('');
   const [statusFilter,setStatusFilter]=useState('all');
   const [detailTab,setDetailTab]=useState('document');
+  const [detailFromAgenda,setDetailFromAgenda]=useState(false);
   const [editing,setEditing]=useState(null);
   const [statusNote,setStatusNote]=useState('');
   const [cancelReason,setCancelReason]=useState('');
@@ -40,6 +41,8 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
   const [search,setSearch]=useState('');
   const [items,setItems]=useState([]);
   const [selected,setSelected]=useState(null);
+  const mailDetail=React.useRef(null);
+  mailDetail.current={screen,id:selected?.quote.id,tab:detailTab};
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(false);
   const [saleLocationId,setSaleLocationId]=useState(null);
@@ -110,6 +113,11 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
       setRecipientEmail(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)?contact:'');
     }catch(e){notify(e.message,'error');}finally{setBusy(false);}
   }
+  async function refreshAfterMail(id){
+    // An asynchronous send must not reopen another quote or restore an old tab.
+    const current=mailDetail.current;
+    if(current.screen==='detail'&&current.id===id)await view(id,current.tab);
+  }
   async function conversionDone(id){
     await refresh();await view(id,'operations');await onSale?.();
   }
@@ -178,7 +186,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
   if(staffMode&&screen==='new')return <div className="quotes-page quote-module"><button type="button" className="text-button" onClick={()=>setScreen('list')}>← Volver a cotizaciones</button><RoleQuoteForm request={request} onSaved={async r=>{await refresh();await view(r.quote_id);}}/></div>;
   if(['convert','reserve','dispatch'].includes(screen)&&selected)return <QuoteConversionPanel operationScope={operationScope} staffMode={staffMode} onOpenCash={onOpenCash} key={screen+'-'+selected.quote.id} mode={screen==='reserve'?'reserve':screen==='dispatch'?'dispatch':'sale'} data={selected} request={request} notify={notify} locations={saleLocations} initialLocation={saleLocationId} onBack={()=>setScreen('detail')} onDone={()=>conversionDone(selected.quote.id)} onCheck={()=>view(selected.quote.id)}/>;
   if(screen==='advances'&&selected)return <QuoteAdvancesPanel key={selected.quote.id} data={selected} request={request} notify={notify} onBack={()=>view(selected.quote.id,'advances')}/>;
-  if(screen==='followups'||screen==='quote-followups')return <QuoteFollowupsPanel key={screen==='quote-followups'?selected.quote.id:'agenda'} quote={screen==='quote-followups'?selected.quote:null} request={request} notify={notify} onBack={()=>setScreen(screen==='quote-followups'?'detail':'list')} onQuote={view}/>;
+  if(screen==='followups'||screen==='quote-followups')return <QuoteFollowupsPanel key={screen==='quote-followups'?selected.quote.id:'agenda'} quote={screen==='quote-followups'?selected.quote:null} request={request} notify={notify} onBack={()=>setScreen(screen==='quote-followups'?'detail':'list')} onQuote={id=>{setDetailFromAgenda(true);return view(id);}}/>;
   return <div className="quotes-page quote-module">
     {screen==='list'&&<div className="section-intro"><div><p className="eyebrow">VENTAS</p><h2>Cotizaciones</h2><p className="muted">Presupuesta sin descontar ni reservar existencias.</p></div><div className="inline-actions"><button type="button" className="primary" disabled={busy} onClick={openNew}>+ Nueva cotización</button></div></div>}
     {screen==='new'&&<><div className="section-intro"><div><button type="button" className="text-button" disabled={locked} onClick={backFromNew}>← Volver a cotizaciones</button><h2>{editing?'Editar borrador #'+editing.id:'Nueva cotización'}</h2><p className="muted">Selecciona un cliente y los productos a cotizar.</p></div></div><section className="panel pad quote-form">
@@ -202,18 +210,18 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
         {!locked&&(!customer||!items.length||(mixed&&(!review||discountInvalid)))&&<p className="helper">{!customer?'Selecciona un cliente registrado.':!items.length?'Agrega al menos un producto.':'Revisa los importes y motivos de descuento antes de guardar.'}</p>}<button className="primary wide" disabled={locked||!customer||items.length===0||(mixed&&(!review||discountInvalid))} type="submit">{busy?'Guardando…':editing?'Guardar cambios':'Guardar borrador'}</button></section>
       </form>
     </section></>}
-    {screen==='list'&&<SectionNav label="Módulo de cotizaciones"><SectionNavItem active disabled={busy} onClick={()=>setScreen('list')}>Cotizaciones</SectionNavItem>{!staffMode&&<SectionNavItem disabled={busy} onClick={()=>setScreen('followups')}>Agenda comercial</SectionNavItem>}</SectionNav>}
+    {screen==='list'&&<SectionNav label="Módulo de cotizaciones"><SectionNavItem active disabled={busy} onClick={()=>setScreen('list')}>Cotizaciones</SectionNavItem>{!staffMode&&<SectionNavItem disabled={busy} onClick={()=>onOpenAgenda?onOpenAgenda():setScreen('followups')}>Agenda comercial</SectionNavItem>}</SectionNav>}
     {screen==='list'&&<section className="panel quote-list-panel"><div className="panel-heading pad"><div><h3>Cotizaciones del negocio</h3><p>Historial del negocio</p></div><button type="button" className="ghost" disabled={loading} onClick={()=>refresh()}>↻ Actualizar</button></div><div className="toolbar compact-filters"><input type="search" aria-label="Buscar cotizaciones" placeholder="N.º, cliente o RUT" value={quoteQuery} onChange={e=>setQuoteQuery(e.target.value)}/><label>Estado<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Todos</option>{Object.entries(statusNames).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div><div className="table-wrap quote-list-table"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Creación</th><th>Validez</th><th>Estado</th><th>Total</th><th></th></tr></thead><tbody>{shown.map(q=><tr key={q.id}><td data-label="N.º">#{q.id}</td><td data-label="Cliente">{q.customer_name}<small className="sub">{q.customer_rut||(!q.client_id?'Histórica · sin vínculo':'')}</small></td><td data-label="Creación">{String(q.created_at).slice(0,16)}</td><td data-label="Validez">{q.valid_until}</td><td data-label="Estado">{quoteExpired(q)?<span className="quote-state quote-state-expired">Vencida</span>:statusNames[statusOf(q)]||q.status}</td><td data-label="Total">{quoteTotalLabel(q)}{q.commercial&&<small className="sub">{q.commercial.operation_unit==='UF'?'Ref. '+pesos(q.total_clp):'CLP'}</small>}</td><td><button type="button" className="ghost mini" disabled={busy} onClick={()=>view(q.id)}>Ver</button></td></tr>)}</tbody></table>{!shown.length&&!loading&&<p className="receipt-no-data">No se encontraron cotizaciones.</p>}</div>{nextBefore&&<button type="button" className="ghost" disabled={loading} onClick={()=>refresh(nextBefore)}>Cargar más cotizaciones</button>}</section>}
     {screen==='detail'&&selected&&<section className="panel pad quote-detail quote-workspace">
-      <div className="quote-detail-actions"><div><button className="text-button" type="button" disabled={busy} onClick={()=>{setSelected(null);setScreen('list');}}>← Volver a cotizaciones</button><h2>Cotización #{selected.quote.id}</h2><p className="helper">{selected.quote.customer_name} · {isExpired?'Venció el':'Vigente hasta'} {selected.quote.valid_until}</p></div><div className="quote-detail-kpis"><span className={'quote-state'+(isExpired?' quote-state-expired':'')}>{statusNames[displayStatus(selected.quote)]||selected.quote.status}</span><strong>{quoteTotalLabel(selected.quote)}</strong></div></div>
+      <div className="quote-detail-actions"><div><button className="text-button" type="button" disabled={busy} onClick={()=>{if(onBackToAgenda){onBackToAgenda();return;}setSelected(null);setScreen(detailFromAgenda?'followups':'list');setDetailFromAgenda(false);}}>← Volver a {onBackToAgenda||detailFromAgenda?'agenda comercial':'cotizaciones'}</button><h2>Cotización #{selected.quote.id}</h2><p className="helper">{selected.quote.customer_name} · {isExpired?'Venció el':'Vigente hasta'} {selected.quote.valid_until}</p></div><div className="quote-detail-kpis"><span className={'quote-state'+(isExpired?' quote-state-expired':'')}>{statusNames[displayStatus(selected.quote)]||selected.quote.status}</span><strong>{quoteTotalLabel(selected.quote)}</strong></div></div>
       {isExpired&&<section className="quote-expiry-warning formstack" aria-labelledby="quote-expiry-title"><div role="alert"><h3 id="quote-expiry-title">Cotización vencida</h3><p>Venció el {selected.quote.valid_until}. No puede enviarse, aceptarse ni convertirse en venta hasta renovar su vigencia y obtener una nueva aceptación.</p></div>
         {!staffMode&&selected.quote.status==='draft'?<><p>La cotización ya está en borrador. Edita y guarda una nueva fecha de vigencia.</p><button type="button" className="primary" disabled={busy||sharing} onClick={openEdit}>Renovar vigencia</button></>:!staffMode&&canReopen?<><label>Motivo de reapertura (obligatorio)<textarea rows={2} maxLength={500} value={statusNote} disabled={busy||sharing} onChange={e=>setStatusNote(e.target.value)}/></label><button type="button" className="primary" disabled={busy||sharing||statusNote.trim().length<3} onClick={()=>changeStatus('draft')}>Reabrir para editar</button><p>Conserva el historial y deja sin efecto la aprobación anterior. Luego podrás renovar la fecha.</p></>:<p>No se puede reabrir desde este flujo si hay anticipos, reservas, despachos o ventas, o si no se dispone de sus datos de control.</p>}
       </section>}
       {!selected.quote.client_id&&<p className="warning-box">Cotización histórica sin cliente vinculado. No se asigna automáticamente.</p>}
       <SectionNav label="Secciones de cotización">{[['document','Detalle'],['workflow','Envío y aceptación'],['advances','Anticipos'],['operations','Venta y reservas'],['history','Historial']].filter(([id])=>!staffMode||!['workflow','advances'].includes(id)).map(([id,label])=><SectionNavItem key={id} active={detailTab===id} disabled={busy||sharing} onClick={()=>setDetailTab(id)}>{label}</SectionNavItem>)}{!staffMode&&selected.quote.client_id&&selected.quote.status!=='draft'&&<SectionNavItem disabled={busy||sharing} onClick={()=>setScreen('quote-followups')}>Seguimiento</SectionNavItem>}</SectionNav>
       <div className="quote-print-view" hidden={detailTab!=='document'}><QuotePrint data={selected} businessName={businessName}/></div>
-      {detailTab==='workflow'&&<div className="quote-section-stack quote-workflow-grid">
-      <QuoteMailPanel quote={selected.quote} request={request} notify={notify} onDone={()=>view(selected.quote.id,'workflow')}/>
+      {!staffMode&&<div className="quote-direct-mail" hidden={!['document','workflow'].includes(detailTab)}><QuoteMailPanel quote={selected.quote} request={request} notify={notify} onDone={()=>refreshAfterMail(selected.quote.id)}/></div>}
+      {detailTab==='workflow'&&<div className="quote-section-stack quote-workflow-grid quote-workflow-actions">
       <section className="panel pad formstack quote-sharing"><h3>Compartir PDF o correo manual</h3>
         <label>Correo del cliente (opcional)<input type="email" placeholder="cliente@empresa.cl" value={recipientEmail} onChange={e=>setRecipientEmail(e.target.value)}/></label>
         <button type="button" className="ghost" disabled={sharing} onClick={sharePdf}>{sharing?'Preparando PDF…':'Compartir PDF por correo / WhatsApp'}</button>

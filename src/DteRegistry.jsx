@@ -16,19 +16,17 @@ export default function DteRegistry({request,onOpen,onLookup,initialSale=''}){
  }
  useEffect(()=>{load({...defaults,sale_id:String(initialSale||'')});return()=>{version.current++;};},[initialSale]);
  const change=(key,value)=>setForm(old=>({...old,[key]:value}));
- const choose=(kind,state='all')=>{const next={...form,kind,state};setForm(next);load(next);};
  return <section className="panel pad formstack">
  <div><h3>Registro tributario comercial</h3><p>Consulta central de documentos registrados y propuestas. No incluye pruebas de desarrollo.</p></div>
- <div className="inline-actions">{groups.map(([id,label])=><button key={id} type="button" className={applied.kind===id&&applied.state!=='pending'?'primary':'ghost'} disabled={busy} onClick={()=>choose(id)}>{label}</button>)}<button type="button" className={applied.state==='pending'?'primary':'ghost'} disabled={busy} onClick={()=>choose('all','pending')}>Pendientes de emisión</button></div>
- <form className="formstack" onSubmit={e=>{e.preventDefault();load({...form});}}>
- <div className="inline-actions" style={{flexWrap:'wrap',alignItems:'end'}}>
+ <form className="compact-filters dte-registry-filters" onSubmit={e=>{e.preventDefault();load({...form});}}>
+ <label>Tipo de documento<select value={form.kind} onChange={e=>change('kind',e.target.value)} disabled={busy}>{groups.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
  <label>Folio<input inputMode="numeric" pattern="[1-9][0-9]{0,9}" value={form.folio} onChange={e=>change('folio',e.target.value)} disabled={busy}/></label>
  <label>Venta #<input inputMode="numeric" pattern="[1-9][0-9]{0,9}" value={form.sale_id} onChange={e=>change('sale_id',e.target.value)} disabled={busy}/></label>
  <label>RUT receptor<input value={form.rut} maxLength={16} onChange={e=>change('rut',e.target.value)} disabled={busy}/></label>
  <label>Desde<input type="date" value={form.from} onChange={e=>change('from',e.target.value)} disabled={busy}/></label>
  <label>Hasta<input type="date" value={form.to} onChange={e=>change('to',e.target.value)} disabled={busy}/></label>
- <label>Emisión<select value={form.state} onChange={e=>change('state',e.target.value)} disabled={busy}><option value="all">Todos</option><option value="pending">Sin emisión</option><option value="declared">Declarado externo</option><option value="issued">Emitido · XML conciliado</option><option value="discarded">Descartado</option><option value="reserved">Reservado</option><option value="provider_confirmed">Folio confirmado</option><option value="uncertain">Resultado incierto</option><option value="rejected_review">Rechazo por revisar</option></select></label>
- </div><div className="inline-actions"><button className="primary" disabled={busy}>Buscar</button><button type="button" className="ghost" disabled={busy} onClick={()=>{setForm({...defaults});load({...defaults});}}>Limpiar filtros</button></div>
+ <label>Emisión<select value={form.state} onChange={e=>change('state',e.target.value)} disabled={busy}><option value="all">Todos</option><option value="pending">Pendientes de emisión</option><option value="declared">Declarado externo</option><option value="issued">Emitido · XML conciliado</option><option value="discarded">Descartado</option><option value="reserved">Reservado</option><option value="provider_confirmed">Folio confirmado</option><option value="uncertain">Resultado incierto</option><option value="rejected_review">Rechazo por revisar</option></select></label>
+ <div className="compact-filter-actions"><button className="primary" disabled={busy}>Buscar</button><button type="button" className="ghost filter-reset" disabled={busy} onClick={()=>{setForm({...defaults});load({...defaults});}}>Limpiar filtros</button></div>
  </form>
  {busy&&<p role="status">Consultando documentos…</p>}
  {error&&<p role="alert" className="warning-box">{error}</p>}

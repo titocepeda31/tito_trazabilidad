@@ -49,11 +49,57 @@ function dteCommercialReference(PDO $db,int $biz,int $sale,array $lines,int $tot
     if($snapshotUF===null||quoteAdvanceUFScaled($uf)!==quoteAdvanceUFScaled((string)$snapshotUF))fail('Capital UF de origen inconsistente.',409);
     return ['snapshot_id'=>(int)$r['id'],'quote_id'=>$r['quote_id']===null?null:(int)$r['quote_id'],'quote_version_id'=>$r['quote_version_id']===null?null:(int)$r['quote_version_id'],'operation_unit'=>$r['operation_unit'],'settlement_date'=>$r['settlement_date'],'uf_rate_id'=>$r['uf_rate_id']===null?null:(int)$r['uf_rate_id'],'clp_per_uf'=>$r['clp_per_uf'],'agreed_total_uf'=>$uf,'total_clp'=>$total,'snapshot_sha256'=>hash('sha256',$r['snapshot_json'])];
 }
+/** Internal review only: reconstruct the immutable payment breakdown from the ledger.
+ * No provider payload, folio, fiscal approval or additional payment is generated. */
+function dteMixedPaymentReview(PDO $db,int $biz,array $sale):?array{
+    $id=(int)$sale['id'];$account=$sale['credit_account_id']===null?null:(int)$sale['credit_account_id'];
+    $direct=mixedPaymentLines($db,$biz,$id);
+    $pie=$account===null?[]:creditMixedPieRead($db,$biz,$account);
+    if(!$direct&&!$pie)return null;
+    if(($direct&&$account!==null)||($direct&&$pie)||$sale['payment_method']!=='otro')fail('Origen de pago mixto inconsistente.',409);
+    $rows=$direct?:$pie;$total=(int)$sale['total_clp'];
+    if(count($rows)<2||count($rows)>12||$total<=0)fail('Detalle mixto histórico incompleto.',409);
+    $lines=[];$paid=0;$cash=0;$methods=[];$refs=[];
+    foreach($rows as $i=>$row){
+        $method=$row['method'];$amount=(int)$row['amount_clp'];$reference=$row['reference'];
+        if((int)$row['line_number']!==$i+1||!in_array($method,['efectivo','transferencia','debito','tarjeta_credito','otro'],true)||$amount<=0||$amount>$total-$paid)fail('Importes o secuencia de pago mixto inconsistentes.',409);
+        if($method!=='efectivo'&&(!is_string($reference)||trim($reference)===''||mb_strlen($reference)>120))fail('Falta referencia histórica de componente no efectivo.',409);
+        if($method==='transferencia'){
+            $key=strtoupper(trim($reference));
+            if(!preg_match('/^[A-Z0-9._:-]{1,120}$/D',$key)||isset($refs[$key]))fail('Referencia histórica de transferencia inconsistente.',409);
+            $refs[$key]=true;
+        }
+        $paid+=$amount;if($method==='efectivo')$cash+=$amount;
+        $methods[$method]=true;
+        $lines[]=['source_id'=>(int)($direct?$row['id']:$row['payment_id']),'line_number'=>$i+1,'method'=>$method,'amount_clp'=>$amount,'reference'=>$reference];
+    }
+    $financed=0;
+    if($direct){
+        if($paid!==$total)fail('Cobros mixtos no concilian con el total de la venta.',409);
+    }else{
+        $plan=dteOne($db,'SELECT initial_payment_id,initial_payment_clp FROM credit_installment_plans WHERE business_id=? AND account_id=?',[$biz,$account]);
+        if(!$plan||(int)$plan['initial_payment_id']!==$lines[0]['source_id']||(int)$plan['initial_payment_clp']!==$paid||$paid>=$total)fail('Pie mixto no concilia con el plan histórico.',409);
+        $financed=$total-$paid;
+    }
+    $policy=dteCardPolicyReady($db)?dteCardPolicy($db,$biz,dteCardSaleDay($sale['created_at'])):null;
+    $issues=[];
+    if($sale['status']!=='completed')$issues[]='sale_not_active';
+    if(!$policy)$issues[]='missing_historical_payment_policy';
+    if($account!==null)$issues[]='credit_with_initial_payments_requires_review';
+    if(isset($methods['debito'])||isset($methods['tarjeta_credito']))$issues[]='card_component_evidence_pending';
+    if(isset($methods['otro']))$issues[]='other_payment_evidence_pending';
+    if(!isset($methods['efectivo'],$methods['transferencia'])||count($methods)!==2)$issues[]='outside_cash_transfer_draft_scope';
+    if(dteOne($db,'SELECT id FROM customer_returns WHERE business_id=? AND sale_id=? LIMIT 1',[$biz,$id])||($account!==null&&dteOne($db,'SELECT id FROM credit_adjustments WHERE business_id=? AND account_id=? LIMIT 1',[$biz,$account])))$issues[]='returns_or_adjustments_require_review';
+    if(dteCardPolicyReady($db)&&dteCardEvidence($db,$biz,$id))$issues[]='existing_card_evidence_requires_review';
+    return ['mode'=>$direct?'cash_sale':'credit_initial_payment','sale_id'=>$id,'total_clp'=>$total,'initial_received_clp'=>$paid,'initial_financed_clp'=>$financed,'cash_clp'=>$cash,'lines'=>$lines,'payment_policy'=>$policy?['id'=>(int)$policy['id'],'effective_on'=>$policy['effective_on'],'invoices_enabled'=>(bool)$policy['invoices_enabled'],'receipts_enabled'=>(bool)$policy['receipts_enabled'],'card_receipt_issuer'=>$policy['card_receipt_issuer'],'sii_receipt_model'=>$policy['sii_receipt_model']]:null,'issues'=>$issues,'internal_draft_allowed'=>!$issues,'transmission_enabled'=>false];
+}
+
 function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):array{
     advanceRequireInvoiceType($db,$biz,$sale,$type);
     $s=dteOne($db,"SELECT s.id,s.status,s.created_at,s.total_clp,s.payment_method,s.client_id,s.client_name_snapshot,s.client_rut_snapshot,s.customer_mode,h.name AS current_name,h.rut AS current_rut,h.business_activity,h.address,h.commune,h.billing_email,a.id AS credit_account_id,a.client_id AS credit_client_id,a.status AS credit_status,a.original_total_clp AS credit_original_total_clp,a.due_date FROM sales s LEFT JOIN habitual_clients h ON h.business_id=s.business_id AND h.id=s.client_id LEFT JOIN credit_accounts a ON a.business_id=s.business_id AND a.sale_id=s.id WHERE s.business_id=? AND s.id=? FOR UPDATE",[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);
-        if(mixedPaymentLines($db,$biz,$sale)||($s['credit_account_id']!==null&&creditMixedPieRead($db,$biz,(int)$s['credit_account_id'])))fail('Venta con pagos mixtos: revisión tributaria específica pendiente; no se prepara un DTE con el marcador de pago genérico.',409);
+    $mixed=dteMixedPaymentReview($db,$biz,$s);
+    if($mixed&&!$mixed['internal_draft_allowed'])fail('Venta con pagos mixtos: revisión tributaria específica pendiente; consulta el desglose interno de pagos.',409);
     if($s['status']!=='completed')fail('Solo se preparan documentos para ventas vigentes.',409);
     $cardEvidence=dteCardDraftGuard($db,$biz,$s,$type);
     $creditReference=null;
@@ -89,7 +135,7 @@ function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):arr
     }unset($line);
     if($sum!==(int)$s['total_clp'])fail('Detalle de venta no concilia con su total.',409);
     $commercial=dteCommercialReference($db,$biz,$sale,$lines,$sum,$config);
-    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'card_evidence'=>$cardEvidence,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date'],'credit_reference'=>$creditReference],'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
+    return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'card_evidence'=>$cardEvidence,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$mixed?'mixto':$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date'],'credit_reference'=>$creditReference]+($mixed?['mixed_review'=>$mixed]:[]),'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
 }
 function openFacturaDevelopmentProbe(int $biz):array{
     // No user-controlled URL, no production endpoint, no secrets in DB/browser/logs.

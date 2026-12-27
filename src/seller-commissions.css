@@ -6,3 +6,21 @@
 @media(max-width:760px){.user-detail-tabs button{padding:10px 12px;font-size:13px}.user-detail-heading{margin-top:12px}.user-detail-content .inline-actions{gap:8px}}
 
 .user-permission-list{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:12px 0 16px;max-width:560px}.user-detail-content .user-permission-list .staff-switch{width:100%;margin:0;padding:12px 14px;border:1px solid #e1e7e9;border-radius:8px;white-space:normal;align-items:center}
+
+/* Gestión de usuarios: tabla con margen interior y accesos directos. */
+.users-unified>.table-wrap{padding:0 16px 14px}
+.users-unified .users-compact-table th:first-child,.users-unified .users-compact-table td.users-row-number{width:48px;max-width:48px;text-align:center;white-space:nowrap;color:#64748b;font-variant-numeric:tabular-nums}
+.users-unified .users-compact-table td:nth-child(2){max-width:280px}
+.users-unified .users-compact-table td:last-child{white-space:normal;min-width:132px}
+.users-unified .users-compact-table td:last-child>button{margin:2px 4px 2px 0}
+.users-unified .users-cell-link{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.user-detail-content .catalog-form .password-field{min-width:0}
+.user-detail-content .catalog-form-actions{margin-top:8px}
+@media(max-width:760px){
+ .users-unified>.table-wrap{padding:0 10px 10px}
+ .users-unified .users-compact-table td.users-row-number{width:100%;max-width:none;text-align:left;padding:4px 8px}
+ .users-unified .users-compact-table td.users-row-number::before{content:'N.º ';color:#64748b}
+ .users-unified .users-compact-table td:nth-child(2){display:block;max-width:none}
+ .users-unified .users-compact-table td:nth-child(2)::before{content:none}
+ .users-unified .users-compact-table td:last-child>button{margin:4px 0}
+}

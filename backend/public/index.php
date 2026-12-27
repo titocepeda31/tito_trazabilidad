@@ -14,6 +14,7 @@ require __DIR__ . '/../private/http.php';
 require __DIR__ . '/../private/import_products.php';
 require __DIR__ . '/../private/product_labels.php';
 require __DIR__ . '/../private/users_sales.php';
+require __DIR__ . '/../private/sales_history.php';
 require __DIR__ . '/../private/commission_monthly_report.php';
 require __DIR__ . '/../private/pos_clients.php';
 require __DIR__ . '/../private/advance_fulfillment.php';
@@ -34,6 +35,8 @@ require __DIR__ . '/../private/receipt_xml.php';
 require __DIR__ . '/../private/receipts.php';
 require __DIR__ . '/../private/inventory_reports.php';
 require __DIR__ . '/../private/quotes.php';
+require __DIR__ . '/../private/quote_mail.php';
+require __DIR__ . '/../private/company_mail.php';
 require __DIR__ . '/../private/customer_returns.php';
 require __DIR__ . '/../private/service_cases.php';
 require __DIR__ . '/../private/warranties.php';
@@ -106,6 +109,7 @@ require_once __DIR__ . '/../private/bank_transfers.php';
 require __DIR__ . '/../private/product_creations.php';
 require __DIR__ . '/../private/warehouses.php';
 require __DIR__ . '/../private/cash_register.php';
+require __DIR__ . '/../private/schema_diagnostics.php';
 require __DIR__ . '/../private/pilot_completion.php';
 require __DIR__ . '/../private/discount_approvals.php';
 require __DIR__ . '/../private/remote_discount_requests.php';
@@ -177,7 +181,7 @@ $app->post('/auth/login',static function(Request $request,Response $response): R
     if(!is_string($password)||strlen($password)>512)fail('Credenciales incorrectas.',401);
     throttleLogin($email,false);
     $db=db();
-    $st=$db->prepare('SELECT users.id,users.business_id,users.email,users.role,users.password_hash,businesses.name AS business_name FROM users JOIN businesses ON businesses.id=users.business_id WHERE users.email=? AND users.is_active=1 LIMIT 1');
+    $st=$db->prepare('SELECT users.id,users.business_id,users.email,users.role,users.password_hash,'.userFullNameSql($db,true).' AS full_name,businesses.name AS business_name FROM users JOIN businesses ON businesses.id=users.business_id WHERE users.email=? AND users.is_active=1 LIMIT 1');
     $st->execute([$email]);$user=$st->fetch();
     if(!$user||!password_verify($password,$user['password_hash'])){
         throttleLogin($email,true);
@@ -192,10 +196,10 @@ $app->post('/auth/login',static function(Request $request,Response $response): R
         $st=$db->prepare('SELECT is_active FROM business_access_state WHERE business_id=? FOR UPDATE');$st->execute([(int)$user['business_id']]);
         $state=$st->fetchColumn();
         if($state!==false&&(int)$state!==1)fail('Empresa desactivada. Contacta al administrador de la plataforma.',403);
-        $st=$db->prepare('SELECT password_hash,is_active,role,email FROM users WHERE id=? AND business_id=? FOR UPDATE');
+        $st=$db->prepare('SELECT password_hash,is_active,role,email,'.userFullNameSql($db).' AS full_name FROM users WHERE id=? AND business_id=? FOR UPDATE');
         $st->execute([(int)$user['id'],(int)$user['business_id']]);$current=$st->fetch();
         if(!$current||(int)$current['is_active']!==1||!hash_equals($user['password_hash'],$current['password_hash']))fail('Credenciales incorrectas.',401);
-        $user['role']=$current['role'];$user['email']=$current['email'];
+        $user['role']=$current['role'];$user['email']=$current['email'];$user['full_name']=$current['full_name'];
         $token=bin2hex(random_bytes(32));
         $st=$db->prepare('INSERT INTO sessions(user_id,token_hash,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 4 HOUR))');
         $st->execute([(int)$user['id'],hash('sha256',$token)]);
@@ -224,10 +228,20 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     });
     $group->get('/products',static function(Request $request,Response $response): Response {
         $biz=(int)$request->getAttribute('currentUser')['business_id'];
-        $st=db()->prepare('SELECT p.id,p.name,p.sku,p.barcode,p.price_clp,p.sale_unit,p.stock_qty,p.is_active,(c.product_id IS NOT NULL) AS serial_control FROM products p LEFT JOIN serial_product_controls c ON c.product_id=p.id AND c.business_id=p.business_id WHERE p.business_id=? AND p.is_active=1 ORDER BY p.name,p.id LIMIT 1000');
-        $st->execute([$biz]);
-        $rows=$st->fetchAll();$st->closeCursor();
-        return respond($response,['products'=>titoCommercialAttach(db(),$biz,$rows)]);
+        $q=$request->getQueryParams();$paged=array_key_exists('after_id',$q);$after=0;
+        $withCosts=($q['include_costs']??null)==='1';
+        if($withCosts)adminOnly($request);
+        if($paged){$after=filter_var($q['after_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);if($after===false)fail('Cursor de catálogo inválido.',422);}
+        $sql='SELECT p.id,p.name,p.sku,p.barcode,p.price_clp,p.sale_unit,p.stock_qty,p.is_active,(c.product_id IS NOT NULL) AS serial_control FROM products p LEFT JOIN serial_product_controls c ON c.product_id=p.id AND c.business_id=p.business_id WHERE p.business_id=? AND p.is_active=1';
+        $params=[$biz];if($paged){$sql.=' AND p.id>?';$params[]=$after;}
+        $st=db()->prepare($sql.($paged?' ORDER BY p.id LIMIT 1001':' ORDER BY p.name,p.id LIMIT 1000'));
+        $st->execute($params);$rows=$st->fetchAll();$st->closeCursor();
+        $more=$paged&&count($rows)>1000;if($more)array_pop($rows);
+        $products=titoCommercialAttach(db(),$biz,$rows);
+        if($withCosts)$products=receiptCostAttachLatest(db(),$biz,$products);
+        $result=['products'=>$products];
+        if($paged)$result['next_after_id']=$more?(int)end($rows)['id']:null;
+        return respond($response,$result);
     });
     $group->post('/products/import',static function(Request $request,Response $response): Response {
         $user=adminOnly($request);
@@ -275,15 +289,34 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             throw $e;
         }
     });
+    $group->get('/sales/last-current',static function(Request $request,Response $response): Response {
+        $u=$request->getAttribute('currentUser');
+        if(!in_array($u['role']??'',['admin','cashier'],true)||!array_key_exists('custom_role',$u)||$u['custom_role']!==null)fail('Sin permiso para el POS.',403);
+        $id=saleLastCurrentId(db(),$u);if($id===null)return respond($response,['sale'=>null]);
+        $st=db()->prepare('SELECT id,total_clp,payment_method,created_at,cash_session_id FROM sales WHERE business_id=? AND id=?');$st->execute([(int)$u['business_id'],$id]);$sale=$st->fetch();$st->closeCursor();$st=db()->prepare('SELECT 1 FROM credit_accounts WHERE business_id=? AND sale_id=?');$st->execute([(int)$u['business_id'],$id]);$sale['is_credit']=(bool)$st->fetchColumn();
+        return respond($response,['sale'=>$sale]);
+    });
     $group->get('/sales',static function(Request $request,Response $response): Response {
-        $user=$request->getAttribute('currentUser');
-        $biz=(int)$user['business_id'];
-        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id WHERE s.business_id=?';
-        $params=[$biz];
-        if(($user['role']??'')!=='admin'){$sql.=' AND s.sold_by=?';$params[]=(int)$user['id'];}
-        $st=db()->prepare($sql.' ORDER BY s.id DESC LIMIT 100');
-        $st->execute($params);
-        return respond($response,['sales'=>$st->fetchAll()]);
+        $user=adminOnly($request);$biz=(int)$user['business_id'];$q=$request->getQueryParams();
+        $period=$q['period']??'today';if(!is_string($period))fail('Período inválido.',422);
+        $window=saleHistoryWindow($period);$where='s.business_id=?';$params=[$biz];
+        if($window){$where.=' AND UNIX_TIMESTAMP(s.created_at)>=? AND UNIX_TIMESTAMP(s.created_at)<?';array_push($params,...$window);}
+        $status=$q['status']??'all';if(!in_array($status,['all','completed','voided'],true))fail('Estado inválido.',422);
+        if($status!=='all'){$where.=' AND s.status=?';$params[]=$status;}
+        $search=$q['q']??'';if(!is_string($search)||strlen($search)>150)fail('Búsqueda inválida.',422);
+        if(trim($search)!==''){
+            $mode=mb_strtolower(trim($search),'UTF-8');
+            if(in_array($mode,['credito','crédito','crédito interno','credito interno'],true))$where.=' AND EXISTS(SELECT 1 FROM credit_accounts a WHERE a.business_id=s.business_id AND a.sale_id=s.id)';
+            elseif($mode==='mixto')$where.=' AND EXISTS(SELECT 1 FROM sale_payment_lines l WHERE l.business_id=s.business_id AND l.sale_id=s.id)';
+            else {$where.=' AND (CAST(s.id AS CHAR) LIKE ? OR u.email LIKE ? OR w.name LIKE ? OR s.payment_method LIKE ? OR s.client_name_snapshot LIKE ?)';array_push($params,...array_fill(0,5,'%'.trim($search).'%'));}
+        }
+        $joins=' FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id';
+        $st=db()->prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN s.status='completed' THEN s.total_clp ELSE 0 END),0) AS gross_clp".$joins.' WHERE '.$where);$st->execute($params);$totals=$st->fetch();$st->closeCursor();
+        if(isset($q['before'])){$before=filter_var($q['before'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($before===false)fail('Página inválida.',422);$where.=' AND s.id<?';$params[]=$before;}
+        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id';
+        $st=db()->prepare($sql.' WHERE '.$where.' ORDER BY s.id DESC LIMIT 101');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();$more=count($rows)>100;if($more)array_pop($rows);
+        $next=$more?(int)end($rows)['id']:null;
+        return respond($response,['sales'=>saleHistoryEnrich(db(),$biz,$rows),'next_before'=>$next,'totals'=>$totals,'period'=>$period]);
     });
     $group->post('/sales',static function(Request $request,Response $response): Response {
         $user=$request->getAttribute('currentUser');
@@ -367,7 +400,11 @@ $app->group('', static function(RouteCollectorProxy $group): void {
                 $db->commit();return respond($response,['ok'=>true,'sale_id'=>(int)$prior['id'],'total_clp'=>(int)$prior['total_clp'],'warehouse_id'=>$prior['warehouse_id'],'already_recorded'=>true]+($deferred?['deferred_delivery'=>true,'reservation_id'=>(int)$commitment['id'],'delivery_status'=>$commitment['status'],'invoice_status'=>'review']:[]));
             }
             if($mixed){
-                if(!mixedPaymentOperationalEnabled())fail('Pagos mixtos en revisión: falta habilitar conciliación, devoluciones y DTE.',409);
+                if(!mixedPaymentOperationalEnabled()){
+                    if(!mixedPaymentPilotAllowed($biz,$mixedPlan))fail('Pagos mixtos en revisión: solo piloto autorizado de efectivo + transferencia o tarjeta, sin financiación.',409);
+                    if($deferred||$commercialRaw!==null||$hasSerial||$reservationId!==null)fail('Piloto mixto limitado a venta directa CLP sin series ni reservas.',422);
+                    foreach($wanted as $spec)if($spec['unit_price_clp']!==null||$spec['discount_reason']!==null)fail('Piloto mixto sin descuentos.',422);
+                }
                 if(!mixedPaymentReady($db))fail('Falta instalar el esquema de pagos mixtos.',503);
             }
             posRequireCustomerChoice($b,$clientId);
@@ -571,6 +608,8 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerReceiptXmlRoutes($group);
     registerInventoryReportRoutes($group);
     registerQuoteRoutes($group);
+    registerQuoteMailRoutes($group);
+    registerCompanyMailRoutes($group);
     registerCustomerReturnRoutes($group);
     registerServiceRoutes($group);
     registerReplacementWarrantyRoutes($group);
@@ -590,6 +629,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerProductCreationAuditRoutes($group);
     registerWarehouseRoutes($group);
     registerCashRoutes($group);
+    registerSchemaDiagnosticsRoutes($group);
     registerPilotCompletionRoutes($group);
     registerDiscountApprovalRoutes($group);
     registerRemoteDiscountRoutes($group);
@@ -598,5 +638,6 @@ $app->group('', static function(RouteCollectorProxy $group): void {
 })->add($authMiddleware);
 
 registerPlatformRoutes($app);
+registerQuoteResponsePublicRoutes($app);
 
 $app->run();

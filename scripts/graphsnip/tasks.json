@@ -1,0 +1,118 @@
+{
+  "native_budget": 1500,
+  "card_budget": 2500,
+  "cases": [
+    {
+      "id": "clientes-guardar",
+      "module": "Clientes",
+      "query": "LegacyCreditPanel saveClient",
+      "file": "src/ClientsPanel.jsx",
+      "symbol": "saveClient",
+      "data_file": "backend/private/habitual_credit.php"
+    },
+    {
+      "id": "clientes-filtrar",
+      "module": "Clientes",
+      "query": "filterCollections",
+      "file": "src/collections.js",
+      "symbol": "filterCollections",
+      "data_file": "backend/private/habitual_credit.php"
+    },
+    {
+      "id": "clientes-cupo",
+      "module": "Clientes",
+      "query": "titoCommercialCreditLimit",
+      "file": "backend/private/habitual_credit.php",
+      "symbol": "titoCommercialCreditLimit",
+      "data_file": "backend/private/habitual_credit.php"
+    },
+    {
+      "id": "cotizaciones-listar",
+      "module": "Cotizaciones",
+      "query": "QuotesPanel refresh",
+      "file": "src/QuotesPanel.jsx",
+      "symbol": "refresh",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "cotizaciones-permiso",
+      "module": "Cotizaciones",
+      "query": "quoteSaleActor",
+      "file": "backend/private/quotes.php",
+      "symbol": "quoteSaleActor",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "cotizaciones-fecha",
+      "module": "Cotizaciones",
+      "query": "quoteDateInChile",
+      "file": "src/quoteDates.js",
+      "symbol": "quoteDateInChile",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "cotizaciones-conversion",
+      "module": "Cotizaciones",
+      "query": "QuoteConversionPanel submit",
+      "file": "src/QuoteConversionPanel.jsx",
+      "symbol": "submit",
+      "data_file": "backend/private/quotes.php"
+    },
+    {
+      "id": "ventas-ultima",
+      "module": "Ventas",
+      "query": "saleLastCurrentId",
+      "file": "backend/private/sales_history.php",
+      "symbol": "saleLastCurrentId",
+      "data_file": "backend/private/sales_history.php"
+    },
+    {
+      "id": "ventas-historial",
+      "module": "Ventas",
+      "query": "saleHistoryEnrich",
+      "file": "backend/private/sales_history.php",
+      "symbol": "saleHistoryEnrich",
+      "data_file": "backend/private/sales_history.php"
+    },
+    {
+      "id": "finanzas-consultar",
+      "module": "Finanzas",
+      "query": "FinancialSummary refresh",
+      "file": "src/FinancialSummary.jsx",
+      "symbol": "refresh",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-solicitud",
+      "module": "Finanzas",
+      "query": "movementPath",
+      "file": "src/financialMovements.js",
+      "symbol": "movementPath",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-coherencia",
+      "module": "Finanzas",
+      "query": "validateMovementWindow",
+      "file": "src/financialMovements.js",
+      "symbol": "validateMovementWindow",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-periodo",
+      "module": "Finanzas",
+      "query": "titoFinancialWindow",
+      "file": "backend/private/financial_movements.php",
+      "symbol": "titoFinancialWindow",
+      "data_file": "backend/private/financial_movements.php"
+    },
+    {
+      "id": "finanzas-filtros",
+      "module": "Finanzas",
+      "query": "titoFinancialMovementFilters",
+      "file": "backend/private/financial_movements.php",
+      "symbol": "titoFinancialMovementFilters",
+      "data_file": "backend/private/financial_movements.php"
+    }
+  ]
+}

@@ -23,9 +23,10 @@ function dteGuideReconcileTransport(string $xml,array $payload):void{
         if($value!==$expected)fail('Dato de transporte no coincide: '.$path,409);
     };
     $h=$payload['dte']['Encabezado'];
-    foreach(['IndTraslado','FchSalida','FchLlegada','HraSalida'] as $k)$compare($node,'Encabezado/IdDoc/'.$k,isset($h['IdDoc'][$k])?(string)$h['IdDoc'][$k]:null);
+    foreach(['IndTraslado'] as $k)$compare($node,'Encabezado/IdDoc/'.$k,isset($h['IdDoc'][$k])?(string)$h['IdDoc'][$k]:null);
+    foreach(['FchSalida','HraSalida','FchLlegada'] as $k)$compare($node,'Encabezado/IdDoc/'.$k,null);
     foreach(['DirOrigen','CmnaOrigen'] as $k)$compare($node,'Encabezado/Emisor/'.$k,(string)$h['Emisor'][$k]);
-    foreach(['Patente','RUTTrans','DirDest','CmnaDest','PatenteCarro'] as $k)$compare($node,'Encabezado/Transporte/'.$k,isset($h['Transporte'][$k])?(string)$h['Transporte'][$k]:null);
+    foreach(['Patente','RUTTrans','DirDest','CmnaDest','PatenteCarro','FchSalida','HraSalida','FchLlegada'] as $k)$compare($node,'Encabezado/Transporte/'.$k,isset($h['Transporte'][$k])?(string)$h['Transporte'][$k]:null);
     foreach(['RUTChofer','NombreChofer'] as $k)$compare($node,'Encabezado/Transporte/Chofer/'.$k,(string)$h['Transporte']['Chofer'][$k]);
     $lines=$xp->query('./*[local-name()="Detalle"]',$node);
     if(!$lines||$lines->length!==count($payload['dte']['Detalle']))fail('Detalle de guía inconsistente.',409);

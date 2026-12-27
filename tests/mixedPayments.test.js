@@ -16,3 +16,18 @@ test('rechaza diferencia, medio inválido, falta de referencia y montos decimale
  assert.equal(mixedPaymentDraft([{...rows[0],amount:'1.5'}],10,'8'),null);
  assert.equal(mixedPaymentDraft([rows[0]],100000),null);
 });
+
+test('vista previa permite referencias vacías sin relajar el flujo operativo',()=>{
+ const preview={previewOnly:true}, lines=[{method:'efectivo',amount:'180000',reference:''},{method:'debito',amount:'200000',reference:''}];
+ const draft=mixedPaymentDraft(lines,380000,'0',preview);
+ assert.equal(draft.cash_clp,180000);assert.equal(draft.noncash_clp,200000);assert.equal(draft.payments[1].reference,null);
+ assert.equal(mixedPaymentDraft(lines,380000),null);
+ for(const method of ['transferencia','tarjeta_credito','otro']){
+  const p=mixedPaymentDraft([lines[0],{...lines[1],method,reference:'  '}],380000,'0',preview);
+  assert.equal(p.payments[1].reference,null);
+ }
+ assert.equal(mixedPaymentDraft(lines,380001,'0',preview),null);
+ assert.equal(mixedPaymentDraft(lines,379999,'0',preview),null);
+ assert.equal(mixedPaymentDraft([lines[0],{...lines[1],reference:'x'.repeat(121)}],380000,'0',preview),null);
+ assert.equal(mixedPaymentDraft(lines,400000,'20000',preview).financed_clp,20000);
+});

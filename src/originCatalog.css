@@ -1,1 +1,19 @@
 .origin-search{display:flex;gap:8px;margin:12px 0}.origin-legacy{display:flex;gap:8px;flex-wrap:wrap}.origin-search input{min-width:0}.role-form select[aria-invalid=true]{border-color:#d92d20}
+/* Formularios de catálogo: dos columnas en escritorio, una en pantallas estrechas. */
+.catalog-editor{max-width:100%;display:grid;gap:16px}
+.catalog-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.catalog-editor-head h3{margin:0}
+.catalog-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;max-width:900px;width:100%;align-items:start}
+.catalog-form>label{min-width:0;margin:0}
+.catalog-form>.catalog-wide,.catalog-form-actions{grid-column:1/-1}
+.catalog-form>label:not(.role-check)>:is(input,select){width:100%;min-height:40px;margin-top:5px}
+.catalog-form .role-check{display:flex;align-items:center;justify-content:flex-start;gap:9px}
+.catalog-form .role-check>input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:18px;margin:0;padding:0;accent-color:#079d76}
+.catalog-form>.helper{margin:0}
+.catalog-form-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:12px;border-top:1px solid #e1e8ea}
+.catalog-legacy{margin-top:18px}
+.catalog-legacy>summary{cursor:pointer;font-weight:700}
+.catalog-legacy[open]>summary{margin-bottom:12px}
+.catalog-contact-original{padding:12px 14px;border:1px solid #e1e8ea;border-radius:9px;background:#f7faf9}
+.catalog-contact-original p{margin:5px 0}
+@media(max-width:640px){.catalog-form{grid-template-columns:minmax(0,1fr);gap:13px}.catalog-form-actions>.primary{width:100%}}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthlyDate,makeInstallments,installmentPayload} from '../src/creditInstallments.js';
+import {monthlyDate,makeInstallments,installmentPayload,commercialCreditDueDate} from '../src/creditInstallments.js';
 import {collectionSummary} from '../src/collections.js';
 test('meses cortos, redondeo y saldo exacto',()=>{
  assert.equal(monthlyDate('2027-01-31',1),'2027-02-28');
@@ -30,4 +30,13 @@ test('anticipo previo y nuevo abono financian solamente el saldo de la entrega',
  assert.equal(payload.initial_payment_clp,0);assert.equal(payload.initial_payment_method,null);
  assert.equal(payload.installments.reduce((s,r)=>s+r.amount_clp,0),600000);
  assert.equal(installmentPayload(advanceOnly,1000000,'2026-12-15',1000000),null);
+});
+
+test('vencimientos comerciales en días corridos, sin calendario de cuotas',()=>{
+ assert.equal(commercialCreditDueDate('2026-12-22',30),'2027-01-21');
+ assert.equal(commercialCreditDueDate('2026-12-22',60),'2027-02-20');
+ assert.equal(commercialCreditDueDate('2028-01-31',30),'2028-03-01');
+ assert.equal(commercialCreditDueDate('2026-09-01',30),'2026-10-01');
+ assert.equal(commercialCreditDueDate('2027-02-30',30),'');
+ assert.equal(commercialCreditDueDate('2026-12-22',31),'');
 });

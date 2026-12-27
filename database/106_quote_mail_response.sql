@@ -1,0 +1,27 @@
+-- 106: envíos de cotización y respuesta por enlace. Ejecutar con respaldo y autorización.
+CREATE TABLE IF NOT EXISTS maderas7_ttrazabilidad.quote_mail_deliveries (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ business_id BIGINT UNSIGNED NOT NULL,
+ quote_id BIGINT UNSIGNED NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,
+ request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ payload_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ quote_revision INT UNSIGNED NOT NULL,
+ token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ recipient VARCHAR(254) NOT NULL,
+ valid_until DATE NOT NULL,
+ snapshot_json LONGTEXT NOT NULL,
+ status ENUM('reserved','queued','failed','stale') NOT NULL DEFAULT 'reserved',
+ decision ENUM('accepted','rejected') NULL,
+ decision_reason VARCHAR(500) NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ finished_at TIMESTAMP NULL DEFAULT NULL,
+ decided_at TIMESTAMP NULL DEFAULT NULL,
+ UNIQUE KEY uq_quote_mail_request(business_id,request_id),
+ UNIQUE KEY uq_quote_mail_revision(business_id,quote_id,quote_revision),
+ UNIQUE KEY uq_quote_mail_token(token_hash),
+ KEY idx_quote_mail_history(business_id,quote_id,id),
+ CONSTRAINT fk_quote_mail_business FOREIGN KEY(business_id) REFERENCES maderas7_ttrazabilidad.businesses(id),
+ CONSTRAINT fk_quote_mail_quote FOREIGN KEY(quote_id) REFERENCES maderas7_ttrazabilidad.quotes(id),
+ CONSTRAINT fk_quote_mail_actor FOREIGN KEY(actor_id) REFERENCES maderas7_ttrazabilidad.users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

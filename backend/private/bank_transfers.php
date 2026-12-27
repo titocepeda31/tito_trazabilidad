@@ -4,15 +4,24 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Routing\RouteCollectorProxy;
 require_once __DIR__.'/bank_transfer_allocations.php';
+require_once __DIR__.'/credit_sale_documents.php';
 
-// Do not enable before bank reconciliation, historical duplicate checks and reversals are integrated.
-function bankTransferOperationalEnabled():bool{return false;}
+// Server-only, opt-in gate scoped to the authenticated company; no global fallback.
+function bankTransferOperationalEnabled(int $biz):bool{
+    return $biz>0 && getenv('TITO_BANK_TRANSFERS_ENABLED_'.$biz)==='1';
+}
+// La referencia de un cobro individual no depende de habilitar imputaciones múltiples.
+function bankTransferRequiredReference(?string $value):string{
+    $ref=strtoupper(trim($value??''));
+    if(!preg_match('/^[A-Z0-9._:-]{1,120}$/D',$ref))fail('Indica una referencia bancaria válida (número de operación).',422);
+    return $ref;
+}
 function bankTransferReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND ((TABLE_NAME='bank_transfer_receipts' AND COLUMN_NAME IN ('id','business_id','client_id','bank_entry_id','bank_account_key','bank_reference','amount_clp','received_on','created_by','request_id','payload_hash','created_at')) OR (TABLE_NAME='bank_transfer_batches' AND COLUMN_NAME IN ('id','business_id','transfer_id','created_by','request_id','payload_hash','applied_clp','remaining_clp','created_at')) OR (TABLE_NAME='bank_transfer_allocations' AND COLUMN_NAME IN ('id','business_id','transfer_id','batch_id','account_id','payment_id','created_by','created_at','reversed_by','reversed_at','reverse_reason','reverse_request_id','reverse_payload_hash')) OR (TABLE_NAME='bank_transfer_sale_references' AND COLUMN_NAME IN ('sale_id','business_id','bank_reference','created_by','created_at')))");
     $ok=(int)$s->fetchColumn()===39;$s->closeCursor();return $ok;
 }
-function bankTransferAssertOperational(PDO $db):void{
-    if(!bankTransferOperationalEnabled())fail('Transferencias múltiples en revisión: registro y abonos todavía no habilitados.',409);
+function bankTransferAssertOperational(PDO $db,int $biz):void{
+    if(!bankTransferOperationalEnabled($biz))fail('Transferencias múltiples no habilitadas para esta empresa. El registro, los abonos y las reversas están bloqueados.',409);
     if(!bankTransferReady($db))fail('Instala SQL 100.',503);
 }
 function bankTransferHash(array $value):string{return hash('sha256',json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));}
@@ -115,10 +124,7 @@ function bankTransferDirectReference(array $body,string $method):?string{
 }
 function bankTransferStoreDirectReference(PDO $db,int $biz,int $uid,int $saleId,int $amount,?string $ref):void{
     if(!$db->inTransaction())throw new LogicException('Referencia fuera de transacción.');
-    if($ref===null){
-        if(bankTransferOperationalEnabled())fail('Indica la referencia de esta transferencia.',422);
-        bankTransferAssertDirectAmountAvailable($db,$biz,$amount);return;
-    }
+    $ref=bankTransferRequiredReference($ref);
     if(!bankTransferReady($db))fail('Registro de referencias requiere SQL 100.',503);
     bankTransferAssertLegacyReceiptAvailable($db,$biz,$ref);
     $s=$db->prepare('INSERT INTO bank_transfer_sale_references(sale_id,business_id,bank_reference,created_by) VALUES(?,?,?,?)');$s->execute([$saleId,$biz,$ref,$uid]);$s->closeCursor();
@@ -133,17 +139,19 @@ function bankTransferAssertDirectAmountAvailable(PDO $db,int $biz,int $amount):v
 // A reference assigned to a bank receipt may only be allocated through RT-014.
 function bankTransferAssertLegacyReceiptAvailable(PDO $db,int $biz,?string $reference):void{
     if(!$db->inTransaction())throw new LogicException('Validación de transferencia fuera de transacción.');
-    if(!bankTransferReady($db))return;
-    $ref=strtoupper(trim($reference??''));
-    if($ref===''){
-        if(bankTransferOperationalEnabled())fail('Indica una referencia bancaria antes de registrar un cobro por transferencia.',422);
-        return;
-    }
+    $ref=bankTransferRequiredReference($reference);
+    if(!bankTransferReady($db))fail('Validación de referencias requiere SQL 100.',503);
     $s=$db->prepare('SELECT id FROM bank_transfer_receipts WHERE business_id=? AND bank_reference=? LIMIT 1');$s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
     if($found!==false)fail('La referencia corresponde a una transferencia registrada. Usa Clientes → Transferencias para aplicar su saldo.',409);
     $s=$db->prepare('SELECT sale_id FROM bank_transfer_sale_references WHERE business_id=? AND bank_reference=? LIMIT 1');$s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
     if($found!==false)fail('Referencia ya utilizada en una venta al contado.',409);
     bankTransferAssertNoHistoricalReference($db,$biz,$ref);
+    // Un cobro histórico sin referencia puede haber sido identificado en cartola.
+    if(bankReconReady($db)){
+        $s=$db->prepare("SELECT m.id FROM bank_reconciliation_matches m JOIN bank_statement_entries b ON b.id=m.bank_entry_id AND b.business_id=m.business_id WHERE m.business_id=? AND m.active_slot=1 AND b.direction='in' AND UPPER(TRIM(b.bank_reference))=? LIMIT 1");
+        $s->execute([$biz,$ref]);$found=$s->fetchColumn();$s->closeCursor();
+        if($found!==false)fail('La referencia ya identifica un ingreso conciliado.',409);
+    }
 }
 // Check all transfer components before any of the batch is inserted.
 function bankTransferAssertLegacyBatchAvailable(PDO $db,int $biz,array $lines):void{
@@ -165,7 +173,7 @@ function bankTransferCompanySummary(PDO $db,int $biz):array{
 }
 function registerBankTransferRoutes(RouteCollectorProxy $group):void{
     $group->get('/sales/bank-transfer-settings',static function(Request $request,Response $response):Response{
-        return respond($response,['reference_ready'=>bankTransferReady(db()),'reference_required'=>bankTransferOperationalEnabled()]);
+        return respond($response,['reference_ready'=>bankTransferReady(db()),'reference_required'=>true]);
     });
     // Read-only audit of a single receipt, scoped to the authenticated company.
     $group->get('/credit/bank-transfers/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
@@ -176,6 +184,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('SELECT l.id,l.batch_id,l.account_id,c.sale_id,l.payment_id,p.amount_clp,l.created_at,l.created_by,l.reversed_at,l.reversed_by,l.reverse_reason FROM bank_transfer_allocations l JOIN credit_payments p ON p.id=l.payment_id AND p.business_id=l.business_id AND p.account_id=l.account_id JOIN credit_accounts c ON c.id=l.account_id AND c.business_id=l.business_id WHERE l.business_id=? AND l.transfer_id=? ORDER BY l.id LIMIT 1001');$s->execute([$biz,$id]);$allocations=$s->fetchAll();$s->closeCursor();
             if(count($allocations)>1000)fail('Historial demasiado extenso; requiere paginación.',409);
             $receipt['applied_clp']=bankTransferApplied($db,$biz,$id);$receipt['remaining_clp']=(int)$receipt['amount_clp']-$receipt['applied_clp'];
+            $allocations=creditSaleDocumentReferences($db,$biz,$allocations);
             $db->commit();return respond($response,['transfer'=>$receipt,'allocations'=>$allocations]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
@@ -192,7 +201,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             $s=$db->prepare('SELECT COUNT(*)'.$join);$s->execute([$biz,$biz]);$total=(int)$s->fetchColumn();$s->closeCursor();
             $s=$db->prepare('SELECT r.id,r.client_id,r.bank_entry_id,h.name AS client_name,r.bank_account_key,r.bank_reference,r.amount_clp,r.received_on,r.created_at,COALESCE(a.applied_clp,0) AS applied_clp'.$join.' ORDER BY r.id DESC LIMIT 50 OFFSET '.(($page-1)*50));$s->execute([$biz,$biz]);$rows=$s->fetchAll();$s->closeCursor();
             foreach($rows as &$r){$r['applied_clp']=(int)$r['applied_clp'];$r['remaining_clp']=(int)$r['amount_clp']-$r['applied_clp'];}unset($r);
-            $db->commit();return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled(),'transfers'=>$rows,'total'=>$total,'page'=>$page,'summary'=>$summary]);
+            $db->commit();return respond($response,['ready'=>true,'enabled'=>bankTransferOperationalEnabled($biz),'transfers'=>$rows,'total'=>$total,'page'=>$page,'summary'=>$summary]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     // Read-only simulation of a proposed receipt, even while monetary writes are disabled.
@@ -218,11 +227,12 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
             }
             try{$plan=bankTransferAllocationPlan($total,$applied,$items,$balances);}catch(InvalidArgumentException $e){fail($e->getMessage(),409);}
             $rows=[];foreach($plan['allocations'] as $item){$accountId=$item['account_id'];$rows[]=$item+['sale_id'=>$sales[$accountId],'balance_before_clp'=>$balances[$accountId],'balance_after_clp'=>$balances[$accountId]-$item['amount_clp']];}
+            $rows=creditSaleDocumentReferences($db,$biz,$rows);
             $db->rollBack();return respond($response,['preview_only'=>true,'allocations'=>$rows,'applied_clp'=>$plan['applied_clp'],'remaining_clp'=>$plan['remaining_clp']]);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/credit/bank-transfers',static function(Request $request,Response $response):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db,$biz);
         $b=requestBody($request);$rid=titoCreditUuid($b['request_id']??null);$p=bankTransferReceiptParse($b);$hash=bankTransferHash(['receive',$p]);
         try{
             $db->beginTransaction();originLockCompany($db,$biz);
@@ -259,7 +269,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
     // Reverse a complete application, not the bank receipt or an actual refund.
     // Keep the original payment and audit who reversed it, when and why.
     $group->post('/credit/bank-transfers/{id:[0-9]+}/allocations/{allocation_id:[0-9]+}/reverse',static function(Request $request,Response $response,array $args):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db,$biz);
         $id=(int)$args['id'];$allocationId=(int)$args['allocation_id'];$b=requestBody($request);
         if(array_diff(array_keys($b),['request_id','reason']))fail('Campos no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);$reason=titoCreditString($b,'reason',250,true);
@@ -295,7 +305,7 @@ function registerBankTransferRoutes(RouteCollectorProxy $group):void{
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/credit/bank-transfers/{id:[0-9]+}/allocations',static function(Request $request,Response $response,array $args):Response{
-        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db);$id=(int)$args['id'];
+        $a=adminOnly($request);$biz=(int)$a['business_id'];$uid=(int)$a['id'];$db=db();bankTransferAssertOperational($db,$biz);$id=(int)$args['id'];
         $b=requestBody($request);if(array_diff(array_keys($b),['request_id','items']))fail('Campos no permitidos.',422);
         $rid=titoCreditUuid($b['request_id']??null);$items=bankTransferItems($b['items']??null);$hash=bankTransferHash(['allocate',$id,$items]);
         try{

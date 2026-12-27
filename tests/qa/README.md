@@ -1,0 +1,2 @@
+# QA inicial
+Fixture mínimo SQL100, no esquema completo ni prueba de API. Ejecutar bash tests/qa/run-tests.sh mysql:8.0 o mariadb:10.11. Docker desechable sin puerto publicado ni secretos. Verifica migración real repetida, persistencia de filas sintéticas, rollback y unicidad. No demuestra distribución de saldos, reversión comercial ni aislamiento de aplicación. Pendiente esquema base reproducible y pruebas PHP/API. No desplegar.

@@ -22,12 +22,29 @@ mail_path="/quotes/$mail_qid/mail"
 get_qa "$token" "$mail_path" | jq -e '.ready and .configured and .can_send and .recipient=="qa-recipient@example.invalid"'
 test "$(httpget "$other" "$mail_path")" = 404
 test "$(httpget "$cashier" "$mail_path")" = 403
-mail_body=$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,revision:1,recipient:"qa-recipient@example.invalid"}')
-expect_status 409 "$token" "$mail_path" "$(jq -c '.recipient="other@example.invalid"' <<< "$mail_body")"
+# Current client email is preferred to the immutable quote snapshot, even when removed.
+sql -e "UPDATE habitual_clients SET billing_email='qa-current@example.invalid' WHERE id=101 AND business_id=1"
+get_qa "$token" "$mail_path" | jq -e '.can_send and .recipient=="qa-current@example.invalid"'
+sql -e "UPDATE habitual_clients SET billing_email=NULL WHERE id=101 AND business_id=1"
+get_qa "$token" "$mail_path" | jq -e '.can_send and .recipient==null'
+mail_body=$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,revision:1,recipient:"other@example.invalid"}')
+expect_status 422 "$token" "$mail_path" "$(jq -c '.recipient="not-an-email"' <<< "$mail_body")"
+expect_status 422 "$token" "$mail_path" "$(jq -c '.recipient=""' <<< "$mail_body")"
+expect_status 403 "$cashier" "$mail_path" "$mail_body"
+expect_status 404 "$other" "$mail_path" "$mail_body"
+test "$(sql -e "SELECT COUNT(*) FROM quote_mail_deliveries WHERE quote_id=$mail_qid")" = 0
+sql -e "UPDATE habitual_clients SET billing_email='qa-current@example.invalid' WHERE id=101 AND business_id=1"
 expect_status 201 "$token" "$mail_path" "$mail_body"
 jq -e '.status=="queued"' "$qa_tmp/response.json"
 expect_status 200 "$token" "$mail_path" "$mail_body"
 jq -e '.reused and .status=="queued"' "$qa_tmp/response.json"
+expect_status 409 "$token" "$mail_path" "$(jq -c '.recipient="different@example.invalid"' <<< "$mail_body")"
+expect_status 409 "$token" "$mail_path" "$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .revision=2' <<< "$mail_body")"
+get_qa "$token" "$mail_path" | jq -e '.recipient=="qa-current@example.invalid" and (.history|length)==1 and .history[0].recipient=="other@example.invalid" and (.can_send==false)'
+test "$(sql -e "SELECT customer_email FROM quotes WHERE id=$mail_qid")" = qa-recipient@example.invalid
+test "$(sql -e "SELECT billing_email FROM habitual_clients WHERE id=101 AND business_id=1")" = qa-current@example.invalid
+grep -q 'To: other@example.invalid' "$QA_QUOTE_MAIL_CAPTURE"
+sql -e "UPDATE habitual_clients SET billing_email='qa-recipient@example.invalid' WHERE id=101 AND business_id=1"
 test "$(grep -c 'Subject: Cotizacion' "$QA_QUOTE_MAIL_CAPTURE")" = 1
 mail_token=$(grep -oE '#cotizacion=[a-f0-9]{64}' "$QA_QUOTE_MAIL_CAPTURE" | cut -d= -f2)
 test "${#mail_token}" = 64

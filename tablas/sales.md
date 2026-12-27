@@ -77,9 +77,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/habitual_credit.php | 175 |
 | sales | R | backend/private/habitual_credit.php | 178 |
 | sales | R | backend/private/habitual_credit.php | 181 |
-| sales | R | backend/private/inventory_reports.php | 67 |
-| sales | R | backend/private/inventory_reports.php | 77 |
-| sales | R | backend/private/inventory_reports.php | 90 |
+| sales | R | backend/private/inventory_reports.php | 68 |
+| sales | R | backend/private/inventory_reports.php | 78 |
+| sales | R | backend/private/inventory_reports.php | 91 |
 | sales | R | backend/private/management_dashboard.php | 56 |
 | sales | R | backend/private/management_dashboard.php | 92 |
 | sales | R | backend/private/management_dashboard.php | 109 |

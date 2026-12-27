@@ -11,16 +11,16 @@ Origen: migraciones versionadas (declaración o referencia).
 | suppliers | R | backend/private/pilot_setup.php | 30 |
 | suppliers | R | backend/private/receipt_xml.php | 66 |
 | suppliers | R | backend/private/receipt_xml.php | 164 |
-| suppliers | R | backend/private/receipts.php | 36 |
-| suppliers | R | backend/private/receipts.php | 45 |
+| suppliers | R | backend/private/receipts.php | 37 |
+| suppliers | R | backend/private/receipts.php | 46 |
 | suppliers | R | backend/private/service_cases.php | 112 |
 | suppliers | R | backend/private/supplier_contacts.php | 28 |
 
 ## Rutas candidatas
 
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-39.md)
-- [GET /receipts/suppliers](../procesos/receipts-get-receipts-suppliers-34.md)
+- [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-40.md)
+- [GET /receipts/suppliers](../procesos/receipts-get-receipts-suppliers-35.md)
 - [GET /service/held-units](../procesos/service_cases-get-service-held-units-115.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
 - [POST /receipts/xml/supplier](../procesos/receipt_xml-post-receipts-xml-supplier-149.md)

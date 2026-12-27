@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | product_suppliers | C | backend/private/origin_catalog.php | 134 |
-| product_suppliers | C/U | backend/private/receipts.php | 19 |
+| product_suppliers | C/U | backend/private/receipts.php | 20 |
 | product_suppliers | D | backend/private/origin_catalog.php | 133 |
 | product_suppliers | R | backend/private/origin_catalog.php | 107 |
 | product_suppliers | R | backend/private/origin_catalog.php | 121 |
@@ -15,7 +15,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /origin-catalog/products](../procesos/origin_catalog-get-origin-catalog-products-100.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 
 ## Relaciones históricas de migraciones
 

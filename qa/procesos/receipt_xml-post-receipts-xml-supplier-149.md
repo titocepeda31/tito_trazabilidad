@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | tabla candidata: goods_receipts; tabla candidata: receipt_xml_sources |
 | COM-03 | P0 | Compras XML | tabla candidata: goods_receipts; tabla candidata: receipt_xml_sources |
 | COM-04 | P0 | Compras XML | tabla candidata: goods_receipts; tabla candidata: receipt_xml_sources |
+| COM-COST-117 | P1 | Recepciones y costos | tabla candidata: goods_receipts; tabla candidata: receipt_xml_sources |
 | DASH-01 | P1 | Dashboard | tabla candidata: receipt_xml_sources |
 | DASH-02 | P1 | Dashboard | tabla candidata: receipt_xml_sources |
 | DASH-03 | P1 | Dashboard | tabla candidata: receipt_xml_sources |

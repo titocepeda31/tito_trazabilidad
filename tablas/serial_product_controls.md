@@ -6,7 +6,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| serial_product_controls | C | backend/private/receipts.php | 243 |
+| serial_product_controls | C | backend/private/receipts.php | 254 |
 | serial_product_controls | C | backend/private/serials.php | 148 |
 | serial_product_controls | R | backend/private/advance_reservations.php | 107 |
 | serial_product_controls | R | backend/private/dte_dispatch_guides.php | 47 |
@@ -32,7 +32,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products/import](../procesos/index-post-products-import-241.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
 - [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)

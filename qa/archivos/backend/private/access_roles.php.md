@@ -29,4 +29,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: products |
 | CAT-04 | P1 | Catálogo | tabla candidata: products |
+| COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products; tabla candidata: warehouse_stocks |
 | USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /auth/login; tabla candidata: access_user_roles; tabla candidata: sessions; tabla candidata: users |

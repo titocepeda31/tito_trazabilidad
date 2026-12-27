@@ -29,7 +29,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/lab/emit](../procesos/dte_lab-post-dte-lab-emit-126.md)
 - [POST /organization/profile](../procesos/organization-post-organization-profile-51.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
 - [POST /receipts/xml/supplier](../procesos/receipt_xml-post-receipts-xml-supplier-149.md)
 

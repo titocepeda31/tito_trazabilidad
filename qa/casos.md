@@ -75,7 +75,7 @@ P1: Asignación de familia de otra empresa rechazada
 
 ## CAT-159 — Productos y precios
 
-P0: Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Integración de costos #117 sigue separada.
+P0: Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Recepción #117 conserva precio y auditoría comercial; costo histórico y desglose independientes.
 
 ## COM-01 — Compras XML
 
@@ -92,6 +92,10 @@ P0: Rechazar folio duplicado o RUT incompatible
 ## COM-04 — Compras XML
 
 P0: Recepción manual y series
+
+## COM-COST-117 — Recepciones y costos
+
+P1: Base, IVA y bruto manual/XML, costo recuperable/no recuperable, margen referencial solo con base comparable, descuentos XML, redondeo, idempotencia, aislamiento y precio vigente inalterado; histórico sin reinterpretar; hoja de vida y catálogo #159 conservan snapshot y precio.
 
 ## COT-01 — Cotizaciones
 

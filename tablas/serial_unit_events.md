@@ -23,7 +23,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /service/held-units](../procesos/service_cases-get-service-held-units-115.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)

@@ -8,17 +8,17 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | stock_movements | C | backend/private/bootstrap.php | 63 |
 | stock_movements | R | backend/private/advance_reservations.php | 46 |
-| stock_movements | R | backend/private/inventory_reports.php | 18 |
-| stock_movements | R | backend/private/inventory_reports.php | 66 |
-| stock_movements | R | backend/private/inventory_reports.php | 85 |
+| stock_movements | R | backend/private/inventory_reports.php | 19 |
+| stock_movements | R | backend/private/inventory_reports.php | 67 |
+| stock_movements | R | backend/private/inventory_reports.php | 86 |
 
 ## Rutas candidatas
 
-- [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-10.md)
+- [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-11.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products](../procesos/index-post-products-248.md)
 - [POST /products/import](../procesos/index-post-products-import-241.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)

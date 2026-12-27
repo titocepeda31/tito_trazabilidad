@@ -45,10 +45,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/habitual_credit.php | 157 |
 | users | R | backend/private/habitual_credit.php | 160 |
 | users | R | backend/private/habitual_credit.php | 269 |
-| users | R | backend/private/inventory_reports.php | 18 |
-| users | R | backend/private/inventory_reports.php | 37 |
-| users | R | backend/private/inventory_reports.php | 64 |
-| users | R | backend/private/inventory_reports.php | 85 |
+| users | R | backend/private/inventory_reports.php | 19 |
+| users | R | backend/private/inventory_reports.php | 38 |
+| users | R | backend/private/inventory_reports.php | 65 |
+| users | R | backend/private/inventory_reports.php | 86 |
 | users | R | backend/private/monthly_closures.php | 15 |
 | users | R | backend/private/onesignal_push.php | 65 |
 | users | R | backend/private/organization.php | 48 |
@@ -68,8 +68,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/quotes.php | 214 |
 | users | R | backend/private/quotes.php | 265 |
 | users | R | backend/private/quotes.php | 276 |
-| users | R | backend/private/receipts.php | 55 |
-| users | R | backend/private/receipts.php | 63 |
+| users | R | backend/private/receipts.php | 56 |
+| users | R | backend/private/receipts.php | 65 |
 | users | R | backend/private/remote_discount_requests.php | 78 |
 | users | R | backend/private/remote_discount_requests.php | 132 |
 | users | R | backend/private/remote_discount_requests.php | 200 |
@@ -121,14 +121,14 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /credit/approvals/mine/{rid}](../procesos/credit_approvals-get-credit-approvals-mine-rid-39.md)
 - [GET /credit/installment-settings](../procesos/habitual_credit-get-credit-installment-settings-274.md)
 - [GET /incidents](../procesos/qa_incidents-get-incidents-30.md)
-- [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-29.md)
+- [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-30.md)
 - [GET /inventory/creations](../procesos/product_creations-get-inventory-creations-23.md)
-- [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-10.md)
+- [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-11.md)
 - [GET /organization](../procesos/organization-get-organization-41.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
 - [GET /quotes/followups](../procesos/quotes-get-quotes-followups-173.md)
-- [GET /receipts](../procesos/receipts-get-receipts-52.md)
+- [GET /receipts](../procesos/receipts-get-receipts-53.md)
 - [GET /reports/financial-movements](../procesos/credit_operations-get-reports-financial-movements-257.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)

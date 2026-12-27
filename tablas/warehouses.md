@@ -34,7 +34,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/pilot_setup.php | 24 |
 | warehouses | R | backend/private/product_labels.php | 27 |
 | warehouses | R | backend/private/quotes.php | 280 |
-| warehouses | R | backend/private/receipts.php | 169 |
+| warehouses | R | backend/private/receipts.php | 179 |
 | warehouses | R | backend/private/sales_points.php | 42 |
 | warehouses | R | backend/private/sales_points.php | 78 |
 | warehouses | R | backend/private/serial_opening.php | 10 |
@@ -114,7 +114,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /products/import](../procesos/index-post-products-import-241.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)

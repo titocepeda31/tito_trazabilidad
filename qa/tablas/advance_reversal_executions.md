@@ -26,3 +26,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts |

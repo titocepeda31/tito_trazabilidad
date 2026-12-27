@@ -8,11 +8,11 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 |---|---|---|---|
 | product_changes | C | backend/private/catalog_maintenance.php | 47 |
 | product_changes | C | backend/private/product_families.php | 74 |
-| product_changes | R | backend/private/inventory_reports.php | 37 |
+| product_changes | R | backend/private/inventory_reports.php | 38 |
 
 ## Rutas candidatas
 
-- [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-29.md)
+- [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-30.md)
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
 
 ## Relaciones históricas de migraciones

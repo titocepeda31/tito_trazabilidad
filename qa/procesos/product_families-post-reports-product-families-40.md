@@ -22,3 +22,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | ruta matriz QA; tabla candidata: product_categories; tabla candidata: product_changes; tabla candidata: products |
 | CAT-03 | P1 | Catálogo | ruta matriz QA; tabla candidata: product_categories; tabla candidata: product_changes; tabla candidata: products |
 | CAT-04 | P1 | Catálogo | ruta matriz QA; tabla candidata: product_categories; tabla candidata: product_changes; tabla candidata: products |
+| COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products |

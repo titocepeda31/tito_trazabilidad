@@ -21,3 +21,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts |

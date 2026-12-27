@@ -94,9 +94,9 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /credit/accounts](procesos/habitual_credit-get-credit-accounts-251.md) — backend/private/habitual_credit.php:251
 - [GET /credit/installment-settings](procesos/habitual_credit-get-credit-installment-settings-274.md) — backend/private/habitual_credit.php:274
 - [POST /credit/sales](procesos/habitual_credit-post-credit-sales-277.md) — backend/private/habitual_credit.php:277
-- [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-10.md) — backend/private/inventory_reports.php:10
-- [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-29.md) — backend/private/inventory_reports.php:29
-- [GET /inventory/export](procesos/inventory_reports-get-inventory-export-99.md) — backend/private/inventory_reports.php:99
+- [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — backend/private/inventory_reports.php:11
+- [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — backend/private/inventory_reports.php:30
+- [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — backend/private/inventory_reports.php:101
 - [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — backend/private/management_dashboard.php:64
 - [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — backend/private/management_dashboard.php:74
 - [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — backend/private/management_dashboard.php:82
@@ -143,10 +143,10 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /quotes](procesos/quotes-post-quotes-302.md) — backend/private/quotes.php:302
 - [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — backend/private/receipt_xml.php:149
 - [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — backend/private/receipt_xml.php:171
-- [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-34.md) — backend/private/receipts.php:34
-- [GET /receipts/supplier-costs](procesos/receipts-get-receipts-supplier-costs-39.md) — backend/private/receipts.php:39
-- [GET /receipts](procesos/receipts-get-receipts-52.md) — backend/private/receipts.php:52
-- [POST /receipts](procesos/receipts-post-receipts-73.md) — backend/private/receipts.php:73
+- [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-35.md) — backend/private/receipts.php:35
+- [GET /receipts/supplier-costs](procesos/receipts-get-receipts-supplier-costs-40.md) — backend/private/receipts.php:40
+- [GET /receipts](procesos/receipts-get-receipts-53.md) — backend/private/receipts.php:53
+- [POST /receipts](procesos/receipts-post-receipts-76.md) — backend/private/receipts.php:76
 - [POST /sales/discount-requests](procesos/remote_discount_requests-post-sales-discount-requests-158.md) — backend/private/remote_discount_requests.php:158
 - [GET /sales/discount-requests](procesos/remote_discount_requests-get-sales-discount-requests-193.md) — backend/private/remote_discount_requests.php:193
 - [GET /warranties/replacements](procesos/replacement_warranties-get-warranties-replacements-20.md) — backend/private/replacement_warranties.php:20
@@ -342,6 +342,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [quote_items](tablas/quote_items.md)
 - [quote_mail_deliveries](tablas/quote_mail_deliveries.md)
 - [quotes](tablas/quotes.md)
+- [receipt_cost_snapshots](tablas/receipt_cost_snapshots.md)
 - [receipt_supplier_codes](tablas/receipt_supplier_codes.md)
 - [receipt_supplier_snapshots](tablas/receipt_supplier_snapshots.md)
 - [receipt_warehouse_snapshots](tablas/receipt_warehouse_snapshots.md)

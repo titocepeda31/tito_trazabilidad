@@ -37,6 +37,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT011-UI-RELEASE | P0 | Pagos mixtos | ruta candidata: POST /sales/mixed-payment-preview |
 | RT014-01 | P0 | Transferencias múltiples | ruta candidata: GET /reports/financial-movements |
 | SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /reports/financial-movements; ruta candidata: GET /sales |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: GET /receipts |
 | DASH-01 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-02 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |

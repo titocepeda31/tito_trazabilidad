@@ -8,3 +8,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | ruta candidata: GET /receipts; ruta candidata: POST /receipts |
 | COM-03 | P0 | Compras XML | ruta candidata: GET /receipts; ruta candidata: POST /receipts |
 | COM-04 | P0 | Compras XML | ruta candidata: GET /receipts; ruta candidata: POST /receipts |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: GET /receipts; ruta candidata: POST /receipts |

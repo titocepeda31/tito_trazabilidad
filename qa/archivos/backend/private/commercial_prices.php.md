@@ -5,10 +5,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | CAT-159 | P0 | Productos y precios | ruta candidata: POST /products; tabla candidata: product_commercial_prices; tabla candidata: products |
-| COM-01 | P0 | Compras XML | tabla candidata: products |
-| COM-02 | P0 | Compras XML | tabla candidata: products |
-| COM-03 | P0 | Compras XML | tabla candidata: products |
-| COM-04 | P0 | Compras XML | tabla candidata: products |
+| COM-01 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COM-02 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COM-03 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
+| COM-04 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
 | COT-01 | P0 | Cotizaciones | ruta candidata: POST /quotes; tabla candidata: quote_items; tabla candidata: quotes |
 | COT-02 | P0 | Cotizaciones | ruta candidata: POST /quotes; tabla candidata: quote_items; tabla candidata: quotes |
 | COT-03 | P0 | Cotizaciones | ruta candidata: POST /quotes; tabla candidata: quote_items; tabla candidata: quotes |
@@ -35,3 +35,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
 | CAT-03 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
 | CAT-04 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts; tabla candidata: products |

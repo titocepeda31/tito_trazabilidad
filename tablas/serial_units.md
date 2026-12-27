@@ -24,7 +24,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_units | R | backend/private/pilot_setup.php | 41 |
 | serial_units | R | backend/private/pilot_setup.php | 42 |
 | serial_units | R | backend/private/product_labels.php | 27 |
-| serial_units | R | backend/private/receipts.php | 68 |
+| serial_units | R | backend/private/receipts.php | 70 |
 | serial_units | R | backend/private/replacement_warranties.php | 8 |
 | serial_units | R | backend/private/serial_opening.php | 12 |
 | serial_units | R | backend/private/serial_opening.php | 15 |
@@ -89,7 +89,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

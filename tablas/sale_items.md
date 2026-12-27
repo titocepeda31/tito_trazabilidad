@@ -33,9 +33,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/dte_sale_test.php | 121 |
 | sale_items | R | backend/private/habitual_credit.php | 172 |
 | sale_items | R | backend/private/habitual_credit.php | 175 |
-| sale_items | R | backend/private/inventory_reports.php | 67 |
-| sale_items | R | backend/private/inventory_reports.php | 77 |
-| sale_items | R | backend/private/inventory_reports.php | 90 |
+| sale_items | R | backend/private/inventory_reports.php | 68 |
+| sale_items | R | backend/private/inventory_reports.php | 78 |
+| sale_items | R | backend/private/inventory_reports.php | 91 |
 | sale_items | R | backend/private/management_dashboard.php | 114 |
 | sale_items | R | backend/private/product_families.php | 19 |
 | sale_items | R | backend/private/sales_history.php | 24 |

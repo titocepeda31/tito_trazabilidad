@@ -9,11 +9,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | receipt_xml_sources | C | backend/private/receipt_xml.php | 120 |
 | receipt_xml_sources | R | backend/private/advance_dispatches.php | 105 |
 | receipt_xml_sources | R | backend/private/receipt_xml.php | 72 |
-| receipt_xml_sources | R | backend/private/receipts.php | 69 |
+| receipt_xml_sources | R | backend/private/receipts.php | 71 |
 
 ## Rutas candidatas
 
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
 - [POST /receipts/xml/supplier](../procesos/receipt_xml-post-receipts-xml-supplier-149.md)
 

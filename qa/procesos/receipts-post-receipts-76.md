@@ -4,7 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| CAT-159 | P0 | Productos y precios | tabla candidata: products; tabla candidata: warehouse_stocks |
+| CAT-159 | P0 | Productos y precios | tabla candidata: product_commercial_prices; tabla candidata: products; tabla candidata: warehouse_stocks |
 | COM-01 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-02 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-03 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
@@ -27,6 +27,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | tabla candidata: product_suppliers; tabla candidata: products |
 | CAT-03 | P1 | Catálogo | tabla candidata: product_suppliers; tabla candidata: products |
 | CAT-04 | P1 | Catálogo | tabla candidata: product_suppliers; tabla candidata: products |
+| COM-COST-117 | P1 | Recepciones y costos | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_cost_snapshots; tabla candidata: receipt_xml_sources; tabla candidata: warehouse_stocks |
 | DASH-01 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: serial_units |
 | DASH-02 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: serial_units |
 | DASH-03 | P1 | Dashboard | tabla candidata: receipt_xml_sources; tabla candidata: serial_units |

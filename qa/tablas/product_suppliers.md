@@ -12,3 +12,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | tabla matriz QA |
 | CAT-03 | P1 | Catálogo | tabla matriz QA |
 | CAT-04 | P1 | Catálogo | tabla matriz QA |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts |

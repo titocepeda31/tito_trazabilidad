@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | products | C | backend/private/import_products.php | 146 |
-| products | C | backend/private/receipts.php | 214 |
+| products | C | backend/private/receipts.php | 225 |
 | products | C | backend/public/index.php | 274 |
 | products | R | backend/private/access_roles.php | 135 |
 | products | R | backend/private/advance_dispatches.php | 87 |
@@ -38,10 +38,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/habitual_credit.php | 339 |
 | products | R | backend/private/import_products.php | 145 |
 | products | R | backend/private/import_products.php | 167 |
-| products | R | backend/private/inventory_reports.php | 18 |
-| products | R | backend/private/inventory_reports.php | 37 |
-| products | R | backend/private/inventory_reports.php | 62 |
-| products | R | backend/private/inventory_reports.php | 104 |
+| products | R | backend/private/inventory_reports.php | 19 |
+| products | R | backend/private/inventory_reports.php | 38 |
+| products | R | backend/private/inventory_reports.php | 63 |
+| products | R | backend/private/inventory_reports.php | 106 |
 | products | R | backend/private/management_dashboard.php | 32 |
 | products | R | backend/private/management_dashboard.php | 42 |
 | products | R | backend/private/management_dashboard.php | 50 |
@@ -72,13 +72,13 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/quotes.php | 702 |
 | products | R | backend/private/receipt_xml.php | 102 |
 | products | R | backend/private/receipt_xml.php | 179 |
-| products | R | backend/private/receipts.php | 46 |
 | products | R | backend/private/receipts.php | 47 |
-| products | R | backend/private/receipts.php | 66 |
-| products | R | backend/private/receipts.php | 181 |
-| products | R | backend/private/receipts.php | 211 |
-| products | R | backend/private/receipts.php | 212 |
-| products | R | backend/private/receipts.php | 213 |
+| products | R | backend/private/receipts.php | 48 |
+| products | R | backend/private/receipts.php | 68 |
+| products | R | backend/private/receipts.php | 191 |
+| products | R | backend/private/receipts.php | 222 |
+| products | R | backend/private/receipts.php | 223 |
+| products | R | backend/private/receipts.php | 224 |
 | products | R | backend/private/remote_discount_requests.php | 38 |
 | products | R | backend/private/remote_discount_requests.php | 84 |
 | products | R | backend/private/remote_discount_requests.php | 243 |
@@ -124,7 +124,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | U | backend/private/import_products.php | 149 |
 | products | U | backend/private/pilot_completion.php | 93 |
 | products | U | backend/private/product_families.php | 73 |
-| products | U | backend/private/receipts.php | 215 |
+| products | U | backend/private/receipts.php | 226 |
 | products | U | backend/private/warehouses.php | 218 |
 | products | U | backend/public/index.php | 530 |
 
@@ -132,15 +132,15 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /access/branch-inventory](../procesos/access_roles-get-access-branch-inventory-125.md)
 - [GET /dte/tax/products](../procesos/dte_tax-get-dte-tax-products-107.md)
-- [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-29.md)
+- [GET /inventory/changes](../procesos/inventory_reports-get-inventory-changes-30.md)
 - [GET /inventory/creations](../procesos/product_creations-get-inventory-creations-23.md)
-- [GET /inventory/export](../procesos/inventory_reports-get-inventory-export-99.md)
-- [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-10.md)
+- [GET /inventory/export](../procesos/inventory_reports-get-inventory-export-101.md)
+- [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-11.md)
 - [GET /labels/search](../procesos/product_labels-get-labels-search-18.md)
 - [GET /origin-catalog/products](../procesos/origin_catalog-get-origin-catalog-products-100.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /products](../procesos/index-get-products-228.md)
-- [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-39.md)
+- [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-40.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /reports/product-families](../procesos/product_families-get-reports-product-families-26.md)
@@ -174,7 +174,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /products/import](../procesos/index-post-products-import-241.md)
 - [POST /quotes](../procesos/quotes-post-quotes-302.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
 - [POST /sales](../procesos/index-post-sales-316.md)

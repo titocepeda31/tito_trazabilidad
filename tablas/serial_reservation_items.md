@@ -35,7 +35,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products/import](../procesos/index-post-products-import-241.md)
-- [POST /receipts](../procesos/receipts-post-receipts-73.md)
+- [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /sales](../procesos/index-post-sales-316.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

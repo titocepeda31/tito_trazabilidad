@@ -1,6 +1,6 @@
-# GET /receipts/suppliers
+# GET /inventory/export
 
-backend/private/receipts.php:34
+backend/private/inventory_reports.php:101
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| suppliers | R | backend/private/receipts.php | 36 |
+| products | R | backend/private/inventory_reports.php | 106 |
 
 ## Funciones llamadas (aproximación transitiva)
 

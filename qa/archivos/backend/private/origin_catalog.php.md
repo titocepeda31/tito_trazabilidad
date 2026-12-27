@@ -46,6 +46,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | ruta candidata: POST /products; ruta candidata: POST /reports/product-families; tabla candidata: product_suppliers; tabla candidata: products |
 | CAT-03 | P1 | Catálogo | ruta candidata: POST /products; ruta candidata: POST /reports/product-families; tabla candidata: product_suppliers; tabla candidata: products |
 | CAT-04 | P1 | Catálogo | ruta candidata: POST /products; ruta candidata: POST /reports/product-families; tabla candidata: product_suppliers; tabla candidata: products |
+| COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts; tabla candidata: goods_receipts; tabla candidata: products |
 | GAR-01 | P1 | Garantías | ruta candidata: POST /service/cases |
 | GAR-02 | P1 | Garantías | ruta candidata: POST /service/cases |
 | GAR-03 | P1 | Garantías | ruta candidata: POST /service/cases |

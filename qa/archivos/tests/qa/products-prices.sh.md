@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | CAT-159 | P0 | Productos y precios | archivo matriz QA |
+| COM-COST-117 | P1 | Recepciones y costos | archivo matriz QA |

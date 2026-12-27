@@ -1,6 +1,6 @@
 # GET /receipts/supplier-costs
 
-backend/private/receipts.php:39
+backend/private/receipts.php:40
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,12 +8,12 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| goods_receipt_items | R | backend/private/receipts.php | 47 |
-| goods_receipts | R | backend/private/receipts.php | 47 |
-| products | R | backend/private/receipts.php | 46 |
+| goods_receipt_items | R | backend/private/receipts.php | 48 |
+| goods_receipts | R | backend/private/receipts.php | 48 |
 | products | R | backend/private/receipts.php | 47 |
-| receipt_supplier_snapshots | R | backend/private/receipts.php | 47 |
-| suppliers | R | backend/private/receipts.php | 45 |
+| products | R | backend/private/receipts.php | 48 |
+| receipt_supplier_snapshots | R | backend/private/receipts.php | 48 |
+| suppliers | R | backend/private/receipts.php | 46 |
 
 ## Funciones llamadas (aproximación transitiva)
 

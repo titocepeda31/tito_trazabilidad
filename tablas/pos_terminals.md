@@ -35,7 +35,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
 - [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-316.md)
+- [POST /sales](../procesos/index-post-sales-320.md)
 
 ## Relaciones históricas de migraciones
 

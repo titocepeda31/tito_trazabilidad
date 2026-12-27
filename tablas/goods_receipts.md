@@ -9,6 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | goods_receipts | C | backend/private/receipts.php | 186 |
 | goods_receipts | R | backend/private/inventory_reports.php | 66 |
 | goods_receipts | R | backend/private/origin_catalog.php | 51 |
+| goods_receipts | R | backend/private/receipt_costs.php | 66 |
 | goods_receipts | R | backend/private/receipt_xml.php | 74 |
 | goods_receipts | R | backend/private/receipt_xml.php | 135 |
 | goods_receipts | R | backend/private/receipts.php | 48 |
@@ -21,6 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /origin-catalog](../procesos/origin_catalog-get-origin-catalog-46.md)
+- [GET /products](../procesos/index-get-products-228.md)
 - [GET /receipts](../procesos/receipts-get-receipts-53.md)
 - [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-40.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)

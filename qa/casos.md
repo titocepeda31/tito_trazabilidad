@@ -75,7 +75,7 @@ P1: Asignación de familia de otra empresa rechazada
 
 ## CAT-159 — Productos y precios
 
-P0: Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Recepción #117 conserva precio y auditoría comercial; costo histórico y desglose independientes.
+P0: Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Recepción #117 conserva precio y auditoría comercial; costo histórico y desglose independientes. Catálogo administrativo muestra última recepción, costo efectivo unitario, venta neta/final y margen referencial CLP; no inventa costos ni impuestos, UF sin margen comparable.
 
 ## COM-01 — Compras XML
 

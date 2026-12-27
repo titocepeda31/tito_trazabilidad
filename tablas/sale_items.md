@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sale_items | C | backend/private/habitual_credit.php | 396 |
 | sale_items | C | backend/private/quotes.php | 785 |
-| sale_items | C | backend/public/index.php | 435 |
+| sale_items | C | backend/public/index.php | 439 |
 | sale_items | R | backend/private/advance_dispatches.php | 87 |
 | sale_items | R | backend/private/advance_dispatches.php | 92 |
 | sale_items | R | backend/private/advance_reservations.php | 40 |
@@ -54,7 +54,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-141.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /sales](../procesos/index-post-sales-316.md)
+- [POST /sales](../procesos/index-post-sales-320.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 

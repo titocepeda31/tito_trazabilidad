@@ -17,8 +17,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /dte/tax/products](../procesos/dte_tax-get-dte-tax-products-107.md)
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)
-- [POST /products](../procesos/index-post-products-248.md)
-- [POST /products/import](../procesos/index-post-products-import-241.md)
+- [POST /products](../procesos/index-post-products-252.md)
+- [POST /products/import](../procesos/index-post-products-import-245.md)
 
 ## Relaciones históricas de migraciones
 

@@ -4,7 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| CAT-159 | P0 | Productos y precios | ruta candidata: POST /products; tabla matriz QA |
+| CAT-159 | P0 | Productos y precios | ruta candidata: GET /products; ruta candidata: POST /products; tabla matriz QA |
 | COM-01 | P0 | Compras XML | ruta candidata: POST /receipts |
 | COM-02 | P0 | Compras XML | ruta candidata: POST /receipts |
 | COM-03 | P0 | Compras XML | ruta candidata: POST /receipts |
@@ -23,9 +23,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales |
-| CAT-01 | P1 | Catálogo | ruta candidata: POST /products |
-| CAT-02 | P1 | Catálogo | ruta candidata: POST /products |
-| CAT-03 | P1 | Catálogo | ruta candidata: POST /products |
-| CAT-04 | P1 | Catálogo | ruta candidata: POST /products |
+| CAT-01 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products |
+| CAT-02 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products |
+| CAT-03 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products |
+| CAT-04 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products |
 | COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts |
-| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /products; ruta candidata: POST /sales/discount-requests |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /products; ruta candidata: POST /products; ruta candidata: POST /sales/discount-requests |

@@ -199,12 +199,12 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /me](procesos/index-get-me-219.md) — backend/public/index.php:219
 - [POST /auth/logout](procesos/index-post-auth-logout-222.md) — backend/public/index.php:222
 - [GET /products](procesos/index-get-products-228.md) — backend/public/index.php:228
-- [POST /products/import](procesos/index-post-products-import-241.md) — backend/public/index.php:241
-- [POST /products](procesos/index-post-products-248.md) — backend/public/index.php:248
-- [GET /sales/last-current](procesos/index-get-sales-last-current-287.md) — backend/public/index.php:287
-- [GET /sales](procesos/index-get-sales-294.md) — backend/public/index.php:294
-- [POST /sales](procesos/index-post-sales-316.md) — backend/public/index.php:316
-- [POST /stock/adjust](procesos/index-post-stock-adjust-512.md) — backend/public/index.php:512
+- [POST /products/import](procesos/index-post-products-import-245.md) — backend/public/index.php:245
+- [POST /products](procesos/index-post-products-252.md) — backend/public/index.php:252
+- [GET /sales/last-current](procesos/index-get-sales-last-current-291.md) — backend/public/index.php:291
+- [GET /sales](procesos/index-get-sales-298.md) — backend/public/index.php:298
+- [POST /sales](procesos/index-post-sales-320.md) — backend/public/index.php:320
+- [POST /stock/adjust](procesos/index-post-stock-adjust-516.md) — backend/public/index.php:516
 
 ## Tablas
 

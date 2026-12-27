@@ -1,6 +1,6 @@
 # POST /products
 
-backend/public/index.php:248
+backend/public/index.php:252
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| products | C | backend/public/index.php | 274 |
+| products | C | backend/public/index.php | 278 |
 
 ## Funciones llamadas (aproximación transitiva)
 

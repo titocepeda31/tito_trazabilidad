@@ -4,11 +4,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| CAT-159 | P0 | Productos y precios | ruta matriz QA; tabla candidata: products |
-| COM-01 | P0 | Compras XML | tabla candidata: products |
-| COM-02 | P0 | Compras XML | tabla candidata: products |
-| COM-03 | P0 | Compras XML | tabla candidata: products |
-| COM-04 | P0 | Compras XML | tabla candidata: products |
+| CAT-159 | P0 | Productos y precios | ruta matriz QA; tabla candidata: product_commercial_prices; tabla candidata: products |
+| COM-01 | P0 | Compras XML | tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products |
+| COM-02 | P0 | Compras XML | tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products |
+| COM-03 | P0 | Compras XML | tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products |
+| COM-04 | P0 | Compras XML | tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products |
 | INV-01 | P0 | Inventario | tabla candidata: products |
 | INV-02 | P0 | Inventario | tabla candidata: products |
 | INV-03 | P0 | Inventario | tabla candidata: products |
@@ -22,5 +22,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | ruta matriz QA; tabla candidata: products |
 | CAT-03 | P1 | Catálogo | ruta matriz QA; tabla candidata: products |
 | CAT-04 | P1 | Catálogo | ruta matriz QA; tabla candidata: products |
-| COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products |
+| COM-COST-117 | P1 | Recepciones y costos | tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_cost_snapshots |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta matriz QA |

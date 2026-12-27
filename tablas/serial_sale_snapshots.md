@@ -9,7 +9,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_snapshots | C | backend/private/advance_dispatches.php | 138 |
 | serial_sale_snapshots | C | backend/private/habitual_credit.php | 391 |
 | serial_sale_snapshots | C | backend/private/quotes.php | 780 |
-| serial_sale_snapshots | C | backend/public/index.php | 430 |
+| serial_sale_snapshots | C | backend/public/index.php | 434 |
 | serial_sale_snapshots | R | backend/private/advance_dispatches.php | 133 |
 | serial_sale_snapshots | R | backend/private/customer_returns.php | 92 |
 | serial_sale_snapshots | R | backend/private/customer_returns.php | 101 |
@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_sale_snapshots | R | backend/private/traceability.php | 69 |
 | serial_sale_snapshots | R | backend/private/users_sales.php | 218 |
 | serial_sale_snapshots | R | backend/private/warranties.php | 108 |
-| serial_sale_snapshots | R | backend/public/index.php | 384 |
+| serial_sale_snapshots | R | backend/public/index.php | 388 |
 
 ## Rutas candidatas
 
@@ -31,7 +31,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-316.md)
+- [POST /sales](../procesos/index-post-sales-320.md)
 - [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
 - [POST /service/replacements](../procesos/service_cases-post-service-replacements-226.md)

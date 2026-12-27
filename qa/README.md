@@ -101,8 +101,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [dte_sandbox_mail](tablas/dte_sandbox_mail.md) — 0 candidatos; sin cobertura detectada
 - [dte_sandbox_queries](tablas/dte_sandbox_queries.md) — 0 candidatos; sin cobertura detectada
 - [dte_tax_reviews](tablas/dte_tax_reviews.md) — 5 candidatos
-- [goods_receipt_items](tablas/goods_receipt_items.md) — 5 candidatos
-- [goods_receipts](tablas/goods_receipts.md) — 5 candidatos
+- [goods_receipt_items](tablas/goods_receipt_items.md) — 11 candidatos
+- [goods_receipts](tablas/goods_receipts.md) — 11 candidatos
 - [habitual_clients](tablas/habitual_clients.md) — 35 candidatos
 - [manufacturers](tablas/manufacturers.md) — 13 candidatos
 - [monthly_collection_closures](tablas/monthly_collection_closures.md) — 0 candidatos; sin cobertura detectada
@@ -140,7 +140,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [quote_items](tablas/quote_items.md) — 12 candidatos
 - [quote_mail_deliveries](tablas/quote_mail_deliveries.md) — 2 candidatos
 - [quotes](tablas/quotes.md) — 29 candidatos
-- [receipt_cost_snapshots](tablas/receipt_cost_snapshots.md) — 5 candidatos
+- [receipt_cost_snapshots](tablas/receipt_cost_snapshots.md) — 11 candidatos
 - [receipt_supplier_codes](tablas/receipt_supplier_codes.md) — 5 candidatos
 - [receipt_supplier_snapshots](tablas/receipt_supplier_snapshots.md) — 5 candidatos
 - [receipt_warehouse_snapshots](tablas/receipt_warehouse_snapshots.md) — 5 candidatos
@@ -308,7 +308,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/quote_presentation.php](archivos/backend/private/quote_presentation.php.md) — 0 candidatos; sin cobertura detectada
 - [backend/private/quote_sale_commercial.php](archivos/backend/private/quote_sale_commercial.php.md) — 4 candidatos
 - [backend/private/quotes.php](archivos/backend/private/quotes.php.md) — 55 candidatos
-- [backend/private/receipt_costs.php](archivos/backend/private/receipt_costs.php.md) — 5 candidatos
+- [backend/private/receipt_costs.php](archivos/backend/private/receipt_costs.php.md) — 20 candidatos
 - [backend/private/receipt_xml.php](archivos/backend/private/receipt_xml.php.md) — 24 candidatos
 - [backend/private/receipts.php](archivos/backend/private/receipts.php.md) — 31 candidatos
 - [backend/private/remote_discount_requests.php](archivos/backend/private/remote_discount_requests.php.md) — 36 candidatos
@@ -793,14 +793,14 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /health](procesos/index-get-health-171.md) — 0 candidatos; sin cobertura detectada
 - [GET /me](procesos/index-get-me-219.md) — 2 candidatos
 - [GET /products](procesos/index-get-products-228.md) — 20 candidatos
-- [GET /sales](procesos/index-get-sales-294.md) — 21 candidatos
-- [GET /sales/last-current](procesos/index-get-sales-last-current-287.md) — 23 candidatos
+- [GET /sales](procesos/index-get-sales-298.md) — 21 candidatos
+- [GET /sales/last-current](procesos/index-get-sales-last-current-291.md) — 23 candidatos
 - [POST /auth/login](procesos/index-post-auth-login-176.md) — 6 candidatos
 - [POST /auth/logout](procesos/index-post-auth-logout-222.md) — 6 candidatos
-- [POST /products](procesos/index-post-products-248.md) — 29 candidatos
-- [POST /products/import](procesos/index-post-products-import-241.md) — 24 candidatos
-- [POST /sales](procesos/index-post-sales-316.md) — 76 candidatos
-- [POST /stock/adjust](procesos/index-post-stock-adjust-512.md) — 24 candidatos
+- [POST /products](procesos/index-post-products-252.md) — 29 candidatos
+- [POST /products/import](procesos/index-post-products-import-245.md) — 24 candidatos
+- [POST /sales](procesos/index-post-sales-320.md) — 76 candidatos
+- [POST /stock/adjust](procesos/index-post-stock-adjust-516.md) — 24 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — 26 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — 19 candidatos
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — 26 candidatos

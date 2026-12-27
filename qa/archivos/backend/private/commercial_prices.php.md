@@ -4,7 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| CAT-159 | P0 | Productos y precios | ruta candidata: POST /products; tabla candidata: product_commercial_prices; tabla candidata: products |
+| CAT-159 | P0 | Productos y precios | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: product_commercial_prices; tabla candidata: products |
 | COM-01 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
 | COM-02 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
 | COM-03 | P0 | Compras XML | ruta candidata: POST /receipts; tabla candidata: products |
@@ -31,9 +31,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products |
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla candidata: products |
-| CAT-01 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
-| CAT-02 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
-| CAT-03 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
-| CAT-04 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
+| CAT-01 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| CAT-02 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| CAT-03 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
+| CAT-04 | P1 | Catálogo | ruta candidata: GET /products; ruta candidata: POST /products; tabla candidata: products |
 | COM-COST-117 | P1 | Recepciones y costos | ruta candidata: POST /receipts; tabla candidata: products |
-| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /products; ruta candidata: POST /sales/discount-requests |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /products; ruta candidata: POST /products; ruta candidata: POST /sales/discount-requests |

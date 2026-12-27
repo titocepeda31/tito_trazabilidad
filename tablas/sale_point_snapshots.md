@@ -10,14 +10,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_point_snapshots | R | backend/private/sales_points.php | 40 |
 | sale_point_snapshots | R | backend/private/traceability.php | 69 |
 | sale_point_snapshots | R | backend/private/users_sales.php | 218 |
-| sale_point_snapshots | R | backend/public/index.php | 311 |
+| sale_point_snapshots | R | backend/public/index.php | 315 |
 
 ## Rutas candidatas
 
-- [GET /sales](../procesos/index-get-sales-294.md)
+- [GET /sales](../procesos/index-get-sales-298.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-316.md)
+- [POST /sales](../procesos/index-post-sales-320.md)
 
 ## Relaciones históricas de migraciones
 

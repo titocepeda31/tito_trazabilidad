@@ -13,14 +13,15 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
+- [GET /products](../procesos/index-get-products-228.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /currency/operation-preview](../procesos/commercial_prices-post-currency-operation-preview-91.md)
-- [POST /products](../procesos/index-post-products-248.md)
-- [POST /products/import](../procesos/index-post-products-import-241.md)
+- [POST /products](../procesos/index-post-products-252.md)
+- [POST /products/import](../procesos/index-post-products-import-245.md)
 - [POST /quotes](../procesos/quotes-post-quotes-302.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
-- [POST /sales](../procesos/index-post-sales-316.md)
+- [POST /sales](../procesos/index-post-sales-320.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)

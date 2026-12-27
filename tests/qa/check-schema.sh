@@ -727,3 +727,5 @@ source tests/qa/receipt-costs.sh
 
 if [[ "${QA_PRODUCTS_PRICES:-}" = 1 ]]; then source tests/qa/products-prices.sh; fi
 source tests/qa/receivable-references.sh
+
+if [[ "${QA_SCHEMA_DIAGNOSTICS:-}" = 1 ]]; then source tests/qa/schema-diagnostics.sh; fi

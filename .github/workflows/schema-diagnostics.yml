@@ -1,0 +1,32 @@
+name: Schema diagnostics QA
+on:
+  pull_request:
+    paths:
+      - 'backend/private/schema_diagnostics*'
+      - 'backend/public/index.php'
+      - 'backend/tests/schema_diagnostics_test.php'
+      - 'database/084*'
+      - 'database/085*'
+      - 'database/108*'
+      - 'tests/qa/schema-diagnostics*'
+      - '.github/workflows/schema-diagnostics.yml'
+permissions:
+  contents: read
+jobs:
+  metadata-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, dom, curl
+          coverage: none
+      - run: php backend/tests/schema_diagnostics_test.php
+      - name: Disposable MariaDB HTTP and schema defects
+        env:
+          QA_SCHEMA_DIAGNOSTICS: 1
+        run: bash tests/qa/check-schema.sh

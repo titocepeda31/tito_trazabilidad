@@ -6,17 +6,8 @@ use Slim\Routing\RouteCollectorProxy;
 
 // Recover existing documents only. No issuance, no public storage, no sandbox credential fallback.
 function dteCommercialFileFetch(string $rut,int $type,string $folio,string $kind,string $key):string{
-    if(!in_array($kind,['xml','pdf'],true)||!in_array($type,[33,34,39,41,52,56,61],true)||!preg_match('/^[1-9][0-9]{0,9}$/D',$folio)||!preg_match('/^[0-9]+-[0-9Kk]$/D',$rut))fail('Identidad de archivo inválida.',422);
-    $url='https://api.haulmer.com/v2/dte/document/'.rawurlencode($rut).'/'.$type.'/'.$folio.'/'.$kind;
-    $ch=curl_init($url);$raw='';
-    curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPHEADER=>['Accept: application/json','apikey: '.$key],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>3000000)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
-    if($ok===false)fail('No se pudo recuperar el archivo: comunicación o límite de tamaño.',502);
-    if($http===404)fail('Archivo no encontrado en OpenFactura.',404);
-    if(in_array($http,[401,403],true))fail('El proveedor no autorizó el archivo.',403);
-    if($http===429)fail('Límite de consultas de OpenFactura. Intenta más tarde.',429);
-    if($http<200||$http>=300)fail('OpenFactura no entregó el archivo solicitado.',502);
-    return dteSandboxFileDecode($raw,$kind);
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->commercialFile($rut,$type,$folio,$kind,$key);
 }
 function dteCommercialXmlIdentity(string $xml,string $rut,int $type,string $folio):void{
     if(!class_exists(DOMDocument::class))fail('Extensión DOM requerida para validar XML.',503);

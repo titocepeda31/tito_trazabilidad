@@ -54,14 +54,8 @@ function dteSandboxPdfCheck(string $bytes):void{
     if(!preg_match('/^%PDF-[12]\.[0-9]/D',$bytes)||!str_contains(substr($bytes,-2048),'%%EOF'))fail('PDF no reconocido o incompleto.',502);
 }
 function dteSandboxFileFetch(array $a,string $kind,string $key):string{
-    $rut=titoCommercialRut($a['sandbox_rut']);$folio=(int)$a['sandbox_folio'];
-    if(!$rut||$folio<=0||!in_array($kind,['xml','pdf'],true))fail('Identidad de archivo inválida.',409);
-    $url='https://dev-api.haulmer.com/v2/dte/document/'.rawurlencode($rut).'/33/'.$folio.'/'.$kind;
-    $ch=curl_init($url);$raw='';
-    curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPHEADER=>['Accept: application/json','apikey: '.$key],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>20,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk)use(&$raw):int{if(strlen($raw)+strlen($chunk)>3000000)return 0;$raw.=$chunk;return strlen($chunk);}]);
-    $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
-    if($ok===false||$http<200||$http>=300)fail('No se recuperó el archivo de desarrollo. Consulta nuevamente, sin reemitir.',502);
-    return dteSandboxFileDecode($raw,$kind);
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->sandboxFile($a,$kind,$key);
 }
 function dteSandboxStoredFile(PDO $db,int $biz,array $a,string $kind):?array{
     $f=dteOne($db,'SELECT id,content,byte_size,sha256,origin_sha256,sandbox_folio FROM dte_sandbox_files WHERE business_id=? AND attempt_id=? AND file_kind=?',[$biz,(int)$a['id'],$kind]);

@@ -138,18 +138,8 @@ function dteSaleSnapshot(PDO $db,int $biz,int $sale,int $type,array $config):arr
     return ['version'=>$commercial?2:1,'commercial_reference'=>$commercial,'card_evidence'=>$cardEvidence,'purpose'=>'internal_draft_not_tax_document','document_type'=>$type,'prepared_on'=>quoteToday(),'sale_id'=>$sale,'sale_date'=>$s['created_at'],'issuer'=>$config['issuer'],'config_id'=>(int)$config['id'],'recipient'=>$recipient,'payment'=>['commercial_method'=>$mixed?'mixto':$s['payment_method'],'credit_account_id'=>$s['credit_account_id'],'due_date'=>$s['due_date'],'credit_reference'=>$creditReference]+($mixed?['mixed_review'=>$mixed]:[]),'lines'=>$lines,'commercial_total_clp'=>$sum,'price_basis'=>$config['price_basis'],'tax_status'=>'requires_validation','official_folio'=>null];
 }
 function openFacturaDevelopmentProbe(int $biz):array{
-    // No user-controlled URL, no production endpoint, no secrets in DB/browser/logs.
-    $key=getenv('TITO_OPENFACTURA_DEV_KEY_'.$biz);
-    if(!is_string($key)||trim($key)==='')return ['status'=>'not_configured'];
-    if(!function_exists('curl_init'))return ['status'=>'curl_unavailable'];
-    if(preg_match('/[\r\n]/',$key))return ['status'=>'invalid_server_configuration'];
-    $ch=curl_init('https://dev-api.haulmer.com/v2/dte/organization');
-    curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Accept: application/json','apikey: '.$key],CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>12,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
-    $raw=curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
-    if($raw===false||$code===0)return ['status'=>'unreachable'];
-    if($code!==200)return ['status'=>'provider_error','http_status'=>$code];
-    $data=json_decode($raw,true);if(!is_array($data)||!isset($data['rut'])||!is_scalar($data['rut']))return ['status'=>'unexpected_response'];
-    return ['status'=>'connected','sandbox_rut'=>(string)$data['rut']];
+    require_once __DIR__.'/dte_transport.php';
+    return titoDteTransport()->probeSandbox($biz);
 }
 function registerDteRoutes(RouteCollectorProxy $group):void{
     $group->get('/dte/config',static function(Request $request,Response $response):Response{

@@ -43,11 +43,19 @@ export default function AdvanceReversals({request,initialSale}){
    const h=await request(root+'/'+context.sale_id);setHistory(h.history);
   }catch(e){if(e.status>=400&&e.status<500&&![408,429].includes(e.status))pending.current=null;throw e;}
  }
+ const [receipt,setReceipt]=useState(null);
+ async function execute(){
+  if(!saved?.proposal_hash||!window.confirm('Prueba con cambios de stock. Confirma que recibiste los artículos devueltos en estado apto para reventa. Las cantidades sin entregar solo liberarán la reserva. El reembolso quedará pendiente.'))return;
+  const d=await request(root+'/'+snapshot.sale_id+'/plans/'+saved.id+'/execute',{method:'POST',body:{confirmed_resellable:true,proposal_hash:saved.proposal_hash}});
+  setReceipt(d.result);
+  await open();
+ }
  const disabled=busy||!!pending.current;
  const snapshot=saved?.snapshot||preview?.snapshot;
  return <section className="panel pad formstack">
   <h3>Reversión de ventas anticipadas · desarrollo</h3>
-  <p className="warning-box">Solo propuestas internas. No anulan ventas, restituyen stock, devuelven dinero, cancelan garantías ni emiten notas de crédito.</p>
+  <p className="warning-box">Guardar una propuesta no modifica stock. La ejecución de prueba requiere confirmación por separado. No paga reembolsos ni emite notas de crédito.</p>
+  {receipt&&<p role="status">Venta #{receipt.sale_id} · Reembolso #{receipt.return_id} registrado por {clp(receipt.amount_clp)}. Consulta su estado en devoluciones. Revisa garantía, comisión y nota de crédito.</p>}
   {error&&<p role="alert" className="warning-box">{error}</p>}
   {settings?.enabled===false&&<p>Función de desarrollo no habilitada.</p>}
   {settings?.enabled&&<>
@@ -62,7 +70,7 @@ export default function AdvanceReversals({request,initialSale}){
     </div>)}
     <label>Motivo<textarea required maxLength={250} value={reason} disabled={disabled} onChange={e=>edit(()=>setReason(e.target.value))}/></label><button className="primary" disabled={disabled}>Calcular propuesta</button>
    </form>}
-   {snapshot&&<div className="formstack"><h4>{saved?'Propuesta guardada #'+saved.id:'Vista previa'} · Venta #{snapshot.sale_id}</h4><p>{snapshot.reason}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cancelar pendiente</th><th>Devolver físicamente</th><th>Series</th><th>Pendiente después</th></tr></thead><tbody>{snapshot.lines.map(l=><tr key={l.sale_item_id+':'+l.dispatch_id}><td>{l.name}</td><td>{qty(l.commitment_release)}</td><td>{qty(l.physical_return_required)}</td><td>{l.units.map(u=>u.serial_number).join(', ')||'—'}</td><td>{qty(l.pending_after)}</td></tr>)}</tbody></table></div>{!saved&&preview?.financial_estimate&&<div className="formstack"><h4>Estimación comercial bruta</h4>{preview.financial_estimate.available?<><p>Anulación pendiente: {clp(preview.financial_estimate.estimated_cancellation_clp)} · Devolución física: {clp(preview.financial_estimate.estimated_return_clp)}</p><strong>Total estimado: {clp(preview.financial_estimate.estimated_gross_clp)}</strong><small>Estimación sobre importes originales, no saldo pagado ni reembolso autorizado.</small></>:<p className="warning-box">{preview.financial_estimate.reason}</p>}</div>}<p>Requiere revisión de caja y tributación; las devoluciones físicas también requieren revisar garantías.</p>{!saved&&settings.journal_ready&&<button className="primary" disabled={busy} onClick={()=>run(save)}>{pending.current?'Reintentar mismo guardado':'Guardar propuesta interna'}</button>}</div>}
+   {snapshot&&<div className="formstack"><h4>{saved?'Propuesta guardada #'+saved.id:'Vista previa'} · Venta #{snapshot.sale_id}</h4><p>{snapshot.reason}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cancelar pendiente</th><th>Devolver físicamente</th><th>Series</th><th>Pendiente después</th></tr></thead><tbody>{snapshot.lines.map(l=><tr key={l.sale_item_id+':'+l.dispatch_id}><td>{l.name}</td><td>{qty(l.commitment_release)}</td><td>{qty(l.physical_return_required)}</td><td>{l.units.map(u=>u.serial_number).join(', ')||'—'}</td><td>{qty(l.pending_after)}</td></tr>)}</tbody></table></div>{!saved&&preview?.financial_estimate&&<div className="formstack"><h4>Estimación comercial bruta</h4>{preview.financial_estimate.available?<><p>Anulación pendiente: {clp(preview.financial_estimate.estimated_cancellation_clp)} · Devolución física: {clp(preview.financial_estimate.estimated_return_clp)}</p><strong>Total estimado: {clp(preview.financial_estimate.estimated_gross_clp)}</strong><small>Estimación sobre importes originales, no saldo pagado ni reembolso autorizado.</small></>:<p className="warning-box">{preview.financial_estimate.reason}</p>}</div>}<p>Requiere revisión de caja y tributación; las devoluciones físicas también requieren revisar garantías.</p>{saved?.proposal_hash&&settings.commercial_qa&&<button className="primary" disabled={disabled} onClick={()=>run(execute)}>Aplicar propuesta de prueba</button>}{!saved&&settings.journal_ready&&<button className="primary" disabled={busy} onClick={()=>run(save)}>{pending.current?'Reintentar mismo guardado':'Guardar propuesta interna'}</button>}</div>}
    {context&&history.length>0&&<div className="formstack"><h4>Últimas propuestas guardadas</h4>{history.map(h=><div key={h.id} className="inline-actions"><span>#{h.id} · {h.reason} · {h.created_at}</span><button className="ghost" disabled={disabled} onClick={()=>run(async()=>{const d=await request(root+'/'+context.sale_id+'/plans/'+h.id);setPreview(null);setSaved(d);})}>Consultar</button></div>)}</div>}
   </>}
  </section>;

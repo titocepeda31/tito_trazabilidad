@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: 53366b3b93bfad7d3495c4bed3b49a79f41345e7
+SOURCE_COMMIT: 51bc432cda7eb036199a9c57095d429966756090
 
 
 
@@ -26,13 +26,13 @@ Originales del mismo commit:
 
 
 
-- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/src/QuotesPanel.jsx)
+- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/51bc432cda7eb036199a9c57095d429966756090/src/QuotesPanel.jsx)
 
-- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/backend/private/quotes.php)
+- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/51bc432cda7eb036199a9c57095d429966756090/backend/private/quotes.php)
 
-- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/src/quoteDates.js)
+- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/51bc432cda7eb036199a9c57095d429966756090/src/quoteDates.js)
 
-- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/src/QuoteConversionPanel.jsx)
+- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/51bc432cda7eb036199a9c57095d429966756090/src/QuoteConversionPanel.jsx)
 
 
 
@@ -69,7 +69,7 @@ export function quoteDateInChile(now=new Date(),days=0){
 }
 ```
 calls/uses: -
-used by: LegacyCreditPanel(), MixedPaymentPreview(), QuoteMailForm(), QuotesPanel(), quoteExpired(), RoleQuoteForm(), defaultQuoteDate(), submit() (+1)
+used by: LegacyCreditPanel(), MixedPaymentPreview(), QuoteMailForm(), QuotesPanel(), quoteExpired(), RoleQuoteForm(), SellPanel(), defaultQuoteDate() (+2)
 
 ## submit() (function) — src/QuoteConversionPanel.jsx:110-138
 ```jsx

@@ -15,7 +15,8 @@
     "exceljs": "^4.4.0",
     "jspdf": "^3.0.3",
     "qrcode": "^1.5.4",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "@titolabs/db-manager": "https://codeload.github.com/titocepeda31/tito-db-manager/tar.gz/b5f2632ef7caeb474a5a808ca73c4a1500e9de8a"
   },
   "devDependencies": {
     "vite": "^6.3.0"

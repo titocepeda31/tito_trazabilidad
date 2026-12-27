@@ -3116,6 +3116,36 @@
         "backend/tests/schema_diagnostics_test.php",
         "tests/qa/schema-diagnostics.sh"
       ]
+    },
+    {
+      "id": "DBM-INTEGRATION",
+      "group": "Gestor privado de migraciones",
+      "priority": "P0",
+      "expected": "Deshabilitado por defecto; propietarios explícitos; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sesiones/roles verificados y sin cambios comerciales en QA",
+      "routes": [
+        "/admin/db-manager/status",
+        "/ops/db/database",
+        "/ops/db/migrations",
+        "/ops/db/migrations/{id}/approve"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "business_access_state"
+      ],
+      "module_files": [
+        "backend/private/bootstrap.php",
+        "backend/private/db_manager.php",
+        "backend/private/db_manager_gate.php",
+        "backend/private/db_manager_runtime.php",
+        "backend/public/index.php",
+        "src/DbManagerPanel.jsx",
+        "src/main.jsx"
+      ],
+      "files": [
+        "backend/tests/db_manager_test.php",
+        "tests/qa/db-manager.sh"
+      ]
     }
   ]
 }

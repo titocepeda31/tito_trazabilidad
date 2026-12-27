@@ -110,6 +110,7 @@ require __DIR__ . '/../private/product_creations.php';
 require __DIR__ . '/../private/warehouses.php';
 require __DIR__ . '/../private/cash_register.php';
 require __DIR__ . '/../private/schema_diagnostics.php';
+require __DIR__ . '/../private/db_manager.php';
 require __DIR__ . '/../private/pilot_completion.php';
 require __DIR__ . '/../private/discount_approvals.php';
 require __DIR__ . '/../private/remote_discount_requests.php';
@@ -217,6 +218,7 @@ $authMiddleware=static function(Request $request,RequestHandlerInterface $handle
 };
 
 $app->group('', static function(RouteCollectorProxy $group): void {
+    registerDbManagerStatusRoutes($group);
     $group->get('/me', static function(Request $request,Response $response): Response {
         return respond($response,['user'=>$request->getAttribute('currentUser')]);
     });
@@ -636,6 +638,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerOneSignalPushRoutes($group);
     registerDelegatedPermissionsRoutes($group);
 })->add($authMiddleware);
+registerDbManager($app);
 
 registerPlatformRoutes($app);
 registerQuoteResponsePublicRoutes($app);

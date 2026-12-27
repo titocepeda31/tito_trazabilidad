@@ -135,3 +135,32 @@ y respuesta de proveedor ficticia; no acredita emisión ni transporte real.
 - Reutiliza SQL 103/104 y tablas existentes; no requiere nueva migración.
   Validación: tests/qa/dte52-commercial.php sobre MariaDB desechable, con
   factura/NC de ensayo y mock local; no acredita emisión ni pagos reales.
+
+### Continuación QA: reembolso, series y comisión
+
+En Reversión anticipada, consulta la propuesta ejecutada (puede recuperarse
+del historial tras recargar). Emite la NC de ensayo desde Devoluciones y
+recupera su XML. Vuelve a la propuesta y consulta NC/reembolso QA. El importe
+y medio se obtienen de la venta y su devolución; no se editan. Confirma solo
+un registro simulado, en empresa aislada y con turno propio autorizado.
+
+- Efectivo: verifica el ingreso original y saldo de gaveta, registra un
+  único egreso vinculado a la devolución. Transferencia: exige referencia
+  de cobro original y comprobante de egreso único; no toca efectivo, queda
+  disponible como egreso en conciliación bancaria. No ejecuta transferencias.
+- Una NC pendiente, XML inconsistente, medio distinto, importe mayor
+  al cobro o turno inválido bloquean. Reintento con el mismo medio y
+  comprobante recupera resultado, nunca repone stock ni paga otra vez.
+- Series: selecciona exclusivamente unidades históricas de esa entrega,
+  recibidas y aptas para venta. Se bloquean cambios gratuitos y casos
+  técnicos abiertos. Se registra reversa serial y se concilia stock.
+- Garantía: cantidad neta entregada y unidad devuelta visibles, sin eliminar
+  coberturas; revisión contractual/legal de los derechos sigue pendiente.
+- Comisión: estimación acumulada contra el vendedor y comisión originales,
+  conservando redondeo y totalidad; no altera el reporte mensual ni registra
+  desembolsos. Falta confirmar prorrateo parcial y período de imputación.
+
+El registro ordinario de reembolso permanece bloqueado para anticipos.
+No se requiere SQL nueva; las migraciones previas y flags QA son requisitos.
+No activar en empresas con datos reales. Pruebas MariaDB desechable en
+tests/qa/dte52-commercial.php; no equivalen a emisión ni dinero real.

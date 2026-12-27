@@ -255,6 +255,7 @@ function advanceSerialReturnReadiness(PDO $db,int $biz,int $sale,int $warehouse,
     foreach($line['unit_ids'] as $unit){
         $exchanges=advanceReversalRows($db,'SELECT e.root_unit_id FROM warranty_free_exchanges e WHERE e.business_id=? AND e.sale_id=? AND e.root_unit_id=? FOR UPDATE',[$biz,$sale,$unit]);
         if($exchanges)fail('Serie con cambio gratuito; requiere conciliación de garantía.',409);
+        if(advanceReversalRows($db,"SELECT id FROM service_cases WHERE business_id=? AND COALESCE(physical_unit_id,unit_id)=? AND status<>'closed' FOR UPDATE",[$biz,$unit]))fail('Serie con caso técnico abierto; resuelve su custodia antes de devolver.',409);
     }
     return $evidence+['requires_financial_origin'=>true,'requires_warranty_disposition'=>true,'execution_enabled'=>false];
 }
@@ -281,13 +282,26 @@ function registerAdvanceReversalRoutes(RouteCollectorProxy $group):void{
         if(!advanceSalesDevEnabled($biz)||!advanceReversalSchemaReady($db))fail('Consulta de propuestas no disponible.',403);
         $rows=advanceReversalRows($db,'SELECT id,snapshot_json,snapshot_sha256,created_at FROM advance_reversal_plans WHERE business_id=? AND sale_id=? AND id=?',[$biz,(int)$args['sale'],(int)$args['id']]);
         if(!$rows)fail('Propuesta no encontrada.',404);
-        return respond($response,advanceReversalRecord($rows[0]));
+        $record=advanceReversalRecord($rows[0]);
+        $e=advanceExecutionSchemaReady($db)?advanceReversalRows($db,'SELECT id,snapshot_json,snapshot_sha256 FROM advance_reversal_executions WHERE business_id=? AND sale_id=? AND plan_id=?',[$biz,(int)$args['sale'],(int)$args['id']]):[];
+        if($e){if(!hash_equals($e[0]['snapshot_sha256'],hash('sha256',$e[0]['snapshot_json'])))fail('Huella de reversión inconsistente.',409);
+            $snapshot=json_decode($e[0]['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+            if(($snapshot['kind']??null)==='advance_commercial_v1')$record['execution']=['id'=>(int)$e[0]['id'],'result'=>$snapshot,'already_recorded'=>true];}
+        return respond($response,$record);
     });
     $group->post('/dte/advance-reversals/{sale:[0-9]+}/plans/{id:[0-9]+}/execute-qa',static function(Request $request,Response $response,array $args):Response{
         $actor=adminOnly($request);$body=requestBody($request);
         $hash=$body['proposal_sha256']??null;$warehouse=$body['warehouse_id']??null;
         if(array_diff(array_keys($body),['proposal_sha256','warehouse_id','confirmed_qa_only'])||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash)||!is_int($warehouse)||$warehouse<1||($body['confirmed_qa_only']??null)!==true)fail('Confirma la ejecución exclusiva de QA.',422);
         return respond($response,advanceCommercialExecution(db(),$actor,(int)$args['sale'],(int)$args['id'],$warehouse,$hash,$request));
+    });
+    $group->get('/dte/advance-reversals/{sale:[0-9]+}/returns/{id:[0-9]+}',static function(Request $request,Response $response,array $args):Response{
+        $actor=adminOnly($request);$biz=(int)$actor['business_id'];$sale=(int)$args['sale'];$db=db();
+        if(!advanceCommercialActorAllowed($actor))fail('Reembolso disponible solo para administrador QA.',403);
+        $db->beginTransaction();try{originLockCompany($db,$biz);advanceReversalContext($db,$biz,$sale);$r=advanceRefundStatus($db,$biz,$sale,(int)$args['id']);$db->rollBack();return respond($response,$r);}catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    $group->post('/dte/advance-reversals/{sale:[0-9]+}/returns/{id:[0-9]+}/refund-qa',static function(Request $request,Response $response,array $args):Response{
+        return respond($response,advanceConfirmRefundQa(db(),adminOnly($request),(int)$args['sale'],(int)$args['id'],requestBody($request),$request));
     });
     foreach(['preview','plans'] as $action)$group->post('/dte/advance-reversals/{sale:[0-9]+}/'.$action,static function(Request $request,Response $response,array $args)use($action):Response{
         $actor=adminOnly($request);$biz=(int)$actor['business_id'];$uid=(int)$actor['id'];$sale=(int)$args['sale'];$db=db();

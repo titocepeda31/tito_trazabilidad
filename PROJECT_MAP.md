@@ -166,3 +166,10 @@ privados QA; `src/AdvanceReversals.jsx` separa guardar de ejecutar.
 `customer_returns.php` bloquea reembolso ordinario. `warranties.php` muestra
 cantidad devuelta conservando cobertura histórica. Sin nuevas tablas; no habilita
 producción, reembolso ni comisión. QA: `tests/qa/dte52-commercial.php`.
+
+RT003 QA reembolso: `backend/private/advance_refund_qa.php` verifica NC de
+ensayo conciliada, cobro original, turno y referencia, registra reembolso
+idempotente en libro existente; `AdvanceReversals.jsx` recupera ejecución
+e historial, `ReturnsPanel.jsx` dirige a QA. Series en
+`advance_commercial_execution.php` usan restauración central; garantía y
+comisión conservan históricos. Sin nueva migración; producción bloqueada.

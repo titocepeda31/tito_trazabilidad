@@ -89,9 +89,12 @@ function warrantyAdjusted(array $c,array $periods,string $today): array {
     $result['adjusted_end_on']=$end->format('Y-m-d');return $result;
 }
 function warrantyAdvanceReturnInfo(PDO $db,int $biz,array $c):array{
-    if(empty($c['advance_dispatch_id'])||!empty($c['unit_id'])||!advanceExecutionSchemaReady($db))return [];
-    $q=$db->prepare('SELECT COALESCE(SUM(returned_quantity),0) FROM advance_reversal_execution_items WHERE business_id=? AND sale_id=? AND sale_item_id=? AND dispatch_id=?');
-    $q->execute([$biz,(int)$c['sale_id'],(int)$c['sale_item_id'],(int)$c['advance_dispatch_id']]);$returned=advanceMilli($q->fetchColumn());$q->closeCursor();
+    if(empty($c['advance_dispatch_id'])||!advanceExecutionSchemaReady($db))return [];
+    $args=[$biz,(int)$c['sale_id'],(int)$c['sale_item_id'],(int)$c['advance_dispatch_id']];
+    if(!empty($c['unit_id'])){
+        $q=$db->prepare('SELECT COUNT(*) FROM advance_reversal_execution_units u JOIN advance_reversal_execution_items i ON i.business_id=u.business_id AND i.id=u.execution_item_id WHERE i.business_id=? AND i.sale_id=? AND i.sale_item_id=? AND i.dispatch_id=? AND u.unit_id=?');$q->execute([...$args,(int)$c['unit_id']]);$returned=(int)$q->fetchColumn()*1000;
+    }else{$q=$db->prepare('SELECT COALESCE(SUM(returned_quantity),0) FROM advance_reversal_execution_items WHERE business_id=? AND sale_id=? AND sale_item_id=? AND dispatch_id=?');$q->execute($args);$returned=advanceMilli($q->fetchColumn());}
+    $q->closeCursor();
     $covered=advanceMilli($c['covered_quantity']);
     if($returned>$covered)fail('Cantidad de garantía inconsistente con devoluciones.',409);
     return ['returned_quantity'=>advanceExecutionDecimal($returned),'remaining_delivered_quantity'=>advanceExecutionDecimal($covered-$returned),'return_review_required'=>$returned>0];

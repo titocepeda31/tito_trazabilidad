@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/advance_refund_qa.php';
 
 /** Match only commercial returns recorded by this ledger. Never import a legacy return implicitly. */
 function advanceCommercialEnabled(int $biz):bool{
@@ -30,7 +31,7 @@ function advanceCheckReturnOrigins(PDO $db,int $biz,int $sale):void{
     if(count($known)!==count($returns))fail('Devolución anterior sin conciliar.',409);
     foreach($returns as $r){
         $ref=$known[$r['id']]??null;
-        if(!$ref||$ref[0]!==$r['request_id']||$ref[1]!== (int)$r['amount_clp']||$r['resolution']!=='refund'||$r['refund_status']!=='pending')fail('Origen financiero inconsistente.',409);
+        if(!$ref||$ref[0]!==$r['request_id']||$ref[1]!== (int)$r['amount_clp']||$r['resolution']!=='refund'||!in_array($r['refund_status'],['pending','confirmed'],true))fail('Origen financiero inconsistente.',409);
         $ledger=advanceReversalRows($db,'SELECT sale_item_id,product_id,SUM(cancelled_quantity+returned_quantity) AS qty,SUM(returned_quantity) AS physical FROM advance_reversal_execution_items WHERE business_id=? AND execution_id=? GROUP BY sale_item_id,product_id ORDER BY sale_item_id',[$biz,$ref[2]]);
         $items=advanceReversalRows($db,'SELECT sale_item_id,product_id,quantity,amount_clp,restocked FROM customer_return_items WHERE return_id=? ORDER BY sale_item_id',[(int)$r['id']]);
         if(count($ledger)!==count($items))fail('Detalle financiero inconsistente.',409);
@@ -40,6 +41,13 @@ function advanceCheckReturnOrigins(PDO $db,int $biz,int $sale):void{
             if((int)$l['sale_item_id']!==(int)$i['sale_item_id']||(int)$l['product_id']!==(int)$i['product_id']||advanceMilli($l['qty'])!==advanceMilli($i['quantity'])||(int)$i['restocked']!==(int)(advanceMilli($l['physical'])===advanceMilli($l['qty'])))fail('Detalle de reversión no concilia.',409);
         }
         if($sum!==$ref[1])fail('Importe de reversión no concilia.',409);
+        if($r['refund_status']==='confirmed')advanceConfirmedRefundEvidence($db,$biz,$r);
+    }
+    foreach($known as $returnId=>$ref){
+        $ledgerUnits=advanceReversalRows($db,'SELECT u.unit_id FROM advance_reversal_execution_units u JOIN advance_reversal_execution_items i ON i.business_id=u.business_id AND i.id=u.execution_item_id WHERE i.business_id=? AND i.execution_id=? ORDER BY u.unit_id',[$biz,$ref[2]]);
+        $actual=array_values(array_filter($serials,static fn($u)=>(int)($u['return_id']??0)===(int)$returnId));
+        $expectedIds=array_map('intval',array_column($ledgerUnits,'unit_id'));$actualIds=array_map('intval',array_column($actual,'unit_id'));sort($actualIds,SORT_NUMERIC);
+        if($expectedIds!==$actualIds)fail('Series de devolución no concilian con el registro.',409);
     }
     foreach($serials as $u){
         $ref=$known[$u['return_id']??0]??null;
@@ -69,8 +77,6 @@ function advanceCommercialExecution(PDO $db,array $actor,int $sale,int $plan,int
         $candidate=advanceExecutionCandidate($db,$biz,$sale,$plan);
         $ctx=$candidate['context'];$proposal=$candidate['snapshot'];
         if($warehouse!==$ctx['warehouse_id']||!hash_equals(advanceReversalDigest($proposal),$digest))fail('Bodega o propuesta distinta.',409);
-        // The commercial sales flow currently supports only bulk products.
-        foreach($proposal['lines'] as $l)if(serialControlled($db,$biz,$l['product_id']))fail('Reversión con series todavía no habilitada.',409);
         $finance=advanceFinancePreview($db,$biz,$sale,$ctx,$proposal);
         if(!$finance['available']||$finance['estimated_gross_clp']<1)fail('Monto no conciliado.',409);
         $amount=$finance['estimated_gross_clp'];$request=$proposal['request_id'];
@@ -81,6 +87,7 @@ function advanceCommercialExecution(PDO $db,array $actor,int $sale,int $plan,int
             if(isset($modes[$l['sale_item_id']])&&$modes[$l['sale_item_id']]!==$mode)fail('Separa anulación y devolución de un mismo producto en dos propuestas.',409);
             $modes[$l['sale_item_id']]=$mode;
             if($l['return_milli']){
+                if($l['unit_ids'])advanceSerialReturnReadiness($db,$biz,$sale,$warehouse,$l);
                 $warranties[]=advanceWarrantyReturnEvidence($db,$biz,$sale,$l);
             }
         }
@@ -88,7 +95,7 @@ function advanceCommercialExecution(PDO $db,array $actor,int $sale,int $plan,int
         $db->prepare("INSERT INTO customer_returns(business_id,sale_id,created_by,request_id,payload_hash,return_kind,item_condition,resolution,reason,amount_clp,refund_status) VALUES(?,?,?,?,?,'commercial','resellable','refund',?,?,'pending')")
            ->execute([$biz,$sale,$uid,$request,$digest,$reason,$amount]);
         $return=(int)$db->lastInsertId();
-        $snapshot=['kind'=>'advance_commercial_v1','environment'=>'development','sale_id'=>$sale,'plan_id'=>$plan,'warehouse_id'=>$warehouse,'proposal_sha256'=>$digest,'return_id'=>$return,'amount_clp'=>$amount,'commitment_state'=>$state,'warranty_evidence'=>$warranties,'refund_confirmed'=>false,'fiscal_confirmed'=>false,'commission_confirmed'=>false];
+        $snapshot=['kind'=>'advance_commercial_v1','environment'=>'development','sale_id'=>$sale,'plan_id'=>$plan,'warehouse_id'=>$warehouse,'proposal_sha256'=>$digest,'return_id'=>$return,'amount_clp'=>$amount,'commitment_state'=>$state,'warranty_evidence'=>$warranties,'refund_confirmed'=>false,'fiscal_confirmed'=>false,'commission_confirmed'=>false,'commission_estimate'=>advanceCommissionEstimate($db,$biz,$sale,$amount)];
         $db->prepare('INSERT INTO advance_reversal_executions(business_id,sale_id,plan_id,executed_by,request_id,snapshot_json,snapshot_sha256) VALUES(?,?,?,?,?,?,?)')
            ->execute([$biz,$sale,$plan,$uid,$request,advanceReversalJson($snapshot),advanceReversalDigest($snapshot)]);
         $id=(int)$db->lastInsertId();$items=[];
@@ -96,7 +103,11 @@ function advanceCommercialExecution(PDO $db,array $actor,int $sale,int $plan,int
             $pid=$l['product_id'];$line=$l['sale_item_id'];$qty=$l['return_milli'];$movement=null;
             if($qty){
                 $e=advanceReturnPhysicalEvidence($db,$biz,$sale,$warehouse,$l);
-                $stock=titoApplyLocationStock($db,$biz,$pid,$warehouse,$qty/1000);
+                if($l['unit_ids']){
+                    serialRestoreUnits($db,$actor,$sale,$line,$pid,$warehouse,$e['serial_numbers'],'commercial',$return,$reason);
+                    $stock=titoRestoreSerialLocationStock($db,$biz,$pid,$warehouse,$qty/1000);
+                    serialReconcile($db,$biz,$pid,(float)$stock);
+                }else $stock=titoApplyLocationStock($db,$biz,$pid,$warehouse,$qty/1000);
                 if(advanceMilli($stock)!==$e['global_after_if_restock'])fail('Reposición inconsistente.',409);
                 move($db,$biz,$pid,$sale,$uid,'adjustment',advanceExecutionDecimal($qty),$stock,'Devolución anticipada #'.$return);
                 $movement=(int)$db->lastInsertId();
@@ -125,4 +136,17 @@ function advanceCommercialExecution(PDO $db,array $actor,int $sale,int $plan,int
         if((int)$note['snapshot']['totals']['total_clp']!==$amount)fail('Nota de crédito no concilia.',409);
         $db->commit();return ['id'=>$id,'already_recorded'=>false,'result'=>$snapshot];
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+}
+
+/** Informational only; full reversal matches historical commission exactly. */
+function advanceCommissionEstimate(PDO $db,int $biz,int $sale,int $amount):array{
+    $s=dteOne($db,'SELECT seller_id,base_total_clp,commission_clp FROM sale_commission_snapshots WHERE business_id=? AND sale_id=?',[$biz,$sale]);
+    if(!$s||$s['commission_clp']===null||!(int)$s['base_total_clp']||(int)$s['base_total_clp']!==(int)dteOne($db,'SELECT total_clp FROM sales WHERE business_id=? AND id=?',[$biz,$sale])['total_clp'])return ['available'=>false,'booked'=>false];
+    $prior=dteOne($db,'SELECT COALESCE(SUM(amount_clp),0) AS amount FROM customer_returns WHERE business_id=? AND sale_id=?',[$biz,$sale]);
+    // Called after inserting this return: the accumulated figure includes it.
+    $after=(int)$prior['amount'];$base=(int)$s['base_total_clp'];$before=$after-$amount;
+    if($before<0||$after>$base)return ['available'=>false,'booked'=>false];
+    $commission=(int)$s['commission_clp'];
+    $estimate=advanceFinanceShare($commission,$after,$base)-advanceFinanceShare($commission,$before,$base);
+    return ['available'=>true,'seller_id'=>(int)$s['seller_id'],'estimated_clp'=>$estimate,'cumulative_clp'=>advanceFinanceShare($commission,$after,$base),'original_clp'=>$commission,'booked'=>false,'requires_policy_review'=>true];
 }

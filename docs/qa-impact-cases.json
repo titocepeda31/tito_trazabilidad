@@ -2644,6 +2644,36 @@
       ]
     },
     {
+      "id": "RT003-REVERSAL-QA",
+      "group": "Inventario anticipado",
+      "expected": "Reversión QA por entrega y serie exacta, cancelación sin stock físico, NC conciliada, medio original, reembolso de efectivo sin duplicar caja y transferencia visible como egreso, comisión histórica informativa y garantías conservadas",
+      "routes": [
+        "/dte/advance-reversals/{sale}/plans/{id}/execute-qa",
+        "/dte/advance-reversals/{sale}/returns/{id}/refund-qa"
+      ],
+      "tables": [
+        "advance_reversal_executions",
+        "advance_reversal_execution_items",
+        "advance_reversal_execution_units",
+        "customer_returns",
+        "cash_movements",
+        "serial_sale_reversals",
+        "sale_warranty_coverages",
+        "sale_commission_snapshots"
+      ],
+      "files": [
+        "tests/qa/dte52-commercial.php",
+        "scripts/sql104-context-check.php"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "backend/private/advance_commercial_execution.php",
+        "backend/private/advance_refund_qa.php",
+        "backend/private/advance_reversals.php",
+        "src/AdvanceReversals.jsx"
+      ]
+    },
+    {
       "id": "COT-06",
       "group": "Cotizaciones",
       "priority": "P0",

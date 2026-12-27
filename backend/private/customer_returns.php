@@ -14,7 +14,9 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         $admin=returnActor($request);
         $st=db()->prepare('SELECT r.id,r.sale_id,r.return_kind,r.item_condition,r.resolution,r.reason,r.amount_clp,r.refund_status,r.created_at,u.email AS created_by_email FROM customer_returns r JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 100');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['returns'=>$st->fetchAll()]);
+        $rows=$st->fetchAll();$st->closeCursor();
+        foreach($rows as &$r)$r['advance_qa']=advanceCommercialReturn(db(),(int)$admin['business_id'],(int)$r['sale_id'],(int)$r['id']);unset($r);
+        return respond($response,['returns'=>$rows]);
     });
 
     // Search current business only; an exact serial resolves to its latest unreversed sale.

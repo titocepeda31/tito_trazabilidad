@@ -14,7 +14,9 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
         $admin=returnActor($request);
         $st=db()->prepare('SELECT r.id,r.sale_id,r.return_kind,r.item_condition,r.resolution,r.reason,r.amount_clp,r.refund_status,r.created_at,u.email AS created_by_email FROM customer_returns r JOIN users u ON u.id=r.created_by AND u.business_id=r.business_id WHERE r.business_id=? ORDER BY r.id DESC LIMIT 100');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['returns'=>$st->fetchAll()]);
+        $rows=$st->fetchAll();$st->closeCursor();
+        foreach($rows as &$r)$r['advance_qa']=advanceCommercialReturn(db(),(int)$admin['business_id'],(int)$r['sale_id'],(int)$r['id']);unset($r);
+        return respond($response,['returns'=>$rows]);
     });
 
     // Search current business only; an exact serial resolves to its latest unreversed sale.
@@ -148,6 +150,7 @@ function registerCustomerReturnRoutes(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT id,sale_id,resolution,refund_status,refund_method,refund_reference,amount_clp FROM customer_returns WHERE id=? AND business_id=? FOR UPDATE');
             $st->execute([$returnId,$biz]);$r=$st->fetch();$st->closeCursor();
             if(!$r)fail('Devolución no encontrada.',404);
+            advanceGuardLegacySaleMutation($db,$biz,(int)$r['sale_id']);
             if($r['resolution']!=='refund')fail('Este caso no contempla reembolso.',409);
             $mixed=count(mixedPaymentLines($db,$biz,(int)$r['sale_id']))>0;
             if($mixed!==$mixedRequest)fail('El reembolso debe corresponder a los medios de la venta original.',422);

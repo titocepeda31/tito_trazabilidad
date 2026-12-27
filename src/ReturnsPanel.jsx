@@ -423,11 +423,11 @@ export default function ReturnsPanel({isAdmin=false,actorId,permissions={},docum
           <tbody>{historyPageData.rows.map(r=><tr key={r.id}>
             <td><strong>#{r.id}</strong><small className="sub">{dateChile(r.created_at)}</small></td>
             <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>chooseSale(r.sale_id)}>#{r.sale_id}</button></td>
-            <td>{kindLabels[r.return_kind]}</td>
+            <td>{kindLabels[r.return_kind]}{r.advance_qa&&<small className="sub">Reversión anticipada QA</small>}</td>
             <td>{resolutionLabels[r.resolution]}</td>
             <td><strong>{pesos(r.amount_clp)}</strong></td>
             <td>{r.refund_status==='pending'?
-              <button className="ghost mini" type="button" disabled={busy} onClick={()=>{void openRefund(r);}}>Confirmar reembolso</button>
+              (r.advance_qa?<span>Confirmar en Reversión anticipada (QA)</span>:<button className="ghost mini" type="button" disabled={busy} onClick={()=>{void openRefund(r);}}>Confirmar reembolso</button>)
               :r.refund_status==='confirmed'?'Confirmado':'No corresponde'}</td>
             <td><button type="button" className="ghost mini" disabled={locked} onClick={()=>onOpenDte(r.sale_id)}>DTE de la venta</button>{r.resolution==='refund'&&Number(r.amount_clp)>0&&<button type="button" className="ghost mini" disabled={locked} onClick={()=>openNc('customer_return',r,r.sale_id)}>Nota de crédito</button>}</td>
           </tr>)}</tbody>

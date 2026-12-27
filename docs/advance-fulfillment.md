@@ -74,3 +74,93 @@ Integración de lectura: los saldos de propuestas, cobertura FIFO, listado de re
 ## Estimación comercial de reversión (17-12-2026)
 La vista previa separa importes brutos estimados de anulación pendiente y devolución física, usando cantidades originales, subtotales históricos y total de venta conciliado. Distribución proporcional acumulada en pesos enteros con redondeo half-up y aritmética sin overflow; los pesos residuales se asignan al completar cantidades. Las cantidades ya registradas en SQL 104 se consideran exclusivamente como base de la estimación, no como evidencia de reembolso previo. Si no coincide el total de líneas, no se muestra importe. No altera el hash ni el esquema de propuestas existentes; la estimación no queda aprobada ni persistida al guardar. Debe recalcularse y conciliarse con cobros, ajustes previos y documento original antes de cualquier escritura financiera.
 Pruebas de cálculo puro, importes límite, redondeo y consulta con datos ficticios en el fixture SQL 104. La ejecución previa 50184489663 aprobó backend y frontend con pruebas de anulaciones y protección de devoluciones. Nuevas pruebas de finanzas pendientes de CI. Sigue bloqueada la ejecución efectiva: falta conciliación de pagos (incluido medio y caja), garantías, comisiones y DTE/NC, prueba de concurrencia y rollback integral. No se modifica ni repite SQL 104, no se fusiona ni despliega.
+
+## Retoma RT-003 (27-12-2026) — despacho explícito de QA y guía 52 interna
+
+Reimplementación dirigida del PR #39 sobre main; no importar el cambio de transporte
+DTE antiguo ni abrir las reversiones comerciales. Sin migración nueva: requiere
+estructura 101, 102, 104 y pruebas de factura ya existentes (verificar esquema antes
+de configurar). Solo administrador estándar y empresa de ensayo explícitamente
+habilitada con `TITO_ADVANCE_DISPATCH_QA_<business_id>=1`, además de las banderas
+existentes de venta anticipada y DTE de desarrollo; deshabilitado por defecto. No
+configurar en hosting compartido ni con datos reales.
+
+1. Desde el POS de ensayo, registrar venta anticipada y recuperar factura 33 de
+   desarrollo. Recibir existencias en la misma bodega.
+2. Abrir Reservas y despacho, preparar entrega, seleccionar cantidades y series
+   reales y validar. La simulación no escribe. La confirmación exige el saldo
+   exacto de la última validación; el servidor revalida factura, empresa, bodega,
+   FIFO y series dentro de la transacción.
+3. Registrar entrega de prueba. Cada solicitud conserva UUID y carga completa
+   durante el reintento de una respuesta incierta en la vista abierta. No genera
+   segunda venta, cobro ni comisión; registra salida y garantías de esa entrega.
+   Si cambia el saldo con otra operación, volver a validar. Tras recargar la
+   página, revisar historial antes de iniciar otra solicitud.
+4. En Documentos tributarios > Piloto y herramientas técnicas > Guías internas
+   anticipadas, elegir la entrega. La vista previa usa líneas de la factura 33
+   original, cantidades parciales, referencia y fecha de salida dentro de
+   Transporte. Se guarda/recupera JSON interno sin folio oficial, sin envío al
+   proveedor ni permiso de transporte. Diferencias tributarias o precios
+   unitarios no representables bloquean el borrador.
+
+Pendiente: factura y guía comercial reales, ejecución de cancelación/devolución
+con conciliación integral de garantía, reembolso, comisión y NC; confirmar reglas
+financieras y QA real antes de abrirlas. No se habilita retiro en una bodega
+distinta (requerimiento aparte). La prueba de DB de DTE52 utiliza datos sintéticos
+y respuesta de proveedor ficticia; no acredita emisión ni transporte real.
+
+## Reversión efectiva aislada de QA — RT003
+
+- Requiere los flags privados de despacho QA y ventas de desarrollo, además de
+  `TITO_ADVANCE_REVERSALS_QA_<empresa>=1`. Solo administrador estándar en
+  bodega asignada, y sin emisión comercial habilitada. No activar en marcha
+  blanca ni en empresas con datos reales.
+- En el panel Reversión de ventas anticipadas, consultar venta, calcular y
+  guardar propuesta; seleccionar la confirmación específica de QA y ejecutar.
+  Reintentar la misma propuesta si hay respuesta incierta.
+- Cancelar pendiente libera reserva sin movimiento físico; devolver entregado
+  exige mercadería apta para venta y repone por el servicio de stock existente.
+  No se admite reversión con series todavía, ni mezclar cancelación y devolución
+  del mismo producto en una sola propuesta. La propuesta desactualizada falla.
+- Se registra devolución pendiente y ledger SQL 104 en una única transacción.
+  Cualquier error del cálculo de la NC de ensayo revierte todos los cambios.
+  La NC de prueba debe referir la factura 33 conciliada; no se invoca proveedor
+  al ejecutar. Para una reversión posterior debe conciliarse el XML de la NC
+  anterior. No se permite convertir la devolución de QA en NC comercial.
+- Se preservan las coberturas originales, mostrando cantidad devuelta y saldo
+  entregado para revisión. No se presupone extinción automática de garantía.
+- No se devuelve dinero; la ruta ordinaria de reembolso queda bloqueada para
+  ventas anticipadas. Comisión histórica y ajuste mensual siguen pendientes:
+  no se ha definido mes de ajuste ni prorrateo de devoluciones parciales.
+- Reutiliza SQL 103/104 y tablas existentes; no requiere nueva migración.
+  Validación: tests/qa/dte52-commercial.php sobre MariaDB desechable, con
+  factura/NC de ensayo y mock local; no acredita emisión ni pagos reales.
+
+### Continuación QA: reembolso, series y comisión
+
+En Reversión anticipada, consulta la propuesta ejecutada (puede recuperarse
+del historial tras recargar). Emite la NC de ensayo desde Devoluciones y
+recupera su XML. Vuelve a la propuesta y consulta NC/reembolso QA. El importe
+y medio se obtienen de la venta y su devolución; no se editan. Confirma solo
+un registro simulado, en empresa aislada y con turno propio autorizado.
+
+- Efectivo: verifica el ingreso original y saldo de gaveta, registra un
+  único egreso vinculado a la devolución. Transferencia: exige referencia
+  de cobro original y comprobante de egreso único; no toca efectivo, queda
+  disponible como egreso en conciliación bancaria. No ejecuta transferencias.
+- Una NC pendiente, XML inconsistente, medio distinto, importe mayor
+  al cobro o turno inválido bloquean. Reintento con el mismo medio y
+  comprobante recupera resultado, nunca repone stock ni paga otra vez.
+- Series: selecciona exclusivamente unidades históricas de esa entrega,
+  recibidas y aptas para venta. Se bloquean cambios gratuitos y casos
+  técnicos abiertos. Se registra reversa serial y se concilia stock.
+- Garantía: cantidad neta entregada y unidad devuelta visibles, sin eliminar
+  coberturas; revisión contractual/legal de los derechos sigue pendiente.
+- Comisión: estimación acumulada contra el vendedor y comisión originales,
+  conservando redondeo y totalidad; no altera el reporte mensual ni registra
+  desembolsos. Falta confirmar prorrateo parcial y período de imputación.
+
+El registro ordinario de reembolso permanece bloqueado para anticipos.
+No se requiere SQL nueva; las migraciones previas y flags QA son requisitos.
+No activar en empresas con datos reales. Pruebas MariaDB desechable en
+tests/qa/dte52-commercial.php; no equivalen a emisión ni dinero real.

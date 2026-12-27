@@ -8,6 +8,7 @@ use Slim\Routing\RouteCollectorProxy;
 // Checkout permission: ordinary cashier, own sale only; no administrative DTE access.
 function dteSaleTestAuthorize(PDO $db,array $u,int $sale,?int $type=null,?int $returnId=null):void{
     if(!in_array($u['role']??null,['admin','cashier'],true)||!empty($u['custom_role']))fail('Sin permiso para emitir documentos de venta.',403);
+    if($type===61&&$returnId!==null&&advanceSaleCommitment($db,(int)$u['business_id'],$sale)&&!advanceCommercialActorAllowed($u))fail('Nota anticipada solo para administrador QA.',403);
     if(($u['role']??null)==='cashier'&&$type===61){if($returnId===null||!returnTaxAllowed($db,$u,$sale,$returnId))fail('Sin devolución autorizada para esta nota.',403);return;}
     if(($u['role']??null)==='cashier'&&$returnId===null&&returnTaxAllowed($db,$u,$sale))return;
     $s=dteOne($db,'SELECT sold_by,payment_method FROM sales WHERE business_id=? AND id=?',[(int)$u['business_id'],$sale]);
@@ -101,7 +102,9 @@ function dteSaleTestNotePayload(array $base,array $fixture,array $note,string $d
     return ['response'=>['FOLIO'],'dte'=>['Encabezado'=>['IdDoc'=>['TipoDTE'=>61,'Folio'=>0,'FchEmis'=>$day],'Emisor'=>$h['Emisor'],'Receptor'=>$h['Receptor'],'Totales'=>['MntNeto'=>$t['net_clp'],'TasaIVA'=>19,'IVA'=>$t['vat_clp'],'MntTotal'=>$t['total_clp']]],'Detalle'=>$items,'Referencia'=>[['NroLinRef'=>1,'TpoDocRef'=>(string)$ref['document_type'],'FolioRef'=>(string)$ref['folio'],'FchRef'=>$ref['issue_on'],'CodRef'=>$note['reference_code'],'RazonRef'=>'PRUEBA SIN VALOR TRIBUTARIO']]]];
 }
 function dteSaleTestBuild(PDO $db,int $biz,int $sale,int $type,array $quantities,?int $returnId=null):array{
-    advanceRequireInvoiceType($db,$biz,$sale,$type);
+    if($type===61&&$returnId!==null&&advanceSaleCommitment($db,$biz,$sale)){
+        if(!advanceCommercialEnabled($biz)||!advanceCommercialReturn($db,$biz,$sale,$returnId))fail('Nota anticipada disponible solo para reversión QA conciliada.',409);
+    }else advanceRequireInvoiceType($db,$biz,$sale,$type);
     $source=dteSaleTestSource($sale,$type,$returnId);$day=quoteToday();
     $s=dteOne($db,'SELECT id,status,created_at,total_clp,payment_method FROM sales WHERE business_id=? AND id=? FOR UPDATE',[$biz,$sale]);
     if(!$s)fail('Venta no encontrada.',404);

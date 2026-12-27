@@ -15,7 +15,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Etiquetas e inventario inicial | LabelsPanel.jsx, SerialOpeningPanel.jsx | product_labels.php, serial_opening.php |
 | Venta POS | main.jsx: SellPanel; SaleDraftReview.jsx, MixedPaymentPreview.jsx, CreditInstallmentForm.jsx, saleDraft.js, terminalSalesGate.js | direct_commercial_sales.php, mixed_payments.php, credit_operations.php, advance_reservations.php |
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
-| Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
+| Cajas y gavetas | CashSessionsPanel.jsx, SalesPointsPanel.jsx (pestaña Puntos comerciales, solo administrador); navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
 | Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
 
 Cotizaciones (#118/#119): cajero estándar sin rol personalizado consulta historial de su empresa y convierte al contado con su caja/sucursal. Usa búsqueda y paginación de `/quotes`. Edición, aceptación, reservas, anticipos y liquidación comercial/crédito mantienen controles administrativos; descuentos requieren delegación existente. `titoRecordSaleCommission` conserva al autor de la cotización; `sales.sold_by` y caja registran al operador. Regresiones: `tests/qa/quote-history.sh`, `tests/quoteSellerFlow.test.mjs` (sin navegador).
@@ -26,7 +26,7 @@ Cotizaciones (#118/#119): cajero estándar sin rol personalizado consulta histor
 | CLP y UF | CurrencyPanel.jsx, CommercialPriceFields.jsx | currency_units.php, uf_official.php, commercial_prices.php, credit_uf.php |
 | Devoluciones | ReturnsPanel.jsx | customer_returns.php, dte_return_credit.php |
 | Garantías / servicio técnico | WarrantiesPanel.jsx, ServiceCasesPanel.jsx | warranties.php, replacement_warranties.php, service_cases.php, advance_warranties.php |
-| Empresas y sucursales / POS | OrganizationPanel.jsx, SalesPointsPanel.jsx | organization.php, sales_points.php |
+| Empresas y sucursales / POS | OrganizationPanel.jsx; puntos comerciales en Gestión de cajas | organization.php, sales_points.php |
 | Fabricantes y proveedores | OriginCatalogPanel.jsx, originCatalog.css | origin_catalog.php |
 | Series / trazabilidad | SerialsPanel.jsx, TraceabilityPanel.jsx | serials.php, traceability.php |
 | Usuarios, roles y cuenta | main.jsx: UsersPanel; RolesPanel.jsx, AccountPanel.jsx, UserFullNameForm.jsx; cabecera: SessionIdentity.jsx, userIdentity.js, session-identity.css (también RestrictedWorkspace.jsx) | users_sales.php, user_identity.php, http.php y public/index.php (login y /me), access_roles.php, delegated_permissions.php |

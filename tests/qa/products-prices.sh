@@ -46,6 +46,21 @@ products_prices_qa(){
  test "$(sql -e "SELECT COUNT(*)=1 AND MIN(unit_cost_clp)=900 FROM goods_receipt_items WHERE receipt_id=$rid AND product_id=$pid")" = 1
  pp_get 200 "$token" "/inventory/products/$pid/life?tab=receipts"
  jq -e --argjson id "$rid" 'any(.rows[];.receipt_id==$id and (.unit_cost_clp|tonumber)==900)' "$qa_tmp/products159.json"
+ # #117/#159 integration: a new explicit receipt changes stock, not the audited sale price.
+ local explicit_receipt explicit_rid
+ explicit_receipt=$(jq -c --arg rid "$(qa_uuid)" '.request_id=$rid | .items[0].tax_treatment="vat_nonrecoverable"' <<< "$receipt")
+ expect_status 201 "$token" /receipts "$explicit_receipt"
+ explicit_rid=$(jq -er '.receipt_id' "$qa_tmp/response.json")
+ expect_status 200 "$token" /receipts "$explicit_receipt"
+ test "$(jq -er '.receipt_id' "$qa_tmp/response.json")" = "$explicit_rid"
+ test "$(sql -e "SELECT price_clp=3500 AND stock_qty=10 FROM products WHERE id=$pid AND business_id=1")" = 1
+ test "$(sql -e "SELECT COUNT(*) FROM product_changes WHERE business_id=1 AND product_id=$pid")" = 1
+ test "$(sql -e "SELECT COUNT(*) FROM receipt_cost_snapshots WHERE business_id=1 AND receipt_id=$explicit_rid")" = 1
+ pp_get 200 "$token" "/inventory/products/$pid/life?tab=receipts"
+ jq -e --argjson old "$rid" --argjson new "$explicit_rid" 'any(.rows[];.receipt_id==$old and .cost_breakdown==null) and any(.rows[];.receipt_id==$new and .cost_breakdown.unit_base_clp==900 and .cost_breakdown.base_clp==1800 and .cost_breakdown.vat_clp==342 and .cost_breakdown.gross_clp==2142 and .cost_breakdown.effective_cost_clp==2142 and .cost_breakdown.catalog_price_clp==3500)' "$qa_tmp/products159.json"
+ pp_get 200 "$token" "/inventory/changes?product_id=$pid"
+ jq -e '.changes|length==1 and .[0].after.price_clp==3500' "$qa_tmp/products159.json"
+ echo '#117/#159: explicit cost snapshot, historical lookup, unchanged catalog/audit and replay passed'
  # More than the legacy1000 limit, all zero stock: cursor must include every active product.
  python3 - <<'PY' | sql
 print('INSERT INTO products(business_id,name,sku,price_clp,stock_qty,sale_unit) VALUES '+','.join("(1,'QA159 bulk %s','QA159-B%s',100,0,'unidad')"%(i,i) for i in range(1005))+';')

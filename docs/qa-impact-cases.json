@@ -2886,7 +2886,7 @@
       "id": "CAT-159",
       "group": "Productos y precios",
       "priority": "P0",
-      "expected": "Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Integración de costos #117 sigue separada.",
+      "expected": "Catálogo empresa con stock cero y cursor, gestión sin modal, precio único y auditoría CLP/UF, hoja de vida compartida, stock por bodega y operaciones históricas inalteradas; permisos/aislamiento y retorno contextual. Recepción #117 conserva precio y auditoría comercial; costo histórico y desglose independientes.",
       "routes": [
         "/products",
         "/products/{id}/update",
@@ -2974,6 +2974,39 @@
         "backend/private/dashboard_operations.php",
         "src/QuoteFollowupsPanel.jsx",
         "src/ManagementOperations.jsx"
+      ]
+    },
+    {
+      "id": "COM-COST-117",
+      "group": "Recepciones y costos",
+      "priority": "P1",
+      "expected": "Base, IVA y bruto manual/XML, costo recuperable/no recuperable, margen referencial solo con base comparable, descuentos XML, redondeo, idempotencia, aislamiento y precio vigente inalterado; histórico sin reinterpretar; hoja de vida y catálogo #159 conservan snapshot y precio.",
+      "routes": [
+        "/receipts",
+        "/receipts/{id}",
+        "/receipts/supplier-costs"
+      ],
+      "tables": [
+        "goods_receipts",
+        "goods_receipt_items",
+        "receipt_cost_snapshots",
+        "receipt_xml_sources",
+        "products",
+        "warehouse_stocks"
+      ],
+      "module_files": [
+        "src/receipts.jsx",
+        "src/receiptCosts.js",
+        "src/receipt-costs.css",
+        "backend/private/receipt_costs.php",
+        "backend/private/receipts.php",
+        "backend/private/receipt_xml.php",
+        "backend/private/inventory_reports.php"
+      ],
+      "files": [
+        "tests/receiptCosts.test.js",
+        "tests/qa/receipt-costs.sh",
+        "tests/qa/products-prices.sh"
       ]
     }
   ]

@@ -27,3 +27,12 @@
  .dte-workspace .dte-navigation-panel>.section-nav{flex-wrap:wrap;overflow:visible}
  .dte-workspace .dte-navigation-panel>.section-nav>.section-nav-item{flex:1 1 145px}
 }
+
+/* #72: compact, accessible policy and evidence controls; scoped to this panel. */
+.dte-policy-panel .dte-policy-check{display:flex;align-items:center;gap:10px;min-height:44px;max-width:100%;line-height:1.4;cursor:pointer}
+.dte-policy-panel .dte-policy-check>input[type=checkbox]{width:18px;height:18px;min-height:18px;padding:0;margin:0;flex:0 0 18px;accent-color:#078d6c}
+.dte-policy-panel .dte-policy-check>input[type=checkbox]:focus-visible{outline:2px solid #078d6c;outline-offset:3px}
+.dte-policy-panel h4{margin:0;color:#263b45}
+.dte-policy-panel .dte-policy-divider{border-top:1px solid #e7ecee;padding-top:18px}
+.dte-policy-panel .formstack{gap:12px}
+.dte-policy-panel .origin-search{margin:0}

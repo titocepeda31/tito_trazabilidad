@@ -561,6 +561,10 @@ P0: Dos solicitudes concurrentes no duplican aplicación
 
 P0: Hoy Chile, filtros y paginación administrativa completa; cajero sin historial ni agregados, solo última venta del turno abierto; preservar devoluciones y cotizaciones; documento, pago, estado y cobros separados.
 
+## UI-CLIENT-HISTORY-139 — Historial comercial de clientes
+
+UI: Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.
+
 ## USR-NAME-136 — Usuarios e identidad
 
 P1: Nombre personal: login/me antes y después de SQL110 idempotente; crear/editar sin alterar permisos, contraseña ni sesiones; aislamiento multiempresa; cabecera admin/vendedor/rol personalizado y Nombre pendiente en PC/móvil con menú contraído.

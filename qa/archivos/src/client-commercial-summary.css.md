@@ -4,5 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| UI-CLIENT-HISTORY-139 | UI | Historial comercial de clientes | módulo PROJECT_MAP (orientativo) |

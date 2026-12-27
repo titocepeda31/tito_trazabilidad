@@ -16,3 +16,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | QA-UI-036 | UI | UI-007 | archivo matriz QA |
 | QA-UI-037 | UI | UI-007 | archivo matriz QA |
 | QA-UI-038 | UI | UI-007 | archivo matriz QA |
+| UI-CLIENT-HISTORY-139 | UI | Historial comercial de clientes | módulo PROJECT_MAP (orientativo) |

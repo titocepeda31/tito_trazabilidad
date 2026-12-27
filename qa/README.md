@@ -470,10 +470,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/BankStatementImport.jsx](archivos/src/BankStatementImport.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CashSessionsPanel.jsx](archivos/src/CashSessionsPanel.jsx.md) — 22 candidatos
 - [src/CashierRemoteQueue.jsx](archivos/src/CashierRemoteQueue.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/ClientCommercialSummary.jsx](archivos/src/ClientCommercialSummary.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/ClientHistoryPanel.jsx](archivos/src/ClientHistoryPanel.jsx.md) — 12 candidatos
+- [src/ClientCommercialSummary.jsx](archivos/src/ClientCommercialSummary.jsx.md) — 1 candidatos
+- [src/ClientHistoryPanel.jsx](archivos/src/ClientHistoryPanel.jsx.md) — 13 candidatos
 - [src/ClientImportPanel.jsx](archivos/src/ClientImportPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/ClientReceivablePanel.jsx](archivos/src/ClientReceivablePanel.jsx.md) — 1 candidatos
+- [src/ClientReceivablePanel.jsx](archivos/src/ClientReceivablePanel.jsx.md) — 2 candidatos
 - [src/ClientsPanel.jsx](archivos/src/ClientsPanel.jsx.md) — 32 candidatos
 - [src/CommercialClientsPanel.jsx](archivos/src/CommercialClientsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CommercialPriceFields.jsx](archivos/src/CommercialPriceFields.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -590,7 +590,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/cash-workspace.css](archivos/src/cash-workspace.css.md) — 1 candidatos
 - [src/cashDrawerFilters.js](archivos/src/cashDrawerFilters.js.md) — 0 candidatos; sin cobertura detectada
 - [src/cashSessionReport.js](archivos/src/cashSessionReport.js.md) — 0 candidatos; sin cobertura detectada
-- [src/client-commercial-summary.css](archivos/src/client-commercial-summary.css.md) — 0 candidatos; sin cobertura detectada
+- [src/client-commercial-summary.css](archivos/src/client-commercial-summary.css.md) — 1 candidatos
 - [src/code128.js](archivos/src/code128.js.md) — 0 candidatos; sin cobertura detectada
 - [src/collections.js](archivos/src/collections.js.md) — 0 candidatos; sin cobertura detectada
 - [src/commercialClients.css](archivos/src/commercialClients.css.md) — 0 candidatos; sin cobertura detectada
@@ -654,6 +654,9 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/warehouse-views.css](archivos/src/warehouse-views.css.md) — 0 candidatos; sin cobertura detectada
 - [src/warehousePagination.js](archivos/src/warehousePagination.js.md) — 0 candidatos; sin cobertura detectada
 - [src/warranty-module.css](archivos/src/warranty-module.css.md) — 1 candidatos
+- [tests/client-history-fixture.jsx](archivos/tests/client-history-fixture.jsx.md) — 1 candidatos
+- [tests/client-history.html](archivos/tests/client-history.html.md) — 1 candidatos
+- [tests/clientHistory.browser.mjs](archivos/tests/clientHistory.browser.mjs.md) — 1 candidatos
 - [tests/desktop-shell.jsx](archivos/tests/desktop-shell.jsx.md) — 1 candidatos
 - [tests/developmentEmission.test.js](archivos/tests/developmentEmission.test.js.md) — 1 candidatos
 - [tests/financialMovements.test.js](archivos/tests/financialMovements.test.js.md) — 6 candidatos

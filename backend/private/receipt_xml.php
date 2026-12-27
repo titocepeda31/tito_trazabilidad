@@ -56,7 +56,7 @@ function receiptXmlParse(string $raw):array{
         if(($get($line,'DescuentoPct',false)!==null&&$discount===null)||($get($line,'RecargoPct',false)!==null&&$surcharge===null))$blockers[]='Línea '.$num.': ajuste porcentual sin importe.';
         if($xp->query('./s:CodImpAdic | ./s:OtrMnda',$line)->length||($ex!==null&&$ex!=='1'))$blockers[]='Línea '.$num.': impuesto o exención especial.';
         if($type==='34'||$ex==='1')$freeSum+=$amount;else $taxedSum+=$amount;
-        $items[]=['line'=>$i+1,'name'=>$name,'codes'=>$codes,'quantity'=>$qty,'unit'=>$unit,'price'=>$price,'amount'=>$amount,'unit_cost_clp'=>$cost,'discount'=>$discount,'surcharge'=>$surcharge];
+        $items[]=['line'=>$i+1,'name'=>$name,'codes'=>$codes,'quantity'=>$qty,'unit'=>$unit,'price'=>$price,'amount'=>$amount,'unit_cost_clp'=>$cost,'discount'=>$discount,'surcharge'=>$surcharge,'is_exempt'=>$type==='34'||$ex==='1'];
     }
     if($taxedSum!==$net||$freeSum!==$free)$blockers[]='El detalle no coincide con los totales neto/exento.';
     return ['issuer'=>$issuer,'recipient'=>$recipient,'supplier_name'=>$get($n,$h.'Emisor/RznSoc'),'supplier_address'=>$get($n,$h.'Emisor/DirOrigen',false),'type'=>(int)$type,'folio'=>$folio,'issue_on'=>$day,'net'=>$net,'exempt'=>$free,'vat'=>$vat,'total'=>$total,'items'=>$items,'blockers'=>array_values(array_unique($blockers)),'sha256'=>hash('sha256',$raw)];

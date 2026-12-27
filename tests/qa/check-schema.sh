@@ -717,3 +717,13 @@ source tests/qa/sales-history.sh
 source tests/qa/quote-payments.sh
 
 source tests/qa/quote-card.sh
+
+source tests/qa/financial-movements.sh
+
+source tests/qa/quote-agenda.sh
+source tests/qa/manual-agenda.sh
+
+source tests/qa/receipt-costs.sh
+
+if [[ "${QA_PRODUCTS_PRICES:-}" = 1 ]]; then source tests/qa/products-prices.sh; fi
+source tests/qa/receivable-references.sh

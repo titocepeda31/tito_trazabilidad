@@ -53,9 +53,12 @@ async function request(path,options){
  if(path==='/sales/advance-settings')return {enabled:false};
  if(path==='/sales/last-current')return {sale:null};
  if(path==='/users/commissions')return {commissions:[]};
- if(path.startsWith('/reports/financial-summary'))return {summary:{scope:'all_time',gross_active_sales_clp:380000,net_sales_clp:380000,immediate_declared_clp:380000,net_collections_declared_clp:380000,accepted_returns_clp:0,voided_sales_clp:0,credit_payments_clp:0,refunds_confirmed_clp:0,receivables_clp:0}};
+ if(path.startsWith('/reports/financial-summary'))return {summary:{scope:new URLSearchParams(path.split('?')[1]).get('period')||'all_time',gross_active_sales_clp:380000,net_sales_clp:380000,immediate_declared_clp:380000,net_collections_declared_clp:380000,accepted_returns_clp:0,voided_sales_clp:0,credit_payments_clp:0,refunds_confirmed_clp:0,receivables_clp:0}};
  if(path==='/warehouses')return {warehouses:[warehouse]};
  if(path==='/warehouses/stock')return {stocks:[{product_id:1,local_qty:12,bodega_qty:0,locations:{1:12}}]};
+ if(path.startsWith('/products?'))return {products:[product],next_after_id:null};
+ if(path.startsWith('/inventory/changes?'))return {changes:[],product_id:1,next_before_id:null};
+ if(path.endsWith('/commercial-price-history'))return {versions:[]};
  if(path==='/currency/settings')return {settings:{default_unit:'CLP'},catalog_commercial_enabled:false};
  if(path==='/users')return {users};
  if(path==='/staff/permissions')return {ready:true,users,staff:users,return_permissions_ready:true};

@@ -11,11 +11,14 @@ test('actual application header: roles, restored sessions, pending names and col
  try{browser=await chromium.launch({headless:true});
  for(const viewport of sizes)for(const kind of ['admin','cashier','custom','pending']){
   const user={id:11,business_id:1,business_name:'Empresa ficticia QA',email:'never-in-header@example.invalid',role:kind==='admin'?'admin':'cashier',full_name:kind==='pending'?null:'María José Muñoz de la Fuente',...(kind==='custom'?{custom_role:{id:1,name:'Encargada de bodega'},permissions:['inventory.view']}: {})};
-  const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);const errors=[];let expired=false;page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);const errors=[];let expired=false,offline=false;page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(u=>{sessionStorage.setItem('tito_token','qa-session');const cached={...u};delete cached.full_name;sessionStorage.setItem('tito_user',JSON.stringify(cached));},user);
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());if(url.hostname!=='127.0.0.1')return route.abort();
    if(expired&&url.pathname==='/qa-api/me')return route.fulfill({status:401,json:{error:'Sesión expirada QA'}});
+   if(offline&&url.pathname==='/qa-api/products')return route.fulfill({status:503,json:{error:'Conexión temporal QA'}});
+   if(url.pathname==='/qa-api/credit/alerts'){const unit={count:0,account_count:0,amount_clp:0,unknown_uf_count:0};return route.fulfill({json:{summary:{overdue:{...unit,count:1,account_count:1,amount_clp:1000},today:unit,upcoming:unit,undated:unit},rows:[],today:'2026-12-27',through:'2027-01-03',page:1,pages:1,total:0}});}
+   if(url.pathname==='/qa-api/sales/discount-requests')return route.fulfill({json:{requests:[{id:51,status:'pending',created_at:'2026-12-27 10:00',cashier_email:'cashier@example.invalid',summary:{total_clp:1000}}]}});
    if(url.pathname.startsWith('/qa-api/'))return route.fulfill({json:url.pathname==='/qa-api/me'?{user}:{products:[],sales:[],requests:[],alerts:[],accounts:[],ready:true,users:[],warehouses:[],enabled:false,session:null}});
    return route.continue();
   });
@@ -25,6 +28,18 @@ test('actual application header: roles, restored sessions, pending names and col
   assert.equal((await page.evaluate(()=>JSON.parse(sessionStorage.getItem('tito_user')))).full_name,user.full_name);
   assert.ok((await identity.textContent()).includes(kind==='admin'?'Administrador':kind==='custom'?'Encargada de bodega':'Vendedor / cajero'));
   assert.equal((await page.locator('header').textContent()).includes(user.email),false);
+  const header=page.locator('header.session-topbar'),heading=header.locator('.session-heading');
+  const creditAlert=header.getByRole('button',{name:/Alertas de cobranza: 1 vencidas/});
+  const discountAlert=header.locator('.approval-top-action');
+  if(kind!=='custom'){
+   assert.equal(await heading.locator('.topbar-kicker').textContent(),user.business_name);
+   assert.equal(await heading.locator('strong').textContent(),'Inicio');
+   await header.getByText('Conectado',{exact:true}).waitFor();
+   if(kind==='admin'){await creditAlert.waitFor();await discountAlert.waitFor();}
+   else{assert.equal(await creditAlert.count(),0);assert.equal(await discountAlert.count(),0);}
+  }else{assert.equal(await creditAlert.count(),0);assert.equal(await discountAlert.count(),0);}
+  assert.equal(await identity.getByRole('button').count(),0);
+
   for(const collapsed of [false,true]){
    if(collapsed&&viewport.width>760&&kind!=='custom')await page.getByRole('button',{name:'Contraer menú',exact:true}).click();
    await identity.waitFor({state:'visible'});
@@ -35,6 +50,18 @@ test('actual application header: roles, restored sessions, pending names and col
    await page.screenshot({path:`${dir}/${kind}-${viewport.width}-${collapsed?'collapsed':'expanded'}.png`,fullPage:true});
   }
   if(kind==='admin'){
+   await creditAlert.click();
+   await heading.getByText('Clientes',{exact:true}).waitFor();
+   const creditTab=page.getByRole('navigation',{name:'Gestión de clientes'}).getByRole('button',{name:'Documentos por cobrar'});
+   assert.equal(await creditTab.getAttribute('aria-current'),'page');
+   await discountAlert.click();
+   await heading.getByText('Autorizaciones',{exact:true}).waitFor();
+   assert.equal(await page.getByRole('navigation',{name:'Secciones de autorizaciones'}).getByRole('button',{name:'Descuentos'}).getAttribute('aria-current'),'page');
+   offline=true;await header.getByRole('button',{name:/Actualizar/}).click();
+   await header.getByText('Conexión por comprobar',{exact:true}).waitFor();
+   offline=false;await header.getByRole('button',{name:/Actualizar/}).click();
+   await header.getByText('Conectado',{exact:true}).waitFor();
+   assert.deepEqual(errors,[]);
    expired=true;await page.locator('header').getByRole('button',{name:/Actualizar/}).click();
    await page.waitForFunction(()=>sessionStorage.getItem('tito_token')===null);
    assert.equal(await page.getByRole('group',{name:'Usuario conectado'}).count(),0);

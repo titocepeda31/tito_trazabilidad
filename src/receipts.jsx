@@ -6,6 +6,22 @@ import ReceiptXmlImport,{CompactSerialInput} from './ReceiptXmlImport.jsx';
 import ReceiptSupplierPicker from './ReceiptSupplierPicker.jsx';
 import {filterReceiptHistory,filterReceiptDates,historySupplierOptions,receiptDateRangeValid} from './receiptHistoryFilters.js';
 
+import {TAX_TREATMENTS,receiptCostPreview} from './receiptCosts.js';
+import './receipt-costs.css';
+
+const unitMoney=value=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:2}).format(value);
+function CostBreakdown({cost,unit=false}){
+  if(!cost)return null;
+  return <dl className="receipt-cost-breakdown">
+    <div><dt>Base sin IVA</dt><dd>{pesos(cost.base_clp)}</dd></div>
+    <div><dt>IVA</dt><dd>{pesos(cost.vat_clp)}</dd></div>
+    <div><dt>Total bruto</dt><dd className="receipt-cost-total">{pesos(cost.gross_clp)}</dd></div>
+    {unit&&<div><dt>IVA unitario (aprox.)</dt><dd>{unitMoney(Number(cost.vat_clp)/Number(cost.quantity))}</dd></div>}
+    {unit&&<div><dt>Bruto unitario (aprox.)</dt><dd>{unitMoney(Number(cost.gross_clp)/Number(cost.quantity))}</dd></div>}
+    <div><dt>Costo de adquisición según tratamiento</dt><dd>{cost.effective_cost_clp==null?'Por determinar':pesos(cost.effective_cost_clp)}</dd></div>
+    {unit&&<div><dt>Margen referencial (venta neta − costo)</dt><dd>{cost.reference_margin_clp==null?'Base o recuperación no confirmada':pesos(cost.reference_margin_clp)+' · '+Number(cost.reference_margin_percent).toLocaleString('es-CL')+'%'}</dd>{cost.sale_net_clp!=null&&<small>Venta neta referencial: {pesos(cost.sale_net_clp)}</small>}</div>}
+  </dl>;
+}
 const storageKey='tito_pending_receipt';
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
 
@@ -23,7 +39,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   const [mode,setMode]=useState('manual');
   const [review,setReview]=useState(null);
   const sending=useRef(false);
-  const [receipts,setReceipts]=useState([]);
+  const [receipts,setReceipts]=useState([]);const [costReady,setCostReady]=useState(null);
   const [selected,setSelected]=useState(null);
   const [section,setSection]=useState('new');
   const [historyFilters,setHistoryFilters]=useState({from:'',to:'',supplier:'',warehouse:'',document:''});
@@ -47,11 +63,12 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   function chooseMode(next){if(modeLocked)return;setMode(next);if(next==='manual')setDocType('factura');}
 
   const results=useMemo(()=>products.filter(p=>[p.name,p.sku,p.barcode].some(v=>String(v??'').toLowerCase().includes(search.toLowerCase()))).filter(p=>!lines.some(l=>!l.new_product&&l.product_id===Number(p.id))).slice(0,8),[products,search,lines]);
-  const total=lines.reduce((s,l)=>s+Math.round(Number(l.quantity)*Number(l.unit_cost_clp)),0);
+  const breakdown=useMemo(()=>receiptCostPreview(lines,xml?.document),[lines,xml]);
+  const total=breakdown.base_clp;
 
   async function load(){
     setLoading(true);
-    try {const data=await request('/receipts');setReceipts(data.receipts||[]);}
+    try {const data=await request('/receipts');setReceipts(data.receipts||[]);setCostReady(data.cost_breakdown_ready===true);}
     catch(error){notify(error.message,'error');}
     finally{setLoading(false);}
   }
@@ -111,6 +128,8 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
   function submit(e){
     e.preventDefault();
     if(locked||review)return;
+    if(costReady!==true){notify('El desglose de costos aún no está disponible. Verifica la instalación de la migración.','error');return;}
+    if(!breakdown.complete){notify('Completa los costos y el tratamiento de IVA de todos los productos.','error');return;}
     if(!lines.length){notify('Agrega al menos un producto.','error');return;}
     const s=Number(supplier);
     if(!s||!suppliers.some(p=>Number(p.id)===s)){setSupplierError('Selecciona un proveedor activo del catálogo.');return;}
@@ -134,11 +153,11 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       if(controlled&&(serials.length!==qty||serials.length>500||new Set(serials).size!==serials.length||serials.some(v=>Array.from(v).length>120||/[\p{Cc}\p{Cf}]/u.test(v)))){notify('Ingresa una serie distinta por unidad de '+(line.new_product?.name||line.product.name)+' (máximo 500).','error');return;}
       items.push({
         ...(line.new_product?{new_product:line.new_product}:{product_id:line.product_id}),
-        quantity:qty,unit_cost_clp:cost,...(controlled?{serial_numbers:serials}:{})
+        quantity:qty,unit_cost_clp:cost,...(!xml?{tax_treatment:line.tax_treatment}:{}),...(controlled?{serial_numbers:serials}:{})
       });
     }
     const body={request_id:newId(),supplier_id:s,warehouse_id:destination,document_type:docType,document_number:doc||null,received_at:date,items,...(xml?{xml_base64:xml.raw}:{})};
-    setReview({body,total,rows:lines.map(l=>({key:l.line_key,name:(l.new_product||l.product).name,quantity:l.quantity,cost:l.unit_cost_clp,serials:String(l.serialText||'').split(/\r?\n/).filter(v=>v.trim()).length,isNew:Boolean(l.new_product)})),supplier:suppliers.find(p=>Number(p.id)===s)?.name,warehouse:warehouses.find(w=>Number(w.id)===destination)?.name});
+    setReview({body,total,breakdown,rows:lines.map(l=>({key:l.line_key,name:(l.new_product||l.product).name,quantity:l.quantity,cost:l.unit_cost_clp,serials:String(l.serialText||'').split(/\r?\n/).filter(v=>v.trim()).length,isNew:Boolean(l.new_product)})),supplier:suppliers.find(p=>Number(p.id)===s)?.name,warehouse:warehouses.find(w=>Number(w.id)===destination)?.name});
   }
   function confirmReview(){
     if(locked||sending.current||!review)return;
@@ -169,7 +188,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     {mode==='xml'&&!xml&&<ReceiptXmlImport request={request} products={products} onSupplierCreated={loadSuppliers} disabled={locked||lines.length>0} onApply={v=>{if(locked||lines.length)return;setXml(v);setSupplier(String(v.supplierId));setDocType('factura');setDocNumber(v.folio);setLines(v.lines);}}/>}
     {xml&&<section className="panel pad"><strong>Factura XML #{xml.folio} preparada · {xml.document.supplier_name}</strong><p className="helper">Cantidades y costos netos de la factura están bloqueados. Confirma recepción física completa o cancela este borrador. No admite recepción parcial.</p><button type="button" className="ghost" disabled={locked||Boolean(review)} onClick={()=>{setXml(null);setLines([]);setSupplier('');setDocType('sin_documento');setDocNumber('');}}>Cancelar borrador XML</button></section>}
     {(mode==='manual'||xml||pending)&&<section className="panel pad receipt-form">
-      <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p></div></div>
+      <div className="panel-heading"><div><h3>Nueva recepción</h3><p>El precio de venta del catálogo no cambiará.</p>{costReady===false&&<p role="alert">Falta instalar la migración de desglose de costos. No se pueden crear nuevas recepciones desde esta pantalla todavía.</p>}</div></div>
       {pending&&<div className="receipt-alert"><strong>Recepción pendiente de confirmación</strong><p>No crees otra recepción hasta verificar el resultado en el historial. Puedes reintentar con el mismo identificador; el servidor evita duplicar el stock.</p><div className="receipt-buttons"><button className="primary" disabled={busy} type="button" onClick={()=>send(pending)}>{busy?'Verificando…':'Reintentar mismo registro'}</button><button className="ghost" disabled={busy} onClick={discard}>Descartar tras verificar</button></div></div>}
       <form className="formstack" onSubmit={submit}><fieldset disabled={Boolean(review)} style={{border:0,padding:0,margin:0,minWidth:0,display:'contents'}}>
         <div className="receipt-fields">
@@ -192,22 +211,25 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
             const product=np||l.product;
             const unit=product.sale_unit;
             return <div className="receipt-item" key={l.line_key}>
-            <div className="receipt-item-title"><div><strong>{product.name}</strong>{np&&<span className="receipt-new-label">Nuevo</span>}<small>{product.sku||product.barcode||(np?'SKU interno automático':'Sin código')} · Stock actual {np?'0':qtyFormat(l.product.stock_qty)} {unit}</small>{np&&<small>Precio de venta: {pesos(product.price_clp)}</small>}</div><button className="ghost mini" type="button" disabled={locked||!!xml} onClick={()=>remove(l.line_key)}>Quitar</button></div>
+            <div className="receipt-item-title"><div><strong>{product.name}</strong>{np&&<span className="receipt-new-label">Nuevo</span>}<small>{product.sku||product.barcode||(np?'SKU interno automático':'Sin código')} · Stock actual {np?'0':qtyFormat(l.product.stock_qty)} {unit}</small><small>Precio de venta {np?'propuesto':'vigente'} de referencia: {pesos(product.price_clp)}{!np?' (no se modifica)':''}</small></div><button className="ghost mini" type="button" disabled={locked||!!xml} onClick={()=>remove(l.line_key)}>Quitar</button></div>
             <div className="receipt-item-values">
               <label>Cantidad ({unit})<input type="number" required min={unit==='unidad'?'1':'0.001'} step={unit==='unidad'?'1':'0.001'} max="1000000000" value={l.quantity} disabled={locked||!!xml} onChange={e=>change(l.line_key,'quantity',e.target.value)}/></label>
-              <label>Costo unitario (CLP){xml?' neto XML':''}<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
+              <label>Costo unitario sin IVA (CLP){xml?' · XML':''}<input type="number" required min="0" step="1" max="1000000000" placeholder="0" value={l.unit_cost_clp} disabled={locked||!!xml} onChange={e=>change(l.line_key,'unit_cost_clp',e.target.value)}/></label>
+              {!xml&&<label>Tratamiento de IVA<select required value={l.tax_treatment||''} disabled={locked} onChange={e=>change(l.line_key,'tax_treatment',e.target.value)}><option value="">Seleccionar tratamiento</option>{Object.entries(TAX_TREATMENTS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>}
+              {xml&&<p className="helper">{TAX_TREATMENTS[breakdown.rows.get(l.line_key)?.tax_treatment]||'Tratamiento XML por verificar'}</p>}
               {(np?np.serial_control===true:Number(l.product.serial_control)===1)&&(xml?<div style={{maxWidth:260}}><small className="sub">Números de serie</small><CompactSerialInput quantity={l.quantity} value={l.serialText} disabled={locked} onChange={v=>change(l.line_key,'serialText',v)}/></div>:<label>Números de serie (uno por línea)<textarea rows={4} value={l.serialText||''} disabled={locked} onChange={e=>change(l.line_key,'serialText',e.target.value)} placeholder="SERIE-001"/><small className="helper">Debe coincidir con la cantidad recibida. Las unidades ingresarán a la bodega seleccionada.</small></label>)}
-              <div className="receipt-line-total"><small>Subtotal</small><strong>{pesos(Number(l.quantity)*Number(l.unit_cost_clp))}</strong></div>
+              <div className="receipt-line-total"><small>Subtotal sin IVA</small><strong>{pesos(Math.round(Number(l.quantity)*Number(l.unit_cost_clp)))}</strong></div>
             </div>
+            <CostBreakdown cost={breakdown.rows.get(l.line_key)} unit/>
           </div>;
           })}
         </div>}
-        <div className="receipt-total"><span>Total costo de recepción</span><strong>{pesos(total)}</strong></div>
-        <p className="helper">Los costos son datos internos. En ingreso manual verifica la base del costo con el documento; no se guarda un desglose tributario manual. Esta pantalla no emite documentos ante el SII.</p>
+        {breakdown.complete&&<CostBreakdown cost={breakdown}/>}
+        <p className="helper">Ingresa el costo sin IVA después de descuentos por línea. IVA de 19% redondeado sobre la base afecta del documento y distribuido entre líneas. El tratamiento recuperable requiere respaldo; XML no confirma recuperabilidad. No se calcula margen si las bases de venta y compra no son comparables. Esta pantalla no emite documentos ante el SII.</p>
         <button type="submit" className="primary wide" disabled={locked||!lines.length}>{busy?'Registrando…':`Revisar recepción de ${lines.length} producto(s)`}</button>
       </fieldset></form>
     </section>}
-    {review&&<section className="panel pad formstack"><h3>Revisar recepción antes de confirmar</h3><p className="helper">No se ha actualizado el inventario. Confirma que recibiste físicamente todas las cantidades.</p><p><strong>Proveedor:</strong> {review.supplier} · <strong>Bodega:</strong> {review.warehouse}</p><p>{review.body.document_type} {review.body.document_number||''} · Fecha de recepción: {review.body.received_at}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Series</th><th>Subtotal</th></tr></thead><tbody>{review.rows.map(r=><tr key={r.key}><td>{r.name}{r.isNew&&<small className="sub">Nuevo producto</small>}</td><td>{qtyFormat(r.quantity)}</td><td>{pesos(r.cost)}</td><td>{r.serials||'—'}{review.body.items[review.rows.indexOf(r)]?.serial_numbers?.length>0&&<small className="sub">{review.body.items[review.rows.indexOf(r)].serial_numbers.join(', ')}</small>}</td><td>{pesos(Math.round(Number(r.quantity)*Number(r.cost)))}</td></tr>)}</tbody></table></div><div className="receipt-total"><span>Costo de recepción</span><strong>{pesos(review.total)}</strong></div><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>setReview(null)}>Volver a editar</button><button type="button" className="primary" disabled={locked} onClick={confirmReview}>Confirmar ingreso y actualizar stock</button></div></section>}
+    {review&&<section className="panel pad formstack"><h3>Revisar recepción antes de confirmar</h3><p className="helper">No se ha actualizado el inventario. Confirma que recibiste físicamente todas las cantidades.</p><p><strong>Proveedor:</strong> {review.supplier} · <strong>Bodega:</strong> {review.warehouse}</p><p>{review.body.document_type} {review.body.document_number||''} · Fecha de recepción: {review.body.received_at}</p><div className="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario sin IVA</th><th>Series</th><th>Base</th><th>IVA</th><th>Bruto</th></tr></thead><tbody>{review.rows.map(r=><tr key={r.key}><td>{r.name}{r.isNew&&<small className="sub">Nuevo producto</small>}</td><td>{qtyFormat(r.quantity)}</td><td>{pesos(r.cost)}</td><td>{r.serials||'—'}{review.body.items[review.rows.indexOf(r)]?.serial_numbers?.length>0&&<small className="sub">{review.body.items[review.rows.indexOf(r)].serial_numbers.join(', ')}</small>}</td><td>{pesos(review.breakdown.rows.get(r.key).base_clp)}</td><td>{pesos(review.breakdown.rows.get(r.key).vat_clp)}</td><td>{pesos(review.breakdown.rows.get(r.key).gross_clp)}</td></tr>)}</tbody></table></div><CostBreakdown cost={review.breakdown}/><div className="inline-actions"><button type="button" className="ghost" disabled={locked} onClick={()=>setReview(null)}>Volver a editar</button><button type="button" className="primary" disabled={locked} onClick={confirmReview}>Confirmar ingreso y actualizar stock</button></div></section>}
     </div>
     <div className="receipt-view" hidden={section!=='history'||Boolean(selected)}>
     <section className="panel receipt-history-panel"><div className="panel-heading pad"><div><h3>Historial de recepciones</h3><p>Filtros sobre las últimas 100 recepciones disponibles.</p></div><button type="button" className="ghost" onClick={load} disabled={loading}>↻ Actualizar</button></div>
@@ -221,7 +243,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       </div>
       {!receiptDateRangeValid(historyFilters.from,historyFilters.to)&&<p className="receipt-filter-note warning-box" role="alert">La fecha desde no puede ser posterior a hasta.</p>}
       <p className="receipt-filter-note helper" role="status">{loading?'Cargando recepciones…':historyRows.length+' de '+receipts.length+' recepciones cargadas'}</p>
-      <div className="table-wrap"><table><thead><tr><th>#</th><th>Fecha recepción</th><th>Proveedor</th><th>Bodega de ingreso</th><th>Documento</th><th>Productos</th><th>Costo total</th><th></th></tr></thead><tbody>{historyRows.map(r=><tr key={r.id}><td><strong>#{r.id}</strong></td><td>{r.received_at}</td><td>{r.supplier_name}<small className="sub">{r.supplier_id?'Proveedor vinculado':'Registro heredado'}</small></td><td>{r.warehouse_name||'Sin registro histórico'}</td><td>{r.document_type==='sin_documento'?'Sin documento':r.document_type+' '+(r.document_number||'')}</td><td>{r.item_count}</td><td><strong>{pesos(r.total_cost_clp)}</strong></td><td><button type="button" className="ghost mini" disabled={busy} onClick={e=>view(r.id,e.currentTarget)}>Ver</button></td></tr>)}</tbody></table>{!loading&&!historyRows.length&&<p className="muted receipt-no-data">{receipts.length?'No hay recepciones con estos filtros.':'No hay recepciones cargadas.'}</p>}</div>
+      <div className="table-wrap"><table><thead><tr><th>#</th><th>Fecha recepción</th><th>Proveedor</th><th>Bodega de ingreso</th><th>Documento</th><th>Productos</th><th>Total bruto / costo histórico</th><th></th></tr></thead><tbody>{historyRows.map(r=><tr key={r.id}><td><strong>#{r.id}</strong></td><td>{r.received_at}</td><td>{r.supplier_name}<small className="sub">{r.supplier_id?'Proveedor vinculado':'Registro heredado'}</small></td><td>{r.warehouse_name||'Sin registro histórico'}</td><td>{r.document_type==='sin_documento'?'Sin documento':r.document_type+' '+(r.document_number||'')}</td><td>{r.item_count}</td><td><strong>{pesos(r.cost_breakdown?.gross_clp??r.total_cost_clp)}</strong>{!r.cost_breakdown&&<small className="sub">Sin desglose histórico</small>}</td><td><button type="button" className="ghost mini" disabled={busy} onClick={e=>view(r.id,e.currentTarget)}>Ver</button></td></tr>)}</tbody></table>{!loading&&!historyRows.length&&<p className="muted receipt-no-data">{receipts.length?'No hay recepciones con estos filtros.':'No hay recepciones cargadas.'}</p>}</div>
     </section>
     </div>
     <div className="receipt-view" hidden={section!=='costs'||Boolean(selected)}>
@@ -232,7 +254,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       <p className="helper">Fechas aplicadas sobre hasta 100 líneas de costo devueltas por la consulta.</p>
       {!receiptDateRangeValid(costFrom,costTo)&&<p role="alert" className="warning-box">La fecha desde no puede ser posterior a hasta.</p>}
       {costError&&<p className="role-error" role="alert">{costError}</p>}
-      {costs&&<div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Recepción</th><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Total</th></tr></thead><tbody>{costRows.map(c=><tr key={c.line_id}><td>{c.received_at}</td><td>#{c.receipt_id}</td><td>{c.product_name_snapshot}</td><td>{qtyFormat(c.quantity)}</td><td>{pesos(c.unit_cost_clp)}</td><td>{pesos(c.line_total_clp)}</td></tr>)}</tbody></table>{!costRows.length&&<p className="muted">No hay compras vinculadas para este filtro.</p>}</div>}
+      {costs&&<div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Recepción</th><th>Producto</th><th>Cantidad</th><th>Unitario registrado</th><th>Base / costo histórico</th><th>IVA</th><th>Bruto</th><th>Costo adquisición</th></tr></thead><tbody>{costRows.map(c=><tr key={c.line_id}><td>{c.received_at}</td><td>#{c.receipt_id}</td><td>{c.product_name_snapshot}</td><td>{qtyFormat(c.quantity)}</td><td>{pesos(c.unit_cost_clp)}</td><td>{pesos(c.line_total_clp)}{!c.cost_breakdown&&<small className="sub">Sin desglose histórico</small>}</td><td>{c.cost_breakdown?pesos(c.cost_breakdown.vat_clp):"—"}</td><td>{c.cost_breakdown?pesos(c.cost_breakdown.gross_clp):"—"}</td><td>{c.cost_breakdown?.effective_cost_clp!=null?pesos(c.cost_breakdown.effective_cost_clp):"Por determinar"}</td></tr>)}</tbody></table>{!costRows.length&&<p className="muted">No hay compras vinculadas para este filtro.</p>}</div>}
     </section>
     </div>
     {showNew&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowNew(false);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Agregar producto nuevo"><div className="modal-head"><h3>Nuevo producto para esta recepción</h3><button type="button" className="ghost close" onClick={()=>setShowNew(false)} aria-label="Cerrar">×</button></div>
@@ -240,7 +262,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
         <label>Nombre del producto<input name="name" required maxLength="120" defaultValue={search} placeholder="Ej. Tornillo 2 pulgadas"/></label>
         <div className="field-row"><label>SKU (opcional)<input name="sku" maxLength="50" placeholder="Código interno"/></label><label>Código de barras (opcional)<input name="barcode" maxLength="50" placeholder="Código del fabricante"/></label></div>
         <div className="field-row"><label>Precio de venta (CLP)<input type="number" name="price_clp" required min="0" max="1000000000" step="1" placeholder="2500"/></label><label>Unidad<select name="sale_unit" defaultValue="unidad"><option value="unidad">Unidad</option><option value="kg">Kg</option><option value="litro">Litro</option></select></label></div>
-        <label><input type="checkbox" name="serial_control"/> Controlar por número de serie (solo unidad)</label>
+        <label className="receipt-serial-checkbox"><input type="checkbox" name="serial_control"/> Controlar por número de serie (solo unidad)</label>
         <p className="helper">El producto se crea cuando confirmes la recepción. Su cantidad y costo se ingresan en el listado junto con los demás productos. Si no tiene código, se genera un SKU interno.</p>
         <button type="submit" className="primary wide" disabled={locked}>Agregar a la recepción</button>
       </form>
@@ -248,9 +270,10 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
     {selected&&<section className="panel pad receipt-detail-page" aria-labelledby="receipt-detail-title"><button type="button" className="ghost receipt-back" onClick={()=>setSelected(null)}>← Volver al historial</button><h3 id="receipt-detail-title" ref={detailTitle} tabIndex={-1}>Recepción #{selected.receipt.id}</h3>
       {selected.xml_source&&<p className="helper">Origen XML · DTE {selected.xml_source.document_type} · Folio {selected.xml_source.folio} · Emisor {selected.xml_source.issuer_rut}</p>}<div className="receipt-detail-meta"><p><strong>Proveedor:</strong> {selected.receipt.supplier_name}{selected.receipt.supplier_tax_id?' · '+selected.receipt.supplier_tax_id:''} <small>({selected.receipt.supplier_id?'Vinculado':'Registro heredado'})</small></p><p><strong>Bodega de ingreso:</strong> {selected.receipt.warehouse_name||'Sin registro histórico'}</p><p><strong>Fecha:</strong> {selected.receipt.received_at}</p><p><strong>Documento:</strong> {selected.receipt.document_type==='sin_documento'?'Sin documento':selected.receipt.document_type+' '+selected.receipt.document_number}</p><p><strong>Registró:</strong> {selected.receipt.entered_by_email}</p></div>
       <div className="receipt-detail-items">{selected.items.map(i=><article className="receipt-item" key={i.id}><strong>{i.product_name_snapshot}</strong>{i.sku&&<small className="sub">SKU: {i.sku}</small>}{i.serial_numbers?.length>0&&<p className="receipt-detail-series"><strong>Series:</strong> {i.serial_numbers.join(', ')}</p>}
-      <dl className="receipt-detail-values"><div><dt>Cantidad</dt><dd>{qtyFormat(i.quantity)}</dd></div><div><dt>Costo unitario</dt><dd>{pesos(i.unit_cost_clp)}</dd></div><div><dt>Subtotal</dt><dd>{pesos(i.line_total_clp)}</dd></div><div><dt>Stock antes</dt><dd>{qtyFormat(i.stock_before)}</dd></div><div><dt>Stock después</dt><dd>{qtyFormat(i.stock_after)}</dd></div></dl>
+      <dl className="receipt-detail-values"><div><dt>Cantidad</dt><dd>{qtyFormat(i.quantity)}</dd></div><div><dt>{i.cost_breakdown?"Costo unitario sin IVA":"Costo unitario registrado"}</dt><dd>{pesos(i.unit_cost_clp)}</dd></div><div><dt>Subtotal</dt><dd>{pesos(i.line_total_clp)}</dd></div><div><dt>Stock antes</dt><dd>{qtyFormat(i.stock_before)}</dd></div><div><dt>Stock después</dt><dd>{qtyFormat(i.stock_after)}</dd></div></dl>
+      {i.cost_breakdown?<><p className="helper">{TAX_TREATMENTS[i.cost_breakdown.tax_treatment]} · Precio catálogo al recibir: {pesos(i.cost_breakdown.catalog_price_clp)}</p><CostBreakdown cost={i.cost_breakdown} unit/></>:<p className="helper">Sin desglose tributario histórico.</p>}
       </article>)}</div>
-      <div className="receipt-total"><span>Total registrado</span><strong>{pesos(selected.receipt.total_cost_clp)}</strong></div>
+      {selected.receipt.cost_breakdown?<CostBreakdown cost={selected.receipt.cost_breakdown}/>:<div className="receipt-total"><span>Total registrado (sin desglose histórico)</span><strong>{pesos(selected.receipt.total_cost_clp)}</strong></div>}
     </section>}
   </div>;
 }

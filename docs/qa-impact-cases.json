@@ -3185,6 +3185,33 @@
         "backend/tests/db_manager_test.php",
         "tests/qa/db-manager.sh"
       ]
+    },
+    {
+      "id": "COMMISSION-RETURNS",
+      "group": "Comisiones",
+      "priority": "P0",
+      "expected": "Reporte mensual informativo: devolución monetaria proporcional al snapshot del vendedor original, redondeo acumulado, anulación solo saldo, crédito y empresa aislados; QA anticipado y reparaciones excluidos.",
+      "routes": [
+        "GET /commissions/monthly"
+      ],
+      "tables": [
+        "sale_commission_snapshots",
+        "sales",
+        "customer_returns",
+        "credit_accounts",
+        "credit_adjustments",
+        "return_operation_requests",
+        "advance_reversal_executions",
+        "users"
+      ],
+      "module_files": [
+        "backend/private/commission_monthly_report.php",
+        "src/CommissionMonthlyReport.jsx"
+      ],
+      "files": [
+        "backend/tests/commission_monthly_report_test.php",
+        "tests/qa/commission-report.php"
+      ]
     }
   ]
 }

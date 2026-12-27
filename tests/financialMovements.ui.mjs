@@ -1,0 +1,41 @@
+import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {unlinkSync} from 'node:fs';
+import {build} from 'esbuild';
+const output=resolve('.financial-movements-test.cjs');
+// Only the unrelated monthly report is stubbed; both financial components are real.
+await build({stdin:{contents:"export {default as Summary} from './src/FinancialSummary.jsx';",resolveDir:process.cwd(),loader:'jsx'},define:{'import.meta.env':'{}'},bundle:true,platform:'node',format:'cjs',outfile:output,external:['react','react-dom'],loader:{'.css':'empty'},plugins:[{name:'stub-monthly-report',setup(b){b.onResolve({filter:/^\.\/MonthlyCollections\.jsx$/},()=>({path:'monthly',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:'export default function Monthly(){return null;}'}));}}]});
+const require=createRequire(output),React=require('react'),{create,act}=require('react-test-renderer'),{Summary}=require(output);
+after(()=>unlinkSync(output));
+const label=n=>n.children.map(c=>typeof c==='string'?c:label(c)).join('');
+const button=(r,text)=>r.root.findAllByType('button').find(n=>label(n)===text);
+const windowFor=p=>p==='all_time'?{}:{window_start_local:'2026-12-26T00:00:00-03:00',window_end_local:'2026-12-27T00:00:00-03:00'};
+const summary=p=>({scope:p,...windowFor(p),net_sales_clp:100,credit_payments_clp:50,net_collections_declared_clp:50});
+const movement=(p,page=1)=>({scope:p,...windowFor(p),page,page_size:50,has_next:page===1,totals:{count:51,sales_clp:0,cash_clp:50},movements:[{kind:'credit_payment',source_id:1,client_name:'Cliente QA',client_rut:'11111111-1',sale_id:42,reference:'QA-ABONO',event_epoch:1798254000,amount_clp:50,cash_delta_clp:50,sales_delta_clp:0,operator:'qa@example.invalid',display_method:'transferencia'}]});
+test('Libro diario and Desglose mount on Hoy, search and paging preserve scope',async()=>{
+ const calls=[];const request=async path=>{calls.push(path);const u=new URL(path,'https://example.invalid'),p=u.searchParams.get('period');return u.pathname.endsWith('financial-summary')?{summary:summary(p)}:movement(p,Number(u.searchParams.get('page')));};
+ let r;await act(async()=>{r=create(React.createElement(Summary,{request,notify:()=>{},variant:'compact',view:'overview'}));});
+ assert.equal(calls[0],'/reports/financial-summary?period=today');
+ assert.equal(button(r,'Hoy').props['aria-pressed'],true);
+ await act(async()=>r.update(React.createElement(Summary,{request,notify:()=>{},variant:'compact',view:'breakdown'})));
+ assert.match(JSON.stringify(r.toJSON()),/Cliente QA/);
+ await act(async()=>r.root.findByType('input').props.onChange({target:{value:'Cliente QA'}}));
+ await act(async()=>r.root.findByType('form').props.onSubmit({preventDefault(){}}));
+ assert.match(calls.at(-1),/period=today&q=Cliente\+QA/);
+ await act(async()=>button(r,'Siguiente').props.onClick());
+ assert.match(calls.at(-1),/page=2/);
+ await act(async()=>button(r,'Este mes').props.onClick());
+ assert.equal(button(r,'Este mes').props['aria-pressed'],true);
+ assert.match(calls.at(-1),/period=month/);
+ await act(async()=>r.unmount());
+});
+test('outdated API cannot silently replace Hoy with Histórico',async()=>{
+ let r;const calls=[];const request=async path=>{calls.push(path);return {summary:summary('all_time')};};
+ await act(async()=>{r=create(React.createElement(Summary,{request,notify:()=>{},variant:'compact',view:'breakdown'}));});
+ assert.equal(button(r,'Hoy').props['aria-pressed'],true);
+ assert.match(JSON.stringify(r.toJSON()),/La API no confirmó el período solicitado/);
+ assert.equal(calls.length,1);
+ await act(async()=>r.unmount());
+});

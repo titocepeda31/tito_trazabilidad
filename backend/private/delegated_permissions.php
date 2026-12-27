@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/return_authorizations.php';
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -40,13 +41,15 @@ function registerDelegatedPermissionsRoutes(RouteCollectorProxy $group): void {
     $group->get('/account/staff-permissions',static function(Request $request,Response $response): Response {
         $user=$request->getAttribute('currentUser');
         $db=db();
-        return respond($response,['can_approve_discounts'=>titoStaffCan($db,$user,'can_approve_discounts'),'can_sell_credit'=>titoStaffCan($db,$user,'can_sell_credit')]);
+        $returns=[];foreach(RETURN_PERMISSIONS as $p)$returns[$p]=returnCan($db,$user,$p);
+        return respond($response,$returns+['can_approve_discounts'=>titoStaffCan($db,$user,'can_approve_discounts'),'can_sell_credit'=>titoStaffCan($db,$user,'can_sell_credit')]);
     });
     $group->get('/staff/permissions',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);
         $st=db()->prepare("SELECT u.id,u.email,u.role,u.is_active,COALESCE(p.can_approve_discounts,0) AS can_approve_discounts,COALESCE(p.can_sell_credit,0) AS can_sell_credit FROM users u LEFT JOIN pos_staff_permissions p ON p.user_id=u.id AND p.business_id=u.business_id WHERE u.business_id=? AND u.role='cashier' ORDER BY u.email");
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['staff'=>$st->fetchAll()]);
+        $rows=$st->fetchAll();$st->closeCursor();foreach($rows as &$r){$r['return_permissions_ready']=returnAuthReady(db());foreach(RETURN_PERMISSIONS as $p)$r[$p]=returnCan(db(),$r+['business_id'=>(int)$admin['business_id']],$p);}unset($r);
+        return respond($response,['staff'=>$rows]);
     });
     $group->post('/staff/permissions/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $admin=adminOnly($request);$body=requestBody($request);

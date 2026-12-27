@@ -1,0 +1,36 @@
+name: Warranty desktop UX QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/WarrantiesPanel.jsx'
+      - 'src/warranty-module.css'
+      - 'tests/desktop-shell.jsx'
+      - 'tests/warranty-workspace*'
+      - 'tests/warrantyWorkspace.browser.mjs'
+      - '.github/workflows/warranty-ux.yml'
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/warrantyWorkspace.browser.mjs
+      - run: node --test tests/*.test.js
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: warranty-desktop-screenshots
+          path: test-results/warranty-workspace/
+          retention-days: 14

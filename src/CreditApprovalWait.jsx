@@ -1,22 +1,22 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {pesos} from './api.js';
 const labels={pending:'Esperando autorización',approved:'Crédito autorizado',rejected:'Solicitud rechazada',expired:'Autorización vencida',completed:'Venta ya registrada',cancelled:'Solicitud cancelada'};
-export default function CreditApprovalWait({body,request,busy,onFinish,onClear}){
+export default function CreditApprovalWait({body,request,busy,onFinish,onClear,submitPath='/credit/sales',requestId=body.request_id}){
  const [approval,setApproval]=useState(null),[error,setError]=useState(''),[working,setWorking]=useState(false),[missing,setMissing]=useState(false);
  const busyRef=useRef(busy);busyRef.current=busy;
  const ref=useRef(request),inFlight=useRef(false),mounted=useRef(false);ref.current=request;
- const path='/credit/approvals/mine/'+encodeURIComponent(body.request_id);
+ const path='/credit/approvals/mine/'+encodeURIComponent(requestId);
  async function check(create=false){
    if(inFlight.current||busyRef.current)return;inFlight.current=true;setWorking(true);setError('');
    try{
      let r;
-     try{r=await ref.current(path);}catch(e){if(e.status!==404)throw e;if(!create){if(mounted.current)setMissing(true);return;}r=await ref.current('/credit/sales',{method:'POST',body:{...body,approval_action:'request'}});}
+     try{r=await ref.current(path);}catch(e){if(e.status!==404)throw e;if(!create){if(mounted.current)setMissing(true);return;}r=await ref.current(submitPath,{method:'POST',body:{...body,approval_action:'request'}});}
      if(!mounted.current)return;
      if(r.sale_id){setApproval({status:'completed',sale_id:r.sale_id});setMissing(false);return;}
      setApproval(r.approval);setMissing(false);
    }catch(e){if(mounted.current)setError(e.message);}finally{inFlight.current=false;if(mounted.current)setWorking(false);}
  }
- useEffect(()=>{mounted.current=true;void check(true);const timer=setInterval(()=>check(false),12000);return()=>{mounted.current=false;clearInterval(timer);};},[body.request_id]);
+ useEffect(()=>{mounted.current=true;void check(true);const timer=setInterval(()=>check(false),12000);return()=>{mounted.current=false;clearInterval(timer);};},[requestId,submitPath]);
  async function cancel(){
    if(inFlight.current||busy||!window.confirm('¿Cancelar esta solicitud sin registrar una venta?'))return;
    inFlight.current=true;setWorking(true);setError('');

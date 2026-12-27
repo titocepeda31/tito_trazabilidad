@@ -1,3 +1,4 @@
+import './cash-workspace.css';
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,pesos} from './api.js';
 import {printCashReport} from './cashSessionReport.js';
@@ -414,7 +415,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       <div className="drawer-list-head"><h3>Rendición del turno #{selected.id}</h3><button type="button" className="ghost" disabled={busy} onClick={()=>setDetail(null)}>Volver al listado</button></div>
       <p className="helper">{selected.cashier_email} · {selected.drawer_name} · {selected.warehouse_name}</p>
       {selected.opening_authorized_by?<p className="helper">Fondo inicial de {clp(selected.opening_clp)} autorizado por {selected.opening_authorized_email||('Usuario #'+selected.opening_authorized_by)} el {selected.opening_authorized_at} UTC y confirmado por el cajero al abrir.</p>:<p className="helper">Turno histórico sin autorización de fondo fijo registrada.</p>}
-      {canClose&&<form ref={closeRef} tabIndex={-1} style={{scrollMarginTop:20,border:"1px solid #b7dfd1",borderRadius:10,padding:16,margin:"14px 0"}} className="formstack" onSubmit={e=>{
+      {canClose&&<form ref={closeRef} tabIndex={-1} style={{scrollMarginTop:20,border:"1px solid #b7dfd1",borderRadius:10,padding:16,margin:"14px 0"}} className="formstack cash-close-form" onSubmit={e=>{
         e.preventDefault();
         const amount=intClp(counted);
         if(!Number.isSafeInteger(amount)){notify('Ingresa un monto contado válido.','error');return;}

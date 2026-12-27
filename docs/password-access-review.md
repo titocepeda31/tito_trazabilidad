@@ -1,30 +1,39 @@
-# Accesos y recuperación — issue #53
+# Accesos y recuperación automática — PR96 / #53
 
-Revisión sobre main ecf1c7c, 22-12-2026. Esta entrega simplifica los flujos existentes; no declara conformidad NIST ni incorpora recuperación pública.
+Revisión actualizada desde main4f56224. Conserva el generador local de contraseñas y límites vigentes12–72bytes, confirmación, gestores y espacios. Preserva nombre completo y permisos de crédito/devolución añadidos después de la rama original. El PR ahora implementa recuperación automática, incluido el único administrador, mediante el correo registrado de cuentas activas. No cambia roles ni permite elegir otro destinatario.
 
-## Implementado en esta rama
+## Flujo de usuario
 
-- Generador local con Web Crypto, 20 caracteres ASCII, sin persistencia, red, portapapeles automático ni fallback pseudoaleatorio. Solo genera al pulsar el botón; rellena la confirmación sin enviar el formulario.
-- Mostrar/ocultar y autocompletado existentes conservados; frases y pegado permitidos. Validación UTF-8 consistente con el contrato PHP de 12–72 bytes, sin recortar ni normalizar contraseñas existentes.
-- Reutilizado en alta, restablecimiento por administrador y cambio personal. Limpieza al salir de la ficha y después del éxito.
-- Ayuda de recuperación en login, sin consultar si existe un correo: administrador de la propia empresa verifica identidad por canal habitual, restablece en Usuarios y entrega de forma privada. Trabajador cambia después en Mi cuenta. Único administrador deriva a responsable técnico por canal acordado; nunca se muestran claves existentes.
+1. En login, «¿Olvidaste tu contraseña?» solicita el correo registrado. Respuesta202 uniforme para cuenta desconocida, inactiva, empresa suspendida, correo no configurado, cooldown o solicitud aceptada. No se revela si existe la cuenta.
+2. La API limita solicitudes por IP y dirección, y por cuenta bajo bloqueo. Solo se puede crear un máximo de3 solicitudes por hora/cuenta, separadas60segundos. No se cambia la contraseña al pedir el enlace.
+3. El worker privado envía un enlace HTTPS con un token aleatorio de32bytes. Se usa el SMTP de la empresa configurado, probado y habilitado (SQL107 y clave privada existente). No se usa el Host de la petición, ni un callback/URL aportado por el solicitante. TITO_PASSWORD_RESET_PUBLIC_URL, si se configura, debe ser raíz HTTPS y pertenecer a allowed_origins; valor predeterminado https://titotrazabilidad.vercel.app.
+4. El enlace vence15minutos después de solicitarlo. Fragmento `#password-reset=…`, no query: se elimina del historial al abrir el formulario. No se guarda en sessionStorage/localStorage, no se consume con un GET y no inicia sesión automáticamente.
+5. Tras confirmar y guardar una nueva contraseña, la transacción comprueba cuenta/empresa activas, correo sin cambios, credencial original, envío confirmado, vigencia y ausencia de uso/revocación. Actualiza el hash, invalida todos los enlaces de esa cuenta y revoca todas sus sesiones. Dos confirmaciones concurrentes solo pueden completar un cambio.
+6. Si el enlace venció o ya se usó, se puede solicitar otro desde la misma pantalla. No se necesita intervención del administrador ni del responsable técnico en el flujo normal.
 
-## Seguridad ya existente verificada en código
+## Contratos y almacenamiento
 
-`backend/public/index.php`: login consulta usuarios activos, verifica `password_hash`, limita intentos con `throttleLogin`, vuelve a bloquear/verificar identidad antes de crear sesión de cuatro horas. Token aleatorio almacenado como hash.
+- POST `/auth/password/forgot`, cuerpo `{email}`. Público, no autenticado, no SQL ni destinatarios adicionales.
+- POST `/auth/password/reset`, cuerpo `{token,password}`. Público, autorizado por posesión de un token de propósito exclusivo. No usa tokens de sesión/cotización ni los devuelve en API.
+- SQL113 añade password_reset_tokens; no modifica usuarios/sesiones al instalarse. Se prepara y prueba dos veces solo en QA; no aplicar al negocio sin respaldo y autorización.
+- La tabla guarda solo hash del token de validación y huella de la credencial vigente. Para el envío asíncrono conserva temporalmente el token cifrado en delivery_box, mediante el cifrado existente con clave derivada por empresa y propósito. Ese contenido se elimina al enviar/fallar/vencer. Nunca guarda contraseña nueva ni token en claro.
+- Un enlace se vuelve inválido al cambiar/restablecer la contraseña por cualquier vía, cambiar el correo, desactivar cuenta/empresa, vencer o consumirse. Restablecer una cuenta no cambia cuentas de otra empresa.
+- Envío fuera de la respuesta pública: evita una diferencia de tiempo grande por conexión SMTP en función de la existencia del correo. No se afirma tiempo constante para las consultas locales. Los fallos de infraestructura se registran sin direcciones, credenciales o enlaces.
+- Worker único por host mediante flock. Reserva el trabajo antes de contactar SMTP; un estado sending abandonado no se reenvía automáticamente para evitar duplicaciones inciertas. Se puede pedir un nuevo enlace al terminar el cooldown. SMTP aceptado no demuestra que el proveedor haya depositado el correo en inbox.
+- Limpieza: borra ciphertext vencido y elimina solicitudes expiradas hace más de7días, solo de la tabla privada de recuperación. Nunca borra usuarios, ventas o datos comerciales.
 
-`users_sales.php`: alta/restablecimiento requieren administrador; usuario se busca por empresa y queda bloqueado durante actualización; hash con `password_hash`, invalidación de todas las sesiones al restablecer. `pilot_completion.php`: cambio personal exige contraseña actual, verifica hash y revoca todas las sesiones. No se cambian esos contratos en este PR.
+## Puesta en marcha (una vez)
 
-No se identificó un segundo factor en estas rutas. No afirmar que el sistema ofrece MFA. La validación local de formularios no sustituye controles de servidor.
+1. Respaldar y aplicar SQL113 después de107. Backend, frontend y worker corresponden al mismo despliegue; no exponer el flujo como operativo antes de completar los requisitos.
+2. SMTP por empresa en Correo electrónico: guardar, probar al correo del administrador y habilitar. Se reutiliza TITO_MAIL_CONFIG_KEY; no crear ni solicitar claves en chat ni incluirlas en cliente/Git. Sin esa configuración no se promete envío automático.
+3. El despliegue PHP actual incluye password_recovery.php y password_reset_worker.php en private; el worker no está expuesto por HTTP. Requiere PHP8.3, PDO MySQL, mbstring, cURL SMTP/SMTPS y sodium como el correo existente.
+4. Programar cada minuto en cPanel la ejecución de `/opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php`, con salida a un log privado en runtime (solo conteos/errores genéricos). Programar cron es necesario: el PR no lo instala en el hosting ni afirma que ya exista.
+5. Validar envío a una cuenta de prueba autorizada, abrir enlace, cambiar, reintentar/repetir/expirar y comprobar cierre de sesiones. No usar correos ni cuentas reales en QA automatizada. Un correo registrado incorrectamente requiere corrección administrativa; no se envía a direcciones alternativas introducidas en recuperación.
 
-## Evaluación de alternativas y pendientes explícitos
+## Pruebas y límites
 
-NIST SP 800-63B-4 vigente: https://pages.nist.gov/800-63-4/sp800-63b.html (consultado 22-12-2026): recomienda gestores, pegado y visualización; exige al menos 15 caracteres para contraseña de un solo factor y comprobación contra una lista de contraseñas comunes/comprometidas. El contrato actual de 12 bytes no es equivalente. Se conserva por instrucción de #53 hasta validar una política alternativa, sin debilitarlo ni introducir reglas de composición.
-
-Recuperación/invitación por enlace de un solo uso: no existe actualmente contrato específico de tokens para usuarios. No reutilizar tokens de sesión ni enlaces de cotización. Requiere almacenamiento de token con hash, propósito, destinatario, expiración, consumo atómico, revocación, límites de intentos, respuesta uniforme y entrega privada validada. No está implementada en esta entrega. Tampoco hay lista de contraseñas comprometidas: necesita fuente y actualización documentadas y revisión del impacto en altas/cambios. Mantener #53 abierto hasta decidir y verificar esas alternativas y la política final; esta mejora permite marcha blanca supervisada con recuperación administrativa existente, sujeta a aceptación del responsable.
-
-## Evidencia
-
-`tests/passwordSetup.test.js`: límites UTF-8, espacios sin modificación, generación de 20 caracteres mediante Web Crypto, ausencia de fallback inseguro.
-
-`tests/passwordSetup.browser.mjs`: escritorio/móvil sobre AccountPanel real con API ficticia, generación sin envío, mostrar, confirmación desigual y límite UTF-8 no envían, payload conserva espacios, campos limpiados y callback de cierre de sesión. No acredita comunicación privada, identidad del trabajador ni sesión autenticada real; verificar con administrador y cajero antes de uso operativo.
+- Generador/UTF8: tests/passwordSetup.test.js. Política existente conservada; esta entrega no evalúa ni cambia la política general de contraseñas/MFA.
+- Navegador: tests/passwordRecovery.browser.mjs y fixture real de componentes. PC/móvil, correo, hash eliminado, confirmación, resultado genérico, doble clic, enlace inválido y retorno al login sin sesión automática; alta conserva full_name y permisos iniciales. Se retira la aserción histórica del modal de Inventario reemplazado por el catálogo.
+- PHP unidad: origenHTTPS aprobado y contrato de cola. No envía correos.
+- HTTP/MariaDB: tests/qa/password-recovery.sh con proveedor SMTP capturado localmente, SQL113idempotente, administrador y cajero, respuesta uniforme, deduplicación, tokens de propósito propio, expiración/repetición/concurrencia, cierre de sesiones, invalidez tras reset administrativo, fallo SMTP y datos comerciales inalterados.
+- main se incorporó sin descartar cambios recientes; CI se verifica para el SHA exacto. No se reutilizan resultados de la rama antigua. No hay emisión tributaria, migraciones ni correo real en esta implementación/QA. El despliegue y SMTP real deben verificarse por separado.

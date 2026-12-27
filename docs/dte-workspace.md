@@ -18,6 +18,7 @@ Base de implementación: main efb9fe2. Graphify y database-index verificaban ese
 | Registrar comprobante de tarjeta | Revisar venta → Registrar comprobante; vuelve a esa venta |
 | Clasificación masiva con vigencia/evidencia | Productos / Precios → Impuestos por producto; conserva filtros al regresar |
 | Estado, PDF y XML de desarrollo | Piloto → Documentos de desarrollo |
+| Boleta/factura manual de ensayo de venta anterior | Herramientas técnicas → Ensayos de boletas y facturas; solo original 33/39, no repite un original registrado |
 | NC manual de ensayo | Herramientas técnicas → Ensayos de notas de crédito |
 | Laboratorio y sandbox DTE33 anterior | Herramientas técnicas → Laboratorio; las pruebas anteriores se conservan por falta de equivalencia funcional demostrada |
 | Guía JSON anticipada y reversión de ensayo | Herramientas técnicas, accesos separados; flags privados existentes |
@@ -26,7 +27,7 @@ Base de implementación: main efb9fe2. Graphify y database-index verificaban ese
 
 DteCardPolicyPanel conserva modo `all` como compatibilidad; `policy` muestra solo configuración y `sale` carga el comprobante de una venta mediante initialSaleId. Las escrituras siguen usando los mismos endpoints, expected_id/policy_id y request_id. Una respuesta incierta bloquea navegación interna y vuelta contextual; el reintento usa el mismo cuerpo. El retorno de la clasificación tributaria también se bloquea mientras guarda o hay resultado incierto.
 
-El DteSaleTest dentro de la preparación comercial pasa a consulta `readOnly`. El flujo de boleta/factura de desarrollo del POS y la automatización existente no se modifican. La NC operativa continúa ligada a una devolución confirmada en ReturnsPanel/DteReturnCredit; no se introduce otra devolución ni reposición. La NC de ensayo con cantidades manuales se conserva exclusivamente en el acceso técnico.
+El DteSaleTest dentro de la preparación comercial pasa a consulta `readOnly`. El flujo de boleta/factura de desarrollo del POS y la automatización existente no se modifican. La NC operativa continúa ligada a una devolución confirmada en ReturnsPanel/DteReturnCredit; no se introduce otra devolución ni reposición. La NC de ensayo con cantidades manuales se conserva exclusivamente en el acceso técnico. La preparación manual 33/39 para una venta existente también permanece en un acceso técnico separado, sin ampliar elegibilidad. El registro de desarrollo ofrece Ver detalle y XML para cada documento confirmado y consulta de todos los intentos de la venta, incluidas NC parciales sucesivas, sin preparar ni emitir desde esa vista.
 
 Las herramientas técnicas requieren la respuesta explícita environment=development y production_enabled=false de /dte/config. No es un permiso nuevo: DtePanel y el catálogo conservan acceso administrativo desde main; el backend conserva adminOnly, empresa y habilitaciones privadas. Cajero estándar mantiene su flujo contextual autorizado en POS; encargado con rol personalizado no gana acceso administrativo. El agrupamiento visual no sustituye estos controles.
 

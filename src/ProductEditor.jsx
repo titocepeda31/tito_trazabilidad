@@ -12,7 +12,7 @@ function CommercialSummary({product,breakdown}){
  <div><dt>IVA de venta</dt><dd>{formatCommercial(b?.vat,b?.unit)}</dd></div>
  <div><dt>Venta final</dt><dd>{formatCommercial(b?.final,b?.unit)}</dd></div>
  <div><dt>Margen referencial</dt><dd className="catalog-margin" data-negative={m<0}>{marginLabel(m)}</dd></div>
- </dl><p className="helper">{a?'Recepción #'+a.receipt_id+' · '+acquisitionDate(a):'Sin costo registrado.'} El margen compara el último costo efectivo con el precio neto de venta en CLP; no es utilidad realizada.</p>
+ </dl><p className="helper">{a?'Recepción #'+a.receipt_id+' · '+acquisitionDate(a):product&&!Object.hasOwn(product,'latest_acquisition')?'Costo no disponible en API.':'Sin costo registrado.'} El margen compara el último costo efectivo con el precio neto de venta en CLP; no es utilidad realizada.</p>
  {a&&a.unit_effective_clp==null&&<p className="helper">Costo efectivo no confirmado en la última recepción.</p>}
  {b?.net==null&&<p className="helper">Neto no confirmado; no se calcula margen.</p>}
  </section>;

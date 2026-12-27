@@ -63,7 +63,7 @@ function receiptCostEnrichLines(PDO $db,int $biz,array $rows,string $idKey='line
 function receiptCostAttachLatest(PDO $db,int $biz,array $products):array {
     if(!$products)return [];
     $ids=array_map('intval',array_column($products,'id'));
-    $st=$db->prepare('SELECT p.id AS product_id,i.id,i.receipt_id,i.quantity,r.received_at FROM products p JOIN goods_receipt_items i ON i.id=(SELECT li.id FROM goods_receipt_items li JOIN goods_receipts lr ON lr.id=li.receipt_id AND lr.business_id=p.business_id WHERE li.product_id=p.id ORDER BY lr.received_at DESC,lr.id DESC,li.id DESC LIMIT 1) JOIN goods_receipts r ON r.id=i.receipt_id AND r.business_id=p.business_id WHERE p.business_id=? AND p.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+    $st=$db->prepare('SELECT p.id AS product_id,i.id,i.receipt_id,i.quantity,r.received_at FROM products p JOIN goods_receipt_items i ON i.id=(SELECT li.id FROM goods_receipt_items li JOIN goods_receipts lr ON lr.id=li.receipt_id WHERE li.product_id=p.id AND lr.business_id=p.business_id ORDER BY lr.received_at DESC,lr.id DESC,li.id DESC LIMIT 1) JOIN goods_receipts r ON r.id=i.receipt_id AND r.business_id=p.business_id WHERE p.business_id=? AND p.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
     $st->execute(array_merge([$biz],$ids));$rows=$st->fetchAll();$st->closeCursor();
     $by=[];
     foreach(receiptCostEnrichLines($db,$biz,$rows,'id') as $row){

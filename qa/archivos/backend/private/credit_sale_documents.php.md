@@ -16,3 +16,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: dte_sale_test_attempts |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/financial-movements |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | tabla candidata: dte_documents |

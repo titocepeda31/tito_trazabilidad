@@ -58,6 +58,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta matriz QA; tabla candidata: dte_config_versions; tabla candidata: dte_documents |
 | QA-UI-011 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
 | QA-UI-012 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |
 | QA-UI-013 | UI | UI-003 | archivo matriz QA: backend/private/mixed_payments.php |

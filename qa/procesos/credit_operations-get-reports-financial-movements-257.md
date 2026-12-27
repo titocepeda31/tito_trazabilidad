@@ -21,3 +21,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: dte_sale_test_attempts |
 | DASH-05 | P1 | Dashboard | ruta matriz QA |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | tabla candidata: dte_documents |

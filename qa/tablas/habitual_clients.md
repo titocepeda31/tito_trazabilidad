@@ -38,4 +38,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | ruta candidata: GET /service/cases; ruta candidata: GET /warranties/coverages |
 | GAR-03 | P1 | Garantías | ruta candidata: GET /service/cases; ruta candidata: GET /warranties/coverages |
 | GAR-04 | P1 | Garantías | ruta candidata: GET /service/cases; ruta candidata: GET /warranties/coverages |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /credit/alerts |

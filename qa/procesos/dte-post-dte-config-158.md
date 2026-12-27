@@ -4,5 +4,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-
-Sin casos asociados: revisión manual obligatoria.
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta matriz QA; tabla candidata: dte_config_versions |

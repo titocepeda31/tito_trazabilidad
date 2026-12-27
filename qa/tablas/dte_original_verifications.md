@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-03 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-04 | sandbox | Facturación | ruta candidata: POST /dte/documents |
 | DTE-05 | sandbox | Facturación | ruta candidata: POST /dte/documents |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

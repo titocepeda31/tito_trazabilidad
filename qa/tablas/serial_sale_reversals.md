@@ -14,3 +14,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

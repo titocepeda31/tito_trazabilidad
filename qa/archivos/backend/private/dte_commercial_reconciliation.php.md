@@ -11,3 +11,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-04 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents; tabla candidata: dte_tax_reviews |
 | DTE-05 | sandbox | Facturación | tabla candidata: dte_documents; tabla candidata: dte_original_documents; tabla candidata: dte_tax_reviews |
 | DTE-ACTIONS-SANDBOX | sandbox | OpenFactura Actions | módulo PROJECT_MAP (orientativo) |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | tabla candidata: dte_documents |

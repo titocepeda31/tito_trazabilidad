@@ -61,4 +61,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-03 | P1 | Garantías | ruta candidata: POST /service/cases |
 | GAR-04 | P1 | Garantías | ruta candidata: POST /service/cases |
 | USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /auth/login |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/config; ruta candidata: POST /dte/documents; ruta candidata: POST /dte/payment-policy; ruta candidata: POST /dte/tax/products |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /products; ruta candidata: POST /sales/discount-requests |

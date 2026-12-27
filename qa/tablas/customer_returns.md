@@ -29,3 +29,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla matriz QA |
 | DEV-03 | P1 | Devoluciones y NC | tabla matriz QA |
 | DEV-04 | P1 | Devoluciones y NC | tabla matriz QA |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

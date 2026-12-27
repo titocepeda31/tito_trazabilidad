@@ -29,3 +29,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | BAN-02 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
 | BAN-03 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
 | BAN-04 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

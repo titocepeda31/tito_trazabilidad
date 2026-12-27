@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | DTE-AUTO-DEV | sandbox | Facturación | archivo matriz QA |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | archivo matriz QA |

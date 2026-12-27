@@ -11,3 +11,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | SALE-121 | P0 | Ventas e historial diario | ruta candidata: GET /reports/financial-movements |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla matriz QA |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/financial-movements |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: GET /dte/sale-test |

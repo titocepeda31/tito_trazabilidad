@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| DTE-UI-165 | UI | Documentos tributarios: navegación | módulo PROJECT_MAP (orientativo) |
 | OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |

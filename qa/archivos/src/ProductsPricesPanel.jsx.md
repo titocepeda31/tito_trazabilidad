@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | CAT-159 | P0 | Productos y precios | módulo PROJECT_MAP (orientativo) |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | módulo PROJECT_MAP (orientativo) |

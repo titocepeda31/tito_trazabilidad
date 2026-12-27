@@ -52,3 +52,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: GET /dte/config; ruta candidata: GET /dte/documents; ruta candidata: POST /dte/config; ruta candidata: POST /dte/documents; tabla candidata: dte_config_versions; tabla candidata: dte_documents |

@@ -10,3 +10,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-04 | sandbox | Facturación | módulo PROJECT_MAP (orientativo) |
 | DTE-05 | sandbox | Facturación | módulo PROJECT_MAP (orientativo) |
 | DTE-AUTO-DEV | sandbox | Facturación | módulo PROJECT_MAP (orientativo) |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | módulo PROJECT_MAP (orientativo) |

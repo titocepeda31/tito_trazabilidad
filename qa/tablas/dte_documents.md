@@ -15,3 +15,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DTE-04 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla matriz QA |
 | DTE-05 | sandbox | Facturación | ruta candidata: GET /dte/documents; ruta candidata: POST /dte/documents; tabla matriz QA |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/financial-movements |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: GET /dte/documents; ruta candidata: GET /dte/sales-review; ruta candidata: POST /dte/documents; tabla matriz QA |

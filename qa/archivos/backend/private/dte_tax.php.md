@@ -28,4 +28,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-03 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
 | CAT-04 | P1 | Catálogo | ruta candidata: POST /products; tabla candidata: products |
 | COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: GET /dte/tax/products; ruta candidata: POST /dte/tax/products; tabla candidata: dte_documents |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /products |

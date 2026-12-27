@@ -28,3 +28,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | tabla candidata: sales |
 | DASH-04 | P1 | Dashboard | tabla candidata: sales |
 | DASH-05 | P1 | Dashboard | tabla candidata: sales |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | tabla candidata: dte_documents |

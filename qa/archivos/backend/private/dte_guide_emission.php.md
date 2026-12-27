@@ -15,3 +15,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GUI-03 | sandbox | Guías | módulo PROJECT_MAP (orientativo); tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |
 | GUI-04 | sandbox | Guías | módulo PROJECT_MAP (orientativo); tabla candidata: dte_dispatch_guide_drafts; tabla candidata: dte_guide_attempts |
 | GUI-LOG-RELEASE | sandbox | Guías | archivo matriz QA; módulo PROJECT_MAP (orientativo) |
+| DTE-UI-165 | UI | Documentos tributarios: navegación | tabla candidata: dte_documents |

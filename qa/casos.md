@@ -221,6 +221,10 @@ sandbox: Ejecución manual/main, host fijo, conexión, 33/39/52/61 y plazo30/60,
 
 sandbox: Venta y devolución confirmadas inician solo desarrollo; permisos/empresa, fuente registrada, una reserva por origen, sin reenvío incierto ni repetición comercial; oficial bloqueado; vendedor estándar emite33/39 solo en venta propia, consulta archivos propios y no obtiene NC ni permisos administrativos; permisos de devolución/aprobación/anulación independientes, no autoaprobación, NC sucesivas acumuladas y anulación de saldo restante
 
+## DTE-UI-165 — Documentos tributarios: navegación
+
+UI: Operación, administración y desarrollo separados; borradores y tarjeta contextuales; NC y originales 33/39 de ensayo técnicos; historial de intentos y XML sin emisión; impuestos en catálogo; escritorio y móvil sin escrituras ni emisión
+
 ## DTE52-SCHEMA-COMMERCIAL — Guías
 
 sandbox: Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP

@@ -1,6 +1,6 @@
 # Piloto GraphSnip — consultas dirigidas y coste mínimo
 
-SOURCE_COMMIT: 118c7e162633e0db72e1ded96e1034d3d748fa4b
+SOURCE_COMMIT: 3341c1a6eb7256e2e7f736ca085ea8fd0600e661
 
 Elegir solo la ficha necesaria. El archivo y el nombre literal de función se conocen tras PROJECT_MAP/Graphify; esto no promete mejorar toda búsqueda libre.
 
@@ -17,7 +17,7 @@ Mismas siete consultas, mismo código y versiones. Antes: pack amplio sin optimi
 | [clientes-cupo](clientes-cupo.md) | 11794 | 2187 | 476 | symbol | sí / sí |
 | [cotizaciones-listar](cotizaciones-listar.md) | 11839 | 2106 | 424 | symbol | sí / sí |
 | [cotizaciones-permiso](cotizaciones-permiso.md) | 22001 | 2155 | 368 | symbol | sí / sí |
-| [cotizaciones-fecha](https://github.com/titocepeda31/tito_trazabilidad/blob/118c7e162633e0db72e1ded96e1034d3d748fa4b/src/quoteDates.js) | 179 | 2117 | 179 | original | sí / sí |
+| [cotizaciones-fecha](https://github.com/titocepeda31/tito_trazabilidad/blob/3341c1a6eb7256e2e7f736ca085ea8fd0600e661/src/quoteDates.js) | 179 | 2117 | 179 | original | sí / sí |
 | [cotizaciones-conversion](cotizaciones-conversion.md) | 7538 | 2119 | 1097 | symbol | no / sí |
 | [ventas-ultima](ventas-ultima.md) | 1121 | 1765 | 419 | symbol | sí / sí |
 | [ventas-historial](ventas-historial.md) | 1121 | 2216 | 1065 | symbol | sí / sí |
@@ -31,7 +31,7 @@ La ruta original enlaza el archivo real: se cuenta todo su contenido, no solo el
 
 Conteo cl100k_base, no cuota/facturación real ni calidad semántica. Se incluyen procedencia/enlaces en las fichas; el coste inicial de este README se registra aparte. Los tres índices de navegación se cuentan igual en ambos flujos. Filas frías independientes: no sumar como ahorro real de una conversación.
 
-Detalle y control sin optimizar, incluidas sus pérdidas y cobertura insuficiente: [benchmark.json](benchmark.json). [Metodología](https://github.com/titocepeda31/tito_trazabilidad/blob/118c7e162633e0db72e1ded96e1034d3d748fa4b/docs/graphsnip.md).
+Detalle y control sin optimizar, incluidas sus pérdidas y cobertura insuficiente: [benchmark.json](benchmark.json). [Metodología](https://github.com/titocepeda31/tito_trazabilidad/blob/3341c1a6eb7256e2e7f736ca085ea8fd0600e661/docs/graphsnip.md).
 
 Sin MCP, hooks, memoria, semántica ni cambio de modelos. GitHub no deduplica sesiones automáticamente.
 

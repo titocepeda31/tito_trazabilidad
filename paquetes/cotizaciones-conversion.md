@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: aa508ee62fb0b753b4fca720ec1da7fc8396697b
+SOURCE_COMMIT: 53366b3b93bfad7d3495c4bed3b49a79f41345e7
 
 
 
@@ -26,13 +26,13 @@ Originales del mismo commit:
 
 
 
-- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/aa508ee62fb0b753b4fca720ec1da7fc8396697b/src/QuotesPanel.jsx)
+- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/src/QuotesPanel.jsx)
 
-- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/aa508ee62fb0b753b4fca720ec1da7fc8396697b/backend/private/quotes.php)
+- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/backend/private/quotes.php)
 
-- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/aa508ee62fb0b753b4fca720ec1da7fc8396697b/src/quoteDates.js)
+- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/src/quoteDates.js)
 
-- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/aa508ee62fb0b753b4fca720ec1da7fc8396697b/src/QuoteConversionPanel.jsx)
+- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/53366b3b93bfad7d3495c4bed3b49a79f41345e7/src/QuoteConversionPanel.jsx)
 
 
 
@@ -40,7 +40,7 @@ Originales del mismo commit:
 
 
 
-## refresh() (function) — src/QuotesPanel.jsx:61-61
+## refresh() (function) — src/QuotesPanel.jsx:63-63
 ```jsx
   async function refresh(before=null){const sequence=++listSequence.current;setLoading(true);try{const params=new URLSearchParams({... (quoteQuery.trim()?{q:quoteQuery.trim()}:{}),...(statusFilter!=='all'?{status:statusFilter}:{}),...(before?{before}: {})});const d=await request('/quotes'+(params.size?'?'+params:''));if(sequence===listSequence.current){setQuotes(old=>before?[...old,...d.quotes]:d.quotes||[]);setNextBefore(d.next_before||null);}}catch(e){if(sequence===listSequence.current)notify(e.message,'error');}finally{if(sequence===listSequence.current)setLoading(false);}}
 ```

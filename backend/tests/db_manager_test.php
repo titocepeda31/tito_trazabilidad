@@ -3,6 +3,30 @@ declare(strict_types=1);
 require __DIR__.'/../private/db_manager_gate.php';
 require __DIR__.'/../private/db_manager.php';
 function dmCheck(bool $ok,string $message):void { if(!$ok)throw new RuntimeException($message); }
+$dbFixture=['db_host'=>'localhost','db_port'=>3306,'db_user'=>'fixture_user','db_password'=>' synthetic secret with spaces ','db_name'=>'fixture_database'];
+$expected=['host'=>'localhost','port'=>3306,'user'=>'fixture_user','password'=>' synthetic secret with spaces ','dbname'=>'fixture_database'];
+foreach(['legacy','underscore','mixed'] as $style){
+    $input=[];
+    foreach($dbFixture as $key=>$value){
+        $alias=match($style){'underscore'=>strtoupper($key),'mixed'=>ucwords($key,'_'),default=>$key};
+        $input[$alias]=$key==='db_port'?(string)$value:$value;
+    }
+    dmCheck(dbManagerDatabaseParameters($input)===$expected,'Private PHP array aliases: '.$style);
+}
+dmCheck(dbManagerDatabaseParameters($dbFixture+['DB_PORT'=>'3306'])===$expected,'Equivalent duplicate aliases');
+$defaultPort=$dbFixture;unset($defaultPort['db_port']);dmCheck(dbManagerDatabaseParameters($defaultPort)==$expected&&dbManagerDatabaseParameters($defaultPort)['port']===3306,'Default port3306');
+dmCheck(dbManagerDatabaseParameters($dbFixture+['db_manager_db_user'=>'migration_user','db_manager_db_password'=>' dedicated secret '])['password']===' dedicated secret ','Dedicated credentials preserved exactly');
+dmCheck(dbManagerDatabaseParameters($dbFixture+['db_manager_db_user'=>null,'db_manager_db_password'=>null])===$expected,'Null dedicated credentials preserve the existing connection');
+dmCheck(dbManagerDatabaseParameters(array_replace($dbFixture,['db_password'=>'']))['password']==='','Empty password is a supplied value, not a missing field');
+$invalid=[];$missing=$dbFixture;unset($missing['db_name']);$invalid[]=$missing;
+$invalid[]=$dbFixture+['DB_HOST'=>'different_fixture_host'];
+$invalid[]=array_replace($dbFixture,['db_port'=>'3306;bad']);
+$invalid[]=array_replace($dbFixture,['db_port'=>65536]);
+$invalid[]=array_replace($dbFixture,['db_password'=>['not a string']]);
+foreach($invalid as $input){
+    try{dbManagerDatabaseParameters($input);throw new LogicException('Invalid database config accepted');}
+    catch(RuntimeException $error){dmCheck(!str_contains($error->getMessage(),'synthetic secret')&&!str_contains($error->getMessage(),'different_fixture_host'),'Errors must not expose configuration values');}
+}
 dmCheck(dbManagerActors(['db_manager_owners'=>[['business_id'=>2,'user_id'=>11]]])===['tito:2:11'],'Explicit owner tuple');
 foreach([[],['db_manager_owners'=>[['business_id'=>'0','user_id'=>11]]],['db_manager_owners'=>[['business_id'=>1,'user_id'=>'11 OR 1']]]] as $bad){
     try{dbManagerActors($bad);throw new LogicException('Invalid owner accepted');}catch(RuntimeException $e){if($e instanceof LogicException)throw $e;}
@@ -44,7 +68,7 @@ try{
         fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
         dmCheck(proc_close($process)===0&&trim($out)==='PASS','Gate scenario '.$scenario.': '.$error);
     }
-    echo "DB Manager host: explicit owners, path boundaries, disabled default, persisted maintenance, shared writer lock and private CLI exception passed.\n";
+    echo "DB Manager host: private PHP config aliases/validation, explicit owners, path boundaries, disabled default, persisted maintenance, shared writer lock and private CLI exception passed.\n";
 }finally{
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $f){$f->isDir()&&!$f->isLink()?rmdir($f->getPathname()):unlink($f->getPathname());}rmdir($temporary);

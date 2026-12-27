@@ -6,6 +6,33 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
+/** Only the existing private PHP array; no .env, HTTP parameters or credential logging. */
+function dbManagerDatabaseParameters(array $config):array {
+    $fields=['db_host'=>'host','db_port'=>'port','db_user'=>'user','db_password'=>'password','db_name'=>'dbname'];
+    $params=[];
+    foreach($config as $key=>$value){
+        $normalized=strtolower((string)$key);
+        if(!isset($fields[$normalized]))continue;
+        $field=$fields[$normalized];
+        if($field==='port'){
+            if((!is_int($value)&&!is_string($value))||!preg_match('/^[0-9]{1,5}$/D',(string)$value)||(int)$value<1||(int)$value>65535)throw new RuntimeException('DB Manager database configuration invalid.');
+            $value=(int)$value;
+        }elseif(!is_string($value)||($field!=='password'&&trim($value)==='')){
+            throw new RuntimeException('DB Manager database configuration invalid.');
+        }
+        if(array_key_exists($field,$params)&&$params[$field]!==$value)throw new RuntimeException('DB Manager database aliases conflict.');
+        $params[$field]=$value;
+    }
+    foreach(['host','user','password','dbname'] as $field)if(!array_key_exists($field,$params))throw new RuntimeException('DB Manager database configuration incomplete.');
+    $params['port']??=3306;
+    // Existing opt-in dedicated credentials remain available; the DB target is never caller-supplied.
+    foreach(['db_manager_db_user'=>'user','db_manager_db_password'=>'password'] as $key=>$field){
+        if(!isset($config[$key]))continue;
+        if(!is_string($config[$key])||($field==='user'&&trim($config[$key])===''))throw new RuntimeException('DB Manager database configuration invalid.');
+        $params[$field]=$config[$key];
+    }
+    return $params;
+}
 function dbManagerActors(array $config):array {
     $actors=[];
     foreach($config['db_manager_owners']??[] as $owner){
@@ -47,8 +74,7 @@ function dbManagerPackageConfig():array {
         'dump_binary'=>$c['db_manager_dump_binary']??'/usr/bin/mysqldump',
         'installation_id'=>$c['db_manager_installation_id']??'',
         'key_base64'=>$c['db_manager_key_base64']??'',
-        'db'=>['host'=>$c['db_host'],'port'=>(int)($c['db_port']??3306),'dbname'=>$c['db_name'],
-            'user'=>$c['db_manager_db_user']??$c['db_user'],'password'=>$c['db_manager_db_password']??$c['db_password']],
+        'db'=>dbManagerDatabaseParameters($c),
         'allowed_actors'=>dbManagerActors($c),
         'authenticate'=>'dbManagerAuthenticate','can_execute'=>'dbManagerCanExecute','maintenance'=>$gate->set(...),
     ];

@@ -36,3 +36,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-04 | P1 | Catálogo | tabla candidata: products |
 | COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta matriz QA |

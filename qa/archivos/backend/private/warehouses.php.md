@@ -51,3 +51,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-04 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
 | DASH-05 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: sessions; tabla candidata: users |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /sales/discount-requests |

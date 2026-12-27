@@ -33,3 +33,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-03 | P1 | Catálogo | tabla candidata: products |
 | CAT-04 | P1 | Catálogo | tabla candidata: products |
 | COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /sales/discount-requests |

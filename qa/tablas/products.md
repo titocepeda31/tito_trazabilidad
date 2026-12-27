@@ -46,3 +46,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | ruta candidata: GET /service/cases; ruta candidata: POST /service/cases |
 | GAR-03 | P1 | Garantías | ruta candidata: GET /service/cases; ruta candidata: POST /service/cases |
 | GAR-04 | P1 | Garantías | ruta candidata: GET /service/cases; ruta candidata: POST /service/cases |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /products; ruta candidata: POST /products; ruta candidata: POST /sales/discount-requests |

@@ -5,3 +5,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
 | USR-NAME-136 | P1 | Usuarios e identidad | módulo PROJECT_MAP (orientativo) |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | módulo PROJECT_MAP (orientativo) |

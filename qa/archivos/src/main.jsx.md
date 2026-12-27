@@ -55,3 +55,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | QA-UI-053 | UI | UI-012 | archivo matriz QA |
 | QA-UI-054 | UI | UI-012 | archivo matriz QA |
 | QA-UI-055 | UI | UI-012 | archivo matriz QA |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | módulo PROJECT_MAP (orientativo) |

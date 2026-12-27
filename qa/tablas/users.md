@@ -45,3 +45,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/financial-movements; ruta candidata: GET /reports/management-dashboard |
 | USR-NAME-136 | P1 | Usuarios e identidad | ruta candidata: POST /users; tabla matriz QA |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /credit/alerts; ruta candidata: GET /sales/discount-requests; ruta candidata: POST /sales/discount-requests |

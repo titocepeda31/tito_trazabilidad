@@ -565,6 +565,10 @@ P0: Hoy Chile, filtros y paginación administrativa completa; cajero sin histori
 
 UI: Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.
 
+## UI-HEADER-145 — Identidad de sesión y cabecera
+
+UI: Empresa y módulo actual en cabecera; identidad/rol y avatar no interactivo, conexión visible PC/móvil, actualizar y recuperar conexión, enlaces de cobranza y autorización solo según permiso; menú contraído, sesión expirada y rol restringido conservados.
+
 ## USR-NAME-136 — Usuarios e identidad
 
 P1: Nombre personal: login/me antes y después de SQL110 idempotente; crear/editar sin alterar permisos, contraseña ni sesiones; aislamiento multiempresa; cabecera admin/vendedor/rol personalizado y Nombre pendiente en PC/móvil con menú contraído.

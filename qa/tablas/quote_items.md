@@ -15,3 +15,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | ruta candidata: POST /products |
 | CAT-03 | P1 | Catálogo | ruta candidata: POST /products |
 | CAT-04 | P1 | Catálogo | ruta candidata: POST /products |
+| UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: POST /products |

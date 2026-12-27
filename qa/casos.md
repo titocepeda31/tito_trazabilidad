@@ -127,7 +127,7 @@ P0: Crear contacto o tarea sin cotización o vinculada a cliente, editar con rev
 
 ## COT-UI-130 — Cotizaciones UI
 
-UI: Escritorio aprovecha ancho: columnas de conversión/seguimiento, formularios de vendedor/correo, móvil sin desbordamiento y menú retráctil; sin cambios funcionales de pagos/crédito.
+UI: Escritorio aprovecha ancho: columnas de conversión/seguimiento y acciones de envío manual, móvil apilado y sin desbordamiento; un único correo editable en Detalle y Envío y aceptación conserva destino y pestaña, se oculta al imprimir y no aparece para vendedor. Menú retráctil; sin cambios funcionales de pagos/crédito.
 
 ## CRE-01 — Créditos
 

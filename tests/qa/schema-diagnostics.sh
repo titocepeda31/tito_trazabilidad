@@ -3,7 +3,7 @@
 schema_diagnostics_qa() (
  set -euo pipefail
  local sd_pid='' sd_base='http://127.0.0.1:8778/tito-trazabilidad-api'
- trap '[[ -z "$sd_pid" ]] || kill "$sd_pid" 2>/dev/null || true' EXIT
+ trap 'rc=$?; if [[ $rc != 0 && -f "${sd_file:-}" ]];then echo "SCHEMA88 last synthetic response:";cat "$sd_file";fi; [[ -z "$sd_pid" ]] || kill "$sd_pid" 2>/dev/null || true' EXIT
  local path='/admin/diagnostics/schema?profile=cash88' before after
  local sd_file="$qa_tmp/schema88.json"
  # The normal application remains closed when owner opt-in is absent.

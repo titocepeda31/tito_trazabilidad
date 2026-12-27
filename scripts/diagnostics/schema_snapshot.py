@@ -47,7 +47,7 @@ def main():
     if len(raw) > 524288:
         raise ValueError('Respuesta excede el límite de metadatos.')
     data = json.loads(raw)
-    if data.get('format_version') != 1 or (not args.list_tables and data.get('profile') != ('table' if args.table else 'cash88')) or data.get('evidence') != 'structure_only' or data.get('read_only') is not True:
+    if not isinstance(data, dict) or data.get('format_version') != 1 or (not args.list_tables and data.get('profile') != ('table' if args.table else 'cash88')) or data.get('evidence') != 'structure_only' or data.get('read_only') is not True:
         raise ValueError('Contrato de diagnóstico no reconocido.')
     json.dump(data, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write('\n')

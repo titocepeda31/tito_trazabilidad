@@ -19,7 +19,8 @@
       "feature/161-manual-agenda": false,
       "fix/117-receipt-costs": false,
       "ux/144-receivable-layout": false,
-      "fix/139-history-layout": false
+      "fix/139-history-layout": false,
+      "ux/session-header": false
     }
   }
 }

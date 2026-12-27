@@ -3010,6 +3010,16 @@
       ]
     },
     {
+      "id": "UI-HEADER-145",
+      "group": "Identidad de sesión y cabecera",
+      "priority": "UI",
+      "expected": "Empresa y módulo actual en cabecera; identidad/rol y avatar no interactivo, conexión visible PC/móvil, actualizar y recuperar conexión, enlaces de cobranza y autorización solo según permiso; menú contraído, sesión expirada y rol restringido conservados.",
+      "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
+      "tables": [],
+      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/RestrictedWorkspace.jsx"],
+      "files": ["tests/userIdentity.browser.mjs"]
+    },
+    {
       "id": "UI-CLIENT-HISTORY-139",
       "group": "Historial comercial de clientes",
       "priority": "UI",

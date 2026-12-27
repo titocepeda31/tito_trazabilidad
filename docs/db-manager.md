@@ -1,5 +1,7 @@
 # Integración de Tito DB Manager
 
+Traspaso para el agente con acceso al servidor/API: [conexión existente, tareas pendientes y contrato operativo](db-manager-agent-handoff.md).
+
 Paquete independiente: https://github.com/titocepeda31/tito-db-manager . Versión fijada en esta integración: `b5f2632ef7caeb474a5a808ca73c4a1500e9de8a`. El frontend importa solo el panel y CSS mediante una dependencia por SHA; el backend se instala separadamente fuera de la carpeta pública. No se copian semillas TOTP, SQL reales, respaldos ni credenciales al repositorio.
 
 ## Qué incorpora el PR

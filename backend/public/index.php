@@ -109,6 +109,7 @@ require_once __DIR__ . '/../private/bank_transfers.php';
 require __DIR__ . '/../private/product_creations.php';
 require __DIR__ . '/../private/warehouses.php';
 require __DIR__ . '/../private/cash_register.php';
+require __DIR__ . '/../private/schema_diagnostics.php';
 require __DIR__ . '/../private/pilot_completion.php';
 require __DIR__ . '/../private/discount_approvals.php';
 require __DIR__ . '/../private/remote_discount_requests.php';
@@ -628,6 +629,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerProductCreationAuditRoutes($group);
     registerWarehouseRoutes($group);
     registerCashRoutes($group);
+    registerSchemaDiagnosticsRoutes($group);
     registerPilotCompletionRoutes($group);
     registerDiscountApprovalRoutes($group);
     registerRemoteDiscountRoutes($group);

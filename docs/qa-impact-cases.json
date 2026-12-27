@@ -3092,6 +3092,30 @@
         "src/ProductsPricesPanel.jsx",
         "src/dte-workspace.css"
       ]
+    },
+    {
+      "id": "SCHEMA-88",
+      "group": "Diagnóstico estructural",
+      "priority": "P0",
+      "expected": "Solo administrador/empresa habilitados, estructura de cualquier tabla visible con paginación y perfil SQL084/085/108, metadatos sin registros/defaults, diferencias reales y sin DDL o SQL libre",
+      "routes": [
+        "GET /admin/diagnostics/schema",
+        "GET /admin/diagnostics/tables"
+      ],
+      "tables": [
+        "cash_drawers",
+        "cash_sessions",
+        "cash_drawer_fund_history",
+        "cash_fund_discrepancies"
+      ],
+      "module_files": [
+        "backend/private/schema_diagnostics.php",
+        "backend/public/index.php"
+      ],
+      "files": [
+        "backend/tests/schema_diagnostics_test.php",
+        "tests/qa/schema-diagnostics.sh"
+      ]
     }
   ]
 }

@@ -726,3 +726,4 @@ source tests/qa/manual-agenda.sh
 source tests/qa/receipt-costs.sh
 
 if [[ "${QA_PRODUCTS_PRICES:-}" = 1 ]]; then source tests/qa/products-prices.sh; fi
+source tests/qa/receivable-references.sh

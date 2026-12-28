@@ -551,7 +551,7 @@ sandbox: Reversión QA por entrega y serie exacta, cancelación sin stock físic
 
 ## RT011-UI-RELEASE — Pagos mixtos
 
-P0: Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión
+P0: Empresa cerrada no pasa a confirmación; borrador/PDF antes de cobrar sin referencia; referencia obligatoria al confirmar; edición/carrito y respuesta tardía invalidan revisión
 
 ## RT014-01 — Transferencias múltiples
 

@@ -343,7 +343,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/tests/dte_guide_logistics_test.php](archivos/backend/tests/dte_guide_logistics_test.php.md) — 1 candidatos
 - [backend/tests/dte_lab_preflight_test.php](archivos/backend/tests/dte_lab_preflight_test.php.md) — 1 candidatos
 - [backend/tests/mixed_card_test.php](archivos/backend/tests/mixed_card_test.php.md) — 1 candidatos
-- [backend/tests/mixed_payments_test.php](archivos/backend/tests/mixed_payments_test.php.md) — 6 candidatos
+- [backend/tests/mixed_payments_test.php](archivos/backend/tests/mixed_payments_test.php.md) — 7 candidatos
 - [backend/tests/openfactura_actions_test.php](archivos/backend/tests/openfactura_actions_test.php.md) — 1 candidatos
 - [backend/tests/schema_diagnostics_test.php](archivos/backend/tests/schema_diagnostics_test.php.md) — 1 candidatos
 - [database/001_organization.sql](archivos/database/001_organization.sql.md) — 0 candidatos; sin cobertura detectada
@@ -562,7 +562,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/QuoteAdvancesPanel.jsx](archivos/src/QuoteAdvancesPanel.jsx.md) — 6 candidatos
 - [src/QuoteAgendaReminders.jsx](archivos/src/QuoteAgendaReminders.jsx.md) — 1 candidatos
 - [src/QuoteClientPicker.jsx](archivos/src/QuoteClientPicker.jsx.md) — 3 candidatos
-- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 8 candidatos
+- [src/QuoteConversionPanel.jsx](archivos/src/QuoteConversionPanel.jsx.md) — 9 candidatos
 - [src/QuoteFollowupsPanel.jsx](archivos/src/QuoteFollowupsPanel.jsx.md) — 3 candidatos
 - [src/QuoteMailPanel.jsx](archivos/src/QuoteMailPanel.jsx.md) — 2 candidatos
 - [src/QuotePrint.jsx](archivos/src/QuotePrint.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -578,7 +578,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/ReturnsPanel.jsx](archivos/src/ReturnsPanel.jsx.md) — 18 candidatos
 - [src/RoleQuoteForm.jsx](archivos/src/RoleQuoteForm.jsx.md) — 6 candidatos
 - [src/RolesPanel.jsx](archivos/src/RolesPanel.jsx.md) — 6 candidatos
-- [src/SaleDraftReview.jsx](archivos/src/SaleDraftReview.jsx.md) — 5 candidatos
+- [src/SaleDraftReview.jsx](archivos/src/SaleDraftReview.jsx.md) — 6 candidatos
 - [src/SalesPointsPanel.jsx](archivos/src/SalesPointsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/SectionNav.jsx](archivos/src/SectionNav.jsx.md) — 12 candidatos
 - [src/SellerCommissionsPanel.jsx](archivos/src/SellerCommissionsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -621,7 +621,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/labels.css](archivos/src/labels.css.md) — 0 candidatos; sin cobertura detectada
 - [src/main.jsx](archivos/src/main.jsx.md) — 54 candidatos
 - [src/management-dashboard.css](archivos/src/management-dashboard.css.md) — 0 candidatos; sin cobertura detectada
-- [src/mixedPayments.js](archivos/src/mixedPayments.js.md) — 6 candidatos
+- [src/mixedPayments.js](archivos/src/mixedPayments.js.md) — 7 candidatos
 - [src/monthlyCollectionsExport.js](archivos/src/monthlyCollectionsExport.js.md) — 0 candidatos; sin cobertura detectada
 - [src/onesignalPush.js](archivos/src/onesignalPush.js.md) — 0 candidatos; sin cobertura detectada
 - [src/onesignalVerify.js](archivos/src/onesignalVerify.js.md) — 0 candidatos; sin cobertura detectada
@@ -676,7 +676,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/dteWorkspace.browser.mjs](archivos/tests/dteWorkspace.browser.mjs.md) — 1 candidatos
 - [tests/financialMovements.test.js](archivos/tests/financialMovements.test.js.md) — 6 candidatos
 - [tests/financialMovements.ui.mjs](archivos/tests/financialMovements.ui.mjs.md) — 2 candidatos
-- [tests/mixedPayments.test.js](archivos/tests/mixedPayments.test.js.md) — 6 candidatos
+- [tests/mixedPayments.test.js](archivos/tests/mixedPayments.test.js.md) — 7 candidatos
 - [tests/mixedRelease.browser.mjs](archivos/tests/mixedRelease.browser.mjs.md) — 1 candidatos
 - [tests/operations-workspace-fixture.jsx](archivos/tests/operations-workspace-fixture.jsx.md) — 1 candidatos
 - [tests/operationsWorkspace.browser.mjs](archivos/tests/operationsWorkspace.browser.mjs.md) — 2 candidatos
@@ -704,7 +704,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [tests/qa/schema-diagnostics.sh](archivos/tests/qa/schema-diagnostics.sh.md) — 1 candidatos
 - [tests/qa/user-identity.sh](archivos/tests/qa/user-identity.sh.md) — 1 candidatos
 - [tests/quote-workspace-fixture.jsx](archivos/tests/quote-workspace-fixture.jsx.md) — 2 candidatos
-- [tests/quoteSellerFlow.test.mjs](archivos/tests/quoteSellerFlow.test.mjs.md) — 4 candidatos
+- [tests/quoteSellerFlow.test.mjs](archivos/tests/quoteSellerFlow.test.mjs.md) — 5 candidatos
 - [tests/quoteWorkspace.browser.mjs](archivos/tests/quoteWorkspace.browser.mjs.md) — 6 candidatos
 - [tests/receiptCosts.test.js](archivos/tests/receiptCosts.test.js.md) — 1 candidatos
 - [tests/receiptHistoryFilters.test.js](archivos/tests/receiptHistoryFilters.test.js.md) — 7 candidatos

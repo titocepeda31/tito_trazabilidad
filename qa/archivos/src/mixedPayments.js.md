@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| RT011-UI-RELEASE | P0 | Pagos mixtos | archivo matriz QA |
 | QA-UI-011 | UI | UI-003 | archivo matriz QA |
 | QA-UI-012 | UI | UI-003 | archivo matriz QA |
 | QA-UI-013 | UI | UI-003 | archivo matriz QA |

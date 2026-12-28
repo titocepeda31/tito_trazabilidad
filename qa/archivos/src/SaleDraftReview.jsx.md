@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-03 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo) |
 | POS-04 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo) |
 | POS-05 | P0 | Ventas POS | módulo PROJECT_MAP (orientativo) |
+| RT011-UI-RELEASE | P0 | Pagos mixtos | archivo matriz QA |

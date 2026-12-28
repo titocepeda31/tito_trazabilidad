@@ -1,6 +1,6 @@
 # Piloto GraphSnip — consultas dirigidas y coste mínimo
 
-SOURCE_COMMIT: a32d9f95eff5f9e4071ea4d10b6672856681d684
+SOURCE_COMMIT: 506da6b3b2fa8b9ac0b426a4731ad39bf10d7879
 
 Elegir solo la ficha necesaria. El archivo y el nombre literal de función se conocen tras PROJECT_MAP/Graphify; esto no promete mejorar toda búsqueda libre.
 
@@ -12,26 +12,26 @@ Mismas siete consultas, mismo código y versiones. Antes: pack amplio sin optimi
 
 | Consulta | Archivo completo | Antes: pack | Ahora | Ruta | Función completa antes / ahora |
 |---|---:|---:|---:|---|---|
-| [clientes-guardar](clientes-guardar.md) | 5589 | 2121 | 517 | symbol | sí / sí |
-| [clientes-filtrar](clientes-filtrar.md) | 973 | 1872 | 549 | symbol | sí / sí |
-| [clientes-cupo](clientes-cupo.md) | 11794 | 2185 | 474 | symbol | sí / sí |
-| [cotizaciones-listar](cotizaciones-listar.md) | 11839 | 2104 | 422 | symbol | sí / sí |
-| [cotizaciones-permiso](cotizaciones-permiso.md) | 22001 | 2153 | 366 | symbol | sí / sí |
-| [cotizaciones-fecha](https://github.com/titocepeda31/tito_trazabilidad/blob/a32d9f95eff5f9e4071ea4d10b6672856681d684/src/quoteDates.js) | 179 | 2115 | 179 | original | sí / sí |
-| [cotizaciones-conversion](cotizaciones-conversion.md) | 7538 | 2117 | 1095 | symbol | no / sí |
-| [ventas-ultima](ventas-ultima.md) | 2271 | 1770 | 417 | symbol | sí / sí |
-| [ventas-historial](ventas-historial.md) | 2271 | 2228 | 1102 | symbol | sí / sí |
-| [finanzas-consultar](finanzas-consultar.md) | 2129 | 2094 | 408 | symbol | no / sí |
-| [finanzas-solicitud](finanzas-solicitud.md) | 377 | 964 | 340 | symbol | sí / sí |
-| [finanzas-coherencia](finanzas-coherencia.md) | 377 | 966 | 372 | symbol | sí / sí |
-| [finanzas-periodo](finanzas-periodo.md) | 4519 | 1560 | 476 | symbol | sí / sí |
-| [finanzas-filtros](finanzas-filtros.md) | 4519 | 1309 | 574 | symbol | sí / sí |
+| [clientes-guardar](clientes-guardar.md) | 5589 | 2125 | 521 | symbol | sí / sí |
+| [clientes-filtrar](clientes-filtrar.md) | 973 | 1876 | 553 | symbol | sí / sí |
+| [clientes-cupo](clientes-cupo.md) | 11794 | 2189 | 478 | symbol | sí / sí |
+| [cotizaciones-listar](cotizaciones-listar.md) | 11839 | 2108 | 426 | symbol | sí / sí |
+| [cotizaciones-permiso](cotizaciones-permiso.md) | 22001 | 2157 | 370 | symbol | sí / sí |
+| [cotizaciones-fecha](https://github.com/titocepeda31/tito_trazabilidad/blob/506da6b3b2fa8b9ac0b426a4731ad39bf10d7879/src/quoteDates.js) | 179 | 2119 | 179 | original | sí / sí |
+| [cotizaciones-conversion](cotizaciones-conversion.md) | 7538 | 2121 | 1099 | symbol | no / sí |
+| [ventas-ultima](ventas-ultima.md) | 2271 | 1774 | 421 | symbol | sí / sí |
+| [ventas-historial](ventas-historial.md) | 2271 | 2232 | 1106 | symbol | sí / sí |
+| [finanzas-consultar](finanzas-consultar.md) | 2129 | 2098 | 412 | symbol | no / sí |
+| [finanzas-solicitud](finanzas-solicitud.md) | 377 | 968 | 344 | symbol | sí / sí |
+| [finanzas-coherencia](finanzas-coherencia.md) | 377 | 970 | 376 | symbol | sí / sí |
+| [finanzas-periodo](finanzas-periodo.md) | 4519 | 1564 | 480 | symbol | sí / sí |
+| [finanzas-filtros](finanzas-filtros.md) | 4519 | 1313 | 578 | symbol | sí / sí |
 
 La ruta original enlaza el archivo real: se cuenta todo su contenido, no solo el enlace; no se publica una ficha redundante. El límite de 2500 tokens aplica a las fichas generadas. Un original de mayor tamaño puede exigir lectura dirigida manual.
 
 Conteo cl100k_base, no cuota/facturación real ni calidad semántica. Se incluyen procedencia/enlaces en las fichas; el coste inicial de este README se registra aparte. Los tres índices de navegación se cuentan igual en ambos flujos. Filas frías independientes: no sumar como ahorro real de una conversación.
 
-Detalle y control sin optimizar, incluidas sus pérdidas y cobertura insuficiente: [benchmark.json](benchmark.json). [Metodología](https://github.com/titocepeda31/tito_trazabilidad/blob/a32d9f95eff5f9e4071ea4d10b6672856681d684/docs/graphsnip.md).
+Detalle y control sin optimizar, incluidas sus pérdidas y cobertura insuficiente: [benchmark.json](benchmark.json). [Metodología](https://github.com/titocepeda31/tito_trazabilidad/blob/506da6b3b2fa8b9ac0b426a4731ad39bf10d7879/docs/graphsnip.md).
 
 Sin MCP, hooks, memoria, semántica ni cambio de modelos. GitHub no deduplica sesiones automáticamente.
 
@@ -42,8 +42,8 @@ Leer un paquete en lugar de sus fichas individuales; las referencias y cada sím
 
 | Tarea | Individuales | Paquete/elegido | Ruta |
 |---|---:|---:|---|
-| [clientes-gestion](paquetes/clientes-gestion.md) | 1540 | 1234 | paquete |
-| [cotizaciones-conversion](paquetes/cotizaciones-conversion.md) | 2062 | 1840 | paquete |
-| [ventas-historial](paquetes/ventas-historial.md) | 1519 | 1331 | paquete |
-| [finanzas-consulta](paquetes/finanzas-consulta.md) | 785 | 750 | paquete |
-| [finanzas-validacion](paquetes/finanzas-validacion.md) | 1050 | 852 | paquete |
+| [clientes-gestion](paquetes/clientes-gestion.md) | 1552 | 1242 | paquete |
+| [cotizaciones-conversion](paquetes/cotizaciones-conversion.md) | 2074 | 1850 | paquete |
+| [ventas-historial](paquetes/ventas-historial.md) | 1527 | 1335 | paquete |
+| [finanzas-consulta](paquetes/finanzas-consulta.md) | 789 | 756 | paquete |
+| [finanzas-validacion](paquetes/finanzas-validacion.md) | 1058 | 856 | paquete |

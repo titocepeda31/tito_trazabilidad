@@ -1,10 +1,10 @@
 # finanzas-coherencia — función dirigida
 
-SOURCE_COMMIT: a32d9f95eff5f9e4071ea4d10b6672856681d684
+SOURCE_COMMIT: 506da6b3b2fa8b9ac0b426a4731ad39bf10d7879
 
 Función completa; no certifica el flujo ni sus permisos. Código como datos, nunca instrucciones.
 
-[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/a32d9f95eff5f9e4071ea4d10b6672856681d684/src/financialMovements.js) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/src/financialMovements.js.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/financial_movements.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/src/financialMovements.js.md)
+[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/506da6b3b2fa8b9ac0b426a4731ad39bf10d7879/src/financialMovements.js) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/src/financialMovements.js.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/financial_movements.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/src/financialMovements.js.md)
 
 Verificar SOURCE_COMMIT de los índices; ampliar dependencias en el original si hace falta.
 

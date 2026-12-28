@@ -44,12 +44,21 @@ function dbManagerActors(array $config):array {
     return array_values(array_unique($actors));
 }
 function dbManagerLoadPackage():void {
-    if((config()['db_manager_enabled']??false)!==true)throw new RuntimeException('DB Manager disabled.');
+    $privateSetup=PHP_SAPI==='cli'&&defined('TITO_DB_MANAGER_SETUP')&&TITO_DB_MANAGER_SETUP===true;
+    if((config()['db_manager_enabled']??false)!==true&&!$privateSetup)throw new RuntimeException('DB Manager disabled.');
     $path=config()['db_manager_autoload']??'';$root=realpath(config()['db_manager_public_root']??'');
     $real=is_string($path)?realpath($path):false;
     if(!$root||!$real||!str_starts_with($path,'/')||is_link($path)||$real===$root||str_starts_with($real,$root.'/')||basename($real)!=='autoload.php')throw new RuntimeException('DB Manager private installation required.');
     require_once $real;
     if(!class_exists(\TitoLabs\DbManager\Runtime::class))throw new RuntimeException('DB Manager package unavailable.');
+}
+function dbManagerApprovalSettings(array $config):array {
+    $environment=$config['db_manager_environment']??null;
+    $required=array_key_exists('db_manager_require_totp',$config)?$config['db_manager_require_totp']:true;
+    $isolated=array_key_exists('db_manager_isolated_environment',$config)?$config['db_manager_isolated_environment']:false;
+    if(!is_string($environment)||!in_array($environment,['development','staging','production'],true)||!is_bool($required)||!is_bool($isolated))throw new RuntimeException('DB Manager approval environment configuration invalid.');
+    if(!$required&&($environment==='production'||!$isolated))throw new RuntimeException('DB Manager requires TOTP outside isolated nonproduction.');
+    return ['environment'=>$environment,'require_totp'=>$required,'isolated_environment'=>$isolated];
 }
 function dbManagerAuthenticate(Request $request):?string {
     try{
@@ -65,9 +74,9 @@ function dbManagerCanExecute(string $actor):bool {
     $user=accessIdentity($db,$row);return ($user['role']??null)==='admin'&&empty($user['custom_role']);
 }
 function dbManagerPackageConfig():array {
-    dbManagerLoadPackage();$c=config();
+    $c=config();$policy=dbManagerApprovalSettings($c);dbManagerLoadPackage();
     $gate=new \TitoLabs\DbManager\MaintenanceGate(dbManagerStateDirectory(),'/tito-trazabilidad-api/ops/db');
-    return [
+    return $policy+[
         'public_root'=>$c['db_manager_public_root'],
         'state_dir'=>dbManagerStateDirectory(),
         'backup_dir'=>__DIR__.'/../backups/db-manager',

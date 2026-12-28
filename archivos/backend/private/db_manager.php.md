@@ -4,6 +4,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| business_access_state | R | backend/private/db_manager.php | 63 |
-| businesses | R | backend/private/db_manager.php | 63 |
-| users | R | backend/private/db_manager.php | 63 |
+| business_access_state | R | backend/private/db_manager.php | 72 |
+| businesses | R | backend/private/db_manager.php | 72 |
+| users | R | backend/private/db_manager.php | 72 |

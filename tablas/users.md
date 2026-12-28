@@ -32,7 +32,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/dashboard_operations.php | 30 |
 | users | R | backend/private/dashboard_operations.php | 33 |
 | users | R | backend/private/dashboard_operations.php | 37 |
-| users | R | backend/private/db_manager.php | 63 |
+| users | R | backend/private/db_manager.php | 72 |
 | users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/delegated_permissions.php | 31 |
 | users | R | backend/private/delegated_permissions.php | 49 |

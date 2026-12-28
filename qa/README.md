@@ -772,7 +772,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /returns](procesos/customer_returns-get-returns-13.md) — 15 candidatos
 - [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-23.md) — 8 candidatos
 - [GET /returns/search](procesos/customer_returns-get-returns-search-85.md) — 34 candidatos
-- [GET /admin/db-manager/status](procesos/db_manager-get-admin-db-manager-status-92.md) — 7 candidatos
+- [GET /admin/db-manager/status](procesos/db_manager-get-admin-db-manager-status-101.md) — 7 candidatos
 - [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — 9 candidatos
 - [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — 8 candidatos
 - [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — 9 candidatos

@@ -1,6 +1,6 @@
 # GET /admin/db-manager/status
 
-backend/private/db_manager.php:92
+backend/private/db_manager.php:101
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

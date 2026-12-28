@@ -58,7 +58,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /returns](procesos/customer_returns-get-returns-13.md) — backend/private/customer_returns.php:13
 - [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-23.md) — backend/private/customer_returns.php:23
 - [GET /returns/search](procesos/customer_returns-get-returns-search-85.md) — backend/private/customer_returns.php:85
-- [GET /admin/db-manager/status](procesos/db_manager-get-admin-db-manager-status-92.md) — backend/private/db_manager.php:92
+- [GET /admin/db-manager/status](procesos/db_manager-get-admin-db-manager-status-101.md) — backend/private/db_manager.php:101
 - [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — backend/private/delegated_permissions.php:41
 - [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — backend/private/delegated_permissions.php:47
 - [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — backend/private/delegated_permissions.php:79

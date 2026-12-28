@@ -207,7 +207,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | brands | R | backend/private/traceability.php | 9 |
 | business_access_events | C | backend/private/platform.php | 139 |
 | business_access_state | C/U | backend/private/platform.php | 137 |
-| business_access_state | R | backend/private/db_manager.php | 63 |
+| business_access_state | R | backend/private/db_manager.php | 72 |
 | business_access_state | R | backend/private/platform.php | 65 |
 | business_access_state | R | backend/private/platform.php | 135 |
 | business_access_state | R | backend/public/index.php | 197 |
@@ -241,7 +241,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | businesses | R | backend/private/cash_register.php | 468 |
 | businesses | R | backend/private/cash_register.php | 498 |
 | businesses | R | backend/private/cash_register.php | 599 |
-| businesses | R | backend/private/db_manager.php | 63 |
+| businesses | R | backend/private/db_manager.php | 72 |
 | businesses | R | backend/private/organization.php | 43 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | businesses | R | backend/private/pilot_setup.php | 14 |
@@ -1880,7 +1880,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | users | R | backend/private/dashboard_operations.php | 30 |
 | users | R | backend/private/dashboard_operations.php | 33 |
 | users | R | backend/private/dashboard_operations.php | 37 |
-| users | R | backend/private/db_manager.php | 63 |
+| users | R | backend/private/db_manager.php | 72 |
 | users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/delegated_permissions.php | 31 |
 | users | R | backend/private/delegated_permissions.php | 49 |

@@ -48,7 +48,6 @@ import WarehousesPanel from './WarehousesPanel.jsx';
 import AccountPanel from './AccountPanel.jsx';
 import OrganizationPanel from './OrganizationPanel.jsx';
 import CompanyMailPanel from './CompanyMailPanel.jsx';
-import DbManagerPanel from './DbManagerPanel.jsx';
 import SalesPointsPanel from './SalesPointsPanel.jsx';
 import OriginCatalogPanel from './OriginCatalogPanel.jsx';
 import SerialsPanel from './SerialsPanel.jsx';
@@ -104,7 +103,6 @@ const menu = [
   { key: 'aprobaciones', label: 'Autorizaciones', ico: '✓' },
   { key: 'organizacion', label: 'Empresas y sucursales', ico: '▦' },
   { key: 'correo', label: 'Correo electrónico', ico: '✉' },
-  { key: 'database', label: 'Base de datos', ico: '▤' },
   { key: 'puntosventa', label: 'Puntos de venta', ico: '▣' },
   { key: 'origen', label: 'Fabricantes y proveedores', ico: '▧' },
   { key: 'series', label: 'Números de serie', ico: '#' },
@@ -174,7 +172,6 @@ const menuGroups = [
     "keys": [
       "organizacion",
       "correo",
-      "database",
       "currency",
       "usuarios",
       "roles",
@@ -211,14 +208,6 @@ function App() {
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('tito_user') || 'null'); } catch { return null; } });
   const [staffPermissions,setStaffPermissions] = useState({can_approve_discounts:false,can_sell_credit:false});
   const [page, setPage] = useState('inicio');
-  const [dbManagerAvailable,setDbManagerAvailable]=useState(false);
-  useEffect(()=>{
-    let active=true;setDbManagerAvailable(false);
-    if(token&&user?.role==='admin'&&!user?.custom_role){
-      api('/admin/db-manager/status',{token}).then(data=>{if(active)setDbManagerAvailable(data.enabled===true&&data.can_manage===true);}).catch(()=>{});
-    }
-    return()=>{active=false;};
-  },[token,user?.id,user?.business_id,user?.role,user?.custom_role?.id]);
   const [managementTarget,setManagementTarget]=useState(null);
   useEffect(()=>{setManagementTarget(old=>old&&old.page!==page?null:old);},[page]);
   useEffect(()=>{setManagementTarget(null);},[token]);
@@ -448,7 +437,7 @@ function App() {
   const pendingApprovals=approvalRequests.filter(r=>r.status==='pending').length;
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
-  const availableMenu=menu.filter(m=>m.key!=='database'||dbManagerAvailable);
+  const availableMenu=menu;
   const visibleMenu = isAdmin ? availableMenu : availableMenu.filter(m => !['database','productos','agenda','ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
@@ -530,7 +519,6 @@ function App() {
         <div style={{display:page==='vender'&&salesScreenReady?'contents':'none'}}>{terminalCanSell&&cashCanSell&&<SellPanel documentScope={String(user?.business_id)+':'+String(user?.id)} key={'terminal-'+terminalVersion+'-'+terminalStatus.location.warehouse_id+'-'+cashStatus.session.id} products={products} request={request} refresh={()=>refresh(false)} notify={notify} canDiscount={isAdmin} canApproveDiscount={canApproveDiscounts} canRegisterCredit={canSellCredit} canIssueSaleDocs={isAdmin||user?.role==='cashier'&&!user?.custom_role} isAdmin={isAdmin} terminalStatus={terminalStatus} cashStatus={cashStatus} onCashChanged={async()=>{try{setCashStatus(await api('/cash/current',{token}));}catch{setCashStatus(null);}}} onOpenCash={close=>goCash('turns',close===true)} onShowSales={isAdmin?()=>setPage('ventas'):undefined} onOpenDte={id=>{setDteSaleId(id);setDteIssue(true);setPage('dte');}} businessName={user?.business_name||'Tito POS'} active={page==='vender'} reviewVisible={salesScreenReady} newSaleRequest={newSaleRequest} onCreateClient={isAdmin?()=>{setCreatingSaleClient(true);setPage('clientes');}:undefined} createdClient={saleClientResult} onClientConsumed={()=>setSaleClientResult(null)} />}</div>
         {page==='organizacion' && isAdmin && <OrganizationPanel request={request} notify={notify} />}
         {page==='correo' && isAdmin && <CompanyMailPanel key={user?.business_id} request={request} notify={notify} />}
-        {page==='database' && isAdmin && dbManagerAvailable && <DbManagerPanel key={String(user?.business_id)+':'+String(user?.id)} request={request}/>}
         {page==='puntosventa' && isAdmin && <SalesPointsPanel request={request}/>}
         {page==='origen' && isAdmin && <OriginCatalogPanel request={request}/>}
         {page==='trazabilidad' && isAdmin && <TraceabilityPanel request={request} initialUnitId={traceUnitId} onBack={traceUnitId?()=>{setTraceUnitId(null);setPage('series');}:undefined}/>}

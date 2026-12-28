@@ -3096,20 +3096,46 @@
       "group": "Identidad de sesión y cabecera",
       "priority": "UI",
       "expected": "Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.",
-      "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
+      "routes": [
+        "/me",
+        "/products",
+        "/credit/alerts",
+        "/sales/discount-requests"
+      ],
       "tables": [],
-      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/CreditAlertsIndicator.jsx", "src/RestrictedWorkspace.jsx"],
-      "files": ["tests/userIdentity.browser.mjs"]
+      "module_files": [
+        "src/main.jsx",
+        "src/session-identity.css",
+        "src/SessionIdentity.jsx",
+        "src/CreditAlertsIndicator.jsx",
+        "src/RestrictedWorkspace.jsx"
+      ],
+      "files": [
+        "tests/userIdentity.browser.mjs"
+      ]
     },
     {
       "id": "UI-CLIENT-HISTORY-139",
       "group": "Historial comercial de clientes",
       "priority": "UI",
       "expected": "Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.",
-      "routes": ["GET /clients/commercial/{id}/history", "GET /clients/commercial/{id}/summary", "GET /credit/accounts/{id}"],
+      "routes": [
+        "GET /clients/commercial/{id}/history",
+        "GET /clients/commercial/{id}/summary",
+        "GET /credit/accounts/{id}"
+      ],
       "tables": [],
-      "module_files": ["src/ClientHistoryPanel.jsx", "src/client-commercial-summary.css", "src/ClientCommercialSummary.jsx", "src/ClientReceivablePanel.jsx"],
-      "files": ["tests/clientHistory.browser.mjs", "tests/client-history-fixture.jsx", "tests/client-history.html"]
+      "module_files": [
+        "src/ClientHistoryPanel.jsx",
+        "src/client-commercial-summary.css",
+        "src/ClientCommercialSummary.jsx",
+        "src/ClientReceivablePanel.jsx"
+      ],
+      "files": [
+        "tests/clientHistory.browser.mjs",
+        "tests/client-history-fixture.jsx",
+        "tests/client-history.html"
+      ]
     },
     {
       "id": "CRE-144",
@@ -3203,7 +3229,7 @@
       "id": "DBM-INTEGRATION",
       "group": "Gestor privado de migraciones",
       "priority": "P0",
-      "expected": "Deshabilitado por defecto; identidades técnicas independientes con hash, vencimiento y revocación; rechazo de tokens POS; sin menú comercial; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sin consultas de usuarios/empresas POS y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores; entorno explícito y booleanos estrictos, TOTP obligatorio en producción, omisión solo en no-producción aislada y setup exclusivamente CLI",
+      "expected": "Deshabilitado por defecto; identidades técnicas independientes con hash, vencimiento y revocación; rechazo de tokens POS; sin menú comercial; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sin consultas de usuarios/empresas POS y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores; entorno explícito y booleanos estrictos, TOTP obligatorio en producción, omisión solo en no-producción aislada y setup técnico protegido con grant privado temporal de un uso, HTTPS/origen exacto, CSRF/replay/rate limit, QR local/manual160bits, confirmación inmediata, expiración/cierre, rotación, sin Cron temporales ni autenticación POS",
       "routes": [
         "/admin/db-manager/status",
         "/ops/db/database",

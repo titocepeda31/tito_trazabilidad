@@ -121,6 +121,8 @@ $app=AppFactory::create();
 $app->setBasePath('/tito-trazabilidad-api');
 $app->addRoutingMiddleware();
 $app->add(function(Request $request, RequestHandlerInterface $handler): Response {
+    // Technical setup enforces its own exact HTTPS Origin; never add POS CORS headers.
+    if(dbManagerIsSetupPath($request->getUri()->getPath()))return $handler->handle($request);
     $origin=$request->getHeaderLine('Origin');
     $allowed=config()['allowed_origins']??[];
     if($origin!=='' && !in_array($origin,$allowed,true)){
@@ -159,7 +161,7 @@ $errorMiddleware->setDefaultErrorHandler(function(Request $request, Throwable $e
     // El middleware de error está fuera de CORS; devolver el error legible solo al origen permitido.
     $origin=$request->getHeaderLine('Origin');
     try {
-        if($origin!=='' && in_array($origin,config()['allowed_origins']??[],true)){
+        if(!dbManagerIsSetupPath($request->getUri()->getPath())&&$origin!=='' && in_array($origin,config()['allowed_origins']??[],true)){
             $response=$response->withHeader('Access-Control-Allow-Origin',$origin)->withHeader('Vary','Origin');
         }
     }catch(Throwable){}

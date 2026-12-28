@@ -8,6 +8,10 @@ function dbManagerIsOperationsPath(string $path):bool {
     return $path==='/tito-trazabilidad-api/ops/db'
         || str_starts_with($path,'/tito-trazabilidad-api/ops/db/');
 }
+/** Setup is same-origin only, never covered by the POS cross-origin policy. */
+function dbManagerIsSetupPath(string $path):bool {
+    return dbManagerIsOperationsPath($path)&&($path==='/tito-trazabilidad-api/ops/db/setup'||str_starts_with($path,'/tito-trazabilidad-api/ops/db/setup/'));
+}
 /** Shared gate acquired before the first business connection, including CLI/background writers. */
 function dbManagerGuardConnection():void {
     static $held=null;

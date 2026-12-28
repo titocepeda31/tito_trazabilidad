@@ -274,8 +274,11 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         if(($u['role']??'')!=='admin'&&(int)$session['cashier_id']!==(int)$u['id'])fail('No puedes consultar la caja de otro cajero.',403);
         if(!titoCashCanViewReconciliation($session,$u))
             return respond($response,['session'=>titoCashPublicSession($session,$u),'movements'=>[]]);
-        $st=$db->prepare("SELECT id,movement_type,amount_delta_clp,source_sale_id,source_credit_payment_id,source_customer_return_id,source_credit_refund_id,source_quote_advance_id,actor_id,reason,reference,created_at
-          FROM cash_movements WHERE business_id=? AND cash_session_id=? ORDER BY id DESC LIMIT 200");
+        $st=$db->prepare("SELECT m.id,m.movement_type,m.amount_delta_clp,m.source_sale_id,m.source_credit_payment_id,m.source_customer_return_id,m.source_credit_refund_id,m.source_quote_advance_id,m.actor_id,m.reason,m.reference,m.created_at,u.email AS actor_email,a.sale_id AS credit_sale_id
+          FROM cash_movements m LEFT JOIN users u ON u.id=m.actor_id AND u.business_id=m.business_id
+          LEFT JOIN credit_payments p ON p.id=m.source_credit_payment_id AND p.business_id=m.business_id
+          LEFT JOIN credit_accounts a ON a.id=p.account_id AND a.business_id=p.business_id
+          WHERE m.business_id=? AND m.cash_session_id=? ORDER BY m.id DESC LIMIT 200");
         $st->execute([$biz,$sid]);$entries=$st->fetchAll();$st->closeCursor();
         return respond($response,['session'=>$session,'movements'=>$entries]);
     });

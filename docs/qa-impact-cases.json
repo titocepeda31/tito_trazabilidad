@@ -2748,6 +2748,43 @@
       ]
     },
     {
+      "id": "SALE-174",
+      "group": "Ventas y cuadratura",
+      "priority": "P1",
+      "expected": "Bodega, cajero, turno y medio aplicados en servidor antes de totales/paginación; abonos históricos distinguen operador y turno receptor, aplicaciones no duplican cobros; separación empresa y cierre ciego.",
+      "routes": [
+        "GET /sales",
+        "GET /sales/{id}",
+        "GET /cash/sessions/{id}"
+      ],
+      "tables": [
+        "sales",
+        "warehouses",
+        "users",
+        "cash_sessions",
+        "cash_movements",
+        "credit_accounts",
+        "credit_payments",
+        "sale_payment_lines",
+        "credit_initial_payment_lines",
+        "bank_transfer_allocations",
+        "credit_cheque_collections"
+      ],
+      "module_files": [
+        "backend/public/index.php",
+        "backend/private/sales_history.php",
+        "backend/private/users_sales.php",
+        "backend/private/cash_register.php",
+        "src/main.jsx",
+        "src/saleHistory.js",
+        "src/CashSessionsPanel.jsx"
+      ],
+      "files": [
+        "tests/qa/sales-history.sh",
+        "tests/saleHistory.test.js"
+      ]
+    },
+    {
       "id": "COT-123",
       "group": "Cotizaciones y pagos",
       "priority": "P0",

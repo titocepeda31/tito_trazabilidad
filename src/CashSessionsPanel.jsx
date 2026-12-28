@@ -466,13 +466,13 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <h4>Movimientos de efectivo (últimos 200)</h4>
         {(detail.movements||[]).map(m=><div className="cash-breakdown" key={m.id}>
           <span>{m.movement_type==='cash_sale'?'Venta #'+m.source_sale_id:
-            m.movement_type==='credit_payment'?'Abono de fiado #'+m.source_credit_payment_id:
+            m.movement_type==='credit_payment'?'Abono de fiado #'+m.source_credit_payment_id+(m.credit_sale_id?' · Venta #'+m.credit_sale_id:''):
             m.movement_type==='customer_refund'?'Reembolso por devolución #'+m.source_customer_return_id:
             m.movement_type==='credit_refund'?'Reembolso de crédito #'+m.source_credit_refund_id:
             m.movement_type==='quote_advance'?'Anticipo #'+m.source_quote_advance_id:
             m.movement_type==='quote_advance_refund'?'Reembolso anticipo #'+m.source_quote_advance_id:
             m.movement_type==='withdrawal'?'Retiro · '+(m.reference||''):'Ingreso'}
-            <small>{m.reason} · {m.created_at} UTC</small></span>
+            <small>{m.reason} · {m.created_at} UTC{m.actor_email?' · '+m.actor_email:''}</small></span>
           <strong>{Number(m.amount_delta_clp)>0?'+':''}{clp(m.amount_delta_clp)}</strong>
         </div>)}
       </div>

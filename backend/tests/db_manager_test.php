@@ -32,6 +32,9 @@ foreach($invalid as $input){
     try{dbManagerDatabaseParameters($input);throw new LogicException('Invalid database config accepted');}
     catch(RuntimeException $error){dmCheck(!str_contains($error->getMessage(),'synthetic secret')&&!str_contains($error->getMessage(),'different_fixture_host'),'Errors must not expose configuration values');}
 }
+dmCheck(dbManagerIsSetupPath('/tito-trazabilidad-api/ops/db/setup'),'Setup same-origin policy path');
+dmCheck(dbManagerIsSetupPath('/tito-trazabilidad-api/ops/db/setup/confirm'),'Setup action policy path');
+foreach(['/tito-trazabilidad-api/ops/db/setup-other','/tito-trazabilidad-api/ops/db/setup/../../sales','/tito-trazabilidad-api/ops/db/setup/%2e%2e/sales'] as $path)dmCheck(!dbManagerIsSetupPath($path),'No setup policy path confusion');
 dmCheck(dbManagerIsOperationsPath('/tito-trazabilidad-api/ops/db/migrations'),'Operations gate exception');
 dmCheck(!dbManagerIsOperationsPath('/tito-trazabilidad-api/ops/db-other'),'Prefix confusion rejected');
 dmCheck(!dbManagerIsOperationsPath('/tito-trazabilidad-api/ops/db/../../sales'),'Dot traversal rejected');
@@ -99,6 +102,25 @@ try{
  echo "PASS\n";
 }
 PHP;
+$setupFixture=<<<'PHP'
+<?php
+declare(strict_types=1);
+namespace Slim { class App {} }
+namespace {
+ function config():array{return $GLOBALS['dmConfig'];}
+ require __DIR__.'/private/gate.php';require __DIR__.'/private/adapter.php';
+ $scenario=$argv[1];$GLOBALS['dmConfig']=match($scenario){
+  'disabled'=>['db_manager_enabled'=>false],
+  'string'=>['db_manager_enabled'=>false,'db_manager_setup_enabled'=>'true'],
+  'operations-missing'=>['db_manager_setup_enabled'=>true],
+  default=>[]
+ };
+ registerDbManager(new \Slim\App());
+ try{dbManagerSetupContext();throw new \LogicException('Unauthorized setup context');}
+ catch(\RuntimeException $e){if($e->getMessage()!=='DB Manager setup disabled.')throw $e;}
+ echo "PASS\n";
+}
+PHP;
 $packageFixture=<<<'PHP'
 <?php
 namespace TitoLabs\DbManager;
@@ -123,6 +145,14 @@ try{
         $process=proc_open([PHP_BINARY,$dir.'/fixture.php',$scenario],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
         fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
         dmCheck(proc_close($process)===0&&trim($out)==='PASS','Cron root scenario '.$scenario.': '.$error);
+    }
+    foreach(['disabled','string','operations-missing'] as $scenario){
+        $dir=$temporary.'/setup-'.$scenario;mkdir($dir.'/private',0700,true);
+        copy(__DIR__.'/../private/db_manager_gate.php',$dir.'/private/gate.php');copy(__DIR__.'/../private/db_manager.php',$dir.'/private/adapter.php');
+        file_put_contents($dir.'/fixture.php',$setupFixture);
+        $process=proc_open([PHP_BINARY,$dir.'/fixture.php',$scenario],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
+        fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+        dmCheck(proc_close($process)===0&&trim($out)==='PASS','Setup gate '.$scenario.': '.$error);
     }
     echo "DB Manager Cron: empty/home document root and five unsafe root configurations passed.\n";
     foreach(['disabled','paused-off','active','stale-off','worker','symlink'] as $scenario){

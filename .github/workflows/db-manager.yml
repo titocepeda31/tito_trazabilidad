@@ -1,7 +1,7 @@
 name: DB Manager integration QA
 on:
   pull_request:
-    paths: ['backend/private/bootstrap.php', 'backend/private/db_manager*.php', 'backend/public/index.php', 'backend/tests/db_manager_test.php', 'src/DbManagerPanel.jsx', 'src/main.jsx', 'package.json', 'package-lock.json', 'tests/qa/db-manager.sh', 'tests/qa/check-schema.sh', '.github/workflows/db-manager.yml']
+    paths: ['backend/private/bootstrap.php', 'backend/private/db_manager*.php', 'backend/public/index.php', 'backend/tests/db_manager_test.php', 'backend/tests/db_manager_setup_test.php', 'src/DbManagerPanel.jsx', 'src/main.jsx', 'package.json', 'package-lock.json', 'tests/qa/db-manager.sh', 'tests/qa/check-schema.sh', '.github/workflows/db-manager.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,17 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql, pdo_sqlite, sodium, mbstring, dom, curl
       - run: php backend/tests/db_manager_test.php
+      - uses: actions/checkout@v4
+        with:
+          repository: titocepeda31/tito-db-manager
+          ref: c01a37ed91021c5894e52c477a807693d701548c
+          path: qa-db-manager-package
+          persist-credentials: false
+      - name: Locked reviewed package dependencies
+        working-directory: qa-db-manager-package
+        run: composer install --no-interaction --prefer-dist --no-scripts --no-plugins
+      - name: Technical setup host integration, synthetic configuration only
+        run: php backend/tests/db_manager_setup_test.php qa-db-manager-package/vendor/autoload.php
       - name: Disposable MariaDB, default-off API and maintenance
         run: QA_DB_MANAGER=1 bash tests/qa/check-schema.sh
   frontend:

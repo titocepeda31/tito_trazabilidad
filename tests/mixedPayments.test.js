@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mixedPaymentDraft} from '../src/mixedPayments.js';
+import {mixedPaymentDraft,paymentCollectionFor,completePaymentReferences} from '../src/mixedPayments.js';
 const rows=[{method:'efectivo',amount:'100000',reference:''},{method:'debito',amount:'150000',reference:'DB-1'},{method:'tarjeta_credito',amount:'250000',reference:'TC-1'}];
 test('distribuye medios sin sumar crédito directo a caja',()=>{
  const p=mixedPaymentDraft(rows,500000);
@@ -30,4 +30,29 @@ test('vista previa permite referencias vacías sin relajar el flujo operativo',(
  assert.equal(mixedPaymentDraft(lines,379999,'0',preview),null);
  assert.equal(mixedPaymentDraft([lines[0],{...lines[1],reference:'x'.repeat(121)}],380000,'0',preview),null);
  assert.equal(mixedPaymentDraft(lines,400000,'20000',preview).financed_clp,20000);
+});
+
+test('borrador y cobro mixtos: referencias solamente en la confirmación',()=>{
+ for(const method of ['transferencia','debito','tarjeta_credito']){
+  const lines=[{method:'efectivo',amount_clp:25000,reference:null},{method,amount_clp:8490,reference:null}];
+  const collection=paymentCollectionFor('mixto',lines,33490);
+  assert.equal(completePaymentReferences(collection,['','']),null);
+  const final=completePaymentReferences(collection,['',' qa-123 ']);
+  assert.deepEqual(final.map(({method,amount_clp})=>({method,amount_clp})),lines.map(({method,amount_clp})=>({method,amount_clp})));
+  assert.equal(final[1].reference,method==='transferencia'?'QA-123':'qa-123');
+  assert.equal(lines[1].reference,null);
+  assert.equal(completePaymentReferences(collection,['','0']),null);
+  assert.equal(completePaymentReferences(collection,['','x'.repeat(121)]),null);
+ }
+ const duplicate=paymentCollectionFor('mixto',[{method:'transferencia',amount_clp:100},{method:'transferencia',amount_clp:200}],300);
+ assert.equal(completePaymentReferences(duplicate,['ABC-1','abc-1']),null);
+});
+test('transferencia individual conserva política de referencia requerida u opcional',()=>{
+ const required=paymentCollectionFor('transferencia',null,100,{reference_ready:true,reference_required:true});
+ assert.equal(completePaymentReferences(required,['']),null);
+ assert.equal(completePaymentReferences(required,['abc 123']),null);
+ assert.equal(completePaymentReferences(required,[' abc-123 '])[0].reference,'ABC-123');
+ const optional=paymentCollectionFor('transferencia',null,100,{reference_ready:true,reference_required:false});
+ assert.equal(completePaymentReferences(optional,[''])[0].reference,null);
+ assert.equal(paymentCollectionFor('efectivo',null,100,{}),null);
 });

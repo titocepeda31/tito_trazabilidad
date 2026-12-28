@@ -40,28 +40,28 @@ function mixedPaymentPlan(mixed $raw,mixed $totalRaw,mixed $financedRaw=0,bool $
 function mixedPaymentOperationalEnabled():bool{return false;} // otras combinaciones y pie mixto permanecen cerrados
 // Únicamente piloto interno de contado CLP, por empresa y cerrado por defecto.
 function mixedCashTransferPilotEnabled(int $biz):bool{return $biz>0&&getenv('TITO_MIXED_CASH_TRANSFER_QA_'.$biz)==='1';}
-function mixedCashTransferPilotPlan(array $plan):bool{
+function mixedCashTransferPilotPlan(array $plan,bool $previewOnly=false):bool{
     if(($plan['financed_clp']??null)!==0)return false;
     $methods=[];foreach($plan['lines']??[] as $line){
         $method=$line['method']??null;
-        if(!in_array($method,['efectivo','transferencia'],true)||($method==='transferencia'&&empty($line['reference'])))return false;
+        if(!in_array($method,['efectivo','transferencia'],true)||(!$previewOnly&&$method==='transferencia'&&empty($line['reference'])))return false;
         $methods[$method]=true;
     }
     return isset($methods['efectivo'],$methods['transferencia']);
 }
 // Independent opt-in: an existing transfer pilot never enables cards automatically.
 function mixedCashCardPilotEnabled(int $biz):bool{return $biz>0&&getenv('TITO_MIXED_CASH_CARD_QA_'.$biz)==='1';}
-function mixedCashCardPilotPlan(array $plan):bool{
+function mixedCashCardPilotPlan(array $plan,bool $previewOnly=false):bool{
     if(($plan['financed_clp']??null)!==0)return false;
     $methods=[];foreach($plan['lines']??[] as $line){
         $method=$line['method']??null;
-        if(!in_array($method,['efectivo','debito','tarjeta_credito'],true)||($method!=='efectivo'&&empty($line['reference'])))return false;
+        if(!in_array($method,['efectivo','debito','tarjeta_credito'],true)||(!$previewOnly&&$method!=='efectivo'&&empty($line['reference'])))return false;
         $methods[$method]=true;
     }
     return count($methods)===2&&isset($methods['efectivo'])&&(isset($methods['debito'])||isset($methods['tarjeta_credito']));
 }
-function mixedPaymentPilotAllowed(int $biz,array $plan):bool{
-    return (mixedCashTransferPilotEnabled($biz)&&mixedCashTransferPilotPlan($plan))||(mixedCashCardPilotEnabled($biz)&&mixedCashCardPilotPlan($plan));
+function mixedPaymentPilotAllowed(int $biz,array $plan,bool $previewOnly=false):bool{
+    return (mixedCashTransferPilotEnabled($biz)&&mixedCashTransferPilotPlan($plan,$previewOnly))||(mixedCashCardPilotEnabled($biz)&&mixedCashCardPilotPlan($plan,$previewOnly));
 }
 function mixedPaymentReady(PDO $db):bool{
     $s=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sale_payment_lines' AND COLUMN_NAME IN ('id','business_id','sale_id','line_number','method','amount_clp','reference','created_by','created_at')");
@@ -135,7 +135,10 @@ function registerMixedPaymentPreviewRoutes(RouteCollectorProxy $group):void{
             titoStaffRequire($request,'can_sell_credit');
             $calendar=mixedPaymentPreviewCalendar($plan,$b['installments'],quoteToday());
         }
-        $pilot=mixedPaymentReady(db())&&mixedPaymentPilotAllowed((int)$actor['business_id'],$plan);
-        return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'cash_transfer_review_enabled'=>$pilot&&mixedCashTransferPilotPlan($plan),'mixed_review_enabled'=>$pilot,'plan'=>$plan,'calendar'=>$calendar]);
+        $ready=mixedPaymentReady(db());$biz=(int)$actor['business_id'];
+        $pilot=$ready&&mixedPaymentPilotAllowed($biz,$plan);
+        // A draft authorizes no sale. Final routes still use strict checks.
+        $draftAllowed=$ready&&mixedPaymentPilotAllowed($biz,$plan,true);
+        return respond($response->withHeader('Cache-Control','no-store'),['preview_only'=>true,'sale_enabled'=>false,'cash_transfer_review_enabled'=>$pilot&&mixedCashTransferPilotPlan($plan),'mixed_review_enabled'=>$pilot,'mixed_draft_allowed'=>$draftAllowed,'plan'=>$plan,'calendar'=>$calendar]);
     });
 }

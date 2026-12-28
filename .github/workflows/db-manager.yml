@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: titocepeda31/tito-db-manager
-          ref: c01a37ed91021c5894e52c477a807693d701548c
+          ref: 18e67fa39436c64798950ca423bf32b7f3a0a4fd
           path: qa-db-manager-package
           persist-credentials: false
       - name: Locked reviewed package dependencies

@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: c9d67b47cd90898a8460fc6da9e2ef4bd4e14d09
+SOURCE_COMMIT: 1d82df818480420f08c4d69ecf518abf378017a0
 
 
 
@@ -26,7 +26,7 @@ Originales del mismo commit:
 
 
 
-- [backend/private/sales_history.php](https://github.com/titocepeda31/tito_trazabilidad/blob/c9d67b47cd90898a8460fc6da9e2ef4bd4e14d09/backend/private/sales_history.php)
+- [backend/private/sales_history.php](https://github.com/titocepeda31/tito_trazabilidad/blob/1d82df818480420f08c4d69ecf518abf378017a0/backend/private/sales_history.php)
 
 
 

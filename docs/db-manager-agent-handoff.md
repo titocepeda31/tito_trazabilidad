@@ -1,3 +1,9 @@
+Paquete requerido por esta corrección: `88d274248bd44d95562187c7164f615c25dd8574` ([PR2](https://github.com/titocepeda31/tito-db-manager/pull/2), apilado sobre PR1). La dependencia del panel se retira del frontend; instalar backend desde el ZIP de ese commit aprobado, nunca desde el ZIP0401 anterior.
+
+> Corrección de arquitectura: autenticación técnica independiente. Este apartado sustituye referencias históricas a usuarios/empresas/roles, `db_manager_owners`, actor `tito:` y menú POS. La configuración privada usa `db_manager_principals` (actor `tech:IDENTIDAD`, `token_sha256`, `expires_at` entero y `active` booleano), validada por TechnicalAccess del paquete actualizado. No hay fallback a sesión POS. Se reutilizan únicamente conexión privada, motor y gate. Ver guía `docs/technical-auth.md` del paquete y PR de corrección. Se requiere ZIP nuevo; el ZIP0401 es anterior a esta corrección. Mantener deshabilitado hasta instalación, enrolamiento nuevo y pruebas aisladas. No se migran tablas ni se despliega con este PR.
+
+La API técnica sigue en `/ops/db`; el endpoint de estado POS y el montaje comercial se retiran. Los tokens técnicos se generan con 32bytes aleatorios, solo se persiste su SHA256, tienen caducidad y revocación privadas. El worker verifica de nuevo identidad y TOTP antes/después del backup. Rotar token no cancela aprobaciones del mismo actor: desactivar actor/factor para revocarlas. Las aprobaciones antiguas de actores POS no pasan a identidades técnicas. La trazabilidad esperada/real pendiente sigue pendiente.
+
 # Traspaso al agente que opera la API — Tito DB Manager
 
 ## Objetivo y estado recibido

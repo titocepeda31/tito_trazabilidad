@@ -218,7 +218,6 @@ $authMiddleware=static function(Request $request,RequestHandlerInterface $handle
 };
 
 $app->group('', static function(RouteCollectorProxy $group): void {
-    registerDbManagerStatusRoutes($group);
     $group->get('/me', static function(Request $request,Response $response): Response {
         return respond($response,['user'=>$request->getAttribute('currentUser')]);
     });

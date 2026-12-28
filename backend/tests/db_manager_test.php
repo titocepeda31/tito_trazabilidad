@@ -32,10 +32,6 @@ foreach($invalid as $input){
     try{dbManagerDatabaseParameters($input);throw new LogicException('Invalid database config accepted');}
     catch(RuntimeException $error){dmCheck(!str_contains($error->getMessage(),'synthetic secret')&&!str_contains($error->getMessage(),'different_fixture_host'),'Errors must not expose configuration values');}
 }
-dmCheck(dbManagerActors(['db_manager_owners'=>[['business_id'=>2,'user_id'=>11]]])===['tito:2:11'],'Explicit owner tuple');
-foreach([[],['db_manager_owners'=>[['business_id'=>'0','user_id'=>11]]],['db_manager_owners'=>[['business_id'=>1,'user_id'=>'11 OR 1']]]] as $bad){
-    try{dbManagerActors($bad);throw new LogicException('Invalid owner accepted');}catch(RuntimeException $e){if($e instanceof LogicException)throw $e;}
-}
 dmCheck(dbManagerIsOperationsPath('/tito-trazabilidad-api/ops/db/migrations'),'Operations gate exception');
 dmCheck(!dbManagerIsOperationsPath('/tito-trazabilidad-api/ops/db-other'),'Prefix confusion rejected');
 dmCheck(!dbManagerIsOperationsPath('/tito-trazabilidad-api/ops/db/../../sales'),'Dot traversal rejected');

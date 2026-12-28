@@ -2,7 +2,7 @@
 
 Traspaso para el agente con acceso al servidor/API: [conexión existente, tareas pendientes y contrato operativo](db-manager-agent-handoff.md).
 
-Paquete independiente: https://github.com/titocepeda31/tito-db-manager . Versión fijada en esta integración: `b5f2632ef7caeb474a5a808ca73c4a1500e9de8a`. El frontend importa solo el panel y CSS mediante una dependencia por SHA; el backend se instala separadamente fuera de la carpeta pública. No se copian semillas TOTP, SQL reales, respaldos ni credenciales al repositorio.
+Paquete independiente: https://github.com/titocepeda31/tito-db-manager . Versión fijada en esta integración: `0401ff218122c4d3a6ec5fcb286b3a8a5f555373`. El frontend importa solo el panel y CSS mediante una dependencia por SHA; el backend se instala separadamente fuera de la carpeta pública. No se copian semillas TOTP, SQL reales, respaldos ni credenciales al repositorio.
 
 ## Qué incorpora el PR
 
@@ -23,6 +23,9 @@ No modifica el diagnóstico de solo estructura #88 ni aplica migraciones. **Fusi
 
 ```php
 'db_manager_enabled' => false, // true solo al terminar instalación y QA
+'db_manager_environment' => 'production', // development/staging/production explícito
+'db_manager_require_totp' => true, // booleano estricto, obligatorio en producción
+'db_manager_isolated_environment' => false, // true solo en desarrollo/staging realmente aislados
 'db_manager_autoload' => '/ruta/privada/tito-db-manager/vendor/autoload.php',
 'db_manager_public_root' => '/home/ACCOUNT/public_html',
 'db_manager_installation_id' => 'IDENTIFICADOR_ESTABLE_PROPIO_MINIMO_16_CARACTERES',
@@ -45,6 +48,47 @@ La conexión del gestor se toma del array del `config.php` que ya carga la API d
 8. Comprobar en staging: propietario autorizado, terceros/cajero rechazados, archivo cargado sin ejecución, revisión/código, respaldo restaurable, ejecución de una migración sintética, caducidad/repetición/fallo parcial y recuperación controlada. Luego realizar aceptación productiva con autorización específica para cada migración.
 
 ## Límites operativos
+
+### Hosting sin Terminal y política actualizada
+
+La entrega del [PR1 del paquete](https://github.com/titocepeda31/tito-db-manager/pull/1) produce un artefacto instalable con vendor/Composer, licencias, manifest y SHA256 solo después de aprobar QA. Seguir [la guía de ZIP/File Manager/Cron del paquete](https://github.com/titocepeda31/tito-db-manager/blob/0401ff218122c4d3a6ec5fcb286b3a8a5f555373/docs/cpanel-installation.md). No usar Download source como runtime: no incluye dependencias. Verificar el commit exacto y el checksum de la ejecución confiable, extraer el ZIP interior fuera de public_html y conservar config/runtime/backups existentes.
+
+`dbManagerPackageConfig()` continúa leyendo el mismo `config()`. El adaptador admite preparación con `TITO_DB_MANAGER_SETUP` solo en CLI local, para diagnosticar/enrolar mediante Cron mientras `db_manager_enabled=false`; no habilita HTTP ni autoriza SQL. El worker no usa ese modo de setup y sigue requiriendo la habilitación normal. El PHP web y CLI deben verificarse por separado, además de PDO SQLite/MySQL, sodium, mysqldump y Cron Jobs.
+
+La política privada exige entorno explícito conocido. `db_manager_require_totp` es true por defecto; rechaza cadenas/null y false en producción. Solo development/staging realmente separados permiten false, junto con `db_manager_isolated_environment=true`. Esa declaración no crea aislamiento. Las peticiones no pueden cambiar el entorno ni el requisito. En ambos modos se conservan sesión Bearer, propietario global, hash/esquema, APPLY, respaldo, gate, auditoría y comprobación de actividad. Cambiar la política invalida la cola anterior. El ledger privado SQLite añade su huella de política; no es una migración de MySQL y no acredita ejecuciones históricas.
+
+Para hosting sin Terminal, `bin/hosting.php check`, `provision`, `enable` y `worker` se ejecutan como Cron privado con `--config=/RUTA_PRIVADA/api/private/db_manager_runtime.php`. El enrolamiento guarda URI/clave manual temporal en `api/runtime/db-manager/setup/` con permisos0600; stdout solo contiene estado/nombres. La confirmación se escribe en un archivo privado consumible, no en argv ni en chat. El helper no responde por HTTP; mantener setup Cron solo hasta confirmar y limpiar. Si no hay Cron o respaldo ejecutable, el gestor sigue deshabilitado.
+
+### Trazabilidad GitHub, índices y estructura real
+
+Este es el flujo objetivo; las flechas no significan que toda la sincronización esté implementada:
+
+```mermaid
+flowchart TD
+ A["GitHub: SQL versionado y PR"] --> B["Graphify y database-index: impacto estático"]
+ B --> C["DB Manager: metadatos reales y revisión SQL"]
+ C --> D["Autorización por entorno y respaldo"]
+ D --> E["Worker privado: ejecución"]
+ E --> F["Verificación de estructura real"]
+ F --> G["Historial del gestor y evidencia GitHub/Notion"]
+ G --> H["Comparación de estructura esperada y real"]
+```
+
+| Evidencia | Estado real de esta entrega |
+| --- | --- |
+| Nombre de archivo, SHA256 exacto, instalación opaca, huella inicial, actor, fechas, estado, última sentencia confirmada, auditoría y hash de backup | Implementados en el ledger privado; no prueba de origen Git ni de restauración por sí solos |
+| Entorno/política y aprobación TOTP o modo aislado | Configuración privada validada; huella vinculada a la aprobación y evento distintivo sin TOTP |
+| Tablas/columnas/índices/FK y detección de cambio desde la revisión | Metadatos reales y hash; revalidación antes/después de backup. No incluye lectura de filas |
+| Ruta SQL de Git, commit/PR de origen verificados por ejecución | Pendiente de contrato de procedencia. El nombre enviado por el cliente no certifica origen Git |
+| Huella posterior persistida y verificación completa esperada vs real | Pendientes. El éxito actual confirma las sentencias del job, no una comparación automática integral |
+| Generar esquema esperado en BD desechable y detectar drift detallado | Pendiente. Reutilizar diagnóstico88 para perfiles conocidos; no afirmar soporte de cualquier migración histórica |
+| Publicar evidencia sanitizada y enlazarla automáticamente con GitHub/Notion/índices | Pendiente de autorización y mecanismo; sin commits automáticos a main |
+
+Comprobar SOURCE_COMMIT de Graphify/database-index contra el código: el primero representa dependencias de código y el segundo CRUD/relaciones estáticas; ninguno prueba estructura productiva ni ejecución histórica. Una estructura coincidente puede existir sin evidencia de haber ejecutado ese SQL. Comparaciones futuras deben probar coincidencia, divergencia, contenido/hash distinto, fallo parcial, reintento bloqueado y aislamiento, sin publicar snapshots completos o datos comerciales.
+
+### Migración identificada para revisión
+
+El DB Manager no necesita un SQL de MySQL para instalarse. La migración de negocio generada en el trabajo anterior es `database/113_password_reset_tokens.sql`, [PR96](https://github.com/titocepeda31/tito_trazabilidad/pull/96), commit `a6a3bf44b86e73ac3ea263da59b0c66bdbe6cd55`, SHA256 `6461972ca43729f0369813ca51c1992014736a1a8368ccc61d5a5d3c8c8894e6`. Es para recuperación de contraseñas y depende de SQL107/correo y de las claves/tipos de users/businesses. El paquete incluye una fixture con bytes exactos y una prueba de hash/parser sin ejecución. El PR96 sigue separado: no se ha elegido ni autorizado ese SQL para producción, y su aplicación real es desconocida. Comprobar dependencias/estructura y coordinar su versión antes de proponerlo; no confundirlo con instalar el gestor.
 
 Una sola instalación/almacén de control por BD. SQLite y el lock son locales al servidor: no usar varias réplicas sin un protocolo compartido. La cuenta elegida gobierna toda esta BD; no ofrecer el gestor a administradores comunes de los negocios.
 

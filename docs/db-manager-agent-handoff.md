@@ -2,10 +2,35 @@
 
 ## Objetivo y estado recibido
 
+### Actualización del agente de API (PR172, comentarios 27/12)
+
+El agente informó despliegue de `5e890e70` en cPanel: status ahora exige inicio de sesión, existe private/db_manager.php y `db_manager_enabled` quedó false. Informó ausencia de Terminal y falta de paquete/vendor adicionales; una búsqueda por nombre no prueba ausencia de otra instalación. Es información del traspaso, no una comprobación productiva independiente de esta revisión.
+
+La nueva entrega mantiene PR172 abierto y prepara [PR1 del paquete](https://github.com/titocepeda31/tito-db-manager/pull/1): ZIP con dependencias fijadas, manifest/checksum y setup privado por Cron/File Manager, además de TOTP por entorno. El pin actualizado aparece en package.json y docs/db-manager.md. No habilitar, desplegar o aplicar SQL productivo desde esta revisión; coordinar con el agente que continúa comisiones/devoluciones para preservar su trabajo.
+
+Usar la [guía sin Terminal](https://github.com/titocepeda31/tito-db-manager/blob/0401ff218122c4d3a6ec5fcb286b3a8a5f555373/docs/cpanel-installation.md): diagnóstico privado, mismo config.php, enrolamiento en archivo temporal privado y confirmación consumible. El modo local de setup permite preparar con gestor deshabilitado; no es un bypass HTTP ni autoriza ejecutar migraciones. El worker usa la habilitación normal.
+
+`db_manager_environment` debe ser development/staging/production explícito y `db_manager_require_totp` booleano true por defecto. Producción rechaza false. Desarrollo/staging solo lo permiten si están realmente aislados y se declara `db_manager_isolated_environment=true`. Se conservan todas las demás autorizaciones y controles. Las instrucciones posteriores de TOTP se aplican cuando la política lo exige; ver la matriz actualizada de docs/db-manager.md.
+
+Flujo objetivo autorizado, con integración automática y comparación integral aún pendientes según la matriz técnica:
+
+```mermaid
+flowchart TD
+ A["GitHub: SQL versionado y PR"] --> B["Graphify y database-index: impacto estático"]
+ B --> C["DB Manager: metadatos reales y revisión SQL"]
+ C --> D["Autorización por entorno y respaldo"]
+ D --> E["Worker privado: ejecución"]
+ E --> F["Verificación de estructura real"]
+ F --> G["Historial del gestor y evidencia GitHub/Notion"]
+ G --> H["Comparación de estructura esperada y real"]
+```
+
+Se identifica SQL113 del PR96 como candidato de recuperación de contraseña, con commit/hash/dependencias y prueba estática en la guía técnica. No es requisito de instalación del gestor y su estado productivo no está verificado. Falta seleccionar/autorización de un archivo concreto antes de cualquier ejecución real. No inferir ejecución histórica por una coincidencia de esquema.
+
 Habilitar carga, revisión y ejecución autorizada de migraciones por HTTPS a la API existente, para evitar trasladar cada SQL por cPanel. Este PR deja el traspaso al agente con acceso al servidor; no ejecuta SQL, instala paquetes ni modifica configuración privada.
 
 - PR [#170](https://github.com/titocepeda31/tito_trazabilidad/pull/170) ya fusionado en `main`: `5e890e70d918724f8fe54518deafb481ca59a20f`.
-- Paquete independiente: [tito-db-manager](https://github.com/titocepeda31/tito-db-manager), versión fijada por la integración: `b5f2632ef7caeb474a5a808ca73c4a1500e9de8a`.
+- Paquete independiente: [tito-db-manager](https://github.com/titocepeda31/tito-db-manager), versión fijada por la integración: `0401ff218122c4d3a6ec5fcb286b3a8a5f555373`.
 - La implementación del PR170 (`43c236101fc0a224cd74687e9570eb87b7025eba`) aprobó sus10 workflows. El paquete tiene QA independiente de PHP, TOTP, navegador, ejecución y backup/restauración en BD desechable. Eso no acredita despliegue productivo.
 - Última observación antes de este traspaso: `GET https://maderasyferreteriasmuena.cl/tito-trazabilidad-api/health` devolvió200 y `ok=true`; `GET /admin/db-manager/status` sin sesión devolvió405. Revalidar artefacto/routing en el servidor: el405 no acredita instalación ni habilitación del gestor.
 - No se ha seleccionado ningún archivo SQL para producción, emitido TOTP de producción, configurado acceso del asistente ni ejecutado una migración real en este trabajo.

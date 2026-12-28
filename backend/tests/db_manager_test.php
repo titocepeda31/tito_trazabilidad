@@ -3,6 +3,11 @@ declare(strict_types=1);
 require __DIR__.'/../private/db_manager_gate.php';
 require __DIR__.'/../private/db_manager.php';
 function dmCheck(bool $ok,string $message):void { if(!$ok)throw new RuntimeException($message); }
+foreach(['production','staging','development'] as $environment)dmCheck(dbManagerApprovalSettings(['db_manager_environment'=>$environment])['require_totp']===true,'TOTP default');
+dmCheck(dbManagerApprovalSettings(['db_manager_environment'=>'staging','db_manager_require_totp'=>false,'db_manager_isolated_environment'=>true])['require_totp']===false,'Explicit isolated nonproduction');
+foreach([[],['db_manager_environment'=>'unknown'],['db_manager_environment'=>'production','db_manager_require_totp'=>false],['db_manager_environment'=>'staging','db_manager_require_totp'=>false],['db_manager_environment'=>'staging','db_manager_require_totp'=>'false'],['db_manager_environment'=>'staging','db_manager_require_totp'=>null],['db_manager_environment'=>'staging','db_manager_isolated_environment'=>1]] as $bad){
+    try{dbManagerApprovalSettings($bad);throw new LogicException('Unsafe policy accepted');}catch(RuntimeException){}
+}
 $dbFixture=['db_host'=>'localhost','db_port'=>3306,'db_user'=>'fixture_user','db_password'=>' synthetic secret with spaces ','db_name'=>'fixture_database'];
 $expected=['host'=>'localhost','port'=>3306,'user'=>'fixture_user','password'=>' synthetic secret with spaces ','dbname'=>'fixture_database'];
 foreach(['legacy','underscore','mixed'] as $style){

@@ -16,13 +16,13 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /inventory/movements](../procesos/inventory_reports-get-inventory-movements-11.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /products](../procesos/index-post-products-254.md)
-- [POST /products/import](../procesos/index-post-products-import-247.md)
+- [POST /products](../procesos/index-post-products-256.md)
+- [POST /products/import](../procesos/index-post-products-import-249.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-325.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-519.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-521.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 
 ## Relaciones históricas de migraciones

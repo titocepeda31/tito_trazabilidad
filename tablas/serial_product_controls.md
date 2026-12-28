@@ -21,20 +21,20 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_product_controls | R | backend/private/serials.php | 10 |
 | serial_product_controls | R | backend/private/serials.php | 134 |
 | serial_product_controls | R | backend/private/warehouses.php | 536 |
-| serial_product_controls | R | backend/public/index.php | 236 |
+| serial_product_controls | R | backend/public/index.php | 238 |
 
 ## Rutas candidatas
 
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /products](../procesos/index-get-products-230.md)
+- [GET /products](../procesos/index-get-products-232.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /serials/products](../procesos/serials-get-serials-products-130.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /products/import](../procesos/index-post-products-import-247.md)
+- [POST /products/import](../procesos/index-post-products-import-249.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-325.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /sales/discount-requests](../procesos/remote_discount_requests-post-sales-discount-requests-158.md)
@@ -42,7 +42,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-519.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-521.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 

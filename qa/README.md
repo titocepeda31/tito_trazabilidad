@@ -807,17 +807,17 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /clients](procesos/habitual_credit-post-clients-224.md) — 2 candidatos
 - [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-196.md) — 2 candidatos
 - [POST /credit/sales](procesos/habitual_credit-post-credit-sales-277.md) — 83 candidatos
-- [GET /health](procesos/index-get-health-173.md) — 0 candidatos; sin cobertura detectada
-- [GET /me](procesos/index-get-me-221.md) — 2 candidatos
-- [GET /products](procesos/index-get-products-230.md) — 20 candidatos
-- [GET /sales](procesos/index-get-sales-300.md) — 23 candidatos
-- [GET /sales/last-current](procesos/index-get-sales-last-current-293.md) — 25 candidatos
-- [POST /auth/login](procesos/index-post-auth-login-178.md) — 7 candidatos
-- [POST /auth/logout](procesos/index-post-auth-logout-224.md) — 7 candidatos
-- [POST /products](procesos/index-post-products-254.md) — 29 candidatos
-- [POST /products/import](procesos/index-post-products-import-247.md) — 27 candidatos
-- [POST /sales](procesos/index-post-sales-323.md) — 80 candidatos
-- [POST /stock/adjust](procesos/index-post-stock-adjust-519.md) — 26 candidatos
+- [GET /health](procesos/index-get-health-175.md) — 0 candidatos; sin cobertura detectada
+- [GET /me](procesos/index-get-me-223.md) — 2 candidatos
+- [GET /products](procesos/index-get-products-232.md) — 20 candidatos
+- [GET /sales](procesos/index-get-sales-302.md) — 23 candidatos
+- [GET /sales/last-current](procesos/index-get-sales-last-current-295.md) — 25 candidatos
+- [POST /auth/login](procesos/index-post-auth-login-180.md) — 7 candidatos
+- [POST /auth/logout](procesos/index-post-auth-logout-226.md) — 7 candidatos
+- [POST /products](procesos/index-post-products-256.md) — 29 candidatos
+- [POST /products/import](procesos/index-post-products-import-249.md) — 27 candidatos
+- [POST /sales](procesos/index-post-sales-325.md) — 80 candidatos
+- [POST /stock/adjust](procesos/index-post-stock-adjust-521.md) — 26 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — 28 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — 19 candidatos
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — 28 candidatos

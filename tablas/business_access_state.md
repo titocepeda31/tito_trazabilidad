@@ -9,12 +9,12 @@ Origen: migraciones versionadas (declaración o referencia).
 | business_access_state | C/U | backend/private/platform.php | 137 |
 | business_access_state | R | backend/private/platform.php | 65 |
 | business_access_state | R | backend/private/platform.php | 135 |
-| business_access_state | R | backend/public/index.php | 197 |
+| business_access_state | R | backend/public/index.php | 199 |
 
 ## Rutas candidatas
 
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
-- [POST /auth/login](../procesos/index-post-auth-login-178.md)
+- [POST /auth/login](../procesos/index-post-auth-login-180.md)
 
 ## Relaciones históricas de migraciones
 

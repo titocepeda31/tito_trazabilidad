@@ -1,6 +1,6 @@
 # POST /auth/login
 
-backend/public/index.php:178
+backend/public/index.php:180
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,9 +8,9 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| business_access_state | R | backend/public/index.php | 197 |
-| businesses | R | backend/public/index.php | 195 |
-| sessions | C | backend/public/index.php | 205 |
+| business_access_state | R | backend/public/index.php | 199 |
+| businesses | R | backend/public/index.php | 197 |
+| sessions | C | backend/public/index.php | 207 |
 
 ## Funciones llamadas (aproximación transitiva)
 

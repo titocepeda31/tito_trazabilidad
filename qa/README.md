@@ -7,11 +7,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 ## tablas
 
 - [access_role_events](tablas/access_role_events.md) — 0 candidatos; sin cobertura detectada
-- [access_role_permissions](tablas/access_role_permissions.md) — 7 candidatos
-- [access_roles](tablas/access_roles.md) — 7 candidatos
-- [access_user_branch_scopes](tablas/access_user_branch_scopes.md) — 7 candidatos
-- [access_user_branches](tablas/access_user_branches.md) — 7 candidatos
-- [access_user_roles](tablas/access_user_roles.md) — 7 candidatos
+- [access_role_permissions](tablas/access_role_permissions.md) — 6 candidatos
+- [access_roles](tablas/access_roles.md) — 6 candidatos
+- [access_user_branch_scopes](tablas/access_user_branch_scopes.md) — 6 candidatos
+- [access_user_branches](tablas/access_user_branches.md) — 6 candidatos
+- [access_user_roles](tablas/access_user_roles.md) — 6 candidatos
 - [advance_dispatch_items](tablas/advance_dispatch_items.md) — 1 candidatos
 - [advance_dispatch_units](tablas/advance_dispatch_units.md) — 0 candidatos; sin cobertura detectada
 - [advance_dispatches](tablas/advance_dispatches.md) — 12 candidatos
@@ -29,7 +29,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [bank_transfer_receipts](tablas/bank_transfer_receipts.md) — 23 candidatos
 - [bank_transfer_sale_references](tablas/bank_transfer_sale_references.md) — 14 candidatos
 - [branch_warehouses](tablas/branch_warehouses.md) — 0 candidatos; sin cobertura detectada
-- [branches](tablas/branches.md) — 16 candidatos
+- [branches](tablas/branches.md) — 15 candidatos
 - [brands](tablas/brands.md) — 0 candidatos; sin cobertura detectada
 - [business_access_events](tablas/business_access_events.md) — 0 candidatos; sin cobertura detectada
 - [business_access_state](tablas/business_access_state.md) — 7 candidatos
@@ -239,7 +239,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [backend/private/customer_returns.php](archivos/backend/private/customer_returns.php.md) — 47 candidatos
 - [backend/private/dashboard_operations.php](archivos/backend/private/dashboard_operations.php.md) — 52 candidatos
 - [backend/private/dashboard_profit.php](archivos/backend/private/dashboard_profit.php.md) — 29 candidatos
-- [backend/private/db_manager.php](archivos/backend/private/db_manager.php.md) — 9 candidatos
+- [backend/private/db_manager.php](archivos/backend/private/db_manager.php.md) — 1 candidatos
 - [backend/private/db_manager_gate.php](archivos/backend/private/db_manager_gate.php.md) — 1 candidatos
 - [backend/private/db_manager_runtime.php](archivos/backend/private/db_manager_runtime.php.md) — 1 candidatos
 - [backend/private/delegated_permissions.php](archivos/backend/private/delegated_permissions.php.md) — 29 candidatos
@@ -501,7 +501,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/CreditOperationsPanel.jsx](archivos/src/CreditOperationsPanel.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CreditUFSimulator.jsx](archivos/src/CreditUFSimulator.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CurrencyPanel.jsx](archivos/src/CurrencyPanel.jsx.md) — 0 candidatos; sin cobertura detectada
-- [src/DbManagerPanel.jsx](archivos/src/DbManagerPanel.jsx.md) — 1 candidatos
 - [src/DteAttemptReviews.jsx](archivos/src/DteAttemptReviews.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/DteCardPolicyPanel.jsx](archivos/src/DteCardPolicyPanel.jsx.md) — 1 candidatos
 - [src/DteCommercialFiles.jsx](archivos/src/DteCommercialFiles.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -772,7 +771,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /returns](procesos/customer_returns-get-returns-13.md) — 16 candidatos
 - [GET /returns/assessments](procesos/customer_returns-get-returns-assessments-23.md) — 9 candidatos
 - [GET /returns/search](procesos/customer_returns-get-returns-search-85.md) — 35 candidatos
-- [GET /admin/db-manager/status](procesos/db_manager-get-admin-db-manager-status-101.md) — 7 candidatos
 - [GET /account/staff-permissions](procesos/delegated_permissions-get-account-staff-permissions-41.md) — 10 candidatos
 - [GET /staff/events](procesos/delegated_permissions-get-staff-events-79.md) — 9 candidatos
 - [GET /staff/permissions](procesos/delegated_permissions-get-staff-permissions-47.md) — 10 candidatos
@@ -810,16 +808,16 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /clients/commercial](procesos/habitual_credit-post-clients-commercial-196.md) — 2 candidatos
 - [POST /credit/sales](procesos/habitual_credit-post-credit-sales-277.md) — 83 candidatos
 - [GET /health](procesos/index-get-health-173.md) — 0 candidatos; sin cobertura detectada
-- [GET /me](procesos/index-get-me-222.md) — 2 candidatos
-- [GET /products](procesos/index-get-products-231.md) — 20 candidatos
-- [GET /sales](procesos/index-get-sales-301.md) — 23 candidatos
-- [GET /sales/last-current](procesos/index-get-sales-last-current-294.md) — 25 candidatos
+- [GET /me](procesos/index-get-me-221.md) — 2 candidatos
+- [GET /products](procesos/index-get-products-230.md) — 20 candidatos
+- [GET /sales](procesos/index-get-sales-300.md) — 23 candidatos
+- [GET /sales/last-current](procesos/index-get-sales-last-current-293.md) — 25 candidatos
 - [POST /auth/login](procesos/index-post-auth-login-178.md) — 7 candidatos
-- [POST /auth/logout](procesos/index-post-auth-logout-225.md) — 7 candidatos
-- [POST /products](procesos/index-post-products-255.md) — 29 candidatos
-- [POST /products/import](procesos/index-post-products-import-248.md) — 27 candidatos
-- [POST /sales](procesos/index-post-sales-324.md) — 80 candidatos
-- [POST /stock/adjust](procesos/index-post-stock-adjust-520.md) — 26 candidatos
+- [POST /auth/logout](procesos/index-post-auth-logout-224.md) — 7 candidatos
+- [POST /products](procesos/index-post-products-254.md) — 29 candidatos
+- [POST /products/import](procesos/index-post-products-import-247.md) — 27 candidatos
+- [POST /sales](procesos/index-post-sales-323.md) — 80 candidatos
+- [POST /stock/adjust](procesos/index-post-stock-adjust-519.md) — 26 candidatos
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — 28 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — 19 candidatos
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — 28 candidatos
@@ -929,3 +927,4 @@ Ninguno.
 
 ## Referencias a archivos no encontrados
 
+- src/DbManagerPanel.jsx

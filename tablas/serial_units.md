@@ -90,7 +90,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
-- [POST /sales](../procesos/index-post-sales-324.md)
+- [POST /sales](../procesos/index-post-sales-323.md)
 - [POST /sales/reservations](../procesos/reservations-post-sales-reservations-88.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)

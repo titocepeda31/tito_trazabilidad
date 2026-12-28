@@ -15,7 +15,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | businesses | R | backend/private/cash_register.php | 471 |
 | businesses | R | backend/private/cash_register.php | 501 |
 | businesses | R | backend/private/cash_register.php | 602 |
-| businesses | R | backend/private/db_manager.php | 72 |
 | businesses | R | backend/private/organization.php | 43 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | businesses | R | backend/private/pilot_setup.php | 14 |
@@ -64,8 +63,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)
 - [POST /incidents](../procesos/qa_incidents-post-incidents-48.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
-- [POST /products](../procesos/index-post-products-255.md)
-- [POST /products/import](../procesos/index-post-products-import-248.md)
+- [POST /products](../procesos/index-post-products-254.md)
+- [POST /products/import](../procesos/index-post-products-import-247.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 - [POST /quotes](../procesos/quotes-post-quotes-302.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
@@ -80,7 +79,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
-- [POST /sales](../procesos/index-post-sales-324.md)
+- [POST /sales](../procesos/index-post-sales-323.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
@@ -95,7 +94,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /settings/mail](../procesos/company_mail-post-settings-mail-94.md)
 - [POST /settings/mail/enable](../procesos/company_mail-post-settings-mail-enable-126.md)
 - [POST /settings/mail/test](../procesos/company_mail-post-settings-mail-test-110.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-520.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-519.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)

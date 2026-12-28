@@ -57,7 +57,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/quotes.php | 289 |
 | credit_accounts | R | backend/private/sales_history.php | 74 |
 | credit_accounts | R | backend/private/warranties.php | 119 |
-| credit_accounts | R | backend/public/index.php | 298 |
+| credit_accounts | R | backend/public/index.php | 297 |
 | credit_accounts | U | backend/private/credit_operations.php | 363 |
 
 ## Rutas candidatas
@@ -73,7 +73,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
-- [GET /sales/last-current](../procesos/index-get-sales-last-current-294.md)
+- [GET /sales/last-current](../procesos/index-get-sales-last-current-293.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
 - [POST /credit/bank-transfers/preview](../procesos/bank_transfers-post-credit-bank-transfers-preview-208.md)
 - [POST /credit/cheques](../procesos/credit_cheques-post-credit-cheques-63.md)

@@ -7,7 +7,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | business_access_state | C/U | backend/private/platform.php | 137 |
-| business_access_state | R | backend/private/db_manager.php | 72 |
 | business_access_state | R | backend/private/platform.php | 65 |
 | business_access_state | R | backend/private/platform.php | 135 |
 | business_access_state | R | backend/public/index.php | 197 |

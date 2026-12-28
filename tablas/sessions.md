@@ -12,7 +12,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 | sessions | D | backend/private/pilot_completion.php | 32 |
 | sessions | D | backend/private/users_sales.php | 207 |
 | sessions | D | backend/private/warehouses.php | 427 |
-| sessions | D | backend/public/index.php | 227 |
+| sessions | D | backend/public/index.php | 226 |
 | sessions | R | backend/private/access_roles.php | 120 |
 | sessions | R | backend/private/platform.php | 141 |
 
@@ -20,7 +20,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
 - [POST /auth/login](../procesos/index-post-auth-login-178.md)
-- [POST /auth/logout](../procesos/index-post-auth-logout-225.md)
+- [POST /auth/logout](../procesos/index-post-auth-logout-224.md)
 
 ## Relaciones históricas de migraciones
 

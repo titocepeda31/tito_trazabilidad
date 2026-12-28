@@ -30,7 +30,6 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /access/branch-inventory](../procesos/access_roles-get-access-branch-inventory-125.md)
 - [GET /access/roles](../procesos/access_roles-get-access-roles-91.md)
-- [GET /admin/db-manager/status](../procesos/db_manager-get-admin-db-manager-status-101.md)
 - [GET /organization](../procesos/organization-get-organization-41.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
@@ -38,7 +37,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /auth/login](../procesos/index-post-auth-login-178.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /organization/branches](../procesos/organization-post-organization-branches-63.md)
-- [POST /sales](../procesos/index-post-sales-324.md)
+- [POST /sales](../procesos/index-post-sales-323.md)
 
 ## Relaciones históricas de migraciones
 

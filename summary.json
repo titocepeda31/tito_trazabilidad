@@ -3,8 +3,8 @@
   "sql_only_candidates": 23,
   "total_candidates": 188,
   "indexed_tables": 188,
-  "indexed_files": 124,
-  "routes": 202,
+  "indexed_files": 123,
+  "routes": 201,
   "foreign_key_candidates": 447,
   "trigger_candidates": 1,
   "schema_map_tables": 158,
@@ -13,11 +13,11 @@
     "catalog_cases": 147,
     "tablas": 188,
     "tablas_without_candidates": 62,
-    "archivos": 520,
+    "archivos": 519,
     "archivos_without_candidates": 181,
-    "procesos": 202,
+    "procesos": 201,
     "procesos_without_candidates": 35,
     "unlinked_cases": 0,
-    "catalog_missing_files": 0
+    "catalog_missing_files": 1
   }
 }

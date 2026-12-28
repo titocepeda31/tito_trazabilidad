@@ -16,7 +16,6 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /access/branch-inventory](../procesos/access_roles-get-access-branch-inventory-125.md)
 - [GET /access/roles](../procesos/access_roles-get-access-roles-91.md)
-- [GET /admin/db-manager/status](../procesos/db_manager-get-admin-db-manager-status-101.md)
 - [POST /auth/login](../procesos/index-post-auth-login-178.md)
 
 ## Relaciones históricas de migraciones

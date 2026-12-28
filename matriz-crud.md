@@ -207,7 +207,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | brands | R | backend/private/traceability.php | 9 |
 | business_access_events | C | backend/private/platform.php | 139 |
 | business_access_state | C/U | backend/private/platform.php | 137 |
-| business_access_state | R | backend/private/db_manager.php | 72 |
 | business_access_state | R | backend/private/platform.php | 65 |
 | business_access_state | R | backend/private/platform.php | 135 |
 | business_access_state | R | backend/public/index.php | 197 |
@@ -241,7 +240,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | businesses | R | backend/private/cash_register.php | 471 |
 | businesses | R | backend/private/cash_register.php | 501 |
 | businesses | R | backend/private/cash_register.php | 602 |
-| businesses | R | backend/private/db_manager.php | 72 |
 | businesses | R | backend/private/organization.php | 43 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | businesses | R | backend/private/pilot_setup.php | 14 |
@@ -382,7 +380,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | credit_accounts | R | backend/private/quotes.php | 289 |
 | credit_accounts | R | backend/private/sales_history.php | 74 |
 | credit_accounts | R | backend/private/warranties.php | 119 |
-| credit_accounts | R | backend/public/index.php | 298 |
+| credit_accounts | R | backend/public/index.php | 297 |
 | credit_accounts | U | backend/private/credit_operations.php | 363 |
 | credit_adjustment_items | C | backend/private/credit_operations.php | 105 |
 | credit_adjustment_items | R | backend/private/credit_operations.php | 71 |
@@ -939,7 +937,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | habitual_clients | R | backend/private/service_cases.php | 283 |
 | habitual_clients | R | backend/private/traceability.php | 76 |
 | habitual_clients | R | backend/private/warranties.php | 107 |
-| habitual_clients | R | backend/public/index.php | 429 |
+| habitual_clients | R | backend/public/index.php | 428 |
 | habitual_clients | U | backend/private/habitual_credit.php | 207 |
 | habitual_clients | U | backend/private/habitual_credit.php | 244 |
 | manufacturers | R | backend/private/advance_warranties.php | 63 |
@@ -1055,7 +1053,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | product_tax_versions | R | backend/private/dte_tax.php | 129 |
 | products | C | backend/private/import_products.php | 146 |
 | products | C | backend/private/receipts.php | 225 |
-| products | C | backend/public/index.php | 281 |
+| products | C | backend/public/index.php | 280 |
 | products | R | backend/private/access_roles.php | 135 |
 | products | R | backend/private/advance_dispatches.php | 105 |
 | products | R | backend/private/advance_reservations.php | 107 |
@@ -1164,9 +1162,9 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | products | R | backend/private/warehouses.php | 623 |
 | products | R | backend/private/warranties.php | 135 |
 | products | R | backend/private/warranties.php | 147 |
-| products | R | backend/public/index.php | 237 |
-| products | R | backend/public/index.php | 442 |
-| products | R | backend/public/index.php | 528 |
+| products | R | backend/public/index.php | 236 |
+| products | R | backend/public/index.php | 441 |
+| products | R | backend/public/index.php | 527 |
 | products | U | backend/private/advance_reversals.php | 237 |
 | products | U | backend/private/catalog_maintenance.php | 44 |
 | products | U | backend/private/import_products.php | 149 |
@@ -1174,7 +1172,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | products | U | backend/private/product_families.php | 73 |
 | products | U | backend/private/receipts.php | 226 |
 | products | U | backend/private/warehouses.php | 218 |
-| products | U | backend/public/index.php | 538 |
+| products | U | backend/public/index.php | 537 |
 | qa_incident_events | C | backend/private/qa_incidents.php | 66 |
 | qa_incident_events | R | backend/private/qa_incidents.php | 46 |
 | qa_incident_events | R | backend/private/qa_incidents.php | 63 |
@@ -1364,7 +1362,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_discount_approvals | U | backend/private/discount_approvals.php | 80 |
 | sale_items | C | backend/private/habitual_credit.php | 396 |
 | sale_items | C | backend/private/quotes.php | 785 |
-| sale_items | C | backend/public/index.php | 443 |
+| sale_items | C | backend/public/index.php | 442 |
 | sale_items | R | backend/private/advance_commercial_execution.php | 123 |
 | sale_items | R | backend/private/advance_dispatches.php | 105 |
 | sale_items | R | backend/private/advance_dispatches.php | 110 |
@@ -1419,7 +1417,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_point_snapshots | R | backend/private/sales_points.php | 40 |
 | sale_point_snapshots | R | backend/private/traceability.php | 69 |
 | sale_point_snapshots | R | backend/private/users_sales.php | 218 |
-| sale_point_snapshots | R | backend/public/index.php | 319 |
+| sale_point_snapshots | R | backend/public/index.php | 318 |
 | sale_refund_lines | C | backend/private/mixed_refunds.php | 53 |
 | sale_refund_lines | R | backend/private/advance_refund_qa.php | 69 |
 | sale_refund_lines | R | backend/private/bank_reconciliation.php | 47 |
@@ -1445,7 +1443,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_warranty_coverages | U | backend/private/warranties.php | 209 |
 | sales | C | backend/private/habitual_credit.php | 383 |
 | sales | C | backend/private/quotes.php | 777 |
-| sales | C | backend/public/index.php | 434 |
+| sales | C | backend/public/index.php | 433 |
 | sales | R | backend/private/advance_commercial_execution.php | 144 |
 | sales | R | backend/private/advance_dispatches.php | 93 |
 | sales | R | backend/private/advance_dispatches.php | 278 |
@@ -1558,16 +1556,16 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sales | R | backend/private/warranties.php | 107 |
 | sales | R | backend/private/warranties.php | 119 |
 | sales | R | backend/private/warranties.php | 171 |
-| sales | R | backend/public/index.php | 298 |
-| sales | R | backend/public/index.php | 319 |
-| sales | R | backend/public/index.php | 392 |
-| sales | R | backend/public/index.php | 513 |
+| sales | R | backend/public/index.php | 297 |
+| sales | R | backend/public/index.php | 318 |
+| sales | R | backend/public/index.php | 391 |
+| sales | R | backend/public/index.php | 512 |
 | sales | U | backend/private/catalog_maintenance.php | 116 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 295 |
 | sales | U | backend/private/habitual_credit.php | 386 |
 | sales | U | backend/private/quotes.php | 801 |
-| sales | U | backend/public/index.php | 499 |
+| sales | U | backend/public/index.php | 498 |
 | sales_point_events | C | backend/private/sales_points.php | 13 |
 | sales_point_terminals | C/U | backend/private/sales_points.php | 86 |
 | sales_point_terminals | D | backend/private/sales_points.php | 87 |
@@ -1610,7 +1608,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_product_controls | R | backend/private/serials.php | 10 |
 | serial_product_controls | R | backend/private/serials.php | 134 |
 | serial_product_controls | R | backend/private/warehouses.php | 536 |
-| serial_product_controls | R | backend/public/index.php | 237 |
+| serial_product_controls | R | backend/public/index.php | 236 |
 | serial_reservation_items | C | backend/private/advance_reservations.php | 49 |
 | serial_reservation_items | C | backend/private/quotes.php | 516 |
 | serial_reservation_items | C | backend/private/reservations.php | 110 |
@@ -1686,7 +1684,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_sale_snapshots | C | backend/private/advance_dispatches.php | 156 |
 | serial_sale_snapshots | C | backend/private/habitual_credit.php | 391 |
 | serial_sale_snapshots | C | backend/private/quotes.php | 780 |
-| serial_sale_snapshots | C | backend/public/index.php | 438 |
+| serial_sale_snapshots | C | backend/public/index.php | 437 |
 | serial_sale_snapshots | R | backend/private/advance_dispatches.php | 151 |
 | serial_sale_snapshots | R | backend/private/customer_returns.php | 94 |
 | serial_sale_snapshots | R | backend/private/customer_returns.php | 103 |
@@ -1699,7 +1697,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_sale_snapshots | R | backend/private/traceability.php | 69 |
 | serial_sale_snapshots | R | backend/private/users_sales.php | 218 |
 | serial_sale_snapshots | R | backend/private/warranties.php | 119 |
-| serial_sale_snapshots | R | backend/public/index.php | 392 |
+| serial_sale_snapshots | R | backend/public/index.php | 391 |
 | serial_sale_units | C | backend/private/serials.php | 67 |
 | serial_sale_units | R | backend/private/advance_reversals.php | 150 |
 | serial_sale_units | R | backend/private/advance_warranties.php | 88 |
@@ -1829,7 +1827,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sessions | D | backend/private/pilot_completion.php | 32 |
 | sessions | D | backend/private/users_sales.php | 207 |
 | sessions | D | backend/private/warehouses.php | 427 |
-| sessions | D | backend/public/index.php | 227 |
+| sessions | D | backend/public/index.php | 226 |
 | sessions | R | backend/private/access_roles.php | 120 |
 | sessions | R | backend/private/platform.php | 141 |
 | stock_movements | C | backend/private/bootstrap.php | 65 |
@@ -1885,7 +1883,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | users | R | backend/private/dashboard_operations.php | 30 |
 | users | R | backend/private/dashboard_operations.php | 33 |
 | users | R | backend/private/dashboard_operations.php | 37 |
-| users | R | backend/private/db_manager.php | 72 |
 | users | R | backend/private/delegated_permissions.php | 13 |
 | users | R | backend/private/delegated_permissions.php | 31 |
 | users | R | backend/private/delegated_permissions.php | 49 |
@@ -1953,7 +1950,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
 | users | R | backend/private/warranties.php | 163 |
-| users | R | backend/public/index.php | 319 |
+| users | R | backend/public/index.php | 318 |
 | users | U | backend/private/pilot_completion.php | 29 |
 | users | U | backend/private/users_sales.php | 203 |
 | users | U | backend/private/warehouses.php | 424 |
@@ -2065,7 +2062,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | warehouses | R | backend/private/warehouses.php | 572 |
 | warehouses | R | backend/private/warehouses.php | 577 |
 | warehouses | R | backend/private/warehouses.php | 617 |
-| warehouses | R | backend/public/index.php | 319 |
+| warehouses | R | backend/public/index.php | 318 |
 | warehouses | U | backend/private/warehouses.php | 509 |
 | warehouses | U | backend/private/warehouses.php | 529 |
 | warranty_coverage_events | C | backend/private/warranties.php | 127 |

@@ -179,7 +179,7 @@ P1: Períodos Chile y aislamiento
 
 ## DBM-INTEGRATION — Gestor privado de migraciones
 
-P0: Deshabilitado por defecto; propietarios explícitos; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sesiones/roles verificados y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores; entorno explícito y booleanos estrictos, TOTP obligatorio en producción, omisión solo en no-producción aislada y setup exclusivamente CLI
+P0: Deshabilitado por defecto; identidades técnicas independientes con hash, vencimiento y revocación; rechazo de tokens POS; sin menú comercial; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sin consultas de usuarios/empresas POS y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores; entorno explícito y booleanos estrictos, TOTP obligatorio en producción, omisión solo en no-producción aislada y setup exclusivamente CLI
 
 ## DEV-01 — Devoluciones y NC
 

@@ -56,3 +56,19 @@ mixedCheck(mixedCashTransferPilotPlan($cashBank),'Contado efectivo/transferencia
 mixedCheck(!mixedCashTransferPilotPlan($preview),'Excluir financiación o tarjeta');
 mixedCheck(!mixedCashTransferPilotPlan(mixedPaymentPlan([['method'=>'efectivo','amount_clp'=>30],['method'=>'transferencia','amount_clp'=>70]],100,0,true)),'Referencia requerida');
 putenv('TITO_MIXED_CASH_TRANSFER_QA_901=0');mixedCheck(!mixedCashTransferPilotEnabled(901),'Desactivación');putenv('TITO_MIXED_CASH_TRANSFER_QA_901');
+
+
+// An eligible combination may be reviewed before collection, but must not be confirmed.
+putenv('TITO_MIXED_CASH_TRANSFER_QA_901=1');putenv('TITO_MIXED_CASH_CARD_QA_901=1');
+foreach(['transferencia','debito','tarjeta_credito'] as $method){
+    $rows=[['method'=>'efectivo','amount_clp'=>30],['method'=>$method,'amount_clp'=>70]];
+    $draft=mixedPaymentPlan($rows,100,0,true);
+    mixedCheck(mixedPaymentPilotAllowed(901,$draft,true),'Borrador sin referencia: '.$method);
+    mixedCheck(!mixedPaymentPilotAllowed(901,$draft),'Confirmación requiere referencia: '.$method);
+    mixedCheck(!mixedPaymentPilotAllowed(902,$draft,true),'Empresa no habilitada');
+    mixedReject(fn()=>mixedPaymentConfirmPlan($draft,100));
+    $rows[1]['reference']='QA-123';
+    mixedCheck(mixedPaymentPilotAllowed(901,mixedPaymentPlan($rows,100)),'Cobro con referencia');
+}
+mixedCheck(!mixedPaymentPilotAllowed(901,mixedPaymentPlan([['method'=>'efectivo','amount_clp'=>30],['method'=>'debito','amount_clp'=>70]],120,20,true),true),'Financiación no habilitada');
+putenv('TITO_MIXED_CASH_TRANSFER_QA_901');putenv('TITO_MIXED_CASH_CARD_QA_901');

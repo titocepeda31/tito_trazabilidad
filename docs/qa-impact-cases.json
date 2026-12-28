@@ -2542,7 +2542,7 @@
     {
       "id": "RT011-UI-RELEASE",
       "group": "Pagos mixtos",
-      "expected": "Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión",
+      "expected": "Empresa cerrada no pasa a confirmación; borrador/PDF antes de cobrar sin referencia; referencia obligatoria al confirmar; edición/carrito y respuesta tardía invalidan revisión",
       "routes": [
         "/sales/mixed-payment-preview"
       ],
@@ -2551,7 +2551,13 @@
       ],
       "files": [
         "src/MixedPaymentPreview.jsx",
-        "tests/mixedRelease.browser.mjs"
+        "src/SaleDraftReview.jsx",
+        "src/mixedPayments.js",
+        "src/QuoteConversionPanel.jsx",
+        "tests/mixedRelease.browser.mjs",
+        "tests/quoteSellerFlow.test.mjs",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php"
       ],
       "priority": "P0",
       "module_files": [

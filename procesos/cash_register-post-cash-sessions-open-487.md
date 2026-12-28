@@ -1,6 +1,6 @@
-# POST /cash/fund-discrepancies
+# POST /cash/sessions/open
 
-backend/private/cash_register.php:424
+backend/private/cash_register.php:487
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,11 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| businesses | R | backend/private/cash_register.php | 437 |
-| cash_drawers | R | backend/private/cash_register.php | 445 |
-| cash_fund_discrepancies | C | backend/private/cash_register.php | 452 |
-| cash_fund_discrepancies | R | backend/private/cash_register.php | 438 |
-| cash_sessions | R | backend/private/cash_register.php | 449 |
+| businesses | R | backend/private/cash_register.php | 501 |
+| cash_drawers | R | backend/private/cash_register.php | 505 |
+| cash_sessions | C | backend/private/cash_register.php | 519 |
+| cash_sessions | R | backend/private/cash_register.php | 509 |
 
 ## Funciones llamadas (aproximación transitiva)
 
@@ -22,8 +21,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | cash_drawers | R | backend/private/warehouses.php | 127 |
 | cash_fund_discrepancies | R | backend/private/cash_register.php | 231 |
 | cash_sessions | R | backend/private/warehouses.php | 123 |
-| onesignal_push_subscriptions | R | backend/private/cash_register.php | 236 |
-| users | R | backend/private/cash_register.php | 236 |
 | users | R | backend/private/warehouses.php | 118 |
 | warehouses | R | backend/private/warehouses.php | 127 |
 | warehouses | R | backend/private/warehouses.php | 137 |

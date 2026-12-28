@@ -23,12 +23,12 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /credit/bank-transfers](procesos/bank_transfers-post-credit-bank-transfers-234.md) — backend/private/bank_transfers.php:234
 - [GET /cash/current](procesos/cash_register-get-cash-current-242.md) — backend/private/cash_register.php:242
 - [GET /cash/history](procesos/cash_register-get-cash-history-258.md) — backend/private/cash_register.php:258
-- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-282.md) — backend/private/cash_register.php:282
-- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-298.md) — backend/private/cash_register.php:298
-- [GET /cash/fund-discrepancies](procesos/cash_register-get-cash-fund-discrepancies-415.md) — backend/private/cash_register.php:415
-- [POST /cash/fund-discrepancies](procesos/cash_register-post-cash-fund-discrepancies-424.md) — backend/private/cash_register.php:424
-- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-484.md) — backend/private/cash_register.php:484
-- [POST /cash/policy](procesos/cash_register-post-cash-policy-593.md) — backend/private/cash_register.php:593
+- [GET /cash/drawers](procesos/cash_register-get-cash-drawers-285.md) — backend/private/cash_register.php:285
+- [POST /cash/drawers](procesos/cash_register-post-cash-drawers-301.md) — backend/private/cash_register.php:301
+- [GET /cash/fund-discrepancies](procesos/cash_register-get-cash-fund-discrepancies-418.md) — backend/private/cash_register.php:418
+- [POST /cash/fund-discrepancies](procesos/cash_register-post-cash-fund-discrepancies-427.md) — backend/private/cash_register.php:427
+- [POST /cash/sessions/open](procesos/cash_register-post-cash-sessions-open-487.md) — backend/private/cash_register.php:487
+- [POST /cash/policy](procesos/cash_register-post-cash-policy-596.md) — backend/private/cash_register.php:596
 - [POST /clients/import/preview](procesos/client_import-post-clients-import-preview-41.md) — backend/private/client_import.php:41
 - [GET /clients/import/batches](procesos/client_import-get-clients-import-batches-48.md) — backend/private/client_import.php:48
 - [POST /clients/import](procesos/client_import-post-clients-import-53.md) — backend/private/client_import.php:53
@@ -206,8 +206,8 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [POST /products](procesos/index-post-products-255.md) — backend/public/index.php:255
 - [GET /sales/last-current](procesos/index-get-sales-last-current-294.md) — backend/public/index.php:294
 - [GET /sales](procesos/index-get-sales-301.md) — backend/public/index.php:301
-- [POST /sales](procesos/index-post-sales-323.md) — backend/public/index.php:323
-- [POST /stock/adjust](procesos/index-post-stock-adjust-519.md) — backend/public/index.php:519
+- [POST /sales](procesos/index-post-sales-324.md) — backend/public/index.php:324
+- [POST /stock/adjust](procesos/index-post-stock-adjust-520.md) — backend/public/index.php:520
 
 ## Tablas
 

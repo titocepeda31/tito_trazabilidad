@@ -40,4 +40,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: bank_transfer_allocations; tabla candidata: credit_accounts; tabla candidata: credit_initial_payment_lines; tabla candidata: credit_payments; tabla candidata: sales; tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

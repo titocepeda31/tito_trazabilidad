@@ -73,6 +73,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
 | GAR-03 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
 | GAR-04 | P1 | Garantías | tabla candidata: sale_warranty_coverages |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: bank_transfer_allocations; tabla candidata: cash_movements; tabla candidata: cash_sessions; tabla candidata: credit_accounts; tabla candidata: credit_cheque_collections; tabla candidata: credit_initial_payment_lines; tabla candidata: credit_payments; tabla candidata: sale_payment_lines; tabla candidata: sales; tabla candidata: users; tabla candidata: warehouses |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-002 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |

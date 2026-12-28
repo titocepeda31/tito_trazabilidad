@@ -14,3 +14,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: sale_refund_lines |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: sale_refund_lines |
 | DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns; tabla candidata: sale_refund_lines |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: sale_payment_lines |

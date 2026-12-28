@@ -13,6 +13,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/bank_reconciliation.php | 51 |
 | credit_accounts | R | backend/private/bank_transfers.php | 108 |
 | credit_accounts | R | backend/private/bank_transfers.php | 184 |
+| credit_accounts | R | backend/private/cash_register.php | 280 |
 | credit_accounts | R | backend/private/catalog_maintenance.php | 90 |
 | credit_accounts | R | backend/private/credit_operations.php | 61 |
 | credit_accounts | R | backend/private/credit_operations.php | 71 |
@@ -54,7 +55,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_accounts | R | backend/private/monthly_collections.php | 87 |
 | credit_accounts | R | backend/private/monthly_collections.php | 116 |
 | credit_accounts | R | backend/private/quotes.php | 289 |
-| credit_accounts | R | backend/private/sales_history.php | 24 |
+| credit_accounts | R | backend/private/sales_history.php | 74 |
 | credit_accounts | R | backend/private/warranties.php | 119 |
 | credit_accounts | R | backend/public/index.php | 298 |
 | credit_accounts | U | backend/private/credit_operations.php | 363 |

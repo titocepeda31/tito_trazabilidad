@@ -11,8 +11,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/access_roles.php | 133 |
 | warehouses | R | backend/private/advance_reversals.php | 132 |
 | warehouses | R | backend/private/cash_register.php | 264 |
-| warehouses | R | backend/private/cash_register.php | 312 |
-| warehouses | R | backend/private/cash_register.php | 319 |
+| warehouses | R | backend/private/cash_register.php | 315 |
+| warehouses | R | backend/private/cash_register.php | 322 |
 | warehouses | R | backend/private/dashboard_operations.php | 33 |
 | warehouses | R | backend/private/dte_dispatch_guides.php | 40 |
 | warehouses | R | backend/private/habitual_credit.php | 166 |
@@ -35,6 +35,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/product_labels.php | 27 |
 | warehouses | R | backend/private/quotes.php | 280 |
 | warehouses | R | backend/private/receipts.php | 179 |
+| warehouses | R | backend/private/sales_history.php | 59 |
 | warehouses | R | backend/private/sales_points.php | 42 |
 | warehouses | R | backend/private/sales_points.php | 78 |
 | warehouses | R | backend/private/serial_opening.php | 10 |
@@ -76,7 +77,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | R | backend/private/warehouses.php | 572 |
 | warehouses | R | backend/private/warehouses.php | 577 |
 | warehouses | R | backend/private/warehouses.php | 617 |
-| warehouses | R | backend/public/index.php | 318 |
+| warehouses | R | backend/public/index.php | 319 |
 | warehouses | U | backend/private/warehouses.php | 509 |
 | warehouses | U | backend/private/warehouses.php | 529 |
 
@@ -108,14 +109,14 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouses/locations](../procesos/warehouses-get-warehouses-locations-435.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-301.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-427.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-487.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /products/import](../procesos/index-post-products-import-248.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
@@ -124,7 +125,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-519.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-520.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)

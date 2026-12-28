@@ -7,14 +7,14 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | businesses | C | backend/private/platform.php | 84 |
-| businesses | R | backend/private/cash_register.php | 318 |
-| businesses | R | backend/private/cash_register.php | 360 |
-| businesses | R | backend/private/cash_register.php | 379 |
-| businesses | R | backend/private/cash_register.php | 402 |
-| businesses | R | backend/private/cash_register.php | 437 |
-| businesses | R | backend/private/cash_register.php | 468 |
-| businesses | R | backend/private/cash_register.php | 498 |
-| businesses | R | backend/private/cash_register.php | 599 |
+| businesses | R | backend/private/cash_register.php | 321 |
+| businesses | R | backend/private/cash_register.php | 363 |
+| businesses | R | backend/private/cash_register.php | 382 |
+| businesses | R | backend/private/cash_register.php | 405 |
+| businesses | R | backend/private/cash_register.php | 440 |
+| businesses | R | backend/private/cash_register.php | 471 |
+| businesses | R | backend/private/cash_register.php | 501 |
+| businesses | R | backend/private/cash_register.php | 602 |
 | businesses | R | backend/private/db_manager.php | 72 |
 | businesses | R | backend/private/organization.php | 43 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
@@ -40,10 +40,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)
 - [POST /auth/login](../procesos/index-post-auth-login-178.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-301.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-427.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-596.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-487.md)
 - [POST /clients/import](../procesos/client_import-post-clients-import-53.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
@@ -80,7 +80,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/commercial-preview](../procesos/direct_commercial_sales-post-sales-commercial-preview-101.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
@@ -95,7 +95,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /settings/mail](../procesos/company_mail-post-settings-mail-94.md)
 - [POST /settings/mail/enable](../procesos/company_mail-post-settings-mail-enable-126.md)
 - [POST /settings/mail/test](../procesos/company_mail-post-settings-mail-test-110.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-519.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-520.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 - [POST /warehouse-transfers](../procesos/warehouses-post-warehouse-transfers-588.md)
 - [POST /warehouses](../procesos/warehouses-post-warehouses-448.md)

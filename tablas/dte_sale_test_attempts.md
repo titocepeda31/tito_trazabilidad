@@ -23,7 +23,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 128 |
 | dte_sale_test_attempts | R | backend/private/dte_sale_test.php | 194 |
 | dte_sale_test_attempts | R | backend/private/inventory_reports.php | 78 |
-| dte_sale_test_attempts | R | backend/private/sales_history.php | 30 |
+| dte_sale_test_attempts | R | backend/private/sales_history.php | 80 |
 | dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 179 |
 | dte_sale_test_attempts | U | backend/private/dte_sale_test.php | 241 |
 

@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers |
 | SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: warehouses |

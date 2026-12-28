@@ -14,3 +14,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-02 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-03 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | ruta matriz QA; tabla candidata: bank_transfer_allocations; tabla candidata: bank_transfer_receipts; tabla candidata: credit_payments |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: bank_transfer_allocations; tabla candidata: credit_payments |

@@ -51,4 +51,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | tabla candidata: service_cases |
 | GAR-03 | P1 | Garantías | tabla candidata: service_cases |
 | GAR-04 | P1 | Garantías | tabla candidata: service_cases |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: sales; tabla candidata: warehouses |
 | DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

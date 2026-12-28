@@ -23,4 +23,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-03 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
 | RT014-04 | P0 | Transferencias múltiples | tabla candidata: credit_payments |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: credit_accounts |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: credit_accounts; tabla candidata: credit_initial_payment_lines; tabla candidata: credit_payments; tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

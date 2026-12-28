@@ -19,10 +19,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /products](../procesos/index-post-products-255.md)
 - [POST /products/import](../procesos/index-post-products-import-248.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /service/free-exchanges](../procesos/service_cases-post-service-free-exchanges-177.md)
-- [POST /stock/adjust](../procesos/index-post-stock-adjust-519.md)
+- [POST /stock/adjust](../procesos/index-post-stock-adjust-520.md)
 - [POST /stock/adjust-by-location](../procesos/pilot_completion-post-stock-adjust-by-location-49.md)
 
 ## Relaciones históricas de migraciones

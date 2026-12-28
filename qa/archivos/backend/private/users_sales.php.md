@@ -50,4 +50,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
 | DASH-04 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
 | DASH-05 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units |
+| SALE-174 | P1 | Ventas y cuadratura | módulo PROJECT_MAP (orientativo); tabla candidata: sales; tabla candidata: users; tabla candidata: warehouses |
 | USR-NAME-136 | P1 | Usuarios e identidad | módulo PROJECT_MAP (orientativo); ruta candidata: GET /users; ruta candidata: POST /users; tabla candidata: access_user_roles; tabla candidata: sessions; tabla candidata: users |

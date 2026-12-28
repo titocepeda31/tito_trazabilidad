@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sale_items | C | backend/private/habitual_credit.php | 396 |
 | sale_items | C | backend/private/quotes.php | 785 |
-| sale_items | C | backend/public/index.php | 442 |
+| sale_items | C | backend/public/index.php | 443 |
 | sale_items | R | backend/private/advance_commercial_execution.php | 123 |
 | sale_items | R | backend/private/advance_dispatches.php | 105 |
 | sale_items | R | backend/private/advance_dispatches.php | 110 |
@@ -39,7 +39,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/inventory_reports.php | 91 |
 | sale_items | R | backend/private/management_dashboard.php | 114 |
 | sale_items | R | backend/private/product_families.php | 19 |
-| sale_items | R | backend/private/sales_history.php | 24 |
+| sale_items | R | backend/private/sales_history.php | 74 |
 | sale_items | R | backend/private/serial_opening.php | 13 |
 | sale_items | R | backend/private/serials.php | 146 |
 | sale_items | R | backend/private/users_sales.php | 223 |
@@ -55,7 +55,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)
 - [POST /serials/opening/preview](../procesos/serial_opening-post-serials-opening-preview-25.md)
 

@@ -32,6 +32,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-02 | P1 | Catálogo | módulo PROJECT_MAP (orientativo) |
 | CAT-03 | P1 | Catálogo | módulo PROJECT_MAP (orientativo) |
 | CAT-04 | P1 | Catálogo | módulo PROJECT_MAP (orientativo) |
+| SALE-174 | P1 | Ventas y cuadratura | módulo PROJECT_MAP (orientativo) |
 | USR-NAME-136 | P1 | Usuarios e identidad | módulo PROJECT_MAP (orientativo) |
 | OPS-UI-134 | UI | Auditoría visual operativa | módulo PROJECT_MAP (orientativo) |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA |

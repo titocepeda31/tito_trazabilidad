@@ -14,10 +14,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/access_roles.php | 171 |
 | users | R | backend/private/cash_register.php | 236 |
 | users | R | backend/private/cash_register.php | 264 |
-| users | R | backend/private/cash_register.php | 314 |
-| users | R | backend/private/cash_register.php | 408 |
-| users | R | backend/private/cash_register.php | 420 |
-| users | R | backend/private/cash_register.php | 602 |
+| users | R | backend/private/cash_register.php | 278 |
+| users | R | backend/private/cash_register.php | 317 |
+| users | R | backend/private/cash_register.php | 411 |
+| users | R | backend/private/cash_register.php | 423 |
+| users | R | backend/private/cash_register.php | 605 |
 | users | R | backend/private/client_import.php | 51 |
 | users | R | backend/private/commission_monthly_report.php | 39 |
 | users | R | backend/private/credit_approvals.php | 30 |
@@ -79,6 +80,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/return_authorizations.php | 20 |
 | users | R | backend/private/return_authorizations.php | 25 |
 | users | R | backend/private/return_authorizations.php | 71 |
+| users | R | backend/private/sales_history.php | 54 |
+| users | R | backend/private/sales_history.php | 61 |
 | users | R | backend/private/service_cases.php | 125 |
 | users | R | backend/private/service_cases.php | 284 |
 | users | R | backend/private/traceability.php | 44 |
@@ -98,7 +101,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
 | users | R | backend/private/warranties.php | 163 |
-| users | R | backend/public/index.php | 318 |
+| users | R | backend/public/index.php | 319 |
 | users | U | backend/private/pilot_completion.php | 29 |
 | users | U | backend/private/users_sales.php | 203 |
 | users | U | backend/private/warehouses.php | 424 |
@@ -110,7 +113,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /account/staff-permissions](../procesos/delegated_permissions-get-account-staff-permissions-41.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
-- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-415.md)
+- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-418.md)
 - [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
 - [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
@@ -148,17 +151,17 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouse-adjustments](../procesos/pilot_completion-get-warehouse-adjustments-42.md)
 - [GET /warehouse-transfers](../procesos/warehouses-get-warehouse-transfers-570.md)
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-298.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-424.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-593.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-484.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-301.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-427.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-596.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-487.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)

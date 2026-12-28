@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sales | C | backend/private/habitual_credit.php | 383 |
 | sales | C | backend/private/quotes.php | 777 |
-| sales | C | backend/public/index.php | 433 |
+| sales | C | backend/public/index.php | 434 |
 | sales | R | backend/private/advance_commercial_execution.php | 144 |
 | sales | R | backend/private/advance_dispatches.php | 93 |
 | sales | R | backend/private/advance_dispatches.php | 278 |
@@ -101,6 +101,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/remote_discount_requests.php | 268 |
 | sales | R | backend/private/return_authorizations.php | 88 |
 | sales | R | backend/private/sales_history.php | 14 |
+| sales | R | backend/private/sales_history.php | 59 |
+| sales | R | backend/private/sales_history.php | 61 |
 | sales | R | backend/private/serial_opening.php | 13 |
 | sales | R | backend/private/serials.php | 146 |
 | sales | R | backend/private/service_cases.php | 20 |
@@ -120,15 +122,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/warranties.php | 119 |
 | sales | R | backend/private/warranties.php | 171 |
 | sales | R | backend/public/index.php | 298 |
-| sales | R | backend/public/index.php | 318 |
-| sales | R | backend/public/index.php | 391 |
-| sales | R | backend/public/index.php | 512 |
+| sales | R | backend/public/index.php | 319 |
+| sales | R | backend/public/index.php | 392 |
+| sales | R | backend/public/index.php | 513 |
 | sales | U | backend/private/catalog_maintenance.php | 116 |
 | sales | U | backend/private/credit_operations.php | 367 |
 | sales | U | backend/private/customer_returns.php | 295 |
 | sales | U | backend/private/habitual_credit.php | 386 |
 | sales | U | backend/private/quotes.php | 801 |
-| sales | U | backend/public/index.php | 498 |
+| sales | U | backend/public/index.php | 499 |
 
 ## Rutas candidatas
 
@@ -156,7 +158,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /reports/bank-reconciliation/card-settlement](../procesos/bank_card_settlements-post-reports-bank-reconciliation-card-settlement-34.md)
 - [POST /reports/bank-reconciliation/match](../procesos/bank_reconciliation-post-reports-bank-reconciliation-match-135.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
 - [POST /serials/opening](../procesos/serial_opening-post-serials-opening-34.md)

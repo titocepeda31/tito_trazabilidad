@@ -15,4 +15,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | RT014-01 | P0 | Transferencias múltiples | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
 | SALE-121 | P0 | Ventas e historial diario | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
 | DASH-05 | P1 | Dashboard | módulo PROJECT_MAP (orientativo); ruta candidata: GET /reports/financial-movements |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

@@ -53,7 +53,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
 - [POST /quotes](../procesos/quotes-post-quotes-302.md)
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 
 ## Relaciones históricas de migraciones
 

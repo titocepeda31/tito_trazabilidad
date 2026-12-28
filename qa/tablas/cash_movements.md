@@ -20,3 +20,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | ruta candidata: POST /sales; tabla matriz QA |
 | POS-05 | P0 | Ventas POS | ruta candidata: POST /sales; tabla matriz QA |
 | RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla matriz QA |
+| SALE-174 | P1 | Ventas y cuadratura | tabla matriz QA |

@@ -18,7 +18,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 
 ## Relaciones históricas de migraciones
 

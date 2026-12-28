@@ -25,5 +25,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-04 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-05 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /credit/alerts |

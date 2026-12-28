@@ -16,4 +16,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | COM-COST-117 | P1 | Recepciones y costos | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: receipt_cost_snapshots |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

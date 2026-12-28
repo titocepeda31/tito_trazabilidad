@@ -8,10 +8,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sale_point_snapshots | R | backend/public/index.php | 318 |
-| sales | R | backend/public/index.php | 318 |
-| users | R | backend/public/index.php | 318 |
-| warehouses | R | backend/public/index.php | 318 |
+| sale_point_snapshots | R | backend/public/index.php | 319 |
+| sales | R | backend/public/index.php | 319 |
+| users | R | backend/public/index.php | 319 |
+| warehouses | R | backend/public/index.php | 319 |
 
 ## Funciones llamadas (aproximación transitiva)
 

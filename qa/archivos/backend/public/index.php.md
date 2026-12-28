@@ -46,5 +46,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
 | DASH-04 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
 | DASH-05 | P1 | Dashboard | tabla candidata: sale_items; tabla candidata: sales |
+| SALE-174 | P1 | Ventas y cuadratura | módulo PROJECT_MAP (orientativo); ruta candidata: GET /sales; tabla candidata: credit_accounts; tabla candidata: sales; tabla candidata: users; tabla candidata: warehouses |
 | USR-NAME-136 | P1 | Usuarios e identidad | módulo PROJECT_MAP (orientativo); ruta candidata: GET /me; ruta candidata: POST /auth/login; tabla candidata: sessions; tabla candidata: users |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /me; ruta candidata: GET /products; ruta candidata: POST /products |

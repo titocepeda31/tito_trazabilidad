@@ -11,4 +11,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-05 | P0 | Accesos | ruta matriz QA; tabla candidata: access_roles; tabla candidata: access_user_branches; tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: access_user_roles; tabla candidata: users |

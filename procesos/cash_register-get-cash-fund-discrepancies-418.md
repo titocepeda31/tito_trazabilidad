@@ -1,6 +1,6 @@
-# GET /cash/drawers
+# GET /cash/fund-discrepancies
 
-backend/private/cash_register.php:282
+backend/private/cash_register.php:418
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,8 +8,9 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_sessions | R | backend/private/cash_register.php | 290 |
-| cash_sessions | R | backend/private/cash_register.php | 291 |
+| cash_drawers | R | backend/private/cash_register.php | 423 |
+| cash_fund_discrepancies | R | backend/private/cash_register.php | 423 |
+| users | R | backend/private/cash_register.php | 423 |
 
 ## Funciones llamadas (aproximación transitiva)
 

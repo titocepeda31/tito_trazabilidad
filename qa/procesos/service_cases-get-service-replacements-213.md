@@ -35,3 +35,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
 | DASH-04 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
 | DASH-05 | P1 | Dashboard | tabla candidata: sales; tabla candidata: serial_units |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: sales |

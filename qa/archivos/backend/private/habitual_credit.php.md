@@ -68,5 +68,6 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | GAR-02 | P1 | Garantías | tabla candidata: service_cases |
 | GAR-03 | P1 | Garantías | tabla candidata: service_cases |
 | GAR-04 | P1 | Garantías | tabla candidata: service_cases |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: credit_accounts; tabla candidata: credit_payments; tabla candidata: sales; tabla candidata: users; tabla candidata: warehouses |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
 | UI-HEADER-145 | UI | Identidad de sesión y cabecera | ruta candidata: GET /credit/alerts |

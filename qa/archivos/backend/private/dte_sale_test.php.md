@@ -42,4 +42,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DEV-02 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-03 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
 | DEV-04 | P1 | Devoluciones y NC | tabla candidata: customer_returns |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: credit_accounts; tabla candidata: sales |
 | DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: GET /dte/sale-test |

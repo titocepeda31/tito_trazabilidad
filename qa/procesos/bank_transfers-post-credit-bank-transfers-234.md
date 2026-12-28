@@ -34,3 +34,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DASH-03 | P1 | Dashboard | tabla candidata: sales |
 | DASH-04 | P1 | Dashboard | tabla candidata: sales |
 | DASH-05 | P1 | Dashboard | tabla candidata: sales |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: bank_transfer_allocations; tabla candidata: credit_accounts; tabla candidata: credit_cheque_collections; tabla candidata: credit_payments; tabla candidata: sale_payment_lines; tabla candidata: sales |

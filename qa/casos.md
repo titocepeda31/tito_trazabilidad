@@ -573,6 +573,10 @@ P0: Dos solicitudes concurrentes no duplican aplicación
 
 P0: Hoy Chile, filtros y paginación administrativa completa; cajero sin historial ni agregados, solo última venta del turno abierto; preservar devoluciones y cotizaciones; documento, pago, estado y cobros separados.
 
+## SALE-174 — Ventas y cuadratura
+
+P1: Bodega, cajero, turno y medio aplicados en servidor antes de totales/paginación; abonos históricos distinguen operador y turno receptor, aplicaciones no duplican cobros; separación empresa y cierre ciego.
+
 ## SCHEMA-88 — Diagnóstico estructural
 
 P0: Solo administrador/empresa habilitados, estructura de cualquier tabla visible con paginación y perfil SQL084/085/108, metadatos sin registros/defaults, diferencias reales y sin DDL o SQL libre

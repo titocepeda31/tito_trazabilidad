@@ -18,6 +18,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
 | SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: cash_sessions; tabla candidata: users; tabla candidata: warehouses |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-002 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |

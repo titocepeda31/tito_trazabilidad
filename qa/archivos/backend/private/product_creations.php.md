@@ -30,4 +30,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAT-03 | P1 | Catálogo | tabla candidata: products |
 | CAT-04 | P1 | Catálogo | tabla candidata: products |
 | COM-COST-117 | P1 | Recepciones y costos | tabla candidata: products |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: users |
 | USR-NAME-136 | P1 | Usuarios e identidad | tabla candidata: users |

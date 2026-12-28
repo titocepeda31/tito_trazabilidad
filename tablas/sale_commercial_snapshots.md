@@ -19,7 +19,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /sales](../procesos/index-post-sales-323.md)
+- [POST /sales](../procesos/index-post-sales-324.md)
 
 ## Relaciones históricas de migraciones
 

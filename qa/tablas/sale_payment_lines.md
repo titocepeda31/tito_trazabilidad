@@ -29,4 +29,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | BAN-02 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
 | BAN-03 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
 | BAN-04 | P1 | Conciliación | ruta candidata: GET /reports/bank-reconciliation |
+| SALE-174 | P1 | Ventas y cuadratura | tabla matriz QA |
 | DTE-UI-165 | UI | Documentos tributarios: navegación | ruta candidata: POST /dte/documents |

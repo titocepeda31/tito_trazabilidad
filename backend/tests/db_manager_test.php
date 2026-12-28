@@ -61,7 +61,70 @@ try{
  echo "PASS\n";
 }catch(RuntimeException $e){if(in_array($scenario,['paused-off','symlink'],true)&&$e->getCode()===503)echo "PASS\n";else throw $e;}
 PHP;
+
+/** Regression of the host adapter's ordering. Package stand-ins assert the root
+ * observed by MaintenanceGate at construction, before Runtime is ever created.
+ * No connection to MySQL, no real credentials, no package installation needed. */
+$cronFixture=<<<'PHP'
+<?php
+declare(strict_types=1);
+function config():array{return $GLOBALS['dmConfig'];}
+require __DIR__.'/private/gate.php';
+require __DIR__.'/private/adapter.php';
+$scenario=$argv[1];
+$root=__DIR__.'/public_html';
+$state=dbManagerStateDirectory();
+mkdir($state,0700,true);
+mkdir($root,0700);
+chdir(__DIR__);
+$_SERVER['DOCUMENT_ROOT']=$scenario==='home'?__DIR__:'';
+define('TITO_DB_MANAGER_SETUP',true);
+$GLOBALS['dmConfig']=[
+ 'db_manager_enabled'=>false,'db_manager_environment'=>'production',
+ 'db_manager_autoload'=>dirname(__DIR__).'/package/autoload.php',
+ 'db_manager_public_root'=>match($scenario){
+  'missing'=>'','relative'=>'public_html','invalid'=>__DIR__.'/absent','filesystem-root'=>'/','inside'=>__DIR__,default=>$root
+ },
+ 'db_host'=>'localhost','db_user'=>'fixture','db_password'=>'','db_name'=>'fixture'
+];
 try{
+ $config=dbManagerPackageConfig();
+ if(!in_array($scenario,['empty','home'],true))throw new LogicException('Unsafe root accepted');
+ if($config['public_root']!==realpath($root)||$_SERVER['DOCUMENT_ROOT']!==realpath($root))throw new LogicException('Incorrect canonical root');
+ if($config['state_dir']!==$state)throw new LogicException('State path changed');
+ echo "PASS\n";
+}catch(RuntimeException $e){
+ $expected=$scenario==='inside'?'state_must_be_outside_public_root':'DB Manager public root required.';
+ if(!in_array($scenario,['missing','relative','invalid','filesystem-root','inside'],true)||$e->getMessage()!==$expected)throw $e;
+ echo "PASS\n";
+}
+PHP;
+$packageFixture=<<<'PHP'
+<?php
+namespace TitoLabs\DbManager;
+final class Runtime {}
+final class TechnicalAccess {}
+final class MaintenanceGate {
+ public function __construct(string $directory,string $prefix) {
+  $real=realpath($directory);$root=realpath($_SERVER['DOCUMENT_ROOT']??'/nonexistent');
+  if($real===false||($root!==false&&($real===$root||str_starts_with($real,$root.'/'))))throw new \RuntimeException('state_must_be_outside_public_root');
+ }
+ public function set(bool $paused):bool{return true;}
+}
+PHP;
+try{
+    mkdir($temporary.'/package',0700);
+    file_put_contents($temporary.'/package/autoload.php',$packageFixture);
+    foreach(['empty','home','missing','relative','invalid','filesystem-root','inside'] as $scenario){
+        $dir=$temporary.'/cron-'.$scenario;mkdir($dir.'/private',0700,true);
+        copy(__DIR__.'/../private/db_manager_gate.php',$dir.'/private/gate.php');
+        copy(__DIR__.'/../private/db_manager.php',$dir.'/private/adapter.php');
+        file_put_contents($dir.'/fixture.php',$cronFixture);
+        $process=proc_open([PHP_BINARY,$dir.'/fixture.php',$scenario],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
+        fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+        dmCheck(proc_close($process)===0&&trim($out)==='PASS','Cron root scenario '.$scenario.': '.$error);
+    }
+    echo "DB Manager Cron: empty/home document root and five unsafe root configurations passed.\n";
     foreach(['disabled','paused-off','active','stale-off','worker','symlink'] as $scenario){
         $dir=$temporary.'/'.$scenario;mkdir($dir.'/private',0700,true);mkdir($dir.'/runtime',0700);
         copy(__DIR__.'/../private/db_manager_gate.php',$dir.'/private/gate.php');file_put_contents($dir.'/fixture.php',$fixture);
@@ -69,7 +132,7 @@ try{
         fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
         dmCheck(proc_close($process)===0&&trim($out)==='PASS','Gate scenario '.$scenario.': '.$error);
     }
-    echo "DB Manager host: private PHP config aliases/validation, explicit owners, path boundaries, disabled default, persisted maintenance, shared writer lock and private CLI exception passed.\n";
+    echo "DB Manager host: private PHP config aliases/validation, technical adapter, path boundaries, disabled default, persisted maintenance, shared writer lock and private CLI exception passed.\n";
 }finally{
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $f){$f->isDir()&&!$f->isLink()?rmdir($f->getPathname()):unlink($f->getPathname());}rmdir($temporary);

@@ -32,14 +32,19 @@ function dbManagerDatabaseParameters(array $config):array {
     }
     return $params;
 }
-function dbManagerLoadPackage():void {
+function dbManagerLoadPackage():string {
     $privateSetup=PHP_SAPI==='cli'&&defined('TITO_DB_MANAGER_SETUP')&&TITO_DB_MANAGER_SETUP===true;
     if((config()['db_manager_enabled']??false)!==true&&!$privateSetup)throw new RuntimeException('DB Manager disabled.');
-    $path=config()['db_manager_autoload']??'';$root=realpath(config()['db_manager_public_root']??'');
+    $path=config()['db_manager_autoload']??'';
+    $publicRoot=config()['db_manager_public_root']??null;
+    if(!is_string($publicRoot)||!str_starts_with($publicRoot,'/')||!is_dir($publicRoot))throw new RuntimeException('DB Manager public root required.');
+    $root=realpath($publicRoot);
+    if(!$root||$root==='/')throw new RuntimeException('DB Manager public root required.');
     $real=is_string($path)?realpath($path):false;
     if(!$root||!$real||!str_starts_with($path,'/')||is_link($path)||$real===$root||str_starts_with($real,$root.'/')||basename($real)!=='autoload.php')throw new RuntimeException('DB Manager private installation required.');
     require_once $real;
     if(!class_exists(\TitoLabs\DbManager\Runtime::class)||!class_exists(\TitoLabs\DbManager\TechnicalAccess::class))throw new RuntimeException('DB Manager package unavailable.');
+    return $root;
 }
 function dbManagerApprovalSettings(array $config):array {
     $environment=$config['db_manager_environment']??null;
@@ -50,10 +55,14 @@ function dbManagerApprovalSettings(array $config):array {
     return ['environment'=>$environment,'require_totp'=>$required,'isolated_environment'=>$isolated];
 }
 function dbManagerPackageConfig():array {
-    $c=config();$policy=dbManagerApprovalSettings($c);dbManagerLoadPackage();
+    $c=config();$policy=dbManagerApprovalSettings($c);$root=dbManagerLoadPackage();
+    // Cron may supply an empty DOCUMENT_ROOT (realpath('') resolves the working directory).
+    // State is constructed by MaintenanceGate before Runtime sets the configured public root.
+    // In HTTP preserve the server root for the gate's original containment check.
+    if(PHP_SAPI==='cli')$_SERVER['DOCUMENT_ROOT']=$root;
     $gate=new \TitoLabs\DbManager\MaintenanceGate(dbManagerStateDirectory(),'/tito-trazabilidad-api/ops/db');
     return $policy+[
-        'public_root'=>$c['db_manager_public_root'],
+        'public_root'=>$root,
         'state_dir'=>dbManagerStateDirectory(),
         'backup_dir'=>__DIR__.'/../backups/db-manager',
         'dump_binary'=>$c['db_manager_dump_binary']??'/usr/bin/mysqldump',

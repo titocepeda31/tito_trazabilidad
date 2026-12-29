@@ -16,20 +16,21 @@ measurement_units_qa() (
  opening=$(jq -nc --arg rid "$(qa_uuid)" --argjson d "$drawer" '{request_id:$rid,drawer_id:$d,opening_clp:0,confirmed_receipt:true}')
  expect_status 201 "$operator" /cash/sessions/open "$opening"
  for unit in kg litro metro unidad;do
-  expect_status 201 "$token" /products "$(jq -nc --arg unit "$unit" '{name:("QA183 "+$unit),sku:("QA183-"+$unit),price_clp:1000,stock_qty:0,sale_unit:$unit}')"
+  expect_status 201 "$token" /products "$(jq -nc --arg unit "$unit" '{name:("QA183 "+$unit),sku:("QA183-"+$unit),price_clp:1001,stock_qty:0,sale_unit:$unit}')"
   product=$(jq -er '.product_id' "$qa_tmp/response.json")
-  expect_status 201 "$token" /receipts "$(jq -nc --arg rid "$(qa_uuid)" --argjson id "$product" '{request_id:$rid,supplier_name:"Synthetic measure supplier",warehouse_id:901,items:[{product_id:$id,quantity:10,unit_cost_clp:500}]}')"
+  expect_status 201 "$token" /receipts "$(jq -nc --arg rid "$(qa_uuid)" --argjson id "$product" --arg day "$(TZ=America/Santiago date +%F)" '{request_id:$rid,received_at:$day,supplier_name:"Synthetic measure supplier",warehouse_id:901,items:[{product_id:$id,quantity:10,unit_cost_clp:500}]}')"
   qty=1.25;[[ "$unit" = metro ]]&&qty=2.5;[[ "$unit" = unidad ]]&&qty=2
   payload=$(jq -nc --arg rid "$(qa_uuid)" --argjson id "$product" --argjson q "$qty" '{request_id:$rid,payment_method:"efectivo",warehouse_id:901,customer_mode:"registered",client_id:101,items:[{product_id:$id,quantity:$q}]}')
   expect_status 201 "$operator" /sales "$payload"
   sale=$(jq -er '.sale_id' "$qa_tmp/response.json");sale_total=$(jq -er '.total_clp' "$qa_tmp/response.json")
-  test "$sale_total" = "$(awk "BEGIN{printf \"%.0f\",$qty*1000}")"
+  test "$sale_total" = "$(sql -e "SELECT ROUND($qty*1001,0)")"
   test "$(sql -e "SELECT stock_qty=10-$qty FROM products WHERE id=$product")" = 1
   count=$(sql -e "SELECT COUNT(*) FROM stock_movements WHERE product_id=$product")
   expect_status 200 "$operator" /sales "$payload"
   test "$(sql -e "SELECT COUNT(*) FROM stock_movements WHERE product_id=$product")" = "$count"
   expect_status 422 "$token" "/products/$product/update" '{"sale_unit":"litro"}'
   if sql -e "UPDATE products SET sale_unit=IF(sale_unit='unidad','kg','unidad') WHERE id=$product" >/dev/null 2>&1;then echo 'Unit history guard bypassed';exit 1;fi
+  test "$(sql -e "SELECT sale_unit='$unit' FROM products WHERE id=$product")" = 1
   line=$(sql -e "SELECT id FROM sale_items WHERE sale_id=$sale AND product_id=$product")
   expect_status 201 "$token" "/sales/$sale/returns" "$(jq -nc --arg rid "$(qa_uuid)" --argjson id "$line" '{request_id:$rid,return_kind:"commercial",item_condition:"resellable",resolution:"refund",reason:"QA183 partial measure return",inspection_confirmed:true,items:[{sale_item_id:$id,quantity:1}]}')"
   test "$(sql -e "SELECT stock_qty=11-$qty FROM products WHERE id=$product")" = 1

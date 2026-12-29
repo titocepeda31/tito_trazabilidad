@@ -442,7 +442,7 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
         $admin=adminOnly($request);
         $st=db()->prepare('SELECT w.id,w.name,w.code,w.is_sales_location,w.is_active FROM warehouses w WHERE w.business_id=? ORDER BY w.is_sales_location DESC,w.id');
         $st->execute([(int)$admin['business_id']]);
-        return respond($response,['warehouses'=>$st->fetchAll()]);
+        return respond($response,['warehouses'=>$st->fetchAll(),'pack_opening_available'=>packOpeningReady(db(),(int)$admin['business_id']),'pack_opening_business_id'=>(int)$admin['business_id']]);
     });
     // Alta de sucursales/bodegas, stock inicial cero y caja habilitable mediante asignación de cajeros.
     $group->post('/warehouses',static function(Request $request,Response $response): Response {

@@ -1,0 +1,35 @@
+name: Pack openings 183 QA
+on:
+  pull_request:
+    paths: ['backend/private/pack_openings.php', 'backend/private/warehouses.php', 'backend/public/index.php', 'src/PackOpeningPanel.jsx', 'src/WarehousesPanel.jsx', 'database/115_pack_openings.sql', 'backend/tests/pack_openings_test.php', 'tests/packOpenings.browser.mjs', 'tests/qa/pack-openings.sh', 'tests/qa/check-schema.sh', '.github/workflows/pack-openings.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+      - run: php backend/tests/pack_openings_test.php
+      - run: QA_PACK_OPENING=1 bash tests/qa/check-schema.sh
+  ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/packOpenings.browser.mjs

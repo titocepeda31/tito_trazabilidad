@@ -49,6 +49,7 @@ echo 'RT014 synthetic fixture verified'
 port=$(docker port "$name" 3306/tcp | head -1 | cut -d: -f2)
 sql -e "CREATE USER 'qa_api'@'%' IDENTIFIED BY 'qa_fixture_only'; GRANT ALL ON tito_qa.* TO 'qa_api'@'%';"
 export QA_DB_PORT="$port"
+if [[ "${QA_PACK_OPENING:-}" = 1 ]]; then export TITO_PACK_OPENING_QA_1=1; fi
 php -r 'file_put_contents("backend/private/config.php", "<?php return ".var_export(["db_host"=>"127.0.0.1","db_port"=>(int)getenv("QA_DB_PORT"),"db_name"=>"tito_qa","db_user"=>"qa_api","db_password"=>"qa_fixture_only","allowed_origins"=>[]],true).";");'
 hash=$(php -r 'echo password_hash("QA-only-password-2026", PASSWORD_DEFAULT);')
 sql -e "UPDATE users SET password_hash='$hash'"
@@ -730,3 +731,5 @@ source tests/qa/receivable-references.sh
 
 if [[ "${QA_SCHEMA_DIAGNOSTICS:-}" = 1 ]]; then source tests/qa/schema-diagnostics.sh; fi
 if [[ "${QA_DB_MANAGER:-}" = 1 ]]; then source tests/qa/db-manager.sh; fi
+
+if [[ "${QA_PACK_OPENING:-}" = 1 ]]; then source tests/qa/pack-openings.sh; fi

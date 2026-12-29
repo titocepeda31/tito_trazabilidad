@@ -2,6 +2,7 @@ import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import './warehouse-views.css';
 import {newId,qtyFormat} from './api.js';
+import PackOpeningPanel from './PackOpeningPanel.jsx';
 import {paginateRows} from './warehousePagination.js';
 
 const pendingKey='tito_pending_transfer';
@@ -25,6 +26,7 @@ function WarehousePagination({scope,pagination,pageSize,onChangePage,onChangeSiz
 }
 export default function WarehousesPanel({request,notify,onChange}){
   const [warehouses,setWarehouses]=useState([]);
+  const [openingContext,setOpeningContext]=useState(null);
   const [stocks,setStocks]=useState([]);
   const [transfers,setTransfers]=useState([]);
   const [stockFilter,setStockFilter]=useState('');
@@ -76,6 +78,7 @@ export default function WarehousesPanel({request,notify,onChange}){
     setBusy(true);
     try{
       const [w,p,t]=await Promise.all([request('/warehouses'),request('/warehouses/stock'),request('/warehouse-transfers')]);
+      setOpeningContext(w.pack_opening_available?w.pack_opening_business_id:null);
       setWarehouses(w.warehouses||[]);setStocks(p.stocks||[]);setTransfers(t.transfers||[]);
       setSource(old=>old||String(w.warehouses.find(x=>x.code==='bodega')?.id||''));
       setTarget(old=>old||String(w.warehouses.find(x=>x.code==='local')?.id||''));
@@ -188,7 +191,8 @@ export default function WarehousesPanel({request,notify,onChange}){
 </div>;
   return <div className="warehouses-page">
     <div className="section-intro"><div><p className="eyebrow">INVENTARIO</p><h2 ref={heading} tabIndex={-1}>Bodegas</h2></div>{tab==='warehouses'&&<button type="button" className="primary" disabled={locked||creating} onClick={()=>{setLocationName('');setLocationType('storage');setScreen('create');}}>+ Nueva bodega</button>}</div>
-    <SectionNav label="Secciones de bodegas">{[['warehouses','Bodegas'],['stock','Existencias'],['transfers','Traslados']].map(([key,label])=><SectionNavItem key={key} active={tab===key} disabled={busy} onClick={()=>setTab(key)}>{label}</SectionNavItem>)}</SectionNav>
+    <SectionNav label="Secciones de bodegas">{[['warehouses','Bodegas'],['stock','Existencias'],['transfers','Traslados'],...(openingContext? [['opening','Abrir caja']]:[])].map(([key,label])=><SectionNavItem key={key} active={tab===key} disabled={busy} onClick={()=>setTab(key)}>{label}</SectionNavItem>)}</SectionNav>
+    {tab==='opening'&&openingContext&&<PackOpeningPanel request={request} notify={notify} warehouses={warehouses} stocks={stocks} businessId={openingContext} onChange={()=>{load();onChange?.();}}/>}
     {pending&&<div className="receipt-alert warehouse-pending"><strong>Hay un traslado por confirmar.</strong><button type="button" className="ghost mini" disabled={busy} onClick={openTransfer}>Revisar traslado</button></div>}
     {tab==='warehouses'&&<section className="panel warehouse-section warehouse-list-section">
       <div className="panel-heading warehouse-section-heading"><div><h3>Listado de bodegas</h3></div></div>

@@ -38,7 +38,7 @@ expect_status 409 "$token" /pack-openings "$(jq '.request_id="18300000-0000-4000
 expect_status 200 "$token" /pack-openings/preview "$plan183"
 rollback183=$(jq -nc --argjson p "$plan183" --arg hash "$(jq -r '.preview_hash' "$qa_tmp/response.json")" '$p+{request_id:"18300000-0000-4000-8000-000000000004",preview_hash:$hash,confirm_receipt_origin:true}')
 sql -e "CREATE TRIGGER qa183_fail BEFORE UPDATE ON products FOR EACH ROW SET NEW.stock_qty=IF(NEW.id=18302,NULL,NEW.stock_qty)"
-expect_status 500 "$token" /pack-openings "$rollback183"
+expect_status 503 "$token" /pack-openings "$rollback183"
 sql -e 'DROP TRIGGER qa183_fail'
 test "$(sql -e 'SELECT stock_qty FROM products WHERE id=18301')" = 2.000
 test "$(sql -e 'SELECT stock_qty FROM products WHERE id=18302')" = 6.000
@@ -66,6 +66,7 @@ plan183b=$(jq --argjson l "$l183b" '.warehouse_id=902 | .receipt_line_id=$l' <<<
 expect_status 200 "$token" /pack-openings/preview "$plan183b"
 open183b=$(jq -nc --argjson p "$plan183b" --arg hash "$(jq -r '.preview_hash' "$qa_tmp/response.json")" '$p+{request_id:"18300000-0000-4000-8000-000000000008",preview_hash:$hash,confirm_receipt_origin:true}')
 expect_status 201 "$token" /pack-openings "$open183b"
+expect_status 409 "$token" /pack-openings/preview "$plan183b" # cost source exhausted despite physical stock
 test "$(sql -e 'SELECT qty FROM warehouse_stocks WHERE product_id=18302 AND warehouse_id=901')" = 12.000
 test "$(sql -e 'SELECT qty FROM warehouse_stocks WHERE product_id=18302 AND warehouse_id=902')" = 6.000
 # Sell two loose units through the ordinary POS, leaving ten in local; price independent.
@@ -75,4 +76,8 @@ test "$(sql -e 'SELECT qty FROM warehouse_stocks WHERE product_id=18302 AND ware
 test "$(sql -e 'SELECT stock_qty=16 AND price_clp=1000 FROM products WHERE id=18302')" = 1
 test "$(sql -e 'SELECT stock_qty=1 AND price_clp=5000 FROM products WHERE id=18301')" = 1
 get_qa "$token" /pack-openings | jq -e '(.history|length)==3 and all(.history[];.opening.actor_id==11 and (.opening.changes|all(has("stock_movement_id"))))'
+# Historic/unknown-cost receipt must never infer the most recent purchase cost.
+expect_status 201 "$token" /receipts "$(jq '.request_id="18300000-0000-4000-8000-000000000010" | .document_number="183010" | .items[0].quantity=1 | .items[0]|=del(.tax_treatment)' <<< "$receipt183")"
+legacy183=$(jq -er '.receipt_id' "$qa_tmp/response.json");legacyline183=$(sql -e "SELECT id FROM goods_receipt_items WHERE receipt_id=$legacy183")
+expect_status 409 "$token" /pack-openings/preview "$(jq --argjson l "$legacyline183" '.receipt_line_id=$l' <<< "$plan183")"
 echo '#183: atomic opening, costs, replay/race, rollback, location, reservations and ordinary sale passed'

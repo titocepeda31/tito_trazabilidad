@@ -83,7 +83,7 @@ chdir(__DIR__);
 $_SERVER['DOCUMENT_ROOT']=$scenario==='home'?__DIR__:'';
 define('TITO_DB_MANAGER_SETUP',true);
 $GLOBALS['dmConfig']=[
- 'db_manager_enabled'=>false,'db_manager_environment'=>'production',
+ 'db_manager_enabled'=>$scenario==='runtime','db_manager_environment'=>'production',
  'db_manager_autoload'=>dirname(__DIR__).'/package/autoload.php',
  'db_manager_public_root'=>match($scenario){
   'missing'=>'','relative'=>'public_html','invalid'=>__DIR__.'/absent','filesystem-root'=>'/','inside'=>__DIR__,default=>$root
@@ -91,6 +91,14 @@ $GLOBALS['dmConfig']=[
  'db_host'=>'localhost','db_user'=>'fixture','db_password'=>'','db_name'=>'fixture'
 ];
 try{
+ if($scenario==='runtime'){
+  if(class_exists(\TitoLabs\DbManager\Runtime::class,false))throw new LogicException('Cold-start fixture preloaded Runtime');
+  $runtime=dbManagerRuntime();
+  if(!$runtime instanceof \TitoLabs\DbManager\Runtime||$runtime!==dbManagerRuntime())throw new LogicException('Runtime initialization or caching failed');
+  if($runtime->config['public_root']!==realpath($root)||$runtime->config['operations_enabled']!==true)throw new LogicException('Runtime configuration invalid');
+  echo "PASS\n";
+  exit(0);
+ }
  $config=dbManagerPackageConfig();
  if(!in_array($scenario,['empty','home'],true))throw new LogicException('Unsafe root accepted');
  if($config['public_root']!==realpath($root)||$_SERVER['DOCUMENT_ROOT']!==realpath($root))throw new LogicException('Incorrect canonical root');
@@ -124,7 +132,7 @@ PHP;
 $packageFixture=<<<'PHP'
 <?php
 namespace TitoLabs\DbManager;
-final class Runtime {}
+final class Runtime { public function __construct(public array $config) {} }
 final class TechnicalAccess {}
 final class MaintenanceGate {
  public function __construct(string $directory,string $prefix) {
@@ -137,7 +145,7 @@ PHP;
 try{
     mkdir($temporary.'/package',0700);
     file_put_contents($temporary.'/package/autoload.php',$packageFixture);
-    foreach(['empty','home','missing','relative','invalid','filesystem-root','inside'] as $scenario){
+    foreach(['empty','home','missing','relative','invalid','filesystem-root','inside','runtime'] as $scenario){
         $dir=$temporary.'/cron-'.$scenario;mkdir($dir.'/private',0700,true);
         copy(__DIR__.'/../private/db_manager_gate.php',$dir.'/private/gate.php');
         copy(__DIR__.'/../private/db_manager.php',$dir.'/private/adapter.php');
@@ -154,7 +162,7 @@ try{
         fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
         dmCheck(proc_close($process)===0&&trim($out)==='PASS','Setup gate '.$scenario.': '.$error);
     }
-    echo "DB Manager Cron: empty/home document root and five unsafe root configurations passed.\n";
+    echo "DB Manager Cron: empty/home document root and five unsafe root configurations and enabled cold Runtime start passed.\n";
     foreach(['disabled','paused-off','active','stale-off','worker','symlink'] as $scenario){
         $dir=$temporary.'/'.$scenario;mkdir($dir.'/private',0700,true);mkdir($dir.'/runtime',0700);
         copy(__DIR__.'/../private/db_manager_gate.php',$dir.'/private/gate.php');file_put_contents($dir.'/fixture.php',$fixture);

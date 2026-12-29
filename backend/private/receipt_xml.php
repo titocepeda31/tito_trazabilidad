@@ -75,7 +75,7 @@ function receiptXmlDuplicate(PDO $db,int $biz,string $rut,string $folio):bool{
     foreach($s->fetchAll() as $r)if(receiptXmlRut($r['tax_id'])===$rut)return true;
     return false;
 }
-function receiptXmlUnit(?string $v):?string{return ['UN'=>'unidad','UND'=>'unidad','UNIDAD'=>'unidad','U'=>'unidad','KG'=>'kg','KILO'=>'kg','KILOGRAMO'=>'kg','LT'=>'litro','L'=>'litro','LITRO'=>'litro'][mb_strtoupper(trim($v??''))]??null;}
+function receiptXmlUnit(?string $v):?string{return measureNormalize($v??'');}
 function receiptXmlValidateItems(array $doc,array $items):void{
     if($doc['blockers'])fail(implode(' ',$doc['blockers']),422);
     if(count($doc['items'])!==count($items))fail('Recepción XML inicial debe incluir todas las líneas; no admite recepción parcial.',422);

@@ -1,7 +1,8 @@
+import {normalizeMeasurement} from './measurementUnits.js';
 import React,{useId,useState} from 'react';
 import {pesos} from './api.js';
-const unitNames={UN:'unidad',UND:'unidad',UNIDAD:'unidad',U:'unidad',KG:'kg',KILO:'kg',KILOGRAMO:'kg',LT:'litro',L:'litro',LITRO:'litro'};
-const unitOf=l=>unitNames[String(l.unit||'').trim().toUpperCase()]||null;
+
+const unitOf=l=>normalizeMeasurement(String(l.unit||''));
 function toBase64(buffer){const bytes=new Uint8Array(buffer);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);}
 function ProductChoice({line,products,value,onChange,disabled}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0);

@@ -1,3 +1,4 @@
+import {normalizeMeasurement,measurementFraction} from './measurementUnits.js';
 /** Helpers de importación que no requieren dependencias. */
 export const headers = ['sku', 'barcode', 'name', 'price_clp', 'stock_qty', 'sale_unit', 'source_price_basis', 'tax_treatment', 'price_unit'];
 const hints = {
@@ -83,8 +84,7 @@ export function validateRows(data, mapping, autoSku=false, fiscal=null) {
     const price = numberFromCell(cell('price_clp'), true);
     const rawStock = cell('stock_qty');
     const stock = empty(rawStock) ? null : numberFromCell(rawStock);
-    const rawUnit = simplify(cell('sale_unit') || 'unidad');
-    const unit = ['kg', 'kilogramo', 'kilogramos'].includes(rawUnit) ? 'kg' : ['litro','litros','l'].includes(rawUnit) ? 'litro' : rawUnit === 'unidad' || rawUnit === 'unidades' || rawUnit === 'un' ? 'unidad' : null;
+    const unit = normalizeMeasurement(String(cell('sale_unit') || 'unidad'));
     const problems = [];
     let sourceBasis=null,treatment=null,finalPrice=null,priceUnit=null,sourceAmount=null,referenceClp=null;
     const commercial=Boolean(fiscal?.commercial);
@@ -113,7 +113,7 @@ export function validateRows(data, mapping, autoSku=false, fiscal=null) {
     if ((sku && sku.length > 50) || (barcode && barcode.length > 50)) problems.push('Código demasiado largo');
     if (!commercial&&(!Number.isInteger(price) || price < 0 || price > 1000000000)) problems.push('Precio CLP inválido');
     if (!unit) problems.push('Unidad no válida');
-    if (stock !== null && (!Number.isFinite(stock) || stock < 0 || stock > 1000000000 || Math.round(stock * 1000) !== stock * 1000 || (unit === 'unidad' && !Number.isInteger(stock)))) problems.push('Stock inválido');
+    if (stock !== null && (!Number.isFinite(stock) || stock < 0 || stock > 1000000000 || Math.round(stock * 1000) !== stock * 1000 || (unit!==null && !measurementFraction(unit) && !Number.isInteger(stock)))) problems.push('Stock inválido');
     for (const [map, code, label] of [[skus, sku, 'SKU'],[barcodes,barcode,'código de barras']]) {
       if (code) {
         const normalized = code.toLocaleLowerCase('es-CL');

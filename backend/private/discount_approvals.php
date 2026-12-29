@@ -117,7 +117,7 @@ function registerDiscountApprovalRoutes(RouteCollectorProxy $group): void {
             $pid=(int)$item['product_id'];
             $st->execute([$biz,$pid]);$p=$st->fetch();$st->closeCursor();
             if(!$p)fail('Producto no disponible: '.$pid,409);
-            $qty=decimalQuantity($item['quantity'],false,$p['sale_unit']!=='unidad');
+            $qty=decimalQuantity($item['quantity'],false,measureFraction($p['sale_unit']));
             if((float)$qty<=0)fail('Cantidad inválida.',422);
             $list=(int)$p['price_clp'];
             $price=isset($item['unit_price_clp'])?integerPrice($item['unit_price_clp']):$list;

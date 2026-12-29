@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/db_manager_gate.php';
+require_once __DIR__.'/measurement_units.php';
 
 function config(): array {
     static $settings = null;

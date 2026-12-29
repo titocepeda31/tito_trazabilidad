@@ -80,7 +80,7 @@ function quoteDraftLines(PDO $db,int $biz,array $items,array $old): array {
         quoteCommercialLegacyGuard($db,$biz,$pid);
         $prev=$old[$pid]??null;
         if($prev&&$prev['sale_unit']!==$p['sale_unit'])fail('Cambió la unidad de un producto; retíralo del borrador antes de volver a agregarlo.',409);
-        $qty=decimalQuantity($i['quantity']??null,false,$p['sale_unit']!=='unidad');
+        $qty=decimalQuantity($i['quantity']??null,false,measureFraction($p['sale_unit']));
         if((float)$qty<=0)fail('Cantidad inválida.',422);
         $list=$prev?(int)$prev['list_price_clp']:(int)$p['price_clp'];
         $price=array_key_exists('unit_price_clp',$i)?integerPrice($i['unit_price_clp']):$list;
@@ -365,7 +365,7 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
                 $st->execute([$pid,$biz]);$p=$st->fetch();$st->closeCursor();
                 if(!$p)fail('Producto no encontrado: '.$pid,422);
                 quoteCommercialLegacyGuard($db,$biz,(int)$pid);
-                $q=decimalQuantity($item['quantity'],false,$p['sale_unit']!=='unidad');
+                $q=decimalQuantity($item['quantity'],false,measureFraction($p['sale_unit']));
                 if((float)$q<=0)fail('Cantidad inválida.',422);
                 $list=(int)$p['price_clp'];
                 $price=$item['unit_price_clp']===null?$list:$item['unit_price_clp'];

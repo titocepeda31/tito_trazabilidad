@@ -1,0 +1,6 @@
+{
+  "accepted": {"unidad":"unidad"," UN ":"unidad","UND":"unidad","u":"unidad","unidades":"unidad","KG":"kg","KILO":"kg","kilogramos":"kg","LT":"litro","l":"litro","litros":"litro","metro":"metro","m":"metro","MT":"metro","metros":"metro","MTR":"metro"},
+  "rejected": ["", "caja", "paquete", "rollo", "g", "gr", "cm", "m2", "m²", "m3", "m³", "UF", "CLP", true, 1, null],
+  "document": {"unidad":"UN","kg":"KG","litro":"LT","metro":"MT"},
+  "fraction": {"unidad":false,"kg":true,"litro":true,"metro":true}
+}

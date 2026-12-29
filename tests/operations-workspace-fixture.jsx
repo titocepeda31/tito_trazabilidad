@@ -1,3 +1,4 @@
+import {legacyMeasurementUnits} from '../src/measurementUnits.js';
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import DesktopShell from './desktop-shell.jsx';
@@ -59,6 +60,7 @@ async function request(path,options){
  if(path.startsWith('/products?'))return {products:[product],next_after_id:null};
  if(path.startsWith('/inventory/changes?'))return {changes:[],product_id:1,next_before_id:null};
  if(path.endsWith('/commercial-price-history'))return {versions:[]};
+ if(path==='/products/units')return {units:legacyMeasurementUnits};
  if(path==='/currency/settings')return {settings:{default_unit:'CLP'},catalog_commercial_enabled:false};
  if(path==='/users')return {users};
  if(path==='/staff/permissions')return {ready:true,users,staff:users,return_permissions_ready:true};

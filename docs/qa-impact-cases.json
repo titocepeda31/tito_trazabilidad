@@ -3254,6 +3254,42 @@
         "backend/tests/db_manager_test.php",
         "tests/qa/db-manager.sh"
       ]
+    },
+    {
+      "id": "MEASURE-183-1",
+      "group": "Unidades base",
+      "priority": "P0",
+      "expected": "Unidades heredadas conservadas; aliases equivalentes PHP/JS/XML; metro solo con SQL114 completa y flag privado de ensayo; cantidades numericas fraccionarias exactas a3decimales, series enteras, no cambio de unidad ni de historial; recepcion/venta/devolucion y reintento sin duplicar stock; empresa no habilitada rechazada. Formato textual de cantidades y presentaciones pendientes de decision, no declarados completos.",
+      "routes": [
+        "/products/units",
+        "/products",
+        "/products/import",
+        "/receipts",
+        "/sales",
+        "/sales/{id}/returns"
+      ],
+      "tables": [
+        "products",
+        "quote_items",
+        "sale_items",
+        "warehouse_stocks",
+        "stock_movements"
+      ],
+      "files": [
+        "backend/tests/measurement_units_test.php",
+        "tests/measurementUnits.test.js",
+        "tests/measurementUnits.browser.mjs",
+        "tests/qa/measurement-units.sh"
+      ],
+      "module_files": [
+        "backend/private/measurement_units.php",
+        "src/measurementUnits.js",
+        "src/ProductEditor.jsx",
+        "src/receipts.jsx",
+        "backend/private/receipt_xml.php",
+        "backend/private/import_products.php",
+        "backend/public/index.php"
+      ]
     }
   ]
 }

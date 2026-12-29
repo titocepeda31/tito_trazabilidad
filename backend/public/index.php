@@ -253,6 +253,12 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $data=importProducts($db,(int)$user['business_id'],(int)$user['id'],requestBody($request));
         return respond($response,$data,empty($data['already_recorded'])?201:200);
     });
+    $group->get('/products/units',static function(Request $request,Response $response):Response {
+        $biz=(int)$request->getAttribute('currentUser')['business_id'];$units=measureUnits();
+        if(!measureExpansionEnabled($biz)||!measureSchemaReady(db()))unset($units['metro']);
+        $items=[];foreach($units as $code=>$definition)$items[]=['code'=>$code]+$definition;
+        return respond($response,['units'=>$items]);
+    });
     $group->post('/products',static function(Request $request,Response $response): Response {
         $user=adminOnly($request);
         $biz=(int)$user['business_id'];$uid=(int)$user['id'];
@@ -260,9 +266,8 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $name=requireString($b,'name');
         $commercialRequested=array_key_exists('commercial_price',$b);
         $price=$commercialRequested?null:integerPrice($b['price_clp']??null);
-        $unit=$b['sale_unit']??'unidad';
-        if(!in_array($unit,['unidad','kg','litro'],true))fail('Unidad inválida.',422);
-        $stock=decimalQuantity($b['stock_qty']??0,false,$unit!=='unidad');
+        $unit=measureForCreation(db(),$biz,$b['sale_unit']??'unidad');
+        $stock=decimalQuantity($b['stock_qty']??0,false,measureFraction($unit));
         $sku=$b['sku']??null;$barcode=$b['barcode']??null;
         foreach(['sku'=>&$sku,'barcode'=>&$barcode] as $key=>&$value){
             if($value!==null && (!is_string($value)||strlen($value)>50))fail('Código inválido: '.$key,422);
@@ -446,7 +451,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             foreach($wanted as $id=>$spec){
                 $lock->execute([$id,$biz]);$product=$lock->fetch();$lock->closeCursor();
                 if(!$product)fail('Producto no disponible: '.$id,422);
-                $qty=decimalQuantity($spec['quantity'],false,$product['sale_unit']!=='unidad');
+                $qty=decimalQuantity($spec['quantity'],false,measureFraction($product['sale_unit']));
                 if((float)$qty<=0)fail('Cantidad inválida.',422);
                 $remaining=(float)$product['stock_qty']-(float)$qty;
                 if(!$deferred&&$remaining< -0.00001)fail('Stock insuficiente para '.$product['name'],409);
@@ -529,7 +534,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
             $st=$db->prepare('SELECT id,name,stock_qty,sale_unit FROM products WHERE id=? AND business_id=? AND is_active=1 FOR UPDATE');
             $st->execute([$pid,$biz]);$product=$st->fetch();$st->closeCursor();
             if(!$product)fail('Producto no encontrado.',404);
-            $delta=decimalQuantity($b['delta_qty']??null,true,$product['sale_unit']!=='unidad');
+            $delta=decimalQuantity($b['delta_qty']??null,true,measureFraction($product['sale_unit']));
             if((float)$delta===0.0)fail('El ajuste no puede ser cero.',422);
             $next=(float)$product['stock_qty']+(float)$delta;
             if($next< -0.00001 || $next>1000000000)fail('Stock resultante inválido.',422);

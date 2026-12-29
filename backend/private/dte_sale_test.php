@@ -87,7 +87,7 @@ function dteSaleTestSimulatedSource(array $base,array $quantities,int $sale,stri
         if(!is_array($q)||array_diff(array_keys($q),['sale_item_id','quantity'])||!is_int($q['sale_item_id']??null))fail('Línea simulada inválida.',422);
         $id=$q['sale_item_id'];$l=$map[$id]??null;
         if(!$l||isset($seen[$id]))fail('Línea simulada repetida o ajena a la venta.',422);$seen[$id]=true;
-        $qty=decimalQuantity($q['quantity']??null,false,($l['sale_unit']??'unidad')!=='unidad');$units=dteNcQty($qty);
+        $qty=decimalQuantity($q['quantity']??null,false,measureFraction(($l['sale_unit']??'unidad')));$units=dteNcQty($qty);
         if($units===0)continue;
         $amount=dteNcShare((int)$l['tax_detail']['total_clp'],$units,dteNcQty($l['quantity']));
         $out[]=['sale_item_id'=>$id,'product_id'=>$l['product_id'],'quantity'=>$qty,'amount_clp'=>$amount,'restocked'=>false];$total+=$amount;

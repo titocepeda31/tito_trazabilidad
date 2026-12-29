@@ -77,7 +77,11 @@ function dbManagerPackageConfig(bool $setup=false):array {
 }
 function dbManagerRuntime():\TitoLabs\DbManager\Runtime {
     static $runtime=null;
-    if($runtime===null)$runtime=new \TitoLabs\DbManager\Runtime(dbManagerPackageConfig());
+    if($runtime===null){
+        // Resolve the private package/autoloader before PHP resolves the Runtime class.
+        $package=dbManagerPackageConfig();
+        $runtime=new \TitoLabs\DbManager\Runtime($package);
+    }
     return $runtime;
 }
 function registerDbManager(App $app):void {

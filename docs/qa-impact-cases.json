@@ -3254,6 +3254,39 @@
         "backend/tests/db_manager_test.php",
         "tests/qa/db-manager.sh"
       ]
+    },
+    {
+      "id": "PACK183-01",
+      "group": "Apertura interna de cajas",
+      "expected": "Conservar cantidad equivalente y costo exacto, proteger reservas y registrar ambos movimientos atómicos sin duplicar al reintentar",
+      "routes": [
+        "/pack-links",
+        "/pack-openings",
+        "/pack-openings/preview",
+        "/pack-openings/sources"
+      ],
+      "tables": [
+        "product_pack_links",
+        "pack_openings",
+        "products",
+        "warehouse_stocks",
+        "stock_movements",
+        "receipt_cost_snapshots",
+        "serial_reservations"
+      ],
+      "files": [
+        "backend/tests/pack_openings_test.php",
+        "tests/qa/pack-openings.sh",
+        "tests/packOpenings.browser.mjs"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "backend/private/pack_openings.php",
+        "backend/private/warehouses.php",
+        "backend/public/index.php",
+        "src/PackOpeningPanel.jsx",
+        "src/WarehousesPanel.jsx"
+      ]
     }
   ]
 }

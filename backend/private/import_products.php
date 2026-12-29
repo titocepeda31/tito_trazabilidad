@@ -63,11 +63,10 @@ function importProducts(PDO $db,int $businessId,int $userId,array $input): array
             if(!in_array($basis,['gross','net'],true)||!in_array($treatment,['vat19','exempt','non_taxable'],true))fail('Confirma si el precio incluye IVA y el tratamiento de cada producto.',422);
             if($basis==='net'&&$treatment==='vat19')$price=integerPrice($source+intdiv($source*19+50,100));
         }
-        $unit=$r['sale_unit']??'unidad';
-        if(!in_array($unit,['unidad','kg','litro'],true))fail('Unidad inválida en fila '.($index+1).'.',422);
+        $unit=measureForCreation($db,$businessId,$r['sale_unit']??'unidad');
         $stockRaw=$r['stock_qty']??null;
         if($mode!=='preserve_existing'&&$stockRaw===null)fail('Falta stock en fila '.($index+1).'.',422);
-        $stock=$stockRaw===null?null:decimalQuantity($stockRaw,false,$unit!=='unidad');
+        $stock=$stockRaw===null?null:decimalQuantity($stockRaw,false,measureFraction($unit));
         $entry=['sku'=>$sku,'barcode'=>$barcode,'name'=>$name,'price'=>$price,'unit'=>$unit,'stock'=>$stock];
         if($taxMode===1)$entry+=['source_price'=>$source,'source_basis'=>$basis,'tax_treatment'=>$treatment];
         if($taxMode===2)$entry+=['commercial'=>$commercial,'source_basis'=>$basis,'tax_treatment'=>$treatment];

@@ -44,7 +44,7 @@ function quoteCommercialCompute(PDO $db,int $biz,array $items,string $unit,strin
     $lines=[];$totalClp=0;$totalUf=0;
     foreach($wanted as $pid=>$i){
         $st->execute([$biz,$pid]);$p=$st->fetch();$st->closeCursor();if(!$p)fail('Producto no disponible.',409);
-        $q=decimalQuantity($i['quantity']??null,false,$p['sale_unit']!=='unidad');if((float)$q<=0)fail('Cantidad inválida.',422);
+        $q=decimalQuantity($i['quantity']??null,false,measureFraction($p['sale_unit']));if((float)$q<=0)fail('Cantidad inválida.',422);
         $v=titoCommercialLatest($db,$biz,$pid);
         if($v&&$v['price_unit']==='CLP'&&(int)$v['reference_clp']!==(int)$p['price_clp'])$v=null;
         $originalUnit=$v['price_unit']??'CLP';$final=$originalUnit==='UF'?(string)$v['final_amount']:(string)(int)$p['price_clp'];

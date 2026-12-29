@@ -1,3 +1,4 @@
+import {legacyMeasurementUnits} from './measurementUnits.js';
 import {SectionNav,SectionNavItem} from './SectionNav.jsx';
 import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {newId,pesos,qtyFormat} from './api.js';
@@ -26,6 +27,9 @@ const storageKey='tito_pending_receipt';
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'});
 
 export default function ReceiptsPanel({products,request,onChange,notify}){
+ const [unitOptions,setUnitOptions]=useState(legacyMeasurementUnits);
+ useEffect(()=>{let active=true;request('/products/units').then(r=>{if(active&&Array.isArray(r.units))setUnitOptions(r.units);}).catch(()=>{});return()=>{active=false;};},[request]);
+
   const [supplier,setSupplier]=useState('');
   const [warehouses,setWarehouses]=useState([]),[warehouseId,setWarehouseId]=useState(''),[warehouseError,setWarehouseError]=useState('');
   const [suppliers,setSuppliers]=useState([]),[supplierError,setSupplierError]=useState(''),[costSupplier,setCostSupplier]=useState(''),[costProduct,setCostProduct]=useState(''),[costs,setCosts]=useState(null),[costError,setCostError]=useState(''),[costBusy,setCostBusy]=useState(false);
@@ -261,7 +265,7 @@ export default function ReceiptsPanel({products,request,onChange,notify}){
       <form className="formstack" onSubmit={addNew}>
         <label>Nombre del producto<input name="name" required maxLength="120" defaultValue={search} placeholder="Ej. Tornillo 2 pulgadas"/></label>
         <div className="field-row"><label>SKU (opcional)<input name="sku" maxLength="50" placeholder="Código interno"/></label><label>Código de barras (opcional)<input name="barcode" maxLength="50" placeholder="Código del fabricante"/></label></div>
-        <div className="field-row"><label>Precio de venta (CLP)<input type="number" name="price_clp" required min="0" max="1000000000" step="1" placeholder="2500"/></label><label>Unidad<select name="sale_unit" defaultValue="unidad"><option value="unidad">Unidad</option><option value="kg">Kg</option><option value="litro">Litro</option></select></label></div>
+        <div className="field-row"><label>Precio de venta (CLP)<input type="number" name="price_clp" required min="0" max="1000000000" step="1" placeholder="2500"/></label><label>Unidad<select name="sale_unit" defaultValue="unidad">{unitOptions.map(u=><option key={u.code} value={u.code}>{u.label}</option>)}</select></label></div>
         <label className="receipt-serial-checkbox"><input type="checkbox" name="serial_control"/> Controlar por número de serie (solo unidad)</label>
         <p className="helper">El producto se crea cuando confirmes la recepción. Su cantidad y costo se ingresan en el listado junto con los demás productos. Si no tiene código, se genera un SKU interno.</p>
         <button type="submit" className="primary wide" disabled={locked}>Agregar a la recepción</button>

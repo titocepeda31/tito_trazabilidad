@@ -37,6 +37,11 @@ test "$(sql -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS 
 test "$(sql -e "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='tito_qa' AND TABLE_NAME='cash_fund_discrepancies' AND NON_UNIQUE=0")" = 2
 sql < database/109_return_authorizations.sql
 sql < database/109_return_authorizations.sql
+if [[ "${QA_MEASUREMENT_UNITS:-}" = 1 ]]; then
+  sql < database/114_measurement_units.sql
+  sql < database/114_measurement_units.sql
+  export TITO_MEASURE_UNITS_QA_1=1
+fi
 sql < tests/qa/fixtures/rt014-seed.sql
 test "$(sql -e "SELECT COUNT(*) FROM businesses")" = 2
 test "$(sql -e "SELECT COUNT(*) FROM users")" = 3
@@ -730,3 +735,5 @@ source tests/qa/receivable-references.sh
 
 if [[ "${QA_SCHEMA_DIAGNOSTICS:-}" = 1 ]]; then source tests/qa/schema-diagnostics.sh; fi
 if [[ "${QA_DB_MANAGER:-}" = 1 ]]; then source tests/qa/db-manager.sh; fi
+
+if [[ "${QA_MEASUREMENT_UNITS:-}" = 1 ]]; then source tests/qa/measurement-units.sh; fi

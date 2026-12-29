@@ -628,7 +628,7 @@ function registerWarehouseRoutes(RouteCollectorProxy $group): void {
                 $pLock->execute([$pid,$biz]);$p=$pLock->fetch();$pLock->closeCursor();
                 if(!$p)fail('Producto no disponible: '.$pid,422);
                 $controlled=serialControlled($db,$biz,$pid);$numbers=$serialSpecs[$pid]??[];
-                $qty=decimalQuantity($qtyRaw,false,$p['sale_unit']!=='unidad');
+                $qty=decimalQuantity($qtyRaw,false,measureFraction($p['sale_unit']));
                 if((float)$qty<=0)fail('La cantidad debe ser positiva.',422);
                 if($controlled){
                     if((float)$qty!==(float)count($numbers)||$p['sale_unit']!=='unidad')throw new HttpError('Selecciona una serie por unidad de '.$p['name'].'.',422,'serial_numbers');

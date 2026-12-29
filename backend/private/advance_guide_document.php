@@ -32,7 +32,7 @@ function advanceGuideDocument(array $draft,array $invoice,array $previous):array
     $tax=dteSaleTestTax($lines,33,$total);$c=$tax['calculation'];$items=[];
     foreach($tax['lines'] as $i=>$l){
         $net=$l['tax_detail']['net_clp'];$u=dteProviderUnit($net,$l['quantity']);
-        $unit=match($l['sale_unit']){'unidad'=>'UN','kg'=>'KG','litro'=>'LT',default=>null};
+        $unit=measureDocument($l['sale_unit']);
         if(!$unit)fail('Unidad de despacho no reconocida.',409);
         $item=['NroLinDet'=>$i+1,'NmbItem'=>$l['product_name'],'QtyItem'=>$u['quantity'],'UnmdItem'=>$unit,'PrcItem'=>$u['price'],'MontoItem'=>$net];
         $numbers=$draft['lines'][$i]['serial_numbers'];

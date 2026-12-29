@@ -15,7 +15,8 @@ function familyRanking(PDO $db,string $where,array $args):array {
     return dashboardRows($db,"SELECT c.id,c.name, SUM(i.subtotal_clp) gross_clp, COUNT(DISTINCT s.id) sales_count,
         SUM(CASE WHEN p.sale_unit='unidad' THEN i.quantity ELSE 0 END) units,
         SUM(CASE WHEN p.sale_unit='kg' THEN i.quantity ELSE 0 END) kg,
-        SUM(CASE WHEN p.sale_unit='litro' THEN i.quantity ELSE 0 END) liters
+        SUM(CASE WHEN p.sale_unit='litro' THEN i.quantity ELSE 0 END) liters,
+        SUM(CASE WHEN p.sale_unit='metro' THEN i.quantity ELSE 0 END) meters
         FROM sales s JOIN sale_items i ON i.sale_id=s.id
         LEFT JOIN products p ON p.id=i.product_id AND p.business_id=s.business_id
         LEFT JOIN product_categories c ON c.business_id=s.business_id AND c.id=p.category_id

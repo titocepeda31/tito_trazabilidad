@@ -25,12 +25,12 @@ export default function FamilyReport({rows,period,request,refresh,loading}){
    <p>Ventas vigentes antes de devoluciones. La familia actual se aplica también a ventas anteriores.</p>
    <label>Ordenar por <select value={sort} onChange={e=>setSort(e.target.value)}>
      <option value="gross_clp">Monto vendido</option><option value="units">Unidades</option>
-     <option value="kg">Kilos</option><option value="liters">Litros</option>
+     <option value="kg">Kilos</option><option value="liters">Litros</option><option value="meters">Metros</option>
    </select></label>
    {!rows.length?<p>Sin ventas en el período.</p>:<div className="table-wrap"><table>
-     <thead><tr><th>Familia</th><th>Monto vendido</th><th>Ventas</th><th>Unidades</th><th>Kg</th><th>Litros</th></tr></thead>
+     <thead><tr><th>Familia</th><th>Monto vendido</th><th>Ventas</th><th>Unidades</th><th>Kg</th><th>Litros</th><th>Metros</th></tr></thead>
      <tbody>{ranked.map(r=><tr key={r.id??'none'}><td>{r.name??'Sin categoría'}</td><td>{pesos(r.gross_clp)}</td>
-       <td>{r.sales_count}</td>{['units','kg','liters'].map(k=><td key={k}>{qtyFormat(r[k])}</td>)}</tr>)}</tbody>
+       <td>{r.sales_count}</td>{['units','kg','liters','meters'].map(k=><td key={k}>{qtyFormat(r[k])}</td>)}</tr>)}</tbody>
    </table></div>}
    <details onToggle={e=>{if(e.currentTarget.open&&!catalog&&!busy)fetchPage();}}>
     <summary>Crear familias y clasificar productos</summary>

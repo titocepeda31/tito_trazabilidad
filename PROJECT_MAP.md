@@ -177,3 +177,8 @@ idempotente en libro existente; `AdvanceReversals.jsx` recupera ejecución
 e historial, `ReturnsPanel.jsx` dirige a QA. Series en
 `advance_commercial_execution.php` usan restauración central; garantía y
 comisión conservan históricos. Sin nueva migración; producción bloqueada.
+
+
+## Unidades base y presentaciones (#183)
+
+Fase1: `backend/private/measurement_units.php` y `src/measurementUnits.js` centralizan catálogo/aliases/política de fracción por runtime; contratos comprobados con tests/fixtures/measurement-units.json. `decimalQuantity` existente se conserva. `/products/units` informa opciones disponibles para alta/recepción; metro solo con flag privado de ensayo por empresa y SQL114 completa. Importador/XML comparten normalización; no convierten presentaciones ni g/cm. SQL114 amplía enums productos/cotizaciones y protege unidad inmutable, sin backfill ni stock/precios nuevos. Guía: docs/measurement-units-183.md. Presentaciones/snapshots y propagación documental completos siguen fases2/3 pendientes; no habilitar nuevas conversiones antes de snapshots. QA: backend/tests/measurement_units_test.php, tests/measurementUnits.test.js, tests/measurementUnits.browser.mjs, tests/qa/measurement-units.sh y workflow measurement-units.yml.

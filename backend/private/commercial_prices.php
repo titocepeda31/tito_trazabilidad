@@ -103,7 +103,7 @@ function registerCommercialPriceRoutes(RouteCollectorProxy $group):void{
                 if(!is_array($item)||filter_var($item['product_id']??null,FILTER_VALIDATE_INT)===false)fail('Producto inválido.',422);
                 $pid=(int)$item['product_id'];if($pid<1||isset($seen[$pid]))fail('Producto duplicado o inválido.',422);$seen[$pid]=true;
                 $st->execute([$pid,$biz]);$p=$st->fetch();$st->closeCursor();if(!$p)fail('Producto no disponible.',404);
-                $q=decimalQuantity($item['quantity']??null,false,$p['sale_unit']!=='unidad');
+                $q=decimalQuantity($item['quantity']??null,false,measureFraction($p['sale_unit']));
                 if((float)$q<=0)fail('Cantidad inválida.',422);
                 $v=titoCommercialLatest($db,$biz,$pid);
                 if($v&&$v['price_unit']==='CLP'&&(int)$v['reference_clp']!==(int)$p['price_clp'])$v=null;

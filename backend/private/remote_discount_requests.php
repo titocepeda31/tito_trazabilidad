@@ -41,7 +41,7 @@ function titoRemoteDiscountSnapshot(PDO $db,int $biz,array $sale): array {
         $pid=(int)$item['product_id'];
         $st->execute([$biz,$pid]);$p=$st->fetch();$st->closeCursor();
         if(!$p)fail('Producto no disponible: '.$pid,409);
-        $qty=decimalQuantity($item['quantity'],false,$p['sale_unit']!=='unidad');
+        $qty=decimalQuantity($item['quantity'],false,measureFraction($p['sale_unit']));
         if((float)$qty<=0)fail('Cantidad inválida.',422);
         $price=(int)$p['price_clp'];
         $agreed=array_key_exists('unit_price_clp',$item)?integerPrice($item['unit_price_clp']):$price;

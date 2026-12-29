@@ -133,9 +133,8 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
                 unset($value);
                 $price=integerPrice($product['price_clp']??null);
                 if($price>1000000000)fail('Precio de venta excesivo.',422);
-                $unit=$product['sale_unit']??'unidad';
-                if(!in_array($unit,['unidad','kg','litro'],true))fail('Unidad inválida.',422);
-                $qty=decimalQuantity($item['quantity']??null,false,$unit!=='unidad');
+                $unit=measureForCreation($db,$biz,$product['sale_unit']??'unidad');
+                $qty=decimalQuantity($item['quantity']??null,false,measureFraction($unit));
                 if((float)$qty<=0)fail('La cantidad recibida debe superar cero.',422);
                 $newSerial=receiptNewSerialNumbers($product,$item,$qty,$unit,$supplierId,array_key_exists('xml_base64',$b));
                 // A named product may exist already with a different (or absent) code.
@@ -194,7 +193,7 @@ function registerGoodsReceiptRoutes(RouteCollectorProxy $group): void {
             foreach($specs as $pid=>$spec){
                 $lock->execute([$pid,$biz]);$product=$lock->fetch();$lock->closeCursor();
                 if(!$product)fail('Producto inexistente o inactivo: '.$pid,422);
-                $qty=decimalQuantity($spec['quantity'],false,$product['sale_unit']!=='unidad');
+                $qty=decimalQuantity($spec['quantity'],false,measureFraction($product['sale_unit']));
                 if((float)$qty<=0)fail('Cantidad debe ser mayor que cero.',422);
                 $prior=(float)$product['stock_qty'];
                 $controlled=serialControlled($db,$biz,$pid);$numbers=$spec['serial_numbers']??[];

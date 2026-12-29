@@ -1,0 +1,36 @@
+name: Measurement units183 QA
+on:
+  pull_request:
+    paths: ['backend/private/measurement_units.php', 'backend/private/bootstrap.php', 'backend/private/import_products.php', 'backend/private/receipts.php', 'backend/private/receipt_xml.php', 'backend/private/quotes.php', 'backend/private/warehouses.php', 'backend/private/customer_returns.php', 'backend/private/habitual_credit.php', 'backend/public/index.php', 'src/measurementUnits.js', 'src/import-utils.js', 'src/ProductEditor.jsx', 'src/receipts.jsx', 'src/ReceiptXmlImport.jsx', 'src/FamilyReport.jsx', 'database/114_measurement_units.sql', 'backend/tests/measurement_units_test.php', 'tests/measurementUnits*', 'tests/fixtures/measurement-units.json', 'tests/qa/measurement-units.sh', 'tests/qa/check-schema.sh', '.github/workflows/measurement-units.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, curl
+      - run: php backend/tests/measurement_units_test.php
+      - name: Disposable MariaDB, units and all business regressions
+        run: QA_MEASUREMENT_UNITS=1 bash tests/qa/check-schema.sh
+  ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/*.test.js
+      - run: npm run build
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/measurementUnits.browser.mjs tests/productsPrices.browser.mjs

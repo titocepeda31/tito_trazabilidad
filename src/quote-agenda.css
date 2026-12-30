@@ -20,3 +20,9 @@
 .quote-agenda-counts strong{font-size:1.5rem;font-weight:700}
 .quote-agenda-client{grid-column:1/-1;display:grid;gap:12px;min-width:0}
 .quote-followup-form textarea{width:100%;box-sizing:border-box}
+
+.quote-agenda-state.accepted,.quote-agenda-state.valid{background:#e2f4e6;color:#205e34}
+.quote-agenda-state.rejected{background:#fce5e3;color:#8e2925}
+.quote-agenda-table .sub{margin-top:4px;overflow-wrap:anywhere}
+.quote-agenda-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.quote-agenda-counts button[aria-pressed="true"]{border-color:currentColor;font-weight:600}

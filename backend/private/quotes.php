@@ -149,25 +149,47 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();
         $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
         $filter=$p['filter']??'all';
-        if($page===false||!in_array($filter,['all','expired','soon','awaiting'],true))fail('Filtro inválido.',422);
-        $today=quoteToday();
+        if($page===false||!in_array($filter,['all','expired','soon','awaiting','sent','accepted','rejected'],true))fail('Filtro inválido.',422);
+        $db=db();$today=quoteToday();
         $soon=(new DateTimeImmutable($today,new DateTimeZone('America/Santiago')))->modify('+3 days')->format('Y-m-d');
-        // Las aceptadas solo requieren recordatorio si su vigencia está por terminar o terminó.
-        $where=" WHERE q.business_id=? AND q.converted_sale_id IS NULL AND (q.status='sent' OR (q.status='accepted' AND q.valid_until<=?))";
-        $params=[$biz,$soon];
+        // Estado comercial y vigencia son dimensiones independientes.
+        $where=" WHERE q.business_id=? AND q.converted_sale_id IS NULL AND q.status IN ('sent','accepted','rejected')";
+        $s=$db->prepare("SELECT COUNT(*) AS total,COALESCE(SUM(q.status='sent'),0) AS sent,COALESCE(SUM(q.status='accepted'),0) AS accepted,COALESCE(SUM(q.status='rejected'),0) AS rejected,COALESCE(SUM(q.valid_until<?),0) AS expired,COALESCE(SUM(q.valid_until BETWEEN ? AND ?),0) AS soon FROM quotes q".$where);
+        $s->execute([$today,$today,$soon,$biz]);$counts=array_map('intval',$s->fetch());$s->closeCursor();
+        $params=[$biz];
         if($filter==='expired'){$where.=' AND q.valid_until<?';$params[]=$today;}
         elseif($filter==='soon'){$where.=' AND q.valid_until BETWEEN ? AND ?';$params[]=$today;$params[]=$soon;}
-        elseif($filter==='awaiting'){$where.=" AND q.status='sent' AND q.valid_until>?";$params[]=$soon;}
+        elseif($filter==='awaiting'){$where.=" AND q.status='sent' AND q.valid_until>?";$params[]=$soon;} // compatibility
+        elseif(in_array($filter,['sent','accepted','rejected'],true)){$where.=' AND q.status=?';$params[]=$filter;}
         $offset=($page-1)*25;
-        $s=db()->prepare("SELECT q.id,q.client_id,q.customer_name,q.status,q.valid_until,q.total_clp FROM quotes q".$where." ORDER BY q.valid_until ASC,q.id ASC LIMIT 26 OFFSET ".$offset);
+        $ready=manualAgendaReady($db);
+        $time=$ready?'t.due_time':'NULL';
+        $s=$db->prepare("SELECT q.id,q.client_id,q.customer_name,q.customer_rut,q.status,q.valid_until,q.total_clp,
+            COALESCE(h.is_active,0) AS can_register,e.created_at AS response_at,
+            CASE WHEN q.status='rejected' THEN e.note ELSE NULL END AS rejection_reason,
+            c.created_at AS last_contact_at,c.note AS last_contact_note,
+            t.id AS next_action_id,t.due_on AS next_action_on,$time AS next_action_time,t.note AS next_action_note,
+            u.email AS next_action_responsible,cu.email AS last_contact_responsible
+            FROM quotes q
+            LEFT JOIN habitual_clients h ON h.id=q.client_id AND h.business_id=q.business_id
+            LEFT JOIN quote_events e ON e.business_id=q.business_id AND e.quote_id=q.id AND e.id=(
+                SELECT ev.id FROM quote_events ev WHERE ev.business_id=q.business_id AND ev.quote_id=q.id
+                AND ev.event_type=q.status AND ev.to_status=q.status AND q.status IN ('accepted','rejected') ORDER BY ev.id DESC LIMIT 1)
+            LEFT JOIN quote_followups c ON c.business_id=q.business_id AND c.quote_id=q.id AND c.id=(
+                SELECT f.id FROM quote_followups f WHERE f.business_id=q.business_id AND f.quote_id=q.id AND f.kind='contact' AND f.status='recorded' ORDER BY f.created_at DESC,f.id DESC LIMIT 1)
+            LEFT JOIN quote_followups t ON t.business_id=q.business_id AND t.quote_id=q.id AND t.id=(
+                SELECT f.id FROM quote_followups f WHERE f.business_id=q.business_id AND f.quote_id=q.id AND f.kind='task' AND f.status='pending' ORDER BY f.due_on ASC,".($ready?"f.due_time IS NULL,f.due_time ASC,":"")."f.id ASC LIMIT 1)
+            LEFT JOIN users u ON u.id=t.assigned_to AND u.business_id=q.business_id
+            LEFT JOIN users cu ON cu.id=c.assigned_to AND cu.business_id=q.business_id".$where." ORDER BY q.valid_until ASC,q.id ASC LIMIT 26 OFFSET ".$offset);
         $s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
         $more=count($rows)>25;
         $rows=array_slice($rows,0,25);
         foreach($rows as &$row){
-            $row['reason']=$row['valid_until']<$today?'expired':($row['valid_until']<=$soon?'soon':'awaiting');
+            $row['validity_status']=$row['valid_until']<$today?'expired':($row['valid_until']<=$soon?'soon':'valid');
+            $row['reason']=$row['validity_status']!=='valid'?$row['validity_status']:($row['status']==='sent'?'awaiting':$row['status']);
         }
         unset($row);
-        return respond($response,['rows'=>$rows,'more'=>$more,'page'=>$page,'today'=>$today,'soon_until'=>$soon]);
+        return respond($response,['rows'=>$rows,'counts'=>$counts,'more'=>$more,'page'=>$page,'today'=>$today,'soon_until'=>$soon]);
     });
     // Agenda comercial: solo administradores de la empresa en esta fase.
     $group->get('/quotes/followups',static function(Request $request,Response $response): Response {

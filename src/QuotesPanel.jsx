@@ -274,7 +274,7 @@ export default function QuotesPanel({products,request,notify,onSale,businessName
     {reopenOpen&&<dialog className="quote-reopen-dialog" ref={reopenDialog} aria-labelledby="quote-reopen-title" onCancel={e=>{e.preventDefault();if(!reopenInFlight.current)setReopenOpen(false);}}>
       <form className="formstack" onSubmit={e=>{e.preventDefault();void changeStatus('draft',{reason:reopenReason,directEdit:true});}}>
         <h3 id="quote-reopen-title">Editar cotización #{selected?.quote.id}</h3>
-        <p>Se reabrirá como borrador. La aprobación anterior queda sin efecto y deberás enviar la cotización y obtener una nueva aprobación antes de vender. El historial se conserva.</p>
+        <p>La cotización se reabrirá como borrador para permitir su edición. Una vez modificada, deberá enviarse nuevamente al cliente para su aprobación antes de concretar la venta. El historial se conservará.</p>
         <label>Motivo de reapertura (obligatorio)<textarea required autoFocus minLength={3} maxLength={500} rows={3} value={reopenReason} disabled={busy} onChange={e=>setReopenReason(e.target.value)}/></label>
         <div className="inline-actions"><button type="button" className="ghost" disabled={busy} onClick={()=>setReopenOpen(false)}>Cancelar</button><button type="submit" className="primary" disabled={busy||reopenReason.trim().length<3||reopenReason.trim().length>500}>Reabrir y editar</button></div>
       </form>

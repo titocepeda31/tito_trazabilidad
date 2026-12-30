@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: de7e4e1a2122375b71d2ced0a9bec5d6cea3b832
+SOURCE_COMMIT: 837563943883dd9727737b7e9d29da86dcb4696c
 
 
 
@@ -26,13 +26,13 @@ Originales del mismo commit:
 
 
 
-- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/de7e4e1a2122375b71d2ced0a9bec5d6cea3b832/src/QuotesPanel.jsx)
+- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/837563943883dd9727737b7e9d29da86dcb4696c/src/QuotesPanel.jsx)
 
-- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/de7e4e1a2122375b71d2ced0a9bec5d6cea3b832/backend/private/quotes.php)
+- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/837563943883dd9727737b7e9d29da86dcb4696c/backend/private/quotes.php)
 
-- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/de7e4e1a2122375b71d2ced0a9bec5d6cea3b832/src/quoteDates.js)
+- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/837563943883dd9727737b7e9d29da86dcb4696c/src/quoteDates.js)
 
-- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/de7e4e1a2122375b71d2ced0a9bec5d6cea3b832/src/QuoteConversionPanel.jsx)
+- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/837563943883dd9727737b7e9d29da86dcb4696c/src/QuoteConversionPanel.jsx)
 
 
 
@@ -40,7 +40,7 @@ Originales del mismo commit:
 
 
 
-## refresh() (function) — src/QuotesPanel.jsx:63-63
+## refresh() (function) — src/QuotesPanel.jsx:70-70
 ```jsx
   async function refresh(before=null){const sequence=++listSequence.current;setLoading(true);try{const params=new URLSearchParams({... (quoteQuery.trim()?{q:quoteQuery.trim()}:{}),...(statusFilter!=='all'?{status:statusFilter}:{}),...(before?{before}: {})});const d=await request('/quotes'+(params.size?'?'+params:''));if(sequence===listSequence.current){setQuotes(old=>before?[...old,...d.quotes]:d.quotes||[]);setNextBefore(d.next_before||null);}}catch(e){if(sequence===listSequence.current)notify(e.message,'error');}finally{if(sequence===listSequence.current)setLoading(false);}}
 ```
@@ -69,7 +69,7 @@ export function quoteDateInChile(now=new Date(),days=0){
 }
 ```
 calls/uses: -
-used by: LegacyCreditPanel(), MixedPaymentPreview(), QuoteMailForm(), QuotesPanel(), quoteExpired(), RoleQuoteForm(), SellPanel(), defaultQuoteDate() (+2)
+used by: LegacyCreditPanel(), MixedPaymentPreview(), QuoteMailForm(), quoteExpired(), QuotesPanel(), RoleQuoteForm(), SellPanel(), defaultQuoteDate() (+2)
 
 ## submit() (function) — src/QuoteConversionPanel.jsx:112-146
 ```jsx

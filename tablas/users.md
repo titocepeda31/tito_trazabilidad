@@ -100,7 +100,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/warehouses.php | 572 |
 | users | R | backend/private/warehouses.php | 577 |
 | users | R | backend/private/warranties.php | 163 |
-| users | R | backend/public/index.php | 320 |
+| users | R | backend/public/index.php | 321 |
 | users | U | backend/private/pilot_completion.php | 29 |
 | users | U | backend/private/users_sales.php | 203 |
 | users | U | backend/private/warehouses.php | 424 |
@@ -140,7 +140,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /returns](../procesos/customer_returns-get-returns-13.md)
 - [GET /returns/assessments](../procesos/customer_returns-get-returns-assessments-23.md)
 - [GET /returns/requests](../procesos/return_authorizations-get-returns-requests-78.md)
-- [GET /sales](../procesos/index-get-sales-302.md)
+- [GET /sales](../procesos/index-get-sales-303.md)
 - [GET /sales/discount-requests](../procesos/remote_discount_requests-get-sales-discount-requests-193.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
@@ -160,7 +160,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 - [POST /reports/monthly-collections/close](../procesos/monthly_closures-post-reports-monthly-collections-close-33.md)
 - [POST /reports/monthly-collections/reopen](../procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md)
-- [POST /sales](../procesos/index-post-sales-325.md)
+- [POST /sales](../procesos/index-post-sales-326.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
 - [POST /sales/delegated-discount-approve](../procesos/delegated_permissions-post-sales-delegated-discount-approve-86.md)
 - [POST /sales/discount-approve](../procesos/discount_approvals-post-sales-discount-approve-87.md)
@@ -242,6 +242,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - dte_tax_reviews → users (database/037_dte_tax_reviews.sql:42)
 - monthly_collection_closures → users (database/046_monthly_collection_closures.sql:18)
 - monthly_collection_reopenings → users (database/046_monthly_collection_closures.sql:32)
+- password_reset_tokens → users (database/113_password_reset_tokens.sql:21)
 - platform_business_creations → users (database/002_platform.sql:14)
 - pos_client_requests → users (database/089_pos_client_requests.sql:15)
 - product_commercial_prices → users (database/040_product_commercial_prices.sql:26)

@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /service/held-units](../procesos/service_cases-get-service-held-units-115.md)
 - [GET /traceability/units](../procesos/traceability-get-traceability-units-48.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
-- [POST /sales](../procesos/index-post-sales-325.md)
+- [POST /sales](../procesos/index-post-sales-326.md)
 - [POST /service/cases](../procesos/service_cases-post-service-cases-286.md)
 - [POST /service/warranties](../procesos/service_cases-post-service-warranties-261.md)
 

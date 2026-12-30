@@ -1,6 +1,6 @@
 # POST /auth/logout
 
-backend/public/index.php:226
+backend/public/index.php:227
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,7 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sessions | D | backend/public/index.php | 228 |
+| sessions | D | backend/public/index.php | 229 |
 
 ## Funciones llamadas (aproximación transitiva)
 

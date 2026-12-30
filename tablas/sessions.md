@@ -6,21 +6,21 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| sessions | C | backend/public/index.php | 207 |
+| sessions | C | backend/public/index.php | 208 |
 | sessions | D | backend/private/access_roles.php | 157 |
 | sessions | D | backend/private/access_roles.php | 180 |
 | sessions | D | backend/private/pilot_completion.php | 32 |
 | sessions | D | backend/private/users_sales.php | 207 |
 | sessions | D | backend/private/warehouses.php | 427 |
-| sessions | D | backend/public/index.php | 228 |
+| sessions | D | backend/public/index.php | 229 |
 | sessions | R | backend/private/access_roles.php | 120 |
 | sessions | R | backend/private/platform.php | 141 |
 
 ## Rutas candidatas
 
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
-- [POST /auth/login](../procesos/index-post-auth-login-180.md)
-- [POST /auth/logout](../procesos/index-post-auth-logout-226.md)
+- [POST /auth/login](../procesos/index-post-auth-login-181.md)
+- [POST /auth/logout](../procesos/index-post-auth-logout-227.md)
 
 ## Relaciones históricas de migraciones
 

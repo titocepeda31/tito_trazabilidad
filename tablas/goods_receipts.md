@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /origin-catalog](../procesos/origin_catalog-get-origin-catalog-46.md)
-- [GET /products](../procesos/index-get-products-232.md)
+- [GET /products](../procesos/index-get-products-233.md)
 - [GET /receipts](../procesos/receipts-get-receipts-53.md)
 - [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-40.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)

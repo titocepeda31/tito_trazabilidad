@@ -1,6 +1,6 @@
 # GET /health
 
-backend/public/index.php:175
+backend/public/index.php:176
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

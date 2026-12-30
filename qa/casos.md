@@ -25,6 +25,10 @@ P0: Aislamiento entre empresas
 
 P0: Login POS sin emparejamiento obligatorio RT001
 
+## ACC-RECOVERY-96 — Recuperación automática por correo
+
+P0: Cuenta activa con correo registrado: cola cifrada/SMTP, enlace15min de un uso, consumo atómico, revocación sesiones, origen fijo, no enumeración y usuarios/permisos conservados
+
 ## BAN-01 — Conciliación
 
 P1: Importación preview y commit sin duplicados

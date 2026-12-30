@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | tabla candidata: users |
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
+| ACC-RECOVERY-96 | P0 | Recuperación automática por correo | tabla candidata: users |
 | CAJ-01 | P0 | Cajas | tabla candidata: cash_drawers |
 | CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers |
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers |

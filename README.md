@@ -196,17 +196,17 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /warranties/policies](procesos/warranties-get-warranties-policies-133.md) — backend/private/warranties.php:133
 - [POST /warranties/policies](procesos/warranties-post-warranties-policies-137.md) — backend/private/warranties.php:137
 - [GET /warranties/coverages](procesos/warranties-get-warranties-coverages-152.md) — backend/private/warranties.php:152
-- [GET /health](procesos/index-get-health-175.md) — backend/public/index.php:175
-- [POST /auth/login](procesos/index-post-auth-login-180.md) — backend/public/index.php:180
-- [GET /me](procesos/index-get-me-223.md) — backend/public/index.php:223
-- [POST /auth/logout](procesos/index-post-auth-logout-226.md) — backend/public/index.php:226
-- [GET /products](procesos/index-get-products-232.md) — backend/public/index.php:232
-- [POST /products/import](procesos/index-post-products-import-249.md) — backend/public/index.php:249
-- [POST /products](procesos/index-post-products-256.md) — backend/public/index.php:256
-- [GET /sales/last-current](procesos/index-get-sales-last-current-295.md) — backend/public/index.php:295
-- [GET /sales](procesos/index-get-sales-302.md) — backend/public/index.php:302
-- [POST /sales](procesos/index-post-sales-325.md) — backend/public/index.php:325
-- [POST /stock/adjust](procesos/index-post-stock-adjust-521.md) — backend/public/index.php:521
+- [GET /health](procesos/index-get-health-176.md) — backend/public/index.php:176
+- [POST /auth/login](procesos/index-post-auth-login-181.md) — backend/public/index.php:181
+- [GET /me](procesos/index-get-me-224.md) — backend/public/index.php:224
+- [POST /auth/logout](procesos/index-post-auth-logout-227.md) — backend/public/index.php:227
+- [GET /products](procesos/index-get-products-233.md) — backend/public/index.php:233
+- [POST /products/import](procesos/index-post-products-import-250.md) — backend/public/index.php:250
+- [POST /products](procesos/index-post-products-257.md) — backend/public/index.php:257
+- [GET /sales/last-current](procesos/index-get-sales-last-current-296.md) — backend/public/index.php:296
+- [GET /sales](procesos/index-get-sales-303.md) — backend/public/index.php:303
+- [POST /sales](procesos/index-post-sales-326.md) — backend/public/index.php:326
+- [POST /stock/adjust](procesos/index-post-stock-adjust-522.md) — backend/public/index.php:522
 
 ## Tablas
 
@@ -313,6 +313,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [monthly_collection_reopenings](tablas/monthly_collection_reopenings.md)
 - [onesignal_push_subscriptions](tablas/onesignal_push_subscriptions.md)
 - [origin_catalog_events](tablas/origin_catalog_events.md)
+- [password_reset_tokens](tablas/password_reset_tokens.md)
 - [platform_business_creations](tablas/platform_business_creations.md)
 - [platform_sessions](tablas/platform_sessions.md)
 - [pos_client_requests](tablas/pos_client_requests.md)

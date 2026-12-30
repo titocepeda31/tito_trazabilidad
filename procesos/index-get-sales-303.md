@@ -1,6 +1,6 @@
-# GET /sales/last-current
+# GET /sales
 
-backend/public/index.php:295
+backend/public/index.php:303
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,12 +8,12 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| credit_accounts | R | backend/public/index.php | 299 |
-| sales | R | backend/public/index.php | 299 |
+| sale_point_snapshots | R | backend/public/index.php | 321 |
+| sales | R | backend/public/index.php | 321 |
+| users | R | backend/public/index.php | 321 |
+| warehouses | R | backend/public/index.php | 321 |
 
 ## Funciones llamadas (aproximación transitiva)
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_sessions | R | backend/private/sales_history.php | 14 |
-| sales | R | backend/private/sales_history.php | 14 |

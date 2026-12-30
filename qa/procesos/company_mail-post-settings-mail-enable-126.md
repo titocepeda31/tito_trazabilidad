@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| ACC-RECOVERY-96 | P0 | Recuperación automática por correo | tabla candidata: company_mail_settings |
 | MAIL-01 | P0 | Configuración de correo | ruta matriz QA; tabla candidata: company_mail_settings |

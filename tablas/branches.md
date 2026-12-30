@@ -34,10 +34,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /platform/businesses](../procesos/platform-get-platform-businesses-60.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
-- [POST /auth/login](../procesos/index-post-auth-login-180.md)
+- [POST /auth/login](../procesos/index-post-auth-login-181.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /organization/branches](../procesos/organization-post-organization-branches-63.md)
-- [POST /sales](../procesos/index-post-sales-325.md)
+- [POST /sales](../procesos/index-post-sales-326.md)
 
 ## Relaciones históricas de migraciones
 

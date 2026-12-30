@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| ACC-RECOVERY-96 | P0 | Recuperación automática por correo | tabla candidata: business_access_state |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: business_access_state |

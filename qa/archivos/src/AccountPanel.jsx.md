@@ -9,3 +9,4 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-03 | P0 | Accesos | módulo PROJECT_MAP (orientativo) |
 | ACC-04 | P0 | Accesos | módulo PROJECT_MAP (orientativo) |
 | ACC-05 | P0 | Accesos | módulo PROJECT_MAP (orientativo) |
+| ACC-RECOVERY-96 | P0 | Recuperación automática por correo | módulo PROJECT_MAP (orientativo) |

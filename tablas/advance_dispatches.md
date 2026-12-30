@@ -31,7 +31,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /dte/advance-dispatches](../procesos/advance_dispatches-get-dte-advance-dispatches-249.md)
 - [POST /dte/documents](../procesos/dte-post-dte-documents-189.md)
-- [POST /sales](../procesos/index-post-sales-325.md)
+- [POST /sales](../procesos/index-post-sales-326.md)
 
 ## Relaciones históricas de migraciones
 

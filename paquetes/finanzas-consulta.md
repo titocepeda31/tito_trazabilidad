@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: 28937d0ffd060a75309d8e45fc7a369b209d0b6b
+SOURCE_COMMIT: 89fb16cf0165aae4fca492e4f40be25c50069612
 
 
 
@@ -26,9 +26,9 @@ Originales del mismo commit:
 
 
 
-- [src/FinancialSummary.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/28937d0ffd060a75309d8e45fc7a369b209d0b6b/src/FinancialSummary.jsx)
+- [src/FinancialSummary.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/89fb16cf0165aae4fca492e4f40be25c50069612/src/FinancialSummary.jsx)
 
-- [src/financialMovements.js](https://github.com/titocepeda31/tito_trazabilidad/blob/28937d0ffd060a75309d8e45fc7a369b209d0b6b/src/financialMovements.js)
+- [src/financialMovements.js](https://github.com/titocepeda31/tito_trazabilidad/blob/89fb16cf0165aae4fca492e4f40be25c50069612/src/financialMovements.js)
 
 
 

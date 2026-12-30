@@ -157,7 +157,15 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
    const automatic=page.locator('.quote-agenda-reminders');
    await automatic.getByText('#41',{exact:true}).waitFor();
-   assert.equal(await automatic.locator('tbody tr').count(),3);
+   assert.equal(await automatic.locator('tbody tr').count(),4);
+   const accepted=automatic.locator('tbody tr').filter({hasText:'#41'});
+   await accepted.getByText('Aceptada',{exact:true}).waitFor();
+   await accepted.getByText('Vencida',{exact:true}).waitFor();
+   await automatic.getByLabel('Estado de cotización').selectOption('rejected');
+   await automatic.getByText('Motivo: Precio fuera de presupuesto').waitFor();
+   assert.equal(await automatic.locator('tbody tr').count(),1);
+   await automatic.getByLabel('Estado de cotización').selectOption('all');
+   await automatic.getByText('#41',{exact:true}).waitFor();
    await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
    await automatic.getByRole('button',{name:'Siguiente cotizaciones'}).click();
    await automatic.getByText('#44',{exact:true}).waitFor();
@@ -178,6 +186,13 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    await page.getByRole('button',{name:'← Volver a agenda comercial',exact:true}).click();
    await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+   await automatic.getByLabel('Estado de cotización').selectOption('rejected');
+   await automatic.getByRole('button',{name:'Registrar gestión'}).click();
+   await page.getByText('Cliente: Cliente QA · Cotización #45',{exact:true}).waitFor();
+   await page.getByLabel('Acción a realizar').fill('Llamar por propuesta alternativa');
+   await page.getByRole('button',{name:'Guardar gestión'}).click();
+   await automatic.getByText('Llamar por propuesta alternativa',{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),1);
   }finally{await page.close();}
  }}finally{await browser?.close();await server.close();}
 });

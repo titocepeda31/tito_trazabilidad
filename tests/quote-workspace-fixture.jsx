@@ -25,10 +25,10 @@ async function request(path,options){
  if(path==='/products')return {products:[{id:1,name:'Equipo QA',price_clp:380000,sale_unit:'unidad'}]};
  if(path.startsWith('/quotes/agenda?')){
   const f=new URLSearchParams(path.split('?')[1]);
-  const reminders=[{...quote,id:41,status:'sent',valid_until:'2026-12-23',reason:'expired'},{...quote,id:42,status:'sent',valid_until:'2026-12-27',reason:'soon'},{...quote,id:43,status:'sent',valid_until:'2026-12-31',reason:'awaiting'}];
-  const selected=reminders.filter(r=>f.get('filter')==='all'||r.reason===f.get('filter'));
+  const reminders=[{...quote,id:41,status:'accepted',valid_until:'2026-12-23',reason:'expired',validity_status:'expired',response_at:'2026-12-22'},{...quote,id:42,status:'sent',valid_until:'2026-12-27',reason:'soon',validity_status:'soon'},{...quote,id:43,status:'sent',valid_until:'2026-12-31',reason:'awaiting',validity_status:'valid'},{...quote,id:45,status:'rejected',valid_until:'2026-12-31',reason:'rejected',validity_status:'valid',response_at:'2026-12-23',rejection_reason:'Precio fuera de presupuesto'}].map(r=>{const f=manualRows.find(m=>m.quote_id===r.id&&m.status==='pending');return {...r,can_register:1,next_action_id:f?.id,next_action_note:f?.note,next_action_on:f?.due_on,next_action_responsible:f?.assigned_email};});
+  const selected=reminders.filter(r=>f.get('filter')==='all'||r.validity_status===f.get('filter')||r.status===f.get('filter'));
   const page=Number(f.get('page'));
-  return {rows:page===1?selected:[{...quote,id:44,status:'sent',reason:'awaiting'}],more:page===1&&f.get('filter')==='all',today:'2026-12-24'};
+  return {rows:page===1?selected:[{...quote,id:44,status:'sent',reason:'awaiting',validity_status:'valid'}],counts:{total:5,sent:3,accepted:1,rejected:1,expired:1,soon:1},more:page===1&&f.get('filter')==='all',today:'2026-12-24'};
  }
  if(path==='/quotes/followups/quotes?client_id=1')return {rows:[{id:41,valid_until:'2026-12-31'}]};
  if(path==='/quotes/followups'&&options?.method==='POST'){writes++;manualRows.push({...options.body,id:1,customer_name:'Cliente QA',status:options.body.kind==='task'?'pending':'recorded',assigned_email:'qa@example.invalid',created_at:'2026-12-24 12:00:00',revision:0});return {ok:true};}

@@ -143,7 +143,7 @@ Complemento comercial: catálogo administrativo solicita `include_costs=1` en GE
 
 ## Agenda comercial automática (#129)
 
-`QuoteFollowupsPanel.jsx` mantiene las gestiones manuales y monta `QuoteAgendaReminders.jsx` (`quote-agenda.css`) para `GET /quotes/agenda` en `quotes.php`. Acceso directo «Agenda comercial» en Ventas y clientes (menú lateral y Más móvil), además del acceso desde Cotizar. Regreso al origen desde el detalle; si hay conversión pendiente se retoma antes de abrir otra. Solo administrador de la empresa; consulta de cotizaciones enviadas y aceptadas próximas a vencer o vencidas; tres días corridos en Chile, sin escrituras ni mensajes. Paginación y filtros independientes de las gestiones manuales. Pruebas: `tests/qa/quote-agenda.sh`, `tests/quoteWorkspace.browser.mjs`.
+`QuoteFollowupsPanel.jsx` mantiene las gestiones manuales y monta `QuoteAgendaReminders.jsx` (`quote-agenda.css`) para `GET /quotes/agenda` en `quotes.php`. Acceso directo «Agenda comercial» en Ventas y clientes (menú lateral y Más móvil), además del acceso desde Cotizar. Regreso al origen desde el detalle; si hay conversión pendiente se retoma antes de abrir otra. Solo administrador de la empresa; consulta de cotizaciones enviadas, aceptadas pendientes de venta y rechazadas; estado comercial independiente de vigencia (tres días corridos en Chile), recuentos por empresa, respuesta, motivo, último contacto y próxima acción existente. Permite iniciar una gestión manual vinculada sin crear tareas ni mensajes automáticamente. Paginación y filtros independientes de las gestiones manuales. Pruebas: `tests/qa/quote-agenda.sh`, `tests/quoteWorkspace.browser.mjs`.
 
 ## Gestión comercial manual (#161)
 

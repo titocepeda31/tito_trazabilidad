@@ -4,7 +4,7 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
 const sizes=[{width:1920,height:1080},{width:1366,height:768},{width:390,height:844}];
-const modules=['service','dte','returns','creditNote','cash','drawers','inventory','receipts','pos','sales','clients','cheques','transfers','roles','users'];
+const modules=['cashierHome','service','dte','returns','creditNote','cash','drawers','inventory','receipts','pos','sales','clients','cheques','transfers','roles','users'];
 // Expose existing components only in Vite's fixture request. Production source/build is untouched.
 const qaComponents={name:'qa-existing-components',enforce:'pre',transform(code,id){if(id.endsWith('/src/main.jsx?qa-components'))return code.replace(/if \(import.meta.env.DEV\) installOneSignalDevVerification\(\);/,'').replace(/if \(typeof navigator[^]*?\n}\n\nconst menu/,'const menu').replace(/^createRoot\(document.getElementById\('root'\)\).*$/m,'export {Inventory,SalesPanel,SellPanel,UsersPanel};');}};
 for(const module of modules)test('auditoría visual: '+module,async()=>{
@@ -27,6 +27,15 @@ for(const module of modules)test('auditoría visual: '+module,async()=>{
     await page.screenshot({path:`${dir}/${module}-${screen}-${viewport.width}-${collapsed?'collapsed':'expanded'}.png`,fullPage:true});
    };
    await snapshot('initial');
+   if(module==='cashierHome'){
+    await page.getByText('Caja QA',{exact:true}).waitFor();
+    for(const label of ['Mi caja','Mis ventas hoy','Mis devoluciones','Abierta','12','2'])assert.equal(await page.locator('.cashier-home').getByText(label,{exact:true}).count(),1);
+    for(const label of ['Valor de inventario','Productos listados','Stock bajo (≤5)','Efectivo esperado'])assert.equal(await page.locator('.cashier-home').getByText(label,{exact:true}).count(),0);
+    await page.getByRole('button',{name:'Actualizar resumen'}).click();
+    await page.getByText('Caja QA',{exact:true}).waitFor();
+    assert.ok((await page.evaluate(()=>window.qaState().calls)).filter(x=>x.path==='/reports/cashier-home').length>=2);
+    await snapshot('refreshed');
+   }
    if(module==='service'){
     await page.getByRole('button',{name:'Ver',exact:true}).click();await page.getByRole('heading',{name:'Registrar avance'}).waitFor();await snapshot('detail');
     if(viewport.width>=1000){const a=await page.getByRole('combobox',{name:/^Estado/}).boundingBox(),b=await page.getByRole('combobox',{name:/^Custodia/}).boundingBox();assert.ok(b.x>a.x+a.width-1);}

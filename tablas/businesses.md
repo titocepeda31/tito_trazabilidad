@@ -66,7 +66,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /products](../procesos/index-post-products-256.md)
 - [POST /products/import](../procesos/index-post-products-import-249.md)
 - [POST /public/quote/respond](../procesos/quote_mail-post-public-quote-respond-130.md)
-- [POST /quotes](../procesos/quotes-post-quotes-302.md)
+- [POST /quotes](../procesos/quotes-post-quotes-324.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)

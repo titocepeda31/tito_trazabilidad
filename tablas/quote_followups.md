@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | quote_followups | C | backend/private/quote_manual_agenda.php | 61 |
-| quote_followups | C | backend/private/quotes.php | 215 |
+| quote_followups | C | backend/private/quotes.php | 237 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |
 | quote_followups | R | backend/private/habitual_credit.php | 160 |
 | quote_followups | R | backend/private/management_dashboard.php | 96 |
@@ -15,16 +15,21 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_followups | R | backend/private/quote_manual_agenda.php | 77 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 97 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 99 |
-| quote_followups | R | backend/private/quotes.php | 192 |
-| quote_followups | R | backend/private/quotes.php | 210 |
-| quote_followups | R | backend/private/quotes.php | 230 |
+| quote_followups | R | backend/private/quotes.php | 178 |
+| quote_followups | R | backend/private/quotes.php | 179 |
+| quote_followups | R | backend/private/quotes.php | 180 |
+| quote_followups | R | backend/private/quotes.php | 181 |
+| quote_followups | R | backend/private/quotes.php | 214 |
+| quote_followups | R | backend/private/quotes.php | 232 |
+| quote_followups | R | backend/private/quotes.php | 252 |
 | quote_followups | U | backend/private/quote_manual_agenda.php | 81 |
 | quote_followups | U | backend/private/quote_manual_agenda.php | 101 |
-| quote_followups | U | backend/private/quotes.php | 232 |
+| quote_followups | U | backend/private/quotes.php | 254 |
 
 ## Rutas candidatas
 
-- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-173.md)
+- [GET /quotes/agenda](../procesos/quotes-get-quotes-agenda-148.md)
+- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-195.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)

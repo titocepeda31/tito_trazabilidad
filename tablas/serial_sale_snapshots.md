@@ -8,7 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | serial_sale_snapshots | C | backend/private/advance_dispatches.php | 156 |
 | serial_sale_snapshots | C | backend/private/habitual_credit.php | 391 |
-| serial_sale_snapshots | C | backend/private/quotes.php | 780 |
+| serial_sale_snapshots | C | backend/private/quotes.php | 802 |
 | serial_sale_snapshots | C | backend/public/index.php | 439 |
 | serial_sale_snapshots | R | backend/private/advance_dispatches.php | 151 |
 | serial_sale_snapshots | R | backend/private/customer_returns.php | 94 |

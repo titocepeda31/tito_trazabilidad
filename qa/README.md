@@ -103,7 +103,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [dte_tax_reviews](tablas/dte_tax_reviews.md) — 5 candidatos
 - [goods_receipt_items](tablas/goods_receipt_items.md) — 11 candidatos
 - [goods_receipts](tablas/goods_receipts.md) — 11 candidatos
-- [habitual_clients](tablas/habitual_clients.md) — 36 candidatos
+- [habitual_clients](tablas/habitual_clients.md) — 37 candidatos
 - [manufacturers](tablas/manufacturers.md) — 13 candidatos
 - [monthly_collection_closures](tablas/monthly_collection_closures.md) — 0 candidatos; sin cobertura detectada
 - [monthly_collection_reopenings](tablas/monthly_collection_reopenings.md) — 0 candidatos; sin cobertura detectada
@@ -134,7 +134,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [quote_advance_uf_snapshots](tablas/quote_advance_uf_snapshots.md) — 0 candidatos; sin cobertura detectada
 - [quote_commercial_versions](tablas/quote_commercial_versions.md) — 6 candidatos
 - [quote_dispatches](tablas/quote_dispatches.md) — 5 candidatos
-- [quote_events](tablas/quote_events.md) — 7 candidatos
+- [quote_events](tablas/quote_events.md) — 8 candidatos
 - [quote_followup_edits](tablas/quote_followup_edits.md) — 1 candidatos
 - [quote_followups](tablas/quote_followups.md) — 7 candidatos
 - [quote_items](tablas/quote_items.md) — 12 candidatos
@@ -860,11 +860,11 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-130.md) — 10 candidatos
 - [GET /quotes/followups/quotes](procesos/quote_manual_agenda-get-quotes-followups-quotes-38.md) — 9 candidatos
 - [POST /quotes/followups](procesos/quote_manual_agenda-post-quotes-followups-45.md) — 17 candidatos
-- [GET /quotes](procesos/quotes-get-quotes-246.md) — 9 candidatos
+- [GET /quotes](procesos/quotes-get-quotes-268.md) — 9 candidatos
 - [GET /quotes/agenda](procesos/quotes-get-quotes-agenda-148.md) — 9 candidatos
-- [GET /quotes/clients](procesos/quotes-get-quotes-clients-237.md) — 2 candidatos
-- [GET /quotes/followups](procesos/quotes-get-quotes-followups-173.md) — 17 candidatos
-- [POST /quotes](procesos/quotes-post-quotes-302.md) — 28 candidatos
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-259.md) — 2 candidatos
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-195.md) — 17 candidatos
+- [POST /quotes](procesos/quotes-post-quotes-324.md) — 28 candidatos
 - [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — 24 candidatos
 - [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — 10 candidatos
 - [GET /receipts](procesos/receipts-get-receipts-53.md) — 14 candidatos

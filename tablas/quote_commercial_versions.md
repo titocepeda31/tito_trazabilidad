@@ -12,8 +12,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /quotes](../procesos/quotes-get-quotes-246.md)
-- [POST /quotes](../procesos/quotes-post-quotes-302.md)
+- [GET /quotes](../procesos/quotes-get-quotes-268.md)
+- [POST /quotes](../procesos/quotes-post-quotes-324.md)
 
 ## Relaciones históricas de migraciones
 

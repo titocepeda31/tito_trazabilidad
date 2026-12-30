@@ -4,7 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| COT-129 | P0 | Agenda comercial | ruta candidata: GET /quotes/followups; tabla matriz QA |
+| COT-129 | P0 | Agenda comercial | ruta candidata: GET /quotes/agenda; ruta candidata: GET /quotes/followups; tabla matriz QA |
 | COT-161 | P0 | Agenda comercial | ruta candidata: GET /quotes/followups; ruta candidata: POST /quotes/followups; tabla matriz QA |
 | DASH-01 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |
 | DASH-02 | P1 | Dashboard | ruta candidata: GET /reports/management-dashboard |

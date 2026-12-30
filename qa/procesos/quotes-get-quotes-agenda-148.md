@@ -8,8 +8,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COT-02 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-03 | P0 | Cotizaciones | tabla candidata: quotes |
 | COT-04 | P0 | Cotizaciones | tabla candidata: quotes |
-| COT-05 | P0 | Cotizaciones | tabla candidata: quotes |
-| COT-06 | P0 | Cotizaciones | tabla candidata: quotes |
-| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quotes |
-| COT-129 | P0 | Agenda comercial | ruta matriz QA; tabla candidata: quotes |
-| COT-161 | P0 | Agenda comercial | tabla candidata: quotes |
+| COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients; tabla candidata: quote_events; tabla candidata: quotes |
+| COT-06 | P0 | Cotizaciones | tabla candidata: quote_events; tabla candidata: quotes |
+| COT-123 | P0 | Cotizaciones y pagos | tabla candidata: quote_events; tabla candidata: quotes |
+| COT-129 | P0 | Agenda comercial | ruta matriz QA; tabla candidata: quote_followups; tabla candidata: quotes |
+| COT-161 | P0 | Agenda comercial | tabla candidata: habitual_clients; tabla candidata: quote_followups; tabla candidata: quotes |

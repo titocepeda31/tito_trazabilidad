@@ -49,6 +49,39 @@ sales_history_qa(){
  jq -e '(.sales|length)>0 and all(.sales[];.payment_mode=="mixed")' "$qa_tmp/history121.json"
  expect_get 422 "$token" '/sales?period=yesterday'
  expect_get 422 "$token" '/sales?before=bad'
+ # #174: original sale filters apply before pagination and totals, never to receipt actors.
+ echo "SALE174: scope and company filters"
+ local loc credit_sale pay_id pay_turn pay_amount pay_actor
+ loc=$(sql -e "SELECT warehouse_id FROM sales WHERE business_id=1 AND id=$latest")
+ expect_get 200 "$token" "/sales?period=all&warehouse_id=$loc&sold_by=17&cash_session_id=$turn"
+ jq -e --argjson id "$latest" --argjson wh "$loc" --argjson sid "$turn" 'any(.sales[];(.id|tonumber)==$id) and all(.sales[];((.warehouse_id//0)|tonumber)==$wh and (.sold_by|tonumber)==17 and ((.cash_session_id//0)|tonumber)==$sid)' "$qa_tmp/history121.json"
+ expect_get 200 "$other" "/sales?period=all&cash_session_id=$turn"
+ jq -e '(.sales|length)==0 and (.totals.count|tonumber)==0' "$qa_tmp/history121.json"
+ expect_get 403 "$qa_operator" "/sales?period=all&cash_session_id=$turn"
+ expect_get 422 "$token" '/sales?warehouse_id=bad'
+ expect_get 422 "$token" '/sales?sold_by[]=1'
+ expect_get 422 "$token" '/sales?cash_session_id=0'
+ expect_get 422 "$token" '/sales?method=invalid'
+ echo "SALE174: receipt detail and access"
+ # Use an actual cash credit receipt from the disposable commercial fixtures.
+ read -r credit_sale pay_id pay_turn pay_amount pay_actor < <(sql -e "SELECT a.sale_id,p.id,p.cash_session_id,p.amount_clp,p.created_by FROM credit_payments p JOIN credit_accounts a ON a.id=p.account_id AND a.business_id=p.business_id JOIN cash_movements m ON m.source_credit_payment_id=p.id AND m.business_id=p.business_id WHERE p.business_id=1 AND p.method='efectivo' AND p.advance_quote_id IS NULL AND p.cash_session_id IS NOT NULL AND m.movement_type='credit_payment' ORDER BY p.id DESC LIMIT 1")
+ test -n "$credit_sale"
+ expect_get 200 "$token" "/sales/$credit_sale"
+ jq -e --argjson id "$pay_id" --argjson sid "$pay_turn" --argjson amount "$pay_amount" --argjson actor "$pay_actor" 'any(.sale.credit_payments[];(.id|tonumber)==$id and ((.cash_session_id//0)|tonumber)==$sid and (.amount_clp|tonumber)==$amount and ((.created_by//0)|tonumber)==$actor and .method=="efectivo")' "$qa_tmp/history121.json"
+ expect_get 404 "$other" "/sales/$credit_sale"
+ expect_get 200 "$qa_operator" "/sales/$latest"
+ jq -e '.sale|has("credit_payments")|not' "$qa_tmp/history121.json"
+ echo "SALE174: closed cash receipt origin"
+ local pay_status
+ pay_status=$(sql -e "SELECT status FROM cash_sessions WHERE business_id=1 AND id=$pay_turn")
+ sql -e "UPDATE cash_sessions SET status='closed' WHERE business_id=1 AND id=$pay_turn"
+ expect_get 200 "$token" "/cash/sessions/$pay_turn"
+ jq -e --argjson id "$pay_id" --argjson sale "$credit_sale" --argjson actor "$pay_actor" 'any(.movements[];((.source_credit_payment_id//0)|tonumber)==$id and ((.credit_sale_id//0)|tonumber)==$sale and (.actor_id|tonumber)==$actor and (.actor_email|length)>0)' "$qa_tmp/history121.json"
+ expect_get 404 "$other" "/cash/sessions/$pay_turn"
+ sql -e "UPDATE cash_sessions SET status='$pay_status' WHERE business_id=1 AND id=$pay_turn"
+ echo "SALE174: receipt instrument filter"
+ expect_get 200 "$token" "/sales?period=all&q=$credit_sale&method=efectivo"
+ jq -e --argjson id "$credit_sale" 'any(.sales[];(.id|tonumber)==$id and any(.credit_payment_summary[];.method=="efectivo"))' "$qa_tmp/history121.json"
  # Existing provider-mock, mixed payment, credit and successive return fixtures remain available.
  local all='[]' page
  cursor=''

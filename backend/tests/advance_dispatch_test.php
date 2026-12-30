@@ -6,17 +6,22 @@ require __DIR__.'/../private/serials.php';
 require __DIR__.'/../private/advance_fulfillment.php';
 require __DIR__.'/../private/advance_reservations.php';
 require __DIR__.'/../private/advance_dispatches.php';
+require __DIR__.'/../private/dte_sale_test.php';
+require __DIR__.'/../private/dte_commercial_emission.php';
+require __DIR__.'/../private/dte_tax.php';
+require __DIR__.'/../private/dte_provider_preview.php';
+require __DIR__.'/../private/advance_reversal_finance.php';
 
 function expectDispatch(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
 $req='01234567-89ab-4def-8123-456789abcdef';
 $body=['request_id'=>$req,'warehouse_id'=>7,'items'=>[
-    ['product_id'=>2,'quantity'=>'1.250'],
-    ['product_id'=>1,'quantity'=>2,'serial_numbers'=>[' serie-b ','serie-a']]
+    ['product_id'=>2,'quantity'=>'1.250','expected_pending_milli'=>2500],
+    ['product_id'=>1,'quantity'=>2,'serial_numbers'=>[' serie-b ','serie-a'],'expected_pending_milli'=>3000]
 ]];
 $input=advanceDispatchInput($body);
 $equivalent=advanceDispatchInput(['request_id'=>strtoupper($req),'warehouse_id'=>7,'items'=>[
-    ['product_id'=>1,'quantity'=>'2.000','serial_numbers'=>['SERIE-A','SERIE-B']],
-    ['product_id'=>2,'quantity'=>'1.25']
+    ['product_id'=>1,'quantity'=>'2.000','serial_numbers'=>['SERIE-A','SERIE-B'],'expected_pending_milli'=>3000],
+    ['product_id'=>2,'quantity'=>'1.25','expected_pending_milli'=>2500]
 ]]);
 expectDispatch($input===$equivalent,'La solicitud debe normalizar orden, decimales y series.');
 $hash=advanceDispatchHash(10,20,$input);
@@ -35,12 +40,29 @@ foreach([
     array_replace($body,['items'=>[['product_id'=>1,'quantity'=>1],['product_id'=>1,'quantity'=>2]]]),
     array_replace($body,['items'=>[['product_id'=>1,'quantity'=>2,'serial_numbers'=>['a',' A ']]]]),
     array_replace($body,['items'=>[['product_id'=>1,'quantity'=>1,'serial_numbers'=>null]]]),
+    array_replace($body,['items'=>[['product_id'=>1,'quantity'=>1,'expected_pending_milli'=>'2000']]]),
+    array_replace($body,['items'=>[['product_id'=>1,'quantity'=>2,'expected_pending_milli'=>1000]]]),
+    array_replace($body,['items'=>[['product_id'=>1,'quantity'=>1,'expected_pending_milli'=>1000000000001]]]),
+    array_replace($body,['items'=>[['product_id'=>1,'quantity'=>2,'serial_numbers'=>['a',' A '],'expected_pending_milli'=>2000]]]),
     $body+['sale_id'=>8]
 ] as $invalid){
     $blocked=false;try{advanceDispatchInput($invalid);}catch(HttpError $e){$blocked=$e->status===422;}expectDispatch($blocked,'Entrada inválida aceptada.');
 }
 expectDispatch(advanceDispatchDecimal(0)==='0.000'&&advanceDispatchDecimal(1001)==='1.001'&&advanceDispatchDecimal(1000000000000)==='1000000000.000','Decimal exacto.');
-expectDispatch(!advanceDispatchEnabled(),'La salida efectiva no debe estar disponible antes de QA y garantías.');
+$biz=987654321;
+$flags=['TITO_ADVANCE_DISPATCH_QA_','TITO_ADVANCE_SALES_DEV_','TITO_OPENFACTURA_DEV_EMIT_','TITO_OPENFACTURA_DEV_SALES_'];
+foreach($flags as $flag)putenv($flag.$biz);
+expectDispatch(!advanceDispatchEnabled($biz)&&!advanceDispatchEnabled(),'Desactivado por defecto.');
+foreach($flags as $flag){putenv($flag.$biz.'=1');if($flag!==end($flags))expectDispatch(!advanceDispatchEnabled($biz),'Se requieren todas las banderas.');}
+expectDispatch(advanceDispatchEnabled($biz)&&!advanceDispatchEnabled($biz+1),'Activación aislada por empresa.');
+expectDispatch(advanceDispatchActorAllowed(['business_id'=>$biz,'role'=>'admin']),'Admin QA.');
+expectDispatch(!advanceDispatchActorAllowed(['business_id'=>$biz,'role'=>'cashier'])&&!advanceDispatchActorAllowed(['business_id'=>$biz,'role'=>'admin','custom_role'=>1]),'Restricción de roles.');
+foreach($flags as $flag)putenv($flag.$biz);
+advanceDispatchCheckPending($input['items'][1],3000);
+$blocked=false;try{advanceDispatchCheckPending($input['items'][1],2500);}catch(HttpError $e){$blocked=$e->status===409;}
+expectDispatch($blocked,'Rechazar vista previa desactualizada aunque alcance el saldo.');
+$changed=$input;$changed['items'][1]['expected_pending_milli']=2500;
+expectDispatch($hash!==advanceDispatchHash(10,20,$changed),'El saldo esperado forma parte de la identidad.');
 echo "OK solicitudes normalizadas, idempotencia, cantidades exactas y bloqueo del despacho\n";
 
 
@@ -79,3 +101,18 @@ expectDispatch(advanceGuideFiscalReference($refDraft)===['NroLinRef'=>1,'TpoDocR
 unset($refDraft['reference']['xml_sha256']);
 $blocked=false;try{advanceGuideFiscalReference($refDraft);}catch(InvalidArgumentException $e){$blocked=true;}
 expectDispatch($blocked,'Bloquear referencia sin huella XML.');
+
+$draft=$guide;
+$draft['reference']=['document_type'=>33,'test_folio'=>123,'issue_on'=>'2026-12-17','xml_sha256'=>str_repeat('a',64)];
+$draft['transport']=['departure_on'=>'2026-12-18','origin_address'=>'ORIGEN QA','origin_commune'=>'Talca','destination_address'=>'DESTINO QA','destination_commune'=>'Talca','vehicle_plate'=>'QAAB12','driver_rut'=>'22222222-2','carrier_rut'=>'22222222-2','driver_name'=>'CONDUCTOR QA'];
+$invoice=['fixture_issuer'=>['RUTEmisor'=>'22222222-2','CiudadOrigen'=>'Talca'],'fixture_recipient'=>['RUTRecep'=>'33333333-3'],'lines'=>[
+ ['sale_item_id'=>10,'product_id'=>1,'product_name'=>'EQUIPO QA','sale_unit'=>'unidad','quantity'=>'2.000','commercial_clp'=>2380,'treatment'=>'vat19'],
+ ['sale_item_id'=>11,'product_id'=>2,'product_name'=>'INSUMO QA','sale_unit'=>'kg','quantity'=>'1.000','commercial_clp'=>4760,'treatment'=>'vat19']
+]];
+$doc=advanceGuideDocument($draft,$invoice,[10=>1000,11=>250]);
+expectDispatch($doc['Encabezado']['IdDoc']['TipoDTE']===52&&$doc['Encabezado']['IdDoc']['Folio']===0,'Guía sin folio.');
+expectDispatch(!isset($doc['Encabezado']['IdDoc']['FchSalida'])&&$doc['Encabezado']['Transporte']['FchSalida']==='2026-12-18','Fecha de salida en Transporte.');
+expectDispatch($doc['Encabezado']['Totales']['MntTotal']===2380&&$doc['Encabezado']['Totales']['MntNeto']===2000&&$doc['Encabezado']['Totales']['IVA']===380,'Totales de fracciones.');
+expectDispatch($doc['Referencia'][0]['FolioRef']==='123'&&$doc['Detalle'][0]['DscItem']==='Series: SERIE-A','Referencia y serie histórica.');
+foreach([[10=>2000], [11=>1000]] as $previous){$blocked=false;try{advanceGuideDocument($draft,$invoice,$previous);}catch(HttpError $e){$blocked=$e->status===409;}expectDispatch($blocked,'Rechazar sobreentrega.');}
+echo "OK vista previa DTE52 sin emisión, referencia, cantidades y transporte\n";

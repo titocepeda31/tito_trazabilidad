@@ -25,6 +25,7 @@ function dteNcSources(PDO $db,int $biz,array $r):array{
 function dteNcSource(PDO $db,int $biz,array $r,string $kind,int $id):array{
     $sale=(int)$r['sale_id'];$account=$r['original']['payment']['credit_account_id']??null;
     if($kind==='customer_return'&&$account===null){
+        if(isset($r['original'])&&advanceCommercialReturn($db,$biz,$sale,$id))fail('La reversión de QA no se puede usar como origen tributario comercial.',409);
         $x=dteOne($db,"SELECT id,sale_id,amount_clp,reason,created_at,return_kind,resolution,refund_status FROM customer_returns WHERE business_id=? AND sale_id=? AND id=? AND resolution='refund' FOR UPDATE",[$biz,$sale,$id]);
         $sql='SELECT sale_item_id,product_id,quantity,amount_clp,restocked FROM customer_return_items WHERE return_id=? ORDER BY sale_item_id';
     }elseif($kind==='credit_adjustment'&&$account!==null){

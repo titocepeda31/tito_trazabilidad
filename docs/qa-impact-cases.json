@@ -2542,7 +2542,7 @@
     {
       "id": "RT011-UI-RELEASE",
       "group": "Pagos mixtos",
-      "expected": "Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión",
+      "expected": "Empresa cerrada no pasa a confirmación; borrador/PDF antes de cobrar sin referencia; referencia obligatoria al confirmar; edición/carrito y respuesta tardía invalidan revisión",
       "routes": [
         "/sales/mixed-payment-preview"
       ],
@@ -2551,7 +2551,13 @@
       ],
       "files": [
         "src/MixedPaymentPreview.jsx",
-        "tests/mixedRelease.browser.mjs"
+        "src/SaleDraftReview.jsx",
+        "src/mixedPayments.js",
+        "src/QuoteConversionPanel.jsx",
+        "tests/mixedRelease.browser.mjs",
+        "tests/quoteSellerFlow.test.mjs",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php"
       ],
       "priority": "P0",
       "module_files": [
@@ -2608,10 +2614,13 @@
     {
       "id": "DTE52-SCHEMA-COMMERCIAL",
       "group": "Guías",
-      "expected": "Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final sin reactivación HTTP",
+      "expected": "Fechas en Transporte, límites60/8, XSD estructural, guía-factura referenciada sin doble stock y entrega anticipada parcial/final solo QA explícita, saldo esperado, reintento sin doble salida y guía interna referenciada",
       "routes": [
         "/dte/dispatch-guides/{dispatch}/{draft}/provider-preview",
-        "/dte/guide-attempts/{id}/reconcile"
+        "/dte/guide-attempts/{id}/reconcile",
+        "/sales/reservations/{id}/advance-dispatch-preview",
+        "/sales/reservations/{id}/advance-dispatch",
+        "/dte/advance-dispatches/{id}/guide-preview"
       ],
       "tables": [
         "dte_dispatch_guide_drafts",
@@ -2626,13 +2635,49 @@
         "backend/private/dte_guide_emission.php",
         "backend/private/dte_guide_reconciliation.php",
         "scripts/check-dte52-xsd.py",
-        "tests/qa/dte52-commercial.php"
+        "tests/qa/dte52-commercial.php",
+        "backend/private/advance_guide_document.php",
+        "backend/tests/advance_dispatch_test.php",
+        "tests/advanceDispatch.browser.mjs"
       ],
       "priority": "sandbox",
       "module_files": [
         "src/DteDispatchGuides.jsx",
         "src/DteGuideEmission.jsx",
-        "backend/private/advance_dispatches.php"
+        "backend/private/advance_dispatches.php",
+        "src/ReservationsPanel.jsx",
+        "backend/private/advance_reservations.php"
+      ]
+    },
+    {
+      "id": "RT003-REVERSAL-QA",
+      "group": "Inventario anticipado",
+      "expected": "Reversión QA por entrega y serie exacta, cancelación sin stock físico, NC conciliada, medio original, reembolso de efectivo sin duplicar caja y transferencia visible como egreso, comisión histórica informativa y garantías conservadas",
+      "routes": [
+        "/dte/advance-reversals/{sale}/plans/{id}/execute-qa",
+        "/dte/advance-reversals/{sale}/returns/{id}/refund-qa"
+      ],
+      "tables": [
+        "advance_reversal_executions",
+        "advance_reversal_execution_items",
+        "advance_reversal_execution_units",
+        "customer_returns",
+        "cash_movements",
+        "serial_sale_reversals",
+        "sale_warranty_coverages",
+        "sale_commission_snapshots"
+      ],
+      "files": [
+        "tests/qa/dte52-commercial.php",
+        "scripts/sql104-context-check.php",
+        "tests/advanceReversal.browser.mjs"
+      ],
+      "priority": "sandbox",
+      "module_files": [
+        "backend/private/advance_commercial_execution.php",
+        "backend/private/advance_refund_qa.php",
+        "backend/private/advance_reversals.php",
+        "src/AdvanceReversals.jsx"
       ]
     },
     {
@@ -2706,6 +2751,43 @@
         "tests/qa/financial-movements.sh",
         "tests/qa/financial-movements-policy.php",
         "tests/financialMovements.ui.mjs"
+      ]
+    },
+    {
+      "id": "SALE-174",
+      "group": "Ventas y cuadratura",
+      "priority": "P1",
+      "expected": "Bodega, cajero, turno y medio aplicados en servidor antes de totales/paginación; abonos históricos distinguen operador y turno receptor, aplicaciones no duplican cobros; separación empresa y cierre ciego.",
+      "routes": [
+        "GET /sales",
+        "GET /sales/{id}",
+        "GET /cash/sessions/{id}"
+      ],
+      "tables": [
+        "sales",
+        "warehouses",
+        "users",
+        "cash_sessions",
+        "cash_movements",
+        "credit_accounts",
+        "credit_payments",
+        "sale_payment_lines",
+        "credit_initial_payment_lines",
+        "bank_transfer_allocations",
+        "credit_cheque_collections"
+      ],
+      "module_files": [
+        "backend/public/index.php",
+        "backend/private/sales_history.php",
+        "backend/private/users_sales.php",
+        "backend/private/cash_register.php",
+        "src/main.jsx",
+        "src/saleHistory.js",
+        "src/CashSessionsPanel.jsx"
+      ],
+      "files": [
+        "tests/qa/sales-history.sh",
+        "tests/saleHistory.test.js"
       ]
     },
     {
@@ -3014,20 +3096,46 @@
       "group": "Identidad de sesión y cabecera",
       "priority": "UI",
       "expected": "Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.",
-      "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
+      "routes": [
+        "/me",
+        "/products",
+        "/credit/alerts",
+        "/sales/discount-requests"
+      ],
       "tables": [],
-      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/CreditAlertsIndicator.jsx", "src/RestrictedWorkspace.jsx"],
-      "files": ["tests/userIdentity.browser.mjs"]
+      "module_files": [
+        "src/main.jsx",
+        "src/session-identity.css",
+        "src/SessionIdentity.jsx",
+        "src/CreditAlertsIndicator.jsx",
+        "src/RestrictedWorkspace.jsx"
+      ],
+      "files": [
+        "tests/userIdentity.browser.mjs"
+      ]
     },
     {
       "id": "UI-CLIENT-HISTORY-139",
       "group": "Historial comercial de clientes",
       "priority": "UI",
       "expected": "Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.",
-      "routes": ["GET /clients/commercial/{id}/history", "GET /clients/commercial/{id}/summary", "GET /credit/accounts/{id}"],
+      "routes": [
+        "GET /clients/commercial/{id}/history",
+        "GET /clients/commercial/{id}/summary",
+        "GET /credit/accounts/{id}"
+      ],
       "tables": [],
-      "module_files": ["src/ClientHistoryPanel.jsx", "src/client-commercial-summary.css", "src/ClientCommercialSummary.jsx", "src/ClientReceivablePanel.jsx"],
-      "files": ["tests/clientHistory.browser.mjs", "tests/client-history-fixture.jsx", "tests/client-history.html"]
+      "module_files": [
+        "src/ClientHistoryPanel.jsx",
+        "src/client-commercial-summary.css",
+        "src/ClientCommercialSummary.jsx",
+        "src/ClientReceivablePanel.jsx"
+      ],
+      "files": [
+        "tests/clientHistory.browser.mjs",
+        "tests/client-history-fixture.jsx",
+        "tests/client-history.html"
+      ]
     },
     {
       "id": "CRE-144",
@@ -3115,6 +3223,36 @@
       "files": [
         "backend/tests/schema_diagnostics_test.php",
         "tests/qa/schema-diagnostics.sh"
+      ]
+    },
+    {
+      "id": "DBM-INTEGRATION",
+      "group": "Gestor privado de migraciones",
+      "priority": "P0",
+      "expected": "Deshabilitado por defecto; identidades técnicas independientes con hash, vencimiento y revocación; rechazo de tokens POS; sin menú comercial; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sin consultas de usuarios/empresas POS y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores; entorno explícito y booleanos estrictos, TOTP obligatorio en producción, omisión solo en no-producción aislada y setup técnico protegido con grant privado temporal de un uso, HTTPS/origen exacto, CSRF/replay/rate limit, QR local/manual160bits, confirmación inmediata, expiración/cierre, rotación, sin Cron temporales ni autenticación POS",
+      "routes": [
+        "/admin/db-manager/status",
+        "/ops/db/database",
+        "/ops/db/migrations",
+        "/ops/db/migrations/{id}/approve"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "business_access_state"
+      ],
+      "module_files": [
+        "backend/private/bootstrap.php",
+        "backend/private/db_manager.php",
+        "backend/private/db_manager_gate.php",
+        "backend/private/db_manager_runtime.php",
+        "backend/public/index.php",
+        "src/DbManagerPanel.jsx",
+        "src/main.jsx"
+      ],
+      "files": [
+        "backend/tests/db_manager_test.php",
+        "tests/qa/db-manager.sh"
       ]
     },
     {

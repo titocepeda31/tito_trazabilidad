@@ -24,6 +24,9 @@ quote_agenda_qa(){
   agenda_fixture accepted "$far"; local accepted_far=$id
   agenda_fixture draft "$past"; local draft=$id
   agenda_fixture rejected "$past"; local rejected=$id
+  agenda_fixture rejected "$far"; local rejected_far=$id
+  agenda_fixture rejected "$soon"; local rejected_soon=$id
+  sql -e "INSERT INTO quote_events(business_id,quote_id,actor_id,event_type,from_status,to_status,note) VALUES (1,$rejected,11,'rejected','sent','rejected','QA motivo comercial'),(1,$accepted_expired,11,'accepted','sent','accepted',NULL)"
   agenda_fixture converted "$past"; local converted=$id
   agenda_fixture reserved "$past"; local reserved=$id
   for n in $(seq 1 26); do agenda_fixture sent "$past"; done
@@ -31,14 +34,19 @@ quote_agenda_qa(){
   result=$(get_qa "$token" '/quotes/agenda?filter=soon')
   jq -e --arg day "$today" --arg end "$soon" --argjson a "$due_today" --argjson b "$due_soon" --argjson c "$accepted" '.today==$day and .soon_until==$end and all(.rows[];.reason=="soon") and any(.rows[];(.id|tonumber)==$a) and any(.rows[];(.id|tonumber)==$b) and any(.rows[];(.id|tonumber)==$c and .status=="accepted")' <<< "$result"
   get_qa "$token" '/quotes/agenda?filter=awaiting' | jq -e --argjson q "$awaiting" --argjson a "$accepted_far" 'all(.rows[];.reason=="awaiting" and .status=="sent" and (.id|tonumber)!=$a) and any(.rows[];(.id|tonumber)==$q)'
+  get_qa "$token" '/quotes/agenda?filter=rejected' | jq -e --argjson r "$rejected" --argjson f "$rejected_far" --argjson s "$rejected_soon" 'all(.rows[];.status=="rejected") and any(.rows[];(.id|tonumber)==$r and .validity_status=="expired" and .rejection_reason=="QA motivo comercial" and .response_at!=null) and any(.rows[];(.id|tonumber)==$f and .validity_status=="valid") and any(.rows[];(.id|tonumber)==$s and .validity_status=="soon") and .counts.rejected>=3 and .counts.accepted>=3'
+  get_qa "$token" '/quotes/agenda?filter=accepted' | jq -e --argjson a "$accepted_far" 'any(.rows[];(.id|tonumber)==$a and .status=="accepted" and .validity_status=="valid")'
+  get_qa "$token" '/quotes/agenda?filter=sent' | jq -e 'all(.rows[];.status=="sent") and .counts.sent>25'
+  get_qa "$other" '/quotes/agenda?filter=rejected' | jq -e --argjson q "$rejected" 'all(.rows[];(.id|tonumber)!=$q)'
   first=$(get_qa "$token" '/quotes/agenda?filter=expired&page=1')
   second=$(get_qa "$token" '/quotes/agenda?filter=expired&page=2')
   jq -e '.more and (.rows|length)==25 and all(.rows[];.reason=="expired")' <<< "$first"
   jq -e --argjson a "$first" --argjson expired "$expired" --argjson accepted "$accepted_expired" --argjson draft "$draft" --argjson rejected "$rejected" --argjson converted "$converted" --argjson reserved "$reserved" '
     ($a.rows+.rows) as $rows | ($rows|map(.id)|unique|length)==($rows|length)
     and any($rows[];(.id|tonumber)==$expired and .status=="sent")
-    and any($rows[];(.id|tonumber)==$accepted and .status=="accepted")
-    and all($rows[]; ((.id|tonumber) as $id | [$draft,$rejected,$converted,$reserved]|index($id)|not))
+    and any($rows[];(.id|tonumber)==$accepted and .status=="accepted" and .validity_status=="expired" and .response_at!=null)
+    and any($rows[];(.id|tonumber)==$rejected and .status=="rejected" and .validity_status=="expired")
+    and all($rows[]; ((.id|tonumber) as $id | [$draft,$converted,$reserved]|index($id)|not))
   ' <<< "$second"
   test "$(httpget "$cashier" /quotes/agenda)" = 403
   test "$(httpget "$seller" /quotes/agenda)" = 403
@@ -53,9 +61,12 @@ quote_agenda_qa(){
   fid=$(jq -er '.followup_id' "$qa_tmp/response.json")
   expect_status 200 "$token" "/quotes/$due_today/followups" "$task"
   get_qa "$token" "/quotes/followups?filter=pending&quote_id=$due_today" | jq -e --argjson f "$fid" '(.rows|length)==1 and (.rows[0].id|tonumber)==$f'
-  get_qa "$token" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_today" '([.rows[]|select((.id|tonumber)==$q)]|length)==1'
+  get_qa "$token" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_today" '([.rows[]|select((.id|tonumber)==$q)]|length)==1 and any(.rows[];(.id|tonumber)==$q and .next_action_note=="QA próxima llamada" and .next_action_responsible!=null)'
   expect_status 200 "$token" "/quotes/$due_today/followups/$fid/close" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,status:"done",note:"QA llamada registrada"}')"
   get_qa "$token" "/quotes/followups?filter=done&quote_id=$due_today" | jq -e --argjson f "$fid" 'any(.rows[];(.id|tonumber)==$f and .status=="done")'
+  get_qa "$token" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_today" 'any(.rows[];(.id|tonumber)==$q and .next_action_id==null)'
+  expect_status 201 "$token" "/quotes/$due_today/followups" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,kind:"contact",channel:"phone",note:"QA contacto realizado",assigned_to:11}')"
+  get_qa "$token" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_today" 'any(.rows[];(.id|tonumber)==$q and .last_contact_note=="QA contacto realizado" and .last_contact_at!=null)'
   echo 'Agenda #129: fechas Chile, filtros y paginación, permisos, aislamiento, lectura y gestiones manuales aprobados'
 }
 quote_agenda_qa

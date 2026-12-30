@@ -111,6 +111,7 @@ require __DIR__ . '/../private/product_creations.php';
 require __DIR__ . '/../private/warehouses.php';
 require __DIR__ . '/../private/cash_register.php';
 require __DIR__ . '/../private/schema_diagnostics.php';
+require __DIR__ . '/../private/db_manager.php';
 require __DIR__ . '/../private/pilot_completion.php';
 require __DIR__ . '/../private/discount_approvals.php';
 require __DIR__ . '/../private/remote_discount_requests.php';
@@ -121,6 +122,8 @@ $app=AppFactory::create();
 $app->setBasePath('/tito-trazabilidad-api');
 $app->addRoutingMiddleware();
 $app->add(function(Request $request, RequestHandlerInterface $handler): Response {
+    // Technical setup enforces its own exact HTTPS Origin; never add POS CORS headers.
+    if(dbManagerIsSetupPath($request->getUri()->getPath()))return $handler->handle($request);
     $origin=$request->getHeaderLine('Origin');
     $allowed=config()['allowed_origins']??[];
     if($origin!=='' && !in_array($origin,$allowed,true)){
@@ -159,7 +162,7 @@ $errorMiddleware->setDefaultErrorHandler(function(Request $request, Throwable $e
     // El middleware de error está fuera de CORS; devolver el error legible solo al origen permitido.
     $origin=$request->getHeaderLine('Origin');
     try {
-        if($origin!=='' && in_array($origin,config()['allowed_origins']??[],true)){
+        if(!dbManagerIsSetupPath($request->getUri()->getPath())&&$origin!=='' && in_array($origin,config()['allowed_origins']??[],true)){
             $response=$response->withHeader('Access-Control-Allow-Origin',$origin)->withHeader('Vary','Origin');
         }
     }catch(Throwable){}
@@ -301,6 +304,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $user=adminOnly($request);$biz=(int)$user['business_id'];$q=$request->getQueryParams();
         $period=$q['period']??'today';if(!is_string($period))fail('Período inválido.',422);
         $window=saleHistoryWindow($period);$where='s.business_id=?';$params=[$biz];
+        [$scope,$scopeParams]=saleHistoryScopeFilters(db(),$q);$where.=$scope;array_push($params,...$scopeParams);
         if($window){$where.=' AND UNIX_TIMESTAMP(s.created_at)>=? AND UNIX_TIMESTAMP(s.created_at)<?';array_push($params,...$window);}
         $status=$q['status']??'all';if(!in_array($status,['all','completed','voided'],true))fail('Estado inválido.',422);
         if($status!=='all'){$where.=' AND s.status=?';$params[]=$status;}
@@ -314,10 +318,10 @@ $app->group('', static function(RouteCollectorProxy $group): void {
         $joins=' FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id';
         $st=db()->prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN s.status='completed' THEN s.total_clp ELSE 0 END),0) AS gross_clp".$joins.' WHERE '.$where);$st->execute($params);$totals=$st->fetch();$st->closeCursor();
         if(isset($q['before'])){$before=filter_var($q['before'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($before===false)fail('Página inválida.',422);$where.=' AND s.id<?';$params[]=$before;}
-        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id';
+        $sql='SELECT s.id,s.status,s.voided_at,s.total_clp,s.payment_method,s.created_at,s.sold_by,s.warehouse_id,s.cash_session_id,w.name AS warehouse_name,u.email AS seller_email,sp.point_name AS sales_point_name,sp.branch_name AS commercial_branch_name,s.client_id,s.client_name_snapshot AS client_name,s.client_rut_snapshot AS client_rut,s.customer_mode FROM sales s JOIN users u ON u.id=s.sold_by AND u.business_id=s.business_id LEFT JOIN warehouses w ON w.id=s.warehouse_id AND w.business_id=s.business_id LEFT JOIN sale_point_snapshots sp ON sp.sale_id=s.id AND sp.business_id=s.business_id';
         $st=db()->prepare($sql.' WHERE '.$where.' ORDER BY s.id DESC LIMIT 101');$st->execute($params);$rows=$st->fetchAll();$st->closeCursor();$more=count($rows)>100;if($more)array_pop($rows);
         $next=$more?(int)end($rows)['id']:null;
-        return respond($response,['sales'=>saleHistoryEnrich(db(),$biz,$rows),'next_before'=>$next,'totals'=>$totals,'period'=>$period]);
+        return respond($response,['sales'=>saleHistoryEnrich(db(),$biz,$rows),'next_before'=>$next,'totals'=>$totals,'period'=>$period,'filter_options'=>saleHistoryFilterOptions(db(),$biz)]);
     });
     $group->post('/sales',static function(Request $request,Response $response): Response {
         $user=$request->getAttribute('currentUser');
@@ -637,6 +641,7 @@ $app->group('', static function(RouteCollectorProxy $group): void {
     registerOneSignalPushRoutes($group);
     registerDelegatedPermissionsRoutes($group);
 })->add($authMiddleware);
+registerDbManager($app);
 
 registerPlatformRoutes($app);
 registerQuoteResponsePublicRoutes($app);

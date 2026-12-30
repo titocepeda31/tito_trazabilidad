@@ -65,7 +65,7 @@ test('App quote gate blocks before POST, never redirects or retries, including a
 
 test('quote mixed payments reuse POS distribution and keep company pilot restrictions',async()=>{
  let r;const writes=[];const request=async(path,options)=>{
-  if(path==='/sales/mixed-payment-preview'){return {preview_only:true,sale_enabled:false,cash_transfer_review_enabled:true,plan:{total_clp:1000,received_clp:1000,financed_clp:0,cash_clp:400,noncash_clp:600,lines:options.body.payments}};}
+  if(path==='/sales/mixed-payment-preview'){return {preview_only:true,sale_enabled:false,cash_transfer_review_enabled:false,mixed_draft_allowed:true,plan:{total_clp:1000,received_clp:1000,financed_clp:0,cash_clp:400,noncash_clp:600,lines:options.body.payments}};}
   if(path==='/quotes/41/convert'){writes.push(options.body);return {ok:true,sale_id:123};}return baseRequest(path);
  };
  await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,onDone:()=>{}}));});
@@ -73,9 +73,9 @@ test('quote mixed payments reuse POS distribution and keep company pilot restric
  assert.equal(r.root.findAllByProps({value:'mixto'}).filter(n=>n.type==='option').length,1);
  assert.equal(r.root.findAllByType('input').some(n=>n.props.max===999&&n.props.type==='number'),false,'mixed downpayment not offered');
  const change=async(label,value)=>act(async()=>r.root.findByProps({'aria-label':label}).props.onChange({target:{value}}));
- await change('Monto 1','400');await change('Monto 2','600');await change('Referencia opcional 2','QA123-MIX');
+ await change('Monto 1','400');await change('Monto 2','600');
  await click(r,'Validar distribución (sin cobrar)');assert.equal(writes.length,0);
- await click(r,'Revisar borrador de venta mixta');await click(r,'Confirmar venta');
+ await click(r,'Revisar borrador de venta mixta');assert.equal(writes.length,0);assert.ok(button(r,'Descargar borrador PDF'));assert.equal(button(r,'Confirmar venta'),undefined);await click(r,'Continuar al cobro');assert.ok(button(r,'Confirmar venta').props.disabled);await change('Referencia de cobro 2','QA123-MIX');await click(r,'Confirmar venta');
  assert.equal(writes.length,1);assert.equal(writes[0].payment_method,'mixto');assert.equal(writes[0].financed_clp,0);assert.equal(writes[0].payments[1].reference,'QA123-MIX');
  await act(async()=>r.unmount());
 });
@@ -124,11 +124,28 @@ test('failed authorized credit confirmation shows the blocking error and status 
  }finally{if(r)await act(async()=>r.unmount());global.sessionStorage=original;}
 });
 test('cash/card preview uses its independent authorization result and submits the card instrument',async()=>{
- let r;const sent=[];const request=async(path,options)=>{if(path==='/sales/mixed-payment-preview')return {preview_only:true,sale_enabled:false,cash_transfer_review_enabled:false,mixed_review_enabled:true,plan:{total_clp:1000,received_clp:1000,financed_clp:0,cash_clp:400,noncash_clp:600,lines:options.body.payments}};if(path==='/quotes/41/convert'){sent.push(options.body);return {ok:true,sale_id:126};}return baseRequest(path);};
+ let r;const sent=[];const request=async(path,options)=>{if(path==='/sales/mixed-payment-preview')return {preview_only:true,sale_enabled:false,cash_transfer_review_enabled:false,mixed_review_enabled:false,mixed_draft_allowed:true,plan:{total_clp:1000,received_clp:1000,financed_clp:0,cash_clp:400,noncash_clp:600,lines:options.body.payments}};if(path==='/quotes/41/convert'){sent.push(options.body);return {ok:true,sale_id:126};}return baseRequest(path);};
  await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,onDone:()=>{}}));});
  await act(async()=>r.root.findByProps({value:'efectivo'}).props.onChange({target:{value:'mixto'}}));
  const change=async(label,value)=>act(async()=>r.root.findByProps({'aria-label':label}).props.onChange({target:{value}}));
- await change('Medio 2','debito');await change('Monto 1','400');await change('Monto 2','600');await change('Referencia opcional 2','QA-CARD-REF');
- await click(r,'Validar distribución (sin cobrar)');assert.equal(sent.length,0);await click(r,'Revisar borrador de venta mixta');await click(r,'Confirmar venta');
+ await change('Medio 2','debito');await change('Monto 1','400');await change('Monto 2','600');
+ await click(r,'Validar distribución (sin cobrar)');assert.equal(sent.length,0);await click(r,'Revisar borrador de venta mixta');await click(r,'Continuar al cobro');assert.ok(button(r,'Confirmar venta').props.disabled);await change('Referencia de cobro 2','QA-CARD-REF');await click(r,'Confirmar venta');
  assert.equal(sent[0].payments[1].method,'debito');assert.equal(sent[0].financed_clp,0);await act(async()=>r.unmount());
+});
+
+test('direct transfer draft before collection; ambiguous retry preserves exact reference',async()=>{
+ let r;const writes=[];
+ const request=async(path,options)=>{
+  if(path==='/sales/bank-transfer-settings')return {reference_ready:true,reference_required:true};
+  if(path==='/quotes/41/convert'){writes.push(options.body);if(writes.length===1)throw Error('Interrupción de red');return {ok:true,sale_id:127};}
+  return baseRequest(path);
+ };
+ await act(async()=>{r=create(React.createElement(Conversion,{data,request,notify:()=>{},locations,initialLocation:901,staffMode:true,onDone:()=>{}}));});
+ await act(async()=>r.root.findByProps({value:'efectivo'}).props.onChange({target:{value:'transferencia'}}));
+ await click(r,'Revisar borrador de venta');assert.equal(writes.length,0);assert.ok(button(r,'Descargar borrador PDF'));
+ await click(r,'Continuar al cobro');assert.ok(button(r,'Confirmar venta').props.disabled);
+ await act(async()=>r.root.findByProps({'aria-label':'Referencia de cobro 1'}).props.onChange({target:{value:'qa-tx-1'}}));
+ await click(r,'Confirmar venta');assert.equal(writes.length,1);assert.equal(writes[0].bank_reference,'QA-TX-1');
+ await click(r,'Reintentar la misma operación');assert.deepEqual(writes[1],writes[0]);
+ await act(async()=>r.unmount());
 });

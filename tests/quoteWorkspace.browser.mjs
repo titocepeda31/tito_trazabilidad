@@ -157,7 +157,15 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    await page.getByRole('button',{name:'Agenda comercial',exact:true}).click();
    const automatic=page.locator('.quote-agenda-reminders');
    await automatic.getByText('#41',{exact:true}).waitFor();
-   assert.equal(await automatic.locator('tbody tr').count(),3);
+   assert.equal(await automatic.locator('tbody tr').count(),4);
+   const accepted=automatic.locator('tbody tr').filter({hasText:'#41'});
+   await accepted.getByText('Aceptada',{exact:true}).waitFor();
+   await accepted.getByText('Vencida',{exact:true}).waitFor();
+   await automatic.getByLabel('Estado de cotización').selectOption('rejected');
+   await automatic.getByText('Motivo: Precio fuera de presupuesto').waitFor();
+   assert.equal(await automatic.locator('tbody tr').count(),1);
+   await automatic.getByLabel('Estado de cotización').selectOption('all');
+   await automatic.getByText('#41',{exact:true}).waitFor();
    await page.getByText('Sin gestiones para este filtro.',{exact:false}).waitFor();
    await automatic.getByRole('button',{name:'Siguiente cotizaciones'}).click();
    await automatic.getByText('#44',{exact:true}).waitFor();
@@ -178,6 +186,13 @@ test('agenda automática: cotizaciones y gestiones manuales independientes, filt
    await page.getByRole('button',{name:'← Volver a agenda comercial',exact:true}).click();
    await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+   await automatic.getByLabel('Estado de cotización').selectOption('rejected');
+   await automatic.getByRole('button',{name:'Registrar gestión'}).click();
+   await page.getByText('Cliente: Cliente QA · Cotización #45',{exact:true}).waitFor();
+   await page.getByLabel('Acción a realizar').fill('Llamar por propuesta alternativa');
+   await page.getByRole('button',{name:'Guardar gestión'}).click();
+   await automatic.getByText('Llamar por propuesta alternativa',{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.quoteWrites()),1);
   }finally{await page.close();}
  }}finally{await browser?.close();await server.close();}
 });
@@ -377,6 +392,70 @@ test('PR148: correo compartido entre detalle y envío, diseño adaptativo y perm
    assert.equal(await staff.locator('.quote-mail-form').count(),0);
    assert.equal(await staff.getByRole('button',{name:'Envío y aceptación'}).count(),0);
    assert.equal(await staff.evaluate(()=>window.mailReads()),0);
+  }finally{await staff.close();}
+ }finally{await browser?.close();await server.close();}
+});
+
+
+test('edición directa de cotización: borrador, aceptación, cancelación y bloqueos',async()=>{
+ const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  for(const viewport of [{width:1280,height:800},{width:390,height:700}]){
+   for(const scenario of ['expired-draft','expired-accepted','expired-blocked','edit-sent','edit-accepted','edit-rejected','edit-conflict']){
+    const page=await browser.newPage({viewport});
+    try{
+     await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?scenario='+scenario);
+     const table=page.locator('.quote-list-table');
+     await table.getByRole('button',{name:'Editar cotización',exact:true}).waitFor();
+     await table.getByRole('button',{name:'Editar cotización',exact:true}).click();
+     if(scenario==='expired-blocked'){
+      await page.getByRole('heading',{name:'Cotización vencida',exact:true}).waitFor();
+      assert.equal(await page.getByRole('dialog').count(),0);
+      assert.equal(await page.getByRole('button',{name:'Editar cotización',exact:true}).count(),0);
+      assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+      continue;
+     }
+     if(scenario!=='expired-draft'){
+      const modal=page.getByRole('dialog');
+      await modal.waitFor();
+      assert.match(await modal.textContent(),/deberá enviarse nuevamente al cliente para su aprobación/);
+      const submit=modal.getByRole('button',{name:'Reabrir y editar'});
+      assert.equal(await submit.isDisabled(),true);
+      await modal.getByLabel('Motivo de reapertura (obligatorio)').fill('  a  ');
+      assert.equal(await submit.isDisabled(),true);
+      await modal.getByRole('button',{name:'Cancelar'}).click();
+      assert.equal(await modal.count(),0);
+      assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+      await page.getByRole('button',{name:'Editar cotización',exact:true}).click();
+      await modal.getByLabel('Motivo de reapertura (obligatorio)').fill('Corrección solicitada por cliente');
+      assert.equal(await submit.isEnabled(),true);
+      await submit.click();
+      if(scenario==='edit-conflict'){
+       await page.getByRole('heading',{name:'Cotización #41',level:2,exact:true}).waitFor();
+       await modal.waitFor({state:'detached'});
+       assert.equal(await page.evaluate(()=>window.quoteWrites()),0);
+       assert.equal(await page.getByRole('heading',{name:'Editar borrador #41'}).count(),0);
+       continue;
+      }
+      assert.deepEqual(await page.evaluate(()=>window.quoteStatusRequests().map(({status,note,revision})=>({status,note,revision}))),[{status:'draft',note:'Corrección solicitada por cliente',revision:1}]);
+     }
+     await page.getByRole('heading',{name:'Editar borrador #41'}).waitFor();
+     assert.equal(await page.getByLabel('Cantidad (unidad)').inputValue(),'1');
+     assert.equal(await page.evaluate(()=>window.quoteWrites()),scenario==='expired-draft'?0:1);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    }finally{await page.close();}
+   }
+  }
+  const staff=await browser.newPage();
+  try{
+   await staff.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/quote-workspace.html?layout=staff-detail');
+   await staff.getByRole('button',{name:'Ver',exact:true}).waitFor();
+   assert.equal(await staff.getByRole('button',{name:'Editar cotización',exact:true}).count(),0);
+   await staff.getByRole('button',{name:'Ver',exact:true}).click();
+   await staff.getByRole('heading',{name:'Cotización #41',level:2,exact:true}).waitFor();
+   assert.equal(await staff.getByRole('button',{name:'Editar cotización',exact:true}).count(),0);
+   assert.equal(await staff.evaluate(()=>window.quoteWrites()),0);
   }finally{await staff.close();}
  }finally{await browser?.close();await server.close();}
 });

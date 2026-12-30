@@ -8,11 +8,13 @@ import '../src/styles.css';
 import '../src/roles.css';
 let quote={id:41,client_id:1,customer_name:'Cliente QA',customer_rut:'11111111-1',customer_email:'qa@example.invalid',total_clp:380000,status:'draft',revision:1,created_at:'2026-12-20 12:00:00',valid_until:'2099-12-31'};
 const scenario=new URLSearchParams(window.location.search).get('scenario');
-if(scenario){quote={...quote,status:scenario==='expired-draft'?'draft':'accepted',valid_until:'2000-01-01'};}
+if(scenario?.startsWith('expired-')){quote={...quote,status:scenario==='expired-draft'?'draft':'accepted',valid_until:'2000-01-01'};}
+if(['edit-sent','edit-accepted','edit-rejected','edit-conflict'].includes(scenario)){quote={...quote,status:scenario==='edit-conflict'?'accepted':scenario.slice(5)};}
 let events=[{id:1,event_type:'created',created_at:'2026-12-20 12:00:00',actor_email:'qa@example.invalid'}];
 const advances={received_clp:scenario==='expired-blocked'?100:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]};
-const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:1,unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
+const items=[{id:1,product_id:1,product_name_snapshot:'Equipo QA',sale_unit:'unidad',quantity:'1.000',unit_price_clp:380000,list_price_clp:380000,subtotal_clp:380000,tax_treatment:'vat19',serial_control:0}];
 let writes=0;
+const statusRequests=[];
 const mailMode=new URLSearchParams(window.location.search).get('mailMode');
 const mailRequests=[];
 let mailHistory=[];
@@ -57,11 +59,13 @@ async function request(path,options){
  if(path==='/account/sales-location')return {warehouse_id:1,locations:[{id:1,name:'Bodega QA'}]};
  if(path==='/quotes/41')return {quote,items,events,advances,dispatches:[]};
  if(path==='/quotes/41/status'){
+   statusRequests.push(options.body);if(scenario==='edit-conflict')throw Object.assign(Error('Revisión desactualizada'),{status:409});
    writes++;quote={...quote,status:options.body.status,revision:quote.revision+1};events=[...events,{id:events.length+1,event_type:quote.status,created_at:'2026-12-21 12:00:00'}];return {ok:true};
  }
  throw Error('Solicitud inesperada: '+path);
 }
 window.quoteWrites=()=>writes;
+window.quoteStatusRequests=()=>statusRequests;
 window.mailRequests=()=>mailRequests;
 window.mailReads=()=>mailReads;
 window.releaseMail=()=>releaseMail?.();
@@ -69,3 +73,4 @@ const layout=new URLSearchParams(window.location.search).get('layout');
 const workspace=layout==='staff'?<RoleQuoteForm request={request} onSaved={()=>{}}/>:layout==='followups'?<QuoteFollowupsPanel quote={{...quote,status:'accepted'}} request={request} notify={()=>{}} onBack={()=>{}}/>:layout==='mail'?<div className="quote-module"><QuoteMailPanel quote={quote} request={request} notify={()=>{}} onDone={()=>{}}/></div>:<QuotesPanel products={[{id:1,name:'Equipo QA',sku:'EQ-QA',sale_unit:'unidad',price_clp:380000,stock_qty:10}]} request={request} notify={()=>{}} onSale={()=>{}} businessName="Empresa QA" staffMode={layout==='staff-detail'}/>;
 function Workspace(){const [collapsed,setCollapsed]=useState(false);return <div className={collapsed?'app-shell sidebar-collapsed':'app-shell'}><aside className="sidebar"><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label="Alternar menú">Menú</button></aside><div className="content-shell"><main className="main-content">{workspace}</main></div></div>;}
 createRoot(document.getElementById('root')).render(<Workspace/>);
+

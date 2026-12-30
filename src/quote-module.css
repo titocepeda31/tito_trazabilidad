@@ -162,3 +162,26 @@
  .quote-workflow-actions>section>button{justify-self:stretch;width:100%}
 }
 @media print{.quote-direct-mail{display:none!important}}
+
+
+/* Edición directa y estados de cotización: estilos exclusivamente locales. */
+.quote-module .quote-state{display:inline-block;max-width:100%;white-space:normal;line-height:1.3}
+.quote-module .quote-state-draft{color:#475569;background:#edf2f7}
+.quote-module .quote-state-sent{color:#174a86;background:#e6f0ff}
+.quote-module .quote-state-accepted{color:#086446;background:#e5f7ee}
+.quote-module .quote-state-rejected,.quote-module .quote-state-reservation_expired{color:#9f220f;background:#ffebe6}
+.quote-module .quote-state-reserved{color:#854d0e;background:#fff4d8}
+.quote-module .quote-state-converted{color:#374151;background:#e5e7eb}
+.quote-module .quote-state-partial_closed{color:#593b8f;background:#f0e9fa}
+.quote-module .quote-list-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.quote-module .quote-edit-action{white-space:normal}
+.quote-module .quote-remove{color:#a4261c;border-color:#efb9b3;background:#fff5f3}
+.quote-module .quote-remove:not(:disabled):hover{background:#ffebe6}
+.quote-module .receipt-item-values>label{display:grid;grid-template-rows:minmax(2.6em,auto) auto auto;align-items:start;min-width:0}
+.quote-module .receipt-item-values>label>input{align-self:start}
+.quote-reopen-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid #d9e3e2;border-radius:12px;padding:22px;background:#fff;color:#243842;box-shadow:0 16px 48px #132a3640}
+.quote-reopen-dialog::backdrop{background:#132a3670}
+.quote-reopen-dialog h3,.quote-reopen-dialog p{margin:0}
+.quote-reopen-dialog .inline-actions{justify-content:flex-end}
+@media(max-width:760px){.quote-module .quote-list-actions>button{flex:1 1 120px;width:auto}.quote-detail-kpis .quote-edit-action{grid-column:1/-1}}
+@media print{.quote-edit-action,.quote-reopen-dialog{display:none!important}}

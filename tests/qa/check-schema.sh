@@ -730,3 +730,4 @@ source tests/qa/receivable-references.sh
 
 if [[ "${QA_SCHEMA_DIAGNOSTICS:-}" = 1 ]]; then source tests/qa/schema-diagnostics.sh; fi
 if [[ "${QA_DB_MANAGER:-}" = 1 ]]; then source tests/qa/db-manager.sh; fi
+if [[ "${QA_PASSWORD_RECOVERY:-}" = 1 ]]; then source tests/qa/password-recovery.sh; fi

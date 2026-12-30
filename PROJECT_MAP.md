@@ -177,3 +177,7 @@ idempotente en libro existente; `AdvanceReversals.jsx` recupera ejecución
 e historial, `ReturnsPanel.jsx` dirige a QA. Series en
 `advance_commercial_execution.php` usan restauración central; garantía y
 comisión conservan históricos. Sin nueva migración; producción bloqueada.
+
+## Recuperación automática de contraseñas (#53/PR96)
+
+`PasswordRecoveryHelp.jsx` ofrece solicitud por correo registrado; `PasswordReset.jsx` captura/elimina fragmento y permite confirmar sin login automático. `PasswordSetup.jsx`/passwordSetup.js se reutilizan en UsersPanel/AccountPanel, preservando full_name y permisos. Rutas públicas predefinidas en backend/private/password_recovery.php, registradas aparte del grupo de sesión: POST /auth/password/forgot y /auth/password/reset. SQL113 prepara cola privada con token cifrado para entrega y hash para validación. WorkerCLI privado password_reset_worker.php reutiliza SMTP por empresa probado/habilitado, exige cron; no emite contraseñas ni DTE. Token15min de un uso, rate limits, cuenta/empresa/correo/credencial vigentes y consumo/revocación de sesiones atómicos. Guía/prerrequisitos: docs/password-access-review.md. QA PHP, HTTP/MariaDB con SMTP capturado y navegador: workflow password-recovery.yml. Sin migración ni envíos reales automáticos desde CI.

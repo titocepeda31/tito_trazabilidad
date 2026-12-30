@@ -1,0 +1,9 @@
+import React from 'react';import {createRoot} from 'react-dom/client';
+import '../src/styles.css';import PasswordReset,{capturePasswordReset} from '../src/PasswordReset.jsx';import PasswordRecoveryHelp from '../src/PasswordRecoveryHelp.jsx';import AccountPanel from '../src/AccountPanel.jsx';
+import {UsersPanel} from '../src/main.jsx?qa-password-users';
+const params=new URLSearchParams(location.search),mode=params.get('mode')||'forgot';
+window.qaRecovery={calls:[],notices:[],back:false};
+const request=async(path,options={})=>{window.qaRecovery.calls.push({path,method:options.method||'GET',body:options.body});if(options.method==='POST'){if(window.qaRecovery.fail){const e=Error('El enlace no es válido.');e.status=400;throw e;}return {ok:true,user_id:2};}if(path==='/users')return {full_name_ready:true,users:[{id:2,full_name:'Trabajador QA',email:'worker@example.invalid',role:'cashier',is_active:1}]};if(path==='/warehouses')return {warehouses:[{id:1,name:'Local QA',is_active:1,is_sales_location:1}]};if(path==='/staff/permissions')return {ready:true,staff:[],users:[],return_permissions_ready:true};if(path==='/users/commissions')return {commissions:[]};if(path==='/staff/events')return {events:[]};return {};};
+const notify=message=>window.qaRecovery.notices.push(message);
+const token=mode==='reset'?capturePasswordReset(location,history):null;
+createRoot(document.getElementById('root')).render(mode==='reset'?<PasswordReset initialToken={token} request={request} onBack={()=>window.qaRecovery.back=true}/>:mode==='users'?<UsersPanel request={request} notify={notify} ownId={1}/>:mode==='account'?<AccountPanel user={{email:'qa@example.invalid'}} request={request} notify={notify} onPasswordChanged={()=>window.qaRecovery.back=true}/>:<main style={{maxWidth:500,margin:'20px auto',padding:20}}><PasswordRecoveryHelp request={request}/></main>);

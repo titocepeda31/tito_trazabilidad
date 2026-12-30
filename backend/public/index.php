@@ -37,6 +37,7 @@ require __DIR__ . '/../private/inventory_reports.php';
 require __DIR__ . '/../private/quotes.php';
 require __DIR__ . '/../private/quote_mail.php';
 require __DIR__ . '/../private/company_mail.php';
+require __DIR__ . '/../private/password_recovery.php';
 require __DIR__ . '/../private/customer_returns.php';
 require __DIR__ . '/../private/service_cases.php';
 require __DIR__ . '/../private/warranties.php';
@@ -644,5 +645,6 @@ registerDbManager($app);
 
 registerPlatformRoutes($app);
 registerQuoteResponsePublicRoutes($app);
+registerPasswordRecoveryRoutes($app);
 
 $app->run();

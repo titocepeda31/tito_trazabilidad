@@ -3254,6 +3254,38 @@
         "backend/tests/db_manager_test.php",
         "tests/qa/db-manager.sh"
       ]
+    },
+    {
+      "id": "ACC-RECOVERY-96",
+      "group": "Recuperación automática por correo",
+      "priority": "P0",
+      "expected": "Cuenta activa con correo registrado: cola cifrada/SMTP, enlace15min de un uso, consumo atómico, revocación sesiones, origen fijo, no enumeración y usuarios/permisos conservados",
+      "routes": [
+        "POST /auth/password/forgot",
+        "POST /auth/password/reset"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "business_access_state",
+        "company_mail_settings",
+        "password_reset_tokens"
+      ],
+      "module_files": [
+        "src/PasswordRecoveryHelp.jsx",
+        "src/PasswordReset.jsx",
+        "src/PasswordSetup.jsx",
+        "src/AccountPanel.jsx",
+        "src/main.jsx",
+        "backend/private/password_recovery.php",
+        "backend/private/password_reset_worker.php"
+      ],
+      "files": [
+        "backend/tests/password_recovery_test.php",
+        "tests/passwordRecovery.browser.mjs",
+        "tests/passwordSetup.test.js",
+        "tests/qa/password-recovery.sh"
+      ]
     }
   ]
 }

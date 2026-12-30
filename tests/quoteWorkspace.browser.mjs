@@ -404,7 +404,7 @@ test('edición directa de cotización: borrador, aceptación, cancelación y blo
      if(scenario!=='expired-draft'){
       const modal=page.getByRole('dialog');
       await modal.waitFor();
-      assert.match(await modal.textContent(),/aprobación anterior queda sin efecto/);
+      assert.match(await modal.textContent(),/deberá enviarse nuevamente al cliente para su aprobación/);
       const submit=modal.getByRole('button',{name:'Reabrir y editar'});
       assert.equal(await submit.isDisabled(),true);
       await modal.getByLabel('Motivo de reapertura (obligatorio)').fill('  a  ');

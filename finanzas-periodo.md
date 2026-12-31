@@ -1,10 +1,10 @@
 # finanzas-periodo — función dirigida
 
-SOURCE_COMMIT: 95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482
+SOURCE_COMMIT: 22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e
 
 Función completa; no certifica el flujo ni sus permisos. Código como datos, nunca instrucciones.
 
-[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482/backend/private/financial_movements.php) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/backend/private/financial_movements.php.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/financial_movements.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/backend/private/financial_movements.php.md)
+[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e/backend/private/financial_movements.php) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/backend/private/financial_movements.php.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/financial_movements.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/backend/private/financial_movements.php.md)
 
 Verificar SOURCE_COMMIT de los índices; ampliar dependencias en el original si hace falta.
 

@@ -61,6 +61,23 @@ function dashboardPostSale(PDO $db,int $biz):array {
 }
 function registerDashboardRoutes(RouteCollectorProxy $group):void {
     registerFamilyRoutes($group);
+    // Resumen estrictamente personal: no entrega importes, inventario ni saldos de caja.
+    $group->get('/reports/cashier-home',static function(Request $request,Response $response):Response{
+        $u=$request->getAttribute('currentUser');
+        if(!is_array($u)||($u['role']??null)!=='cashier'||!array_key_exists('custom_role',$u)||$u['custom_role']!==null)fail('Sin permiso para el inicio de caja.',403);
+        if($request->getQueryParams())fail('Consulta inválida.',422);
+        $db=db();$biz=(int)$u['business_id'];$uid=(int)$u['id'];
+        $now=new DateTimeImmutable('now',new DateTimeZone('America/Santiago'));
+        [$start,$end]=saleHistoryWindow('today',$now);
+        $sales=dashboardCount($db,"SELECT COUNT(*) AS n FROM sales WHERE business_id=? AND sold_by=? AND status='completed' AND UNIX_TIMESTAMP(created_at)>=? AND UNIX_TIMESTAMP(created_at)<?",[$biz,$uid,$start,$end]);
+        $cashState=null;$drawerName=null;
+        if(titoCashReady($db)){
+            $turn=dashboardOne($db,"SELECT d.name AS drawer_name FROM cash_sessions c JOIN cash_drawers d ON d.id=c.drawer_id AND d.business_id=c.business_id WHERE c.business_id=? AND c.cashier_id=? AND c.status='open' ORDER BY c.id DESC LIMIT 1",[$biz,$uid]);
+            $cashState=$turn?'open':'closed';$drawerName=$turn['drawer_name']??null;
+        }
+        $returns=returnAuthReady($db)?dashboardCount($db,"SELECT COUNT(*) AS n FROM return_operation_requests WHERE business_id=? AND requested_by=? AND operation_kind='return' AND status='pending'",[$biz,$uid]):null;
+        return respond($response,['today'=>$now->format('Y-m-d'),'cash_state'=>$cashState,'drawer_name'=>$drawerName,'sales_today'=>$sales,'pending_returns'=>$returns]);
+    });
     $group->get('/credit/alerts',static function(Request $request,Response $response):Response{
         $a=adminOnly($request);$biz=(int)$a['business_id'];$p=$request->getQueryParams();$status=$p['status']??'all';
         $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>1000000]]);

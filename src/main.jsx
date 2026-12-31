@@ -39,6 +39,7 @@ import WarrantiesPanel from './WarrantiesPanel.jsx';
 import ClientsPanel from './ClientsPanel.jsx';
 import FinancialSummary from './FinancialSummary.jsx';
 import ManagementDashboard from './ManagementDashboard.jsx';
+import CashierHome from './CashierHome.jsx';
 import LabelsPanel from './LabelsPanel.jsx';
 import SerialOpeningPanel from './SerialOpeningPanel.jsx';
 import PilotSetupPanel from './PilotSetupPanel.jsx';
@@ -448,15 +449,6 @@ function App() {
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
   function selectMenuModule(key){if(key==='cotizaciones'&&!quoteResume&&page!=='cotizaciones')setManagementTarget(null);if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
-  const critical = products.filter(p => Number(p.stock_qty) <= 5);
-  const stockValue = products.filter(p=>!p.uf_sale_blocked).reduce((total,p) => total + Number(p.stock_qty) * Number(p.price_clp), 0);
-  const dateCL = d => d.toLocaleDateString('sv-SE', {timeZone:'America/Santiago'});
-  const today = dateCL(new Date());
-  const salesToday = sales.filter(s => {
-    const utc = String(s.created_at).trim().replace(' ', 'T')+'Z';
-    const date = new Date(utc);
-    return Number.isFinite(date.valueOf()) && dateCL(date) === today;
-  });
   if(token&&user?.custom_role)return <RestrictedWorkspace user={user} request={request} onLogout={logout}/>;
   return <>
     {!token ? <div className="auth-layout"><section className="auth-card">
@@ -485,11 +477,7 @@ function App() {
       <div className="content-shell"><header className="topbar session-topbar"><div className="session-heading"><div className="topbar-kicker">{user?.business_name || 'Mi negocio'}</div><strong>{menu.find(m=>m.key===(page==='terminal'?'caja':page))?.label||'Más'}</strong></div><div className="top-right"><SessionIdentity key={user?.business_id+':'+user?.id} user={user} serverOk={serverOk} loading={loading} onRefresh={()=>refresh(true)} request={request} onCreditAlerts={isAdmin?()=>{setCreatingSaleClient(false);setManagementTarget({page:'clientes',alerts:true});setPage('clientes');}:undefined} pendingApprovals={pendingApprovals} onApprovals={canApproveDiscounts?()=>{setApprovalSection('discounts');setPage('aprobaciones');}:undefined} onLogout={logout}/></div></header>
       <main className="main-content">
         {page==='inicio' && isAdmin && <ManagementDashboard request={request} onNavigate={(p,id)=>{setManagementTarget(p==='clientes'&&id==='alerts'?{page:p,alerts:true}:Number.isSafeInteger(id)&&id>0?{page:p,id}:null);if(p==='dte'){setDteSaleId(Number.isSafeInteger(id)&&id>0?id:null);setDteIssue(true);}if(p==='trazabilidad')setTraceUnitId(null);if(p==='caja')goCash('turns');else setPage(p);}} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}/>}
-        {page==='inicio' && !isAdmin && <><div className="section-intro"><div><p className="eyebrow">RESUMEN GENERAL</p><h2>Tu negocio, en orden.</h2><p className="muted">Productos y movimientos registrados en Tito POS.</p></div><button className="primary" onClick={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}}>+ Nueva venta</button></div>
-          <div className="stats-grid"><Stat label="Productos listados" value={products.length} detail="API entrega máximo 1000" ico="▤"/><Stat label="Stock bajo (≤5)" value={critical.length} detail="Productos para revisar" ico="!" warning={critical.length>0}/><Stat label="Valor de inventario" value={pesos(stockValue)} detail="Estimado a precio de venta CLP; excluye UF pendientes" ico="$"/></div>
-          {isAdmin&&<FinancialSummary request={request} notify={notify}/>}
-          <section className="panel"><div className="panel-heading"><div><h3>Atención al inventario</h3><p>Productos con cinco unidades o menos</p></div><button className="text-button" onClick={()=>setPage('inventario')}>Ver inventario →</button></div>{!loaded ? <Empty text="Cargando productos…"/> : critical.length===0 ? <Empty text="No se detecta stock bajo en el listado actual."/> : <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Código</th><th>Stock</th></tr></thead><tbody>{critical.slice(0,8).map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td className="mono">{p.sku||p.barcode}</td><td><span className="pill amber">{qtyFormat(p.stock_qty)} {p.sale_unit}</span></td></tr>)}</tbody></table></div>}</section>
-        </>}
+        {page==='inicio' && user?.role==='cashier' && <CashierHome key={String(user.business_id)+':'+String(user.id)} request={request} onCash={()=>goCash('turns')} onNewSale={()=>{setNewSaleRequest(n=>n+1);setPage('vender');}} onReturns={()=>{setReturnSaleId(null);setPage('devoluciones');}}/>}
         {page==='inventario' && <Inventory products={products} onChange={()=>refresh(false)} request={request} notify={notify} canManage={isAdmin} onOpenHistory={()=>setPage('auditoria')} onOpenProduct={()=>setPage('productos')} />}
         {page==='productos' && isAdmin && <ProductsPricesPanel key={String(user?.business_id)+':'+String(user?.id)} request={request} onChange={()=>refresh(false)} notify={notify} canManage={isAdmin}/>}
         {page==='auditoria' && isAdmin && <InventoryHistory request={request} notify={notify} products={products} onBack={()=>setPage('inventario')} />}

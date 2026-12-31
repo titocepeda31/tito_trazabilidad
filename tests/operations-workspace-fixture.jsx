@@ -5,6 +5,7 @@ import ServiceCasesPanel from '../src/ServiceCasesPanel.jsx';
 import DtePanel from '../src/DtePanel.jsx';
 import DteReturnCredit from '../src/DteReturnCredit.jsx';
 import ReturnsPanel from '../src/ReturnsPanel.jsx';
+import CashierHome from '../src/CashierHome.jsx';
 import CashSessionsPanel from '../src/CashSessionsPanel.jsx';
 import ReceiptsPanel from '../src/receipts.jsx';
 import ClientsPanel from '../src/ClientsPanel.jsx';
@@ -41,6 +42,7 @@ async function request(path,options){
  if(path==='/returns/requests')return {ready:true,requests:[]};
  if(path==='/credit/adjustments')return {adjustments:[]};
  if(path==='/sales/41/returns')return {sale_id:41,sale_status:'completed',sale_created_at:today+' 12:00:00',client_name:client.name,items:[item],returns:[],payment_method:'efectivo',total_clp:380000};
+ if(path==='/reports/cashier-home')return {today,cash_state:'open',drawer_name:'Caja QA',sales_today:12,pending_returns:2};
  if(path==='/cash/current')return {ready:true,session,drawers:[drawer],fixed_fund_ready:true};
  if(path==='/cash/history')return {sessions:[session]};
  if(path==='/cash/drawers')return {drawers:[drawer],terminal_drawer_ready:false,fixed_fund_ready:true,fund_history_ready:true};
@@ -79,7 +81,7 @@ async function request(path,options){
 const notify=(message)=>notices.push(message);
 const common={request,notify,onChange:()=>{},products:[product]};
 function Workspace(){const [section,setSection]=useState(scenario==='drawers'?'drawers':'turns');
- const view=scenario==='service'?<ServiceCasesPanel {...common}/>:scenario==='dte'?<DtePanel {...common}/>:scenario==='returns'?<ReturnsPanel {...common} isAdmin actorId={1} sales={[sale]} initialSaleId={41}/>:scenario==='creditNote'?<DteReturnCredit request={request} target={{kind:'customer_return',id:1,saleId:41}} onClose={()=>{}}/>:['cash','drawers'].includes(scenario)?<CashSessionsPanel {...common} isAdmin userId={1} terminalWarehouseId={1} section={section} onSectionChange={setSection}/>:scenario==='receipts'?<ReceiptsPanel {...common}/>:scenario==='inventory'?<Inventory {...common} canManage/>:scenario==='sales'?<SalesPanel {...common} sales={[sale]} canVoid onRefresh={()=>{}}/>:scenario==='pos'?<SellPanel {...common} refresh={()=>{}} isAdmin canDiscount canRegisterCredit canIssueSaleDocs active terminalStatus={{warehouse_id:1}} cashStatus={{session}} onCashChanged={()=>{}}/>:scenario==='clients'?<ClientsPanel {...common}/>:scenario==='cheques'?<CreditChequesPanel {...common}/>:scenario==='transfers'?<CreditBankTransfersPanel {...common}/>:scenario==='roles'?<RolesPanel {...common}/>:<UsersPanel {...common} ownId={1}/>;
+ const view=scenario==='cashierHome'?<CashierHome request={request} onCash={()=>{}} onNewSale={()=>{}} onReturns={()=>{}}/>:scenario==='service'?<ServiceCasesPanel {...common}/>:scenario==='dte'?<DtePanel {...common}/>:scenario==='returns'?<ReturnsPanel {...common} isAdmin actorId={1} sales={[sale]} initialSaleId={41}/>:scenario==='creditNote'?<DteReturnCredit request={request} target={{kind:'customer_return',id:1,saleId:41}} onClose={()=>{}}/>:['cash','drawers'].includes(scenario)?<CashSessionsPanel {...common} isAdmin userId={1} terminalWarehouseId={1} section={section} onSectionChange={setSection}/>:scenario==='receipts'?<ReceiptsPanel {...common}/>:scenario==='inventory'?<Inventory {...common} canManage/>:scenario==='sales'?<SalesPanel {...common} sales={[sale]} canVoid onRefresh={()=>{}}/>:scenario==='pos'?<SellPanel {...common} refresh={()=>{}} isAdmin canDiscount canRegisterCredit canIssueSaleDocs active terminalStatus={{warehouse_id:1}} cashStatus={{session}} onCashChanged={()=>{}}/>:scenario==='clients'?<ClientsPanel {...common}/>:scenario==='cheques'?<CreditChequesPanel {...common}/>:scenario==='transfers'?<CreditBankTransfersPanel {...common}/>:scenario==='roles'?<RolesPanel {...common}/>:<UsersPanel {...common} ownId={1}/>;
  return <DesktopShell>{view}</DesktopShell>;
 }
 window.qaState=()=>({calls,unexpected,notices});

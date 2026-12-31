@@ -7,7 +7,7 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 
 | Módulo | Frontend (en src/) | Backend (en backend/private/) |
 |---|---|---|
-| Inicio / resumen | ManagementDashboard.jsx, FinancialSummary.jsx, FinancialMovements.jsx, financialMovements.js | management_dashboard.php, credit_operations.php, financial_movements.php |
+| Inicio / resumen | CashierHome.jsx, ManagementDashboard.jsx, FinancialSummary.jsx, FinancialMovements.jsx, financialMovements.js | management_dashboard.php, credit_operations.php, financial_movements.php |
 | Productos / Precios | ProductsPricesPanel.jsx, ProductEditor.jsx, ProductPriceHistory.jsx, productCatalog.js, products-prices.css | catalog_maintenance.php, commercial_prices.php, inventory_reports.php; GET /products con cursor opcional |
 | Inventario | main.jsx: Inventory; InventoryHistory.jsx, ProductLife.jsx | inventory_reports.php, catalog_maintenance.php, traceability.php |
 | Importación | main.jsx: ImportPanel; import-utils | import_products.php, product_price_drafts.php |
@@ -140,6 +140,10 @@ El staging incorpora solo la dependencia indirecta revisada `credit_operations.p
 Menú Productos/Precios solo administrativo, preservando permisos de edición/historial existentes. Usa productos activos de la empresa, incluidos stock cero, mediante paginación optativa `GET /products?after_id=`; consumidores sin cursor conservan respuesta/orden/límite previos. Precio único del producto y versiones CLP/UF existentes, sin precio por bodega. ProductEditor reutiliza CommercialPriceFields y POST /products o /products/{id}/update; crea con stock cero y edita sin cantidades. Historial compartido ProductPriceHistory combina cambios auditados filtrados por product_id (extensión compatible de GET /inventory/changes) y versiones comerciales existentes. Hoja de vida ProductLife única incorpora pestaña Precios históricos y etiqueta de retorno contextual. Inventory conserva filtros, ajustes e historial; gestión de una fila conserva su estado al regresar. Sin SQL nuevo en #159. Integrado con #117: SQL111 registra costos históricos de adquisición sin cambiar el precio de venta ni la auditoría comercial. QA: tests/productCatalog.test.js, tests/productsPrices.browser.mjs, tests/qa/products-prices.sh con MariaDB temporal, más regresiones comerciales existentes.
 
 Complemento comercial: catálogo administrativo solicita `include_costs=1` en GET /products; devuelve última recepción por fecha/ID (solo lectura, aislada por empresa) desde `receiptCostAttachLatest`. Costo unitario efectivo y neto sin inferencias de registros históricos incompletos. Margen referencial se recalcula con precio neto vigente CLP; UF y clasificación desconocida no se comparan. El formulario reutiliza CommercialPriceFields con vista previa; no altera valorización, ventas, recepción ni historial. Sin SQL nuevo.
+
+## Inicio personal del cajero
+
+`CashierHome.jsx` sustituye el resumen de inventario para cajeros estándar; administrador conserva ManagementDashboard y roles personalizados conservan RestrictedWorkspace. GET `/reports/cashier-home` en management_dashboard.php devuelve exclusivamente turno propio abierto/cerrado y nombre de gaveta, cantidad de ventas completadas del operador en día Chile, y solicitudes propias de devolución pendientes (todas las fechas; no anulaciones). No entrega importes ni saldos; no sustituye la validación de venta/turno ni altera el cierre ciego. SQL109 ausente informa solicitudes no disponibles. QA: tests/qa/sales-history.sh y tests/operationsWorkspace.browser.mjs.
 
 ## Agenda comercial automática (#129)
 

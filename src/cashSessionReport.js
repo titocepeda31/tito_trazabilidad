@@ -1,6 +1,6 @@
 const str=value=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
 const amount=value=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(value)||0);
-export function buildCashReport({session,movements=[]}){
+export function buildCashReport({session,movements=[],rectifications=[]}){
   if(!session||!Number.isInteger(Number(session.id))||Number(session.id)<1)throw new Error('Rendición inválida.');
   return {
     id:Number(session.id),status:session.status,
@@ -14,7 +14,10 @@ export function buildCashReport({session,movements=[]}){
     withdrawals:Number(session.withdrawals_clp),expected:Number(session.status==='closed'?session.closing_expected_clp:session.current_expected_clp),
     counted:session.status==='closed'?Number(session.closing_counted_clp):null,
     difference:session.status==='closed'?Number(session.closing_difference_clp):null,
-    reason:str(session.closing_reason||''),paymentMethods:session.sales_by_method||[],
+    reason:str(session.closing_reason||''),rectification:session.rectification_id>0?{
+      id:Number(session.rectification_id),originalCounted:Number(session.original_closing_counted_clp),originalDifference:Number(session.original_closing_difference_clp),
+      latest:rectifications[0]||null
+    }:null,paymentMethods:session.sales_by_method||[],
     creditPaymentsByMethod:session.credit_payments_by_method||[],
     customerRefundsByMethod:session.customer_refunds_by_method||[],
     creditRefundsByMethod:session.credit_refunds_by_method||[],
@@ -49,7 +52,14 @@ export async function createCashReportPdf(data,{autoPrint=false}={}){
   if(r.status==='closed'){
     add('EFECTIVO CONTADO: '+amount(r.counted),{bold:true});
     add('DIFERENCIA: '+amount(r.difference),{bold:true,size:11,space:2});
-    if(r.reason)add('Motivo: '+r.reason);
+    if(r.reason)add('Motivo de cierre: '+r.reason);
+    if(r.rectification){
+      add('CIERRE RECTIFICADO',{bold:true});
+      add('Conteo original: '+amount(r.rectification.originalCounted));
+      add('Diferencia original: '+amount(r.rectification.originalDifference));
+      const latest=r.rectification.latest;
+      if(latest){add('Rectificación #'+latest.id+' por '+str(latest.actor_email));add(str(latest.created_at)+' UTC');add('Motivo: '+str(latest.reason));}
+    }
   }
   add('---------------------------------');
   add('VENTAS REGISTRADAS POR MEDIO',{bold:true});

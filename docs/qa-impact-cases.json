@@ -3286,6 +3286,32 @@
         "tests/passwordSetup.test.js",
         "tests/qa/password-recovery.sh"
       ]
+    },
+    {
+      "id": "CAJ-05",
+      "group": "Cajas",
+      "expected": "Administrador rectifica recuento de cierre con motivo y confirmación; conserva cierre original, caja ciega, movimientos e historial; bloquea otro actor/empresa, revisión obsoleta y doble envío.",
+      "routes": [
+        "POST /cash/sessions/{id}/rectify",
+        "GET /cash/sessions/{id}",
+        "GET /cash/history"
+      ],
+      "tables": [
+        "cash_sessions",
+        "cash_movements",
+        "cash_closure_rectifications"
+      ],
+      "files": [
+        "tests/qa/check-schema.sh",
+        "tests/cashClosureRectification.test.js",
+        "tests/operationsWorkspace.browser.mjs"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/CashSessionsPanel.jsx",
+        "src/cashSessionReport.js",
+        "backend/private/cash_register.php"
+      ]
     }
   ]
 }

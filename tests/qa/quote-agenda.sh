@@ -55,14 +55,29 @@ quote_agenda_qa(){
   get_qa "$other" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_soon" 'all(.rows[];(.id|tonumber)!=$q)'
   get_qa "$other" '/quotes/agenda?filter=expired' | jq -e --argjson q "$expired" 'all(.rows[];(.id|tonumber)!=$q)'
   test "$(sql -e "SELECT CONCAT((SELECT COUNT(*) FROM quote_followups),'/',(SELECT COUNT(*) FROM quote_events),'/',(SELECT COUNT(*) FROM sales),'/',(SELECT COUNT(*) FROM cash_movements),'/',(SELECT COUNT(*) FROM quotes),'/',(SELECT COALESCE(SUM(stock_qty),0) FROM products))")" = "$before"
+  # Alert counts belong only to the connected responsible and company, not customers.
+  local alerts_before own_before
+  alerts_before=$(get_qa "$token" '/quotes/agenda-alerts')
+  own_before=$(jq -er '.today_count' <<< "$alerts_before")
+  test "$(httpget "$cashier" '/quotes/agenda-alerts')" = 403
+  test "$(httpget "$seller" '/quotes/agenda-alerts')" = 403
+  test "$(httpget "$token" '/quotes/followups?mine=invalid')" = 422
   # Manual action is still an independent operation, with existing idempotency and close flow.
   task=$(jq -nc --arg rid "$(qa_uuid)" --arg day "$today" '{request_id:$rid,kind:"task",channel:"phone",note:"QA próxima llamada",due_on:$day,assigned_to:11}')
   expect_status 201 "$token" "/quotes/$due_today/followups" "$task"
   fid=$(jq -er '.followup_id' "$qa_tmp/response.json")
+  get_qa "$token" '/quotes/agenda-alerts' | jq -e --argjson previous "$own_before" '.today_count==($previous+1)'
+  get_qa "$token" '/quotes/followups?filter=attention&mine=1' | jq -e --argjson f "$fid" 'any(.rows[];(.id|tonumber)==$f) and all(.rows[];(.assigned_to|tonumber)==11 and .status=="pending")'
+  get_qa "$other" '/quotes/followups?filter=attention&mine=1' | jq -e --argjson f "$fid" 'all(.rows[];(.id|tonumber)!=$f)'
+  sql -e "UPDATE quote_followups SET due_on='$past' WHERE business_id=1 AND id=$fid"
+  get_qa "$token" '/quotes/agenda-alerts' | jq -e --argjson base "$alerts_before" '.today_count==$base.today_count and .overdue_count==($base.overdue_count+1)'
+  sql -e "UPDATE quote_followups SET due_on='$today' WHERE business_id=1 AND id=$fid"
+
   expect_status 200 "$token" "/quotes/$due_today/followups" "$task"
   get_qa "$token" "/quotes/followups?filter=pending&quote_id=$due_today" | jq -e --argjson f "$fid" '(.rows|length)==1 and (.rows[0].id|tonumber)==$f'
   get_qa "$token" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_today" '([.rows[]|select((.id|tonumber)==$q)]|length)==1 and any(.rows[];(.id|tonumber)==$q and .next_action_note=="QA próxima llamada" and .next_action_responsible!=null)'
   expect_status 200 "$token" "/quotes/$due_today/followups/$fid/close" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,status:"done",note:"QA llamada registrada"}')"
+  get_qa "$token" '/quotes/agenda-alerts' | jq -e --argjson previous "$own_before" '.today_count==$previous'
   get_qa "$token" "/quotes/followups?filter=done&quote_id=$due_today" | jq -e --argjson f "$fid" 'any(.rows[];(.id|tonumber)==$f and .status=="done")'
   get_qa "$token" '/quotes/agenda?filter=soon' | jq -e --argjson q "$due_today" 'any(.rows[];(.id|tonumber)==$q and .next_action_id==null)'
   expect_status 201 "$token" "/quotes/$due_today/followups" "$(jq -nc --arg rid "$(qa_uuid)" '{request_id:$rid,kind:"contact",channel:"phone",note:"QA contacto realizado",assigned_to:11}')"

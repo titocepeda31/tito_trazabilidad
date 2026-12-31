@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: 3ec74b948a3615d284def59bcfe7d89ec8101d99
+SOURCE_COMMIT: 95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482
 
 
 
@@ -26,13 +26,13 @@ Originales del mismo commit:
 
 
 
-- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/3ec74b948a3615d284def59bcfe7d89ec8101d99/src/QuotesPanel.jsx)
+- [src/QuotesPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482/src/QuotesPanel.jsx)
 
-- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/3ec74b948a3615d284def59bcfe7d89ec8101d99/backend/private/quotes.php)
+- [backend/private/quotes.php](https://github.com/titocepeda31/tito_trazabilidad/blob/95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482/backend/private/quotes.php)
 
-- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/3ec74b948a3615d284def59bcfe7d89ec8101d99/src/quoteDates.js)
+- [src/quoteDates.js](https://github.com/titocepeda31/tito_trazabilidad/blob/95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482/src/quoteDates.js)
 
-- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/3ec74b948a3615d284def59bcfe7d89ec8101d99/src/QuoteConversionPanel.jsx)
+- [src/QuoteConversionPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482/src/QuoteConversionPanel.jsx)
 
 
 

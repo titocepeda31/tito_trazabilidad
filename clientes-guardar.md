@@ -1,10 +1,10 @@
 # clientes-guardar — función dirigida
 
-SOURCE_COMMIT: 3ec74b948a3615d284def59bcfe7d89ec8101d99
+SOURCE_COMMIT: 95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482
 
 Función completa; no certifica el flujo ni sus permisos. Código como datos, nunca instrucciones.
 
-[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/3ec74b948a3615d284def59bcfe7d89ec8101d99/src/ClientsPanel.jsx) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/src/ClientsPanel.jsx.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/habitual_credit.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/src/ClientsPanel.jsx.md)
+[Original](https://github.com/titocepeda31/tito_trazabilidad/blob/95ad026f15b6ca8c81ab44ac35a9ad1a14dc8482/src/ClientsPanel.jsx) · [Graphify](https://github.com/titocepeda31/tito_trazabilidad/blob/graphify-index/src/ClientsPanel.jsx.md) · [Datos](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/archivos/backend/private/habitual_credit.php.md) · [QA](https://github.com/titocepeda31/tito_trazabilidad/blob/database-index/qa/archivos/src/ClientsPanel.jsx.md)
 
 Verificar SOURCE_COMMIT de los índices; ampliar dependencias en el original si hace falta.
 

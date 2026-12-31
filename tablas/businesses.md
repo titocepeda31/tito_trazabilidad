@@ -7,14 +7,15 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | businesses | C | backend/private/platform.php | 84 |
-| businesses | R | backend/private/cash_register.php | 321 |
-| businesses | R | backend/private/cash_register.php | 363 |
-| businesses | R | backend/private/cash_register.php | 382 |
-| businesses | R | backend/private/cash_register.php | 405 |
-| businesses | R | backend/private/cash_register.php | 440 |
-| businesses | R | backend/private/cash_register.php | 471 |
-| businesses | R | backend/private/cash_register.php | 501 |
-| businesses | R | backend/private/cash_register.php | 602 |
+| businesses | R | backend/private/cash_register.php | 353 |
+| businesses | R | backend/private/cash_register.php | 395 |
+| businesses | R | backend/private/cash_register.php | 414 |
+| businesses | R | backend/private/cash_register.php | 437 |
+| businesses | R | backend/private/cash_register.php | 472 |
+| businesses | R | backend/private/cash_register.php | 503 |
+| businesses | R | backend/private/cash_register.php | 533 |
+| businesses | R | backend/private/cash_register.php | 643 |
+| businesses | R | backend/private/cash_register.php | 673 |
 | businesses | R | backend/private/organization.php | 43 |
 | businesses | R | backend/private/origin_catalog.php | 38 |
 | businesses | R | backend/private/pilot_setup.php | 14 |
@@ -39,10 +40,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/monthly-collections](../procesos/monthly_collections-get-reports-monthly-collections-134.md)
 - [POST /auth/login](../procesos/index-post-auth-login-181.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-301.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-427.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-596.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-487.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-333.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-459.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-667.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-519.md)
 - [POST /clients/import](../procesos/client_import-post-clients-import-53.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/bank-transfers](../procesos/bank_transfers-post-credit-bank-transfers-234.md)
@@ -123,6 +124,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - business_currency_settings → businesses (database/038_currency_units.sql:9)
 - business_profiles → businesses (database/001_organization.sql:12)
 - business_uf_rates → businesses (database/038_currency_units.sql:21)
+- cash_closure_rectifications → businesses (database/116_cash_closure_rectifications.sql:17)
 - cash_drawer_fund_history → businesses (database/085_cash_drawer_fund_history.sql:15)
 - cash_fund_discrepancies → businesses (database/108_cash_fund_discrepancies.sql:23)
 - client_import_batches → businesses (database/035_client_import_batches.sql:17)

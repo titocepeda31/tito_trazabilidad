@@ -12,13 +12,12 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/access_roles.php | 120 |
 | users | R | backend/private/access_roles.php | 147 |
 | users | R | backend/private/access_roles.php | 171 |
-| users | R | backend/private/cash_register.php | 236 |
-| users | R | backend/private/cash_register.php | 264 |
-| users | R | backend/private/cash_register.php | 278 |
-| users | R | backend/private/cash_register.php | 317 |
-| users | R | backend/private/cash_register.php | 411 |
-| users | R | backend/private/cash_register.php | 423 |
-| users | R | backend/private/cash_register.php | 605 |
+| users | R | backend/private/cash_register.php | 259 |
+| users | R | backend/private/cash_register.php | 304 |
+| users | R | backend/private/cash_register.php | 349 |
+| users | R | backend/private/cash_register.php | 443 |
+| users | R | backend/private/cash_register.php | 455 |
+| users | R | backend/private/cash_register.php | 676 |
 | users | R | backend/private/client_import.php | 51 |
 | users | R | backend/private/commission_monthly_report.php | 39 |
 | users | R | backend/private/credit_approvals.php | 30 |
@@ -111,9 +110,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
 - [GET /account/staff-permissions](../procesos/delegated_permissions-get-account-staff-permissions-41.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
-- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
-- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-418.md)
-- [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-265.md)
+- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-450.md)
 - [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /clients/import/batches](../procesos/client_import-get-clients-import-batches-48.md)
@@ -150,10 +148,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouse-adjustments](../procesos/pilot_completion-get-warehouse-adjustments-42.md)
 - [GET /warehouse-transfers](../procesos/warehouses-get-warehouse-transfers-570.md)
 - [POST /account/password](../procesos/pilot_completion-post-account-password-10.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-301.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-427.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-596.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-487.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-333.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-459.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-667.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-519.md)
 - [POST /credit/approvals/mine/{rid}/cancel](../procesos/credit_approvals-post-credit-approvals-mine-rid-cancel-59.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
@@ -189,6 +187,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - bank_transfer_sale_references → users (database/100_bank_transfer_receipts.sql:88)
 - business_currency_settings → users (database/038_currency_units.sql:10)
 - business_uf_rates → users (database/038_currency_units.sql:22)
+- cash_closure_rectifications → users (database/116_cash_closure_rectifications.sql:19)
 - cash_drawer_fund_history → users (database/085_cash_drawer_fund_history.sql:17)
 - cash_fund_discrepancies → users (database/108_cash_fund_discrepancies.sql:25)
 - cash_fund_discrepancies → users (database/108_cash_fund_discrepancies.sql:26)

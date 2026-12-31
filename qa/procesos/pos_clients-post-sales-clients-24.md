@@ -14,6 +14,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-05 | P0 | Cajas | tabla candidata: cash_sessions |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
 | COT-161 | P0 | Agenda comercial | tabla candidata: habitual_clients; tabla candidata: users |

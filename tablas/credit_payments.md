@@ -21,7 +21,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | R | backend/private/bank_transfers.php | 169 |
 | credit_payments | R | backend/private/bank_transfers.php | 184 |
 | credit_payments | R | backend/private/bank_transfers.php | 286 |
-| credit_payments | R | backend/private/cash_register.php | 279 |
+| credit_payments | R | backend/private/cash_register.php | 305 |
 | credit_payments | R | backend/private/credit_cheque_collections.php | 19 |
 | credit_payments | R | backend/private/credit_cheques.php | 89 |
 | credit_payments | R | backend/private/credit_installments.php | 88 |

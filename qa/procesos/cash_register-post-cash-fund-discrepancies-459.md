@@ -1,4 +1,4 @@
-# POST /cash/sessions/open
+# POST /cash/fund-discrepancies
 
 Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verificar código, matriz vigente y permisos; ausencia de casos no implica seguridad. P0: revisar antes de marcha blanca; sandbox: nunca emitir DTE reales.
 
@@ -11,9 +11,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | ACC-RECOVERY-96 | P0 | Recuperación automática por correo | tabla candidata: users |
 | CAJ-01 | P0 | Cajas | ruta matriz QA; tabla candidata: cash_drawers; tabla candidata: cash_fund_discrepancies; tabla candidata: cash_sessions |
-| CAJ-02 | P0 | Cajas | ruta matriz QA; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
-| CAJ-03 | P0 | Cajas | ruta matriz QA; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
-| CAJ-04 | P0 | Cajas | ruta matriz QA; tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-05 | P0 | Cajas | tabla candidata: cash_sessions |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |

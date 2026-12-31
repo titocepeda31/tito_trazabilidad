@@ -6,19 +6,19 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_sessions | C | backend/private/cash_register.php | 519 |
+| cash_sessions | C | backend/private/cash_register.php | 551 |
 | cash_sessions | R | backend/private/cash_register.php | 88 |
-| cash_sessions | R | backend/private/cash_register.php | 246 |
-| cash_sessions | R | backend/private/cash_register.php | 263 |
-| cash_sessions | R | backend/private/cash_register.php | 293 |
-| cash_sessions | R | backend/private/cash_register.php | 294 |
-| cash_sessions | R | backend/private/cash_register.php | 387 |
-| cash_sessions | R | backend/private/cash_register.php | 409 |
-| cash_sessions | R | backend/private/cash_register.php | 452 |
-| cash_sessions | R | backend/private/cash_register.php | 509 |
-| cash_sessions | R | backend/private/cash_register.php | 543 |
+| cash_sessions | R | backend/private/cash_register.php | 269 |
+| cash_sessions | R | backend/private/cash_register.php | 325 |
+| cash_sessions | R | backend/private/cash_register.php | 326 |
+| cash_sessions | R | backend/private/cash_register.php | 419 |
+| cash_sessions | R | backend/private/cash_register.php | 441 |
+| cash_sessions | R | backend/private/cash_register.php | 484 |
+| cash_sessions | R | backend/private/cash_register.php | 541 |
 | cash_sessions | R | backend/private/cash_register.php | 575 |
-| cash_sessions | R | backend/private/cash_register.php | 612 |
+| cash_sessions | R | backend/private/cash_register.php | 607 |
+| cash_sessions | R | backend/private/cash_register.php | 644 |
+| cash_sessions | R | backend/private/cash_register.php | 683 |
 | cash_sessions | R | backend/private/management_dashboard.php | 75 |
 | cash_sessions | R | backend/private/management_dashboard.php | 133 |
 | cash_sessions | R | backend/private/sales_history.php | 14 |
@@ -30,23 +30,22 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_sessions | R | backend/private/warehouses.php | 377 |
 | cash_sessions | R | backend/private/warehouses.php | 420 |
 | cash_sessions | R | backend/private/warehouses.php | 500 |
-| cash_sessions | U | backend/private/cash_register.php | 582 |
+| cash_sessions | U | backend/private/cash_register.php | 614 |
 
 ## Rutas candidatas
 
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
-- [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
-- [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-285.md)
-- [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
+- [GET /cash/current](../procesos/cash_register-get-cash-current-265.md)
+- [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-317.md)
 - [GET /reports/cashier-home](../procesos/management_dashboard-get-reports-cashier-home-65.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /sales/last-current](../procesos/index-get-sales-last-current-296.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-427.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-596.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-487.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-459.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-667.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-519.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-326.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)
@@ -58,6 +57,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Relaciones históricas de migraciones
 
+- cash_closure_rectifications → cash_sessions (database/116_cash_closure_rectifications.sql:18)
 - pos_client_requests → cash_sessions (database/089_pos_client_requests.sql:17)
 - quote_advance_movements → cash_sessions (database/025_quote_advances.sql:22)
 

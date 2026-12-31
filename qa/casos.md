@@ -61,6 +61,10 @@ P0: Retiro sin fondos rechazado
 
 P0: Cierre con diferencia y motivo
 
+## CAJ-05 — Cajas
+
+P0: Administrador rectifica recuento de cierre con motivo y confirmación; conserva cierre original, caja ciega, movimientos e historial; bloquea otro actor/empresa, revisión obsoleta y doble envío.
+
 ## CAT-01 — Catálogo
 
 P1: Alta y edición auditada

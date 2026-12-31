@@ -8,6 +8,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-05 | P0 | Cajas | tabla candidata: cash_sessions |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions; tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: sales |
 | POS-01 | P0 | Ventas POS | tabla candidata: sales |

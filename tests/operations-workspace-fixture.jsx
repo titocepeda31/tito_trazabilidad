@@ -46,6 +46,7 @@ async function request(path,options){
  if(path==='/sales/41/returns')return {sale_id:41,sale_status:'completed',sale_created_at:today+' 12:00:00',client_name:client.name,items:[item],returns:[],payment_method:'efectivo',total_clp:380000};
  if(path==='/reports/cashier-home')return {today,cash_state:'open',drawer_name:'Caja QA',sales_today:12,pending_returns:2};
  if(path==='/cash/current')return {ready:true,session,drawers:[drawer],fixed_fund_ready:true};
+ if(path.startsWith('/cash/history?')){const p=new URLSearchParams(path.split('?')[1]);return {sessions:p.get('warehouse_id')==='2'?[]:[closedCash],filters:{warehouses:[{id:1,label:'Bodega QA'},{id:2,label:'Otra bodega'}],cashiers:[{id:2,label:'cajero@qa.test'}]},next_cursor:null};}
  if(path==='/cash/history')return {sessions:[scenario==='cashRectify'?closedCash:scenario==='cashRectifyCashier'?closedCashPublic:session]};
  if(path==='/cash/drawers')return {drawers:[drawer],terminal_drawer_ready:false,fixed_fund_ready:true,fund_history_ready:true};
  if(path==='/cash/fund-discrepancies')return {ready:true,requests:[]};

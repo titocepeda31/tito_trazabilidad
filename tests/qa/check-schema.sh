@@ -446,6 +446,15 @@ rectify_id2=$(jq -er '.rectification_id' "$qa_tmp/response.json")
 jq -e '.difference_clp==500' "$qa_tmp/response.json"
 curl -fsS -H "Authorization: Bearer $token" "$base/cash/sessions/$sid" | jq -e '.rectification_ready==true and (.session.closing_counted_clp|tonumber)==11500 and (.session.closing_difference_clp|tonumber)==500 and (.session.original_closing_counted_clp|tonumber)==11000 and (.rectifications|length)==2'
 curl -fsS -H "Authorization: Bearer $token" "$base/cash/history" | jq -e --argjson sid "$sid" 'any(.sessions[]; (.id|tonumber)==$sid and (.closing_counted_clp|tonumber)==11500 and (.closing_difference_clp|tonumber)==500)'
+# Administrative closed history: filters, tenant and role isolation.
+closure_warehouse=$(sql -e "SELECT warehouse_id FROM cash_sessions WHERE id=$sid")
+closure_cashier=$(sql -e "SELECT cashier_id FROM cash_sessions WHERE id=$sid")
+curl -fsS -H "Authorization: Bearer $token" "$base/cash/history?closed=1&warehouse_id=$closure_warehouse&cashier_id=$closure_cashier" | jq -e --argjson sid "$sid" 'any(.sessions[]; (.id|tonumber)==$sid and (.closing_counted_clp|tonumber)==11500) and all(.sessions[]; .status=="closed") and (.filters.warehouses|length)>0'
+curl -fsS -H "Authorization: Bearer $token" "$base/cash/history?closed=1&from=2000-01-01&to=2000-01-01" | jq -e '.sessions|length==0'
+curl -fsS -H "Authorization: Bearer $token" "$base/cash/history?closed=1&cursor=$sid" | jq -e --argjson sid "$sid" 'all(.sessions[]; (.id|tonumber)<$sid)'
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $cashier" "$base/cash/history?closed=1")" = 403
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$base/cash/history?closed=1&from=2026-02-30")" = 422
+curl -fsS -H "Authorization: Bearer $other" "$base/cash/history?closed=1" | jq -e --argjson sid "$sid" 'all(.sessions[]; (.id|tonumber)!=$sid)'
 curl -fsS -H "Authorization: Bearer $cashier" "$base/cash/sessions/$sid" | jq -e '(.session.closing_counted_clp|tonumber)==11000 and (.session|has("closing_difference_clp")|not) and (has("rectifications")|not)'
 rectify_zero=$(jq -nc --arg rid "$(cat /proc/sys/kernel/random/uuid)" --argjson revision "$rectify_id2" '{request_id:$rid,expected_rectification_id:$revision,counted_clp:11000,reason:"QA recuento final",confirmed_recount:true}')
 expect_status 201 "$token" "$rectify_path" "$rectify_zero"

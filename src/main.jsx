@@ -454,15 +454,15 @@ function App() {
   function selectMenuModule(key){if(key==='agenda')setAgendaAlertTarget(0);if(key==='cotizaciones'&&!quoteResume&&page!=='cotizaciones')setManagementTarget(null);if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else if(key==='cierres')goCash('history');else setPage(key);setMenuQuery('');}
   if(token&&user?.custom_role)return <RestrictedWorkspace user={user} request={request} onLogout={logout}/>;
   return <>
-    {!token ? <div className="auth-layout"><section className="auth-card">
+    {!token ? <div className="auth-layout"><PasswordRecoveryHelp footer={<div className="auth-foot">Conectado a tu propia API PHP + MySQL</div>}>
       <div className="mark">T</div><div className="eyebrow">TITO LABS · SISTEMA COMERCIAL</div>
       <h1>Tito <span>POS</span></h1><p className="muted">Inventario, importación de productos y ventas desde un solo lugar.</p>
       {handledElsewhere?<div className="formstack" role="status"><p><strong>La solicitud se abrió en tu otra sesión de administrador.</strong></p><p>Vuelve a la ventana de Tito POS que ya tenías abierta. En Android puede ser necesario cambiar manualmente de pestaña o volver a la aplicación instalada.</p><button className="primary wide" type="button" onClick={loginInNewTab}>Iniciar sesión aquí de todos modos</button></div>:<form onSubmit={onLogin} className="formstack">
         <label>Correo electrónico<input name="email" type="email" autoComplete="username" required placeholder="correo@negocio.cl" /></label>
         <PasswordField label="Contraseña" name="password" autoComplete="current-password" required placeholder="Tu contraseña" />
         <button className="primary wide" disabled={loginBusy}>{loginBusy ? 'Ingresando…' : 'Entrar al sistema'} <span>→</span></button>
-      </form>}<PasswordRecoveryHelp/><div className="auth-foot">Conectado a tu propia API PHP + MySQL</div>
-    </section></div> : <div className={sidebarCollapsed?"app-shell sidebar-collapsed":"app-shell"}>
+      </form>}
+    </PasswordRecoveryHelp></div> : <div className={sidebarCollapsed?"app-shell sidebar-collapsed":"app-shell"}>
       <aside className="sidebar">
         <div className="brand"><span className="brand-box">T</span><span className="sidebar-brand-label">Tito <strong>POS</strong><small>Panel comercial</small></span><button type="button" className="sidebar-toggle" aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expandir menú":"Contraer menú"} title={sidebarCollapsed?"Expandir menú":"Contraer menú"} onClick={()=>{setMenuQuery("");setSidebarCollapsed(v=>!v);}}>{sidebarCollapsed?"»":"«"}</button></div>
         <div className="sidebar-tag">ESPACIO DE TRABAJO</div>

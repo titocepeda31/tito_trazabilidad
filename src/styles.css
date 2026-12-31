@@ -767,3 +767,8 @@ body:has(.sale-draft-modal[open]){overflow:hidden}
   .sidebar-collapsed .sidebar .approval-count { position:absolute; right:0; top:0; font-size:9px; width:auto; min-width:14px; padding:1px 3px; }
   .sidebar-collapsed .sidebar-logout { width:100%; text-align:center; }
 }
+
+/* Recuperación de acceso: tarjeta separada del login. */
+.password-recovery-toggle{margin-top:16px;white-space:normal}
+.password-recovery-card h2{margin-bottom:24px}
+.password-recovery-feedback{margin:16px 0 0;line-height:1.5;overflow-wrap:anywhere}

@@ -6,18 +6,18 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_drawers | C | backend/private/cash_register.php | 355 |
+| cash_drawers | C | backend/private/cash_register.php | 387 |
 | cash_drawers | C | backend/private/warehouses.php | 74 |
 | cash_drawers | R | backend/private/cash_register.php | 88 |
-| cash_drawers | R | backend/private/cash_register.php | 375 |
-| cash_drawers | R | backend/private/cash_register.php | 396 |
-| cash_drawers | R | backend/private/cash_register.php | 415 |
-| cash_drawers | R | backend/private/cash_register.php | 439 |
-| cash_drawers | R | backend/private/cash_register.php | 455 |
-| cash_drawers | R | backend/private/cash_register.php | 480 |
-| cash_drawers | R | backend/private/cash_register.php | 510 |
-| cash_drawers | R | backend/private/cash_register.php | 537 |
-| cash_drawers | R | backend/private/cash_register.php | 678 |
+| cash_drawers | R | backend/private/cash_register.php | 407 |
+| cash_drawers | R | backend/private/cash_register.php | 428 |
+| cash_drawers | R | backend/private/cash_register.php | 447 |
+| cash_drawers | R | backend/private/cash_register.php | 471 |
+| cash_drawers | R | backend/private/cash_register.php | 487 |
+| cash_drawers | R | backend/private/cash_register.php | 512 |
+| cash_drawers | R | backend/private/cash_register.php | 542 |
+| cash_drawers | R | backend/private/cash_register.php | 569 |
+| cash_drawers | R | backend/private/cash_register.php | 710 |
 | cash_drawers | R | backend/private/management_dashboard.php | 75 |
 | cash_drawers | R | backend/private/sales_points.php | 42 |
 | cash_drawers | R | backend/private/sales_points.php | 78 |
@@ -26,9 +26,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_drawers | R | backend/private/warehouses.php | 123 |
 | cash_drawers | R | backend/private/warehouses.php | 127 |
 | cash_drawers | R | backend/private/warehouses.php | 502 |
-| cash_drawers | U | backend/private/cash_register.php | 401 |
-| cash_drawers | U | backend/private/cash_register.php | 423 |
-| cash_drawers | U | backend/private/cash_register.php | 445 |
+| cash_drawers | U | backend/private/cash_register.php | 433 |
+| cash_drawers | U | backend/private/cash_register.php | 455 |
+| cash_drawers | U | backend/private/cash_register.php | 477 |
 | cash_drawers | U | backend/private/warehouses.php | 70 |
 
 ## Rutas candidatas
@@ -36,15 +36,15 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /account/sales-location](../procesos/warehouses-get-account-sales-location-395.md)
 - [GET /account/terminal-status](../procesos/warehouses-get-account-terminal-status-247.md)
 - [GET /cash/current](../procesos/cash_register-get-cash-current-265.md)
-- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-450.md)
+- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-482.md)
 - [GET /reports/cashier-home](../procesos/management_dashboard-get-reports-cashier-home-65.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-333.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-459.md)
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-667.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-519.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-365.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-491.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-699.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-551.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-326.md)
 - [POST /sales/clients](../procesos/pos_clients-post-sales-clients-24.md)

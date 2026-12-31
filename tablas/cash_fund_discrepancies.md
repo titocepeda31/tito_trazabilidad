@@ -6,18 +6,18 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_fund_discrepancies | C | backend/private/cash_register.php | 487 |
+| cash_fund_discrepancies | C | backend/private/cash_register.php | 519 |
 | cash_fund_discrepancies | R | backend/private/cash_register.php | 254 |
-| cash_fund_discrepancies | R | backend/private/cash_register.php | 455 |
-| cash_fund_discrepancies | R | backend/private/cash_register.php | 473 |
-| cash_fund_discrepancies | R | backend/private/cash_register.php | 504 |
-| cash_fund_discrepancies | U | backend/private/cash_register.php | 514 |
+| cash_fund_discrepancies | R | backend/private/cash_register.php | 487 |
+| cash_fund_discrepancies | R | backend/private/cash_register.php | 505 |
+| cash_fund_discrepancies | R | backend/private/cash_register.php | 536 |
+| cash_fund_discrepancies | U | backend/private/cash_register.php | 546 |
 
 ## Rutas candidatas
 
-- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-450.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-459.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-519.md)
+- [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-482.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-491.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-551.md)
 
 ## Relaciones históricas de migraciones
 

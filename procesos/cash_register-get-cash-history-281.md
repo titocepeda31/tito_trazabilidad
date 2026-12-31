@@ -8,6 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
+| cash_sessions | R | backend/private/cash_register.php | 324 |
 
 ## Funciones llamadas (aproximación transitiva)
 

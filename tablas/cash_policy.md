@@ -6,12 +6,12 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_policy | C/U | backend/private/cash_register.php | 686 |
+| cash_policy | C/U | backend/private/cash_register.php | 718 |
 | cash_policy | R | backend/private/cash_register.php | 68 |
 
 ## Rutas candidatas
 
-- [POST /cash/policy](../procesos/cash_register-post-cash-policy-667.md)
+- [POST /cash/policy](../procesos/cash_register-post-cash-policy-699.md)
 
 ## Relaciones históricas de migraciones
 

@@ -7,11 +7,11 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | cash_drawer_fund_history | C | backend/private/cash_register.php | 54 |
-| cash_drawer_fund_history | R | backend/private/cash_register.php | 380 |
+| cash_drawer_fund_history | R | backend/private/cash_register.php | 412 |
 
 ## Rutas candidatas
 
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-333.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-365.md)
 
 ## Relaciones históricas de migraciones
 

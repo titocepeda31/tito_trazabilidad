@@ -8,12 +8,12 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | cash_movements | C | backend/private/cash_register.php | 105 |
 | cash_movements | C | backend/private/cash_register.php | 144 |
-| cash_movements | C | backend/private/cash_register.php | 589 |
+| cash_movements | C | backend/private/cash_register.php | 621 |
 | cash_movements | R | backend/private/advance_refund_qa.php | 25 |
 | cash_movements | R | backend/private/advance_refund_qa.php | 60 |
 | cash_movements | R | backend/private/cash_register.php | 164 |
-| cash_movements | R | backend/private/cash_register.php | 304 |
-| cash_movements | R | backend/private/cash_register.php | 578 |
+| cash_movements | R | backend/private/cash_register.php | 336 |
+| cash_movements | R | backend/private/cash_register.php | 610 |
 
 ## Rutas candidatas
 

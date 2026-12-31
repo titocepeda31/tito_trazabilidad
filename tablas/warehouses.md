@@ -10,8 +10,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | warehouses | C | backend/private/warehouses.php | 469 |
 | warehouses | R | backend/private/access_roles.php | 133 |
 | warehouses | R | backend/private/advance_reversals.php | 132 |
-| warehouses | R | backend/private/cash_register.php | 347 |
-| warehouses | R | backend/private/cash_register.php | 354 |
+| warehouses | R | backend/private/cash_register.php | 379 |
+| warehouses | R | backend/private/cash_register.php | 386 |
 | warehouses | R | backend/private/dashboard_operations.php | 33 |
 | warehouses | R | backend/private/dte_dispatch_guides.php | 40 |
 | warehouses | R | backend/private/habitual_credit.php | 166 |
@@ -107,9 +107,9 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /warehouses/locations](../procesos/warehouses-get-warehouses-locations-435.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [GET /warranties/replacements](../procesos/replacement_warranties-get-warranties-replacements-20.md)
-- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-333.md)
-- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-459.md)
-- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-519.md)
+- [POST /cash/drawers](../procesos/cash_register-post-cash-drawers-365.md)
+- [POST /cash/fund-discrepancies](../procesos/cash_register-post-cash-fund-discrepancies-491.md)
+- [POST /cash/sessions/open](../procesos/cash_register-post-cash-sessions-open-551.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /platform/businesses](../procesos/platform-post-platform-businesses-68.md)
 - [POST /products/import](../procesos/index-post-products-import-250.md)

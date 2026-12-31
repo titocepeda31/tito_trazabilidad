@@ -4,7 +4,15 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| CAJ-05 | P0 | Cajas | ruta matriz QA |
+| CAJ-01 | P0 | Cajas | tabla candidata: cash_sessions |
+| CAJ-02 | P0 | Cajas | tabla candidata: cash_sessions |
+| CAJ-03 | P0 | Cajas | tabla candidata: cash_sessions |
+| CAJ-04 | P0 | Cajas | tabla candidata: cash_sessions |
+| CAJ-05 | P0 | Cajas | ruta matriz QA; tabla candidata: cash_sessions |
+| COT-06 | P0 | Cotizaciones | tabla candidata: cash_sessions |
+| SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_sessions |
+| SALE-174 | P1 | Ventas y cuadratura | tabla candidata: cash_sessions |
 | QA-UI-001 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-002 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |
 | QA-UI-003 | UI | UI-001 | archivo matriz QA: backend/private/cash_register.php |

@@ -6,10 +6,10 @@ Origen: migraciones versionadas (declaración o referencia).
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_closure_rectifications | C | backend/private/cash_register.php | 661 |
+| cash_closure_rectifications | C | backend/private/cash_register.php | 693 |
 | cash_closure_rectifications | R | backend/private/cash_register.php | 233 |
-| cash_closure_rectifications | R | backend/private/cash_register.php | 650 |
-| cash_closure_rectifications | R | backend/private/cash_register.php | 656 |
+| cash_closure_rectifications | R | backend/private/cash_register.php | 682 |
+| cash_closure_rectifications | R | backend/private/cash_register.php | 688 |
 
 ## Rutas candidatas
 

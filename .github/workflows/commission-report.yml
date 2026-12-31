@@ -1,0 +1,37 @@
+name: Commission adjustments QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/private/commission_monthly_report.php'
+      - 'backend/tests/commission_monthly_report_test.php'
+      - 'src/CommissionMonthlyReport.jsx'
+      - 'tests/qa/commission-report.php'
+      - '.github/workflows/commission-report.yml'
+permissions:
+  contents: read
+jobs:
+  monthly:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: commission_fixture_only
+          MARIADB_DATABASE: commission_qa
+        ports:
+          - 3306/tcp
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php backend/tests/commission_monthly_report_test.php
+      - run: php tests/qa/commission-report.php
+        env:
+          QA_COMMISSION_PORT: ${{ job.services.mariadb.ports[3306] }}

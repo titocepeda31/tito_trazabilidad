@@ -382,7 +382,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Efectivo recontado (CLP)<input type="number" min="0" max="100000000000" step="1" required value={rectifyEdit.amount} onChange={e=>setRectifyEdit(v=>({...v,amount:e.target.value}))}/></label>
         {Number.isSafeInteger(intClp(rectifyEdit.amount))&&intClp(rectifyEdit.amount)<=100000000000&&<p role="status">{cashDifferenceLabel(intClp(rectifyEdit.amount)-rectifyEdit.expected)}</p>}
         <label>Motivo de la rectificación<textarea required minLength={5} maxLength={250} rows={3} value={rectifyEdit.reason} onChange={e=>setRectifyEdit(v=>({...v,reason:e.target.value}))}/></label>
-        <label className="checkline"><input type="checkbox" checked={rectifyEdit.confirmed} onChange={e=>setRectifyEdit(v=>({...v,confirmed:e.target.checked}))}/>Confirmo el recuento físico del cierre, no un ingreso o retiro posterior.</label>
+        <label className="cash-rectify-confirm"><input type="checkbox" checked={rectifyEdit.confirmed} onChange={e=>setRectifyEdit(v=>({...v,confirmed:e.target.checked}))}/>Confirmo el recuento físico del cierre, no un ingreso o retiro posterior.</label>
         {rectifyError&&<p role="alert">{rectifyError}</p>}
         <button className="primary" disabled={busy||Boolean(pendingAction)||!rectifyEdit.confirmed||rectifyEdit.reason.trim().length<5||!Number.isSafeInteger(intClp(rectifyEdit.amount))||intClp(rectifyEdit.amount)===rectifyEdit.previous||intClp(rectifyEdit.amount)>100000000000}>Registrar rectificación</button>
       </form>

@@ -1,0 +1,13 @@
+# src/PasswordSetup.jsx
+
+Source commit: 3a2846f4ac6f4f2a126fa8a9779c7a2413e54765
+
+Undirected Graphify cross-file relationships; not verified runtime dependencies.
+
+Related files: 5 (up to 40 shown)
+
+- src/passwordSetup.js: 6 graph edges
+- src/AccountPanel.jsx: 3 graph edges
+- src/PasswordField.jsx: 3 graph edges
+- src/PasswordReset.jsx: 3 graph edges
+- src/main.jsx: 3 graph edges

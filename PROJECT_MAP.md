@@ -44,6 +44,8 @@ Issue #60: separar los componentes Inventory, ImportPanel, SellPanel, SalesPanel
 
 ## Cómo consultar
 
+Para ubicar la documentación funcional/técnica de los 15 procesos y sus referencias QA, consultar el [índice de procesos](docs/procesos/README.md). Evita mantener copias paralelas de contratos o matrices.
+
 1. Elegir módulo y abrir solo los archivos correspondientes.
 2. Buscar el componente o endpoint exacto; confirmar importaciones, permisos y flujo de datos antes del cambio.
 3. Consultar el grafo Graphify únicamente si se necesita explorar relaciones amplias; preferir resultados acotados.

@@ -2,7 +2,7 @@
 
 
 
-SOURCE_COMMIT: 22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e
+SOURCE_COMMIT: 3a2846f4ac6f4f2a126fa8a9779c7a2413e54765
 
 
 
@@ -26,11 +26,11 @@ Originales del mismo commit:
 
 
 
-- [src/ClientsPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e/src/ClientsPanel.jsx)
+- [src/ClientsPanel.jsx](https://github.com/titocepeda31/tito_trazabilidad/blob/3a2846f4ac6f4f2a126fa8a9779c7a2413e54765/src/ClientsPanel.jsx)
 
-- [src/collections.js](https://github.com/titocepeda31/tito_trazabilidad/blob/22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e/src/collections.js)
+- [src/collections.js](https://github.com/titocepeda31/tito_trazabilidad/blob/3a2846f4ac6f4f2a126fa8a9779c7a2413e54765/src/collections.js)
 
-- [backend/private/habitual_credit.php](https://github.com/titocepeda31/tito_trazabilidad/blob/22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e/backend/private/habitual_credit.php)
+- [backend/private/habitual_credit.php](https://github.com/titocepeda31/tito_trazabilidad/blob/3a2846f4ac6f4f2a126fa8a9779c7a2413e54765/backend/private/habitual_credit.php)
 
 
 

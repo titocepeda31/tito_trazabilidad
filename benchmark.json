@@ -1,15 +1,15 @@
 {
   "schema_version": 2,
   "tasks_sha256": "5a39e9a19a6cb9b552f44c90405e054a33c155587b52fc2b8a2c9db96e07efc3",
-  "source_commit": "22f505ed0d345c1f6d8ac20bae0a453d5bd6c20e",
+  "source_commit": "3a2846f4ac6f4f2a126fa8a9779c7a2413e54765",
   "versions": {
     "graphsnip": "0.3.0",
     "graphifyy": "0.9.131",
     "tiktoken": "0.12.0"
   },
   "tokenizer": "tiktoken cl100k_base",
-  "source_manifest_sha256": "4493959797db490f672f753e1d13cccd46ba5b3181574915f12ebc7dbbc989c9",
-  "upstream_graph_sha256": "e8ca7de402ece27d045d6083c41d2499d79021f4d8d0a8038894bef9738e3817",
+  "source_manifest_sha256": "f7c335220fd062358769dcb20268d9fabbb5f25c735cd51002af4d31621849aa",
+  "upstream_graph_sha256": "d740b83fca6b1a9d6d2cd946103c28ddce3fbe0f1476b7566960be6156a589e6",
   "source_files": 278,
   "native_budget": 1500,
   "card_budget": 2500,
@@ -34,7 +34,7 @@
       "reason": null,
       "candidate_tokens": 1250,
       "delta_tokens": 314,
-      "sha256": "38c35ec4b2e649acf60fb2cfee4abf9ea635e076b96814cd08812341628e79c2"
+      "sha256": "96fd8007feba252015faa721e133734234ed38f1e2054a8fc09ad6de733f7d89"
     },
     {
       "id": "cotizaciones-conversion",
@@ -53,7 +53,7 @@
       "reason": null,
       "candidate_tokens": 2003,
       "delta_tokens": 226,
-      "sha256": "1774a7cc5299a30201f78b21886a1076467ec0f16a62922af201d98550645053"
+      "sha256": "b6f8e695646721aed62b4e5199ca90c4a820f00504766f1b2c02b53d3ce40b7e"
     },
     {
       "id": "ventas-historial",
@@ -70,7 +70,7 @@
       "reason": null,
       "candidate_tokens": 1339,
       "delta_tokens": 196,
-      "sha256": "1e3473dcae408f190c3723d31674bf970057b45f23037bc78e8cede8fb04d3ca"
+      "sha256": "cbaf7369d596baf69d72ec3b3e97a8a368c9ad4504d442077d7b9bcb64b32105"
     },
     {
       "id": "finanzas-consulta",
@@ -88,7 +88,7 @@
       "reason": null,
       "candidate_tokens": 762,
       "delta_tokens": 31,
-      "sha256": "09043bac9c217bdc232e3394eca5ed1834362b187ab77d5c264165ccf4695a59"
+      "sha256": "56a43bd11d328f2a3199dda0a711d95c38a100d5fa1f5cbf684c5b424b35e802"
     },
     {
       "id": "finanzas-validacion",
@@ -105,7 +105,7 @@
       "reason": null,
       "candidate_tokens": 860,
       "delta_tokens": 206,
-      "sha256": "afd9bed39618e811a55b937c07b8ff47fc3f23540a380a4c12b46c1019358072"
+      "sha256": "9b7a24b6df4ba5c1f592915a30dfdcf070f44cbca9cae4f468d12a5d9263e1dd"
     }
   ],
   "bundle_spec_sha256": "a64644dc92a810f946617a6035efad606764a38e42e0a893934521cd403dab07",
@@ -139,7 +139,7 @@
       "symbol_candidate_tokens": 525,
       "recommend": true,
       "artifact_path": "clientes-guardar.md",
-      "card_sha256": "2509624c4bd9147a7139e9326258cddc35f493369c4913c4d071dc1d3c8385a1"
+      "card_sha256": "54a71262a3564555adf7795bc4bee79dcf39836565db10c5c791274708792853"
     },
     {
       "id": "clientes-filtrar",
@@ -169,7 +169,7 @@
       "symbol_candidate_tokens": 557,
       "recommend": true,
       "artifact_path": "clientes-filtrar.md",
-      "card_sha256": "3ff2d771bb7c2952dd44faecc77eeb3301c83df9853e1dbbe42c17ae9fac38b0"
+      "card_sha256": "aba68a8daf7a1bad913b68be6e92eb6b9d254b245ad65588043897b2c381f72d"
     },
     {
       "id": "clientes-cupo",
@@ -186,9 +186,9 @@
       "end": 63,
       "target_file_tokens": 11794,
       "selected_tokens": 482,
-      "navigation_tokens": 3854,
-      "existing_workflow_tokens": 15648,
-      "with_graphsnip_tokens": 4336,
+      "navigation_tokens": 3902,
+      "existing_workflow_tokens": 15696,
+      "with_graphsnip_tokens": 4384,
       "delta_tokens": 11312,
       "reduction_percent": 95.91,
       "legacy_card_tokens": 2193,
@@ -199,7 +199,7 @@
       "symbol_candidate_tokens": 482,
       "recommend": true,
       "artifact_path": "clientes-cupo.md",
-      "card_sha256": "93d2642b8325b5b966b33debbab7667844bdbc7f1124a2ed1026c91f5a5b5492"
+      "card_sha256": "046d7d1982dc5a1295c0509ab52db674342a8c68ad187f842cea4f173d095c85"
     },
     {
       "id": "cotizaciones-listar",
@@ -229,7 +229,7 @@
       "symbol_candidate_tokens": 430,
       "recommend": true,
       "artifact_path": "cotizaciones-listar.md",
-      "card_sha256": "39044e775d05a8270f6a6907b073b27c93676039f5eb1d5b4f7a86f65c4a5038"
+      "card_sha256": "231a6c1d30974a8cff88bb486527e255fb0d555251474f08cca2e17f1882326c"
     },
     {
       "id": "cotizaciones-permiso",
@@ -246,9 +246,9 @@
       "end": 30,
       "target_file_tokens": 22944,
       "selected_tokens": 374,
-      "navigation_tokens": 3870,
-      "existing_workflow_tokens": 26814,
-      "with_graphsnip_tokens": 4244,
+      "navigation_tokens": 3903,
+      "existing_workflow_tokens": 26847,
+      "with_graphsnip_tokens": 4277,
       "delta_tokens": 22570,
       "reduction_percent": 98.37,
       "legacy_card_tokens": 2161,
@@ -259,7 +259,7 @@
       "symbol_candidate_tokens": 374,
       "recommend": true,
       "artifact_path": "cotizaciones-permiso.md",
-      "card_sha256": "2fbd8ae068c9025477ff870c2e3cef0f83df527afdf69f31e1c120cd9221d512"
+      "card_sha256": "0ba89895968004c9311e4fec334ac52f8fd6fc1bf9f1f8bdae910466a739bb23"
     },
     {
       "id": "cotizaciones-fecha",
@@ -316,7 +316,7 @@
       "symbol_candidate_tokens": 1246,
       "recommend": true,
       "artifact_path": "cotizaciones-conversion.md",
-      "card_sha256": "8a4d18deb66889932e54ac2f5d598d560cb4e6a0af13e33f0c9b76fc55c4c1b7"
+      "card_sha256": "db360502537a554fd65d26c2208719b05fbfe281db5774bc3d1a098dfcaa59ac"
     },
     {
       "id": "ventas-ultima",
@@ -333,9 +333,9 @@
       "end": 16,
       "target_file_tokens": 2271,
       "selected_tokens": 425,
-      "navigation_tokens": 1672,
-      "existing_workflow_tokens": 3943,
-      "with_graphsnip_tokens": 2097,
+      "navigation_tokens": 1720,
+      "existing_workflow_tokens": 3991,
+      "with_graphsnip_tokens": 2145,
       "delta_tokens": 1846,
       "reduction_percent": 81.29,
       "legacy_card_tokens": 1778,
@@ -346,7 +346,7 @@
       "symbol_candidate_tokens": 425,
       "recommend": true,
       "artifact_path": "ventas-ultima.md",
-      "card_sha256": "434f33a45913380ac91218c12a9b761d27c1d37c52c62311bbac33abd71e0eed"
+      "card_sha256": "ee81690b633ef8da41350260fa27c7617165960de8c092d0c9651eb2f63bff91"
     },
     {
       "id": "ventas-historial",
@@ -363,9 +363,9 @@
       "end": 84,
       "target_file_tokens": 2271,
       "selected_tokens": 1110,
-      "navigation_tokens": 1672,
-      "existing_workflow_tokens": 3943,
-      "with_graphsnip_tokens": 2782,
+      "navigation_tokens": 1720,
+      "existing_workflow_tokens": 3991,
+      "with_graphsnip_tokens": 2830,
       "delta_tokens": 1161,
       "reduction_percent": 51.12,
       "legacy_card_tokens": 2236,
@@ -376,7 +376,7 @@
       "symbol_candidate_tokens": 1110,
       "recommend": true,
       "artifact_path": "ventas-historial.md",
-      "card_sha256": "3b441ebfad1103f8d203e2caf80bb8dd592a49f77cb5f3b0cc33fd1935e05c97"
+      "card_sha256": "d2b5426952525c63f6e37d6eb1c7acf693e01787f5aea6aa556132f2771e48b6"
     },
     {
       "id": "finanzas-consultar",
@@ -406,7 +406,7 @@
       "symbol_candidate_tokens": 416,
       "recommend": true,
       "artifact_path": "finanzas-consultar.md",
-      "card_sha256": "066f39ff7164833a233f051fdf94820571793ce2b8b08ddab9bf38a84f3430ec"
+      "card_sha256": "58ca1a42e35e0a3d66df99efcb10061e7cd4057127cbe2a2956a9ed14e2a9953"
     },
     {
       "id": "finanzas-solicitud",
@@ -436,7 +436,7 @@
       "symbol_candidate_tokens": 348,
       "recommend": true,
       "artifact_path": "finanzas-solicitud.md",
-      "card_sha256": "3eb2c970690ce04751de65ffac0e3740e5b41f54a105bcbcbccc286896034632"
+      "card_sha256": "65f47f507474d2c9aa7a3ce14070cc08047cc028a147d82477a049fac67ad960"
     },
     {
       "id": "finanzas-coherencia",
@@ -480,9 +480,9 @@
       "end": 18,
       "target_file_tokens": 4519,
       "selected_tokens": 484,
-      "navigation_tokens": 685,
-      "existing_workflow_tokens": 5204,
-      "with_graphsnip_tokens": 1169,
+      "navigation_tokens": 705,
+      "existing_workflow_tokens": 5224,
+      "with_graphsnip_tokens": 1189,
       "delta_tokens": 4035,
       "reduction_percent": 89.29,
       "legacy_card_tokens": 1568,
@@ -493,7 +493,7 @@
       "symbol_candidate_tokens": 484,
       "recommend": true,
       "artifact_path": "finanzas-periodo.md",
-      "card_sha256": "f31c5d1195b51356056add74d4803373795971019e94e2d70e125e3fa9402259"
+      "card_sha256": "7dc1961226ae3c1f02c13a065c2c93df130b587d069221367ee428e8005688ab"
     },
     {
       "id": "finanzas-filtros",
@@ -510,9 +510,9 @@
       "end": 33,
       "target_file_tokens": 4519,
       "selected_tokens": 582,
-      "navigation_tokens": 685,
-      "existing_workflow_tokens": 5204,
-      "with_graphsnip_tokens": 1267,
+      "navigation_tokens": 705,
+      "existing_workflow_tokens": 5224,
+      "with_graphsnip_tokens": 1287,
       "delta_tokens": 3937,
       "reduction_percent": 87.12,
       "legacy_card_tokens": 1317,
@@ -523,7 +523,7 @@
       "symbol_candidate_tokens": 582,
       "recommend": true,
       "artifact_path": "finanzas-filtros.md",
-      "card_sha256": "27ca41d381686412b7fa9f3ae8bd7477d9fc8eca4d638e305199be7853822502"
+      "card_sha256": "2671a1d14f164166edcef5d0d465abc656a48d51f5b6eddce503eca0eb17505c"
     }
   ]
 }

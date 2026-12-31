@@ -62,7 +62,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /returns](../procesos/customer_returns-get-returns-13.md)
 - [GET /service/replacement-units](../procesos/service_cases-get-service-replacement-units-220.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)

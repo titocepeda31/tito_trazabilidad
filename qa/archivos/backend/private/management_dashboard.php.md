@@ -4,10 +4,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
-| CAJ-01 | P0 | Cajas | tabla candidata: cash_sessions |
-| CAJ-02 | P0 | Cajas | tabla candidata: cash_sessions |
-| CAJ-03 | P0 | Cajas | tabla candidata: cash_sessions |
-| CAJ-04 | P0 | Cajas | tabla candidata: cash_sessions |
+| CAJ-01 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
 | CAT-159 | P0 | Productos y precios | tabla candidata: products; tabla candidata: warehouse_stocks |
 | COM-01 | P0 | Compras XML | tabla candidata: products |
 | COM-02 | P0 | Compras XML | tabla candidata: products |
@@ -32,8 +32,8 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | POS-04 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | POS-05 | P0 | Ventas POS | tabla candidata: products; tabla candidata: sale_items; tabla candidata: sales; tabla candidata: serial_units; tabla candidata: warehouse_stocks |
 | SALE-121 | P0 | Ventas e historial diario | tabla candidata: cash_sessions; tabla candidata: sale_items; tabla candidata: sales |
-| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_sessions |
-| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: sales |
+| SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawers; tabla candidata: cash_sessions |
+| DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: return_operation_requests; tabla candidata: sales |
 | RT003-REVERSAL-QA | sandbox | Inventario anticipado | tabla candidata: sale_warranty_coverages; tabla candidata: serial_sale_reversals |
 | CAT-01 | P1 | Catálogo | tabla candidata: products |
 | CAT-02 | P1 | Catálogo | tabla candidata: products |

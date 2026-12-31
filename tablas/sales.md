@@ -85,9 +85,10 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/inventory_reports.php | 78 |
 | sales | R | backend/private/inventory_reports.php | 91 |
 | sales | R | backend/private/management_dashboard.php | 56 |
-| sales | R | backend/private/management_dashboard.php | 92 |
+| sales | R | backend/private/management_dashboard.php | 72 |
 | sales | R | backend/private/management_dashboard.php | 109 |
-| sales | R | backend/private/management_dashboard.php | 114 |
+| sales | R | backend/private/management_dashboard.php | 126 |
+| sales | R | backend/private/management_dashboard.php | 131 |
 | sales | R | backend/private/mixed_payments.php | 80 |
 | sales | R | backend/private/mixed_payments.php | 99 |
 | sales | R | backend/private/mixed_payments.php | 104 |
@@ -140,9 +141,10 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
+- [GET /reports/cashier-home](../procesos/management_dashboard-get-reports-cashier-home-65.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /sales](../procesos/index-get-sales-303.md)
 - [GET /sales/last-current](../procesos/index-get-sales-last-current-296.md)

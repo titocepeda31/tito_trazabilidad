@@ -36,7 +36,7 @@ Origen: candidato de literal SQL PHP; sin evidencia de migración. Verificar si 
 
 - [GET /access/branch-inventory](../procesos/access_roles-get-access-branch-inventory-125.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)

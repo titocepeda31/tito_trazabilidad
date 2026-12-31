@@ -486,6 +486,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/BankReconciliationReport.jsx](archivos/src/BankReconciliationReport.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/BankStatementImport.jsx](archivos/src/BankStatementImport.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CashSessionsPanel.jsx](archivos/src/CashSessionsPanel.jsx.md) — 23 candidatos
+- [src/CashierHome.jsx](archivos/src/CashierHome.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/CashierRemoteQueue.jsx](archivos/src/CashierRemoteQueue.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/ClientCommercialSummary.jsx](archivos/src/ClientCommercialSummary.jsx.md) — 1 candidatos
 - [src/ClientHistoryPanel.jsx](archivos/src/ClientHistoryPanel.jsx.md) — 13 candidatos
@@ -832,9 +833,10 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — 29 candidatos
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — 19 candidatos
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — 29 candidatos
-- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — 23 candidatos
-- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — 67 candidatos
-- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — 62 candidatos
+- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-81.md) — 23 candidatos
+- [GET /reports/cashier-home](procesos/management_dashboard-get-reports-cashier-home-65.md) — 20 candidatos
+- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-99.md) — 67 candidatos
+- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-91.md) — 62 candidatos
 - [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-126.md) — 18 candidatos
 - [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — 40 candidatos
 - [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — 10 candidatos

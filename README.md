@@ -97,9 +97,10 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /inventory/movements](procesos/inventory_reports-get-inventory-movements-11.md) — backend/private/inventory_reports.php:11
 - [GET /inventory/changes](procesos/inventory_reports-get-inventory-changes-30.md) — backend/private/inventory_reports.php:30
 - [GET /inventory/export](procesos/inventory_reports-get-inventory-export-101.md) — backend/private/inventory_reports.php:101
-- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-64.md) — backend/private/management_dashboard.php:64
-- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-74.md) — backend/private/management_dashboard.php:74
-- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-82.md) — backend/private/management_dashboard.php:82
+- [GET /reports/cashier-home](procesos/management_dashboard-get-reports-cashier-home-65.md) — backend/private/management_dashboard.php:65
+- [GET /credit/alerts](procesos/management_dashboard-get-credit-alerts-81.md) — backend/private/management_dashboard.php:81
+- [GET /reports/management-operations](procesos/management_dashboard-get-reports-management-operations-91.md) — backend/private/management_dashboard.php:91
+- [GET /reports/management-dashboard](procesos/management_dashboard-get-reports-management-dashboard-99.md) — backend/private/management_dashboard.php:99
 - [POST /sales/mixed-payment-preview](procesos/mixed_payments-post-sales-mixed-payment-preview-126.md) — backend/private/mixed_payments.php:126
 - [POST /reports/monthly-collections/close](procesos/monthly_closures-post-reports-monthly-collections-close-33.md) — backend/private/monthly_closures.php:33
 - [POST /reports/monthly-collections/reopen](procesos/monthly_closures-post-reports-monthly-collections-reopen-53.md) — backend/private/monthly_closures.php:53

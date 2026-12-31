@@ -1,6 +1,6 @@
 # GET /reports/management-operations
 
-backend/private/management_dashboard.php:74
+backend/private/management_dashboard.php:91
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

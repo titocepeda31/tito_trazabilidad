@@ -70,8 +70,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /labels/search](../procesos/product_labels-get-labels-search-18.md)
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)
 - [GET /serials/available](../procesos/serials-get-serials-available-120.md)

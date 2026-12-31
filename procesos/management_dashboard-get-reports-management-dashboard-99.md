@@ -1,6 +1,6 @@
 # GET /reports/management-dashboard
 
-backend/private/management_dashboard.php:82
+backend/private/management_dashboard.php:99
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 
@@ -8,16 +8,16 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| cash_sessions | R | backend/private/management_dashboard.php | 116 |
-| products | R | backend/private/management_dashboard.php | 114 |
-| quote_followups | R | backend/private/management_dashboard.php | 96 |
-| quotes | R | backend/private/management_dashboard.php | 93 |
-| quotes | R | backend/private/management_dashboard.php | 95 |
-| sale_items | R | backend/private/management_dashboard.php | 114 |
-| sales | R | backend/private/management_dashboard.php | 92 |
+| cash_sessions | R | backend/private/management_dashboard.php | 133 |
+| products | R | backend/private/management_dashboard.php | 131 |
+| quote_followups | R | backend/private/management_dashboard.php | 113 |
+| quotes | R | backend/private/management_dashboard.php | 110 |
+| quotes | R | backend/private/management_dashboard.php | 112 |
+| sale_items | R | backend/private/management_dashboard.php | 131 |
 | sales | R | backend/private/management_dashboard.php | 109 |
-| sales | R | backend/private/management_dashboard.php | 114 |
-| serial_reservations | R | backend/private/management_dashboard.php | 95 |
+| sales | R | backend/private/management_dashboard.php | 126 |
+| sales | R | backend/private/management_dashboard.php | 131 |
+| serial_reservations | R | backend/private/management_dashboard.php | 112 |
 
 ## Funciones llamadas (aproximación transitiva)
 

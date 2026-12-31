@@ -10,7 +10,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_followups | C | backend/private/quotes.php | 237 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |
 | quote_followups | R | backend/private/habitual_credit.php | 160 |
-| quote_followups | R | backend/private/management_dashboard.php | 96 |
+| quote_followups | R | backend/private/management_dashboard.php | 113 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 56 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 77 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 97 |
@@ -30,8 +30,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 - [GET /quotes/agenda](../procesos/quotes-get-quotes-agenda-148.md)
 - [GET /quotes/followups](../procesos/quotes-get-quotes-followups-195.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)
 
 ## Relaciones históricas de migraciones

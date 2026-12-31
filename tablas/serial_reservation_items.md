@@ -29,8 +29,8 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)

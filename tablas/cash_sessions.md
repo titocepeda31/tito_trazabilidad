@@ -19,7 +19,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_sessions | R | backend/private/cash_register.php | 543 |
 | cash_sessions | R | backend/private/cash_register.php | 575 |
 | cash_sessions | R | backend/private/cash_register.php | 612 |
-| cash_sessions | R | backend/private/management_dashboard.php | 116 |
+| cash_sessions | R | backend/private/management_dashboard.php | 75 |
+| cash_sessions | R | backend/private/management_dashboard.php | 133 |
 | cash_sessions | R | backend/private/sales_history.php | 14 |
 | cash_sessions | R | backend/private/warehouses.php | 57 |
 | cash_sessions | R | backend/private/warehouses.php | 66 |
@@ -38,7 +39,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /cash/drawers](../procesos/cash_register-get-cash-drawers-285.md)
 - [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /reports/cashier-home](../procesos/management_dashboard-get-reports-cashier-home-65.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /sales/last-current](../procesos/index-get-sales-last-current-296.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)

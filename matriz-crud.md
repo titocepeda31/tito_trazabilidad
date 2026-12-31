@@ -270,6 +270,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | cash_drawers | R | backend/private/cash_register.php | 478 |
 | cash_drawers | R | backend/private/cash_register.php | 505 |
 | cash_drawers | R | backend/private/cash_register.php | 607 |
+| cash_drawers | R | backend/private/management_dashboard.php | 75 |
 | cash_drawers | R | backend/private/sales_points.php | 42 |
 | cash_drawers | R | backend/private/sales_points.php | 78 |
 | cash_drawers | R | backend/private/warehouses.php | 61 |
@@ -310,7 +311,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | cash_sessions | R | backend/private/cash_register.php | 543 |
 | cash_sessions | R | backend/private/cash_register.php | 575 |
 | cash_sessions | R | backend/private/cash_register.php | 612 |
-| cash_sessions | R | backend/private/management_dashboard.php | 116 |
+| cash_sessions | R | backend/private/management_dashboard.php | 75 |
+| cash_sessions | R | backend/private/management_dashboard.php | 133 |
 | cash_sessions | R | backend/private/sales_history.php | 14 |
 | cash_sessions | R | backend/private/warehouses.php | 57 |
 | cash_sessions | R | backend/private/warehouses.php | 66 |
@@ -1091,7 +1093,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | products | R | backend/private/management_dashboard.php | 32 |
 | products | R | backend/private/management_dashboard.php | 42 |
 | products | R | backend/private/management_dashboard.php | 50 |
-| products | R | backend/private/management_dashboard.php | 114 |
+| products | R | backend/private/management_dashboard.php | 131 |
 | products | R | backend/private/origin_catalog.php | 104 |
 | products | R | backend/private/origin_catalog.php | 119 |
 | products | R | backend/private/pilot_completion.php | 44 |
@@ -1227,7 +1229,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | quote_followups | C | backend/private/quotes.php | 237 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |
 | quote_followups | R | backend/private/habitual_credit.php | 160 |
-| quote_followups | R | backend/private/management_dashboard.php | 96 |
+| quote_followups | R | backend/private/management_dashboard.php | 113 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 56 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 77 |
 | quote_followups | R | backend/private/quote_manual_agenda.php | 97 |
@@ -1265,8 +1267,8 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | quotes | R | backend/private/habitual_credit.php | 160 |
 | quotes | R | backend/private/habitual_credit.php | 163 |
 | quotes | R | backend/private/habitual_credit.php | 169 |
-| quotes | R | backend/private/management_dashboard.php | 93 |
-| quotes | R | backend/private/management_dashboard.php | 95 |
+| quotes | R | backend/private/management_dashboard.php | 110 |
+| quotes | R | backend/private/management_dashboard.php | 112 |
 | quotes | R | backend/private/quote_mail.php | 78 |
 | quotes | R | backend/private/quote_mail.php | 126 |
 | quotes | R | backend/private/quote_manual_agenda.php | 41 |
@@ -1334,6 +1336,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | replacement_coverage_events | R | backend/private/traceability.php | 39 |
 | return_operation_requests | C | backend/private/return_authorizations.php | 48 |
 | return_operation_requests | C | backend/private/return_authorizations.php | 90 |
+| return_operation_requests | R | backend/private/management_dashboard.php | 78 |
 | return_operation_requests | R | backend/private/return_authorizations.php | 38 |
 | return_operation_requests | R | backend/private/return_authorizations.php | 46 |
 | return_operation_requests | R | backend/private/return_authorizations.php | 57 |
@@ -1399,7 +1402,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_items | R | backend/private/inventory_reports.php | 68 |
 | sale_items | R | backend/private/inventory_reports.php | 78 |
 | sale_items | R | backend/private/inventory_reports.php | 91 |
-| sale_items | R | backend/private/management_dashboard.php | 114 |
+| sale_items | R | backend/private/management_dashboard.php | 131 |
 | sale_items | R | backend/private/product_families.php | 19 |
 | sale_items | R | backend/private/sales_history.php | 74 |
 | sale_items | R | backend/private/serial_opening.php | 13 |
@@ -1528,9 +1531,10 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sales | R | backend/private/inventory_reports.php | 78 |
 | sales | R | backend/private/inventory_reports.php | 91 |
 | sales | R | backend/private/management_dashboard.php | 56 |
-| sales | R | backend/private/management_dashboard.php | 92 |
+| sales | R | backend/private/management_dashboard.php | 72 |
 | sales | R | backend/private/management_dashboard.php | 109 |
-| sales | R | backend/private/management_dashboard.php | 114 |
+| sales | R | backend/private/management_dashboard.php | 126 |
+| sales | R | backend/private/management_dashboard.php | 131 |
 | sales | R | backend/private/mixed_payments.php | 80 |
 | sales | R | backend/private/mixed_payments.php | 99 |
 | sales | R | backend/private/mixed_payments.php | 104 |
@@ -1653,7 +1657,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | serial_reservations | R | backend/private/habitual_credit.php | 163 |
 | serial_reservations | R | backend/private/habitual_credit.php | 166 |
 | serial_reservations | R | backend/private/management_dashboard.php | 47 |
-| serial_reservations | R | backend/private/management_dashboard.php | 95 |
+| serial_reservations | R | backend/private/management_dashboard.php | 112 |
 | serial_reservations | R | backend/private/quotes.php | 108 |
 | serial_reservations | R | backend/private/quotes.php | 281 |
 | serial_reservations | R | backend/private/quotes.php | 302 |

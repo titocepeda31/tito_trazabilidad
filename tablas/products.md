@@ -45,7 +45,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/management_dashboard.php | 32 |
 | products | R | backend/private/management_dashboard.php | 42 |
 | products | R | backend/private/management_dashboard.php | 50 |
-| products | R | backend/private/management_dashboard.php | 114 |
+| products | R | backend/private/management_dashboard.php | 131 |
 | products | R | backend/private/origin_catalog.php | 104 |
 | products | R | backend/private/origin_catalog.php | 119 |
 | products | R | backend/private/pilot_completion.php | 44 |
@@ -142,8 +142,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /pilot/setup](../procesos/pilot_setup-get-pilot-setup-8.md)
 - [GET /products](../procesos/index-get-products-233.md)
 - [GET /receipts/supplier-costs](../procesos/receipts-get-receipts-supplier-costs-40.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [GET /reports/product-families](../procesos/product_families-get-reports-product-families-26.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)

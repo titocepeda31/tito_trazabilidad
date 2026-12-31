@@ -1,6 +1,6 @@
 # GET /credit/alerts
 
-backend/private/management_dashboard.php:64
+backend/private/management_dashboard.php:81
 
 Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserción, U=actualización, D=eliminación.
 

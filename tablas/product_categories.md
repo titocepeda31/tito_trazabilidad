@@ -14,7 +14,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /reports/product-families](../procesos/product_families-get-reports-product-families-26.md)
 - [POST /reports/product-families](../procesos/product_families-post-reports-product-families-40.md)
 

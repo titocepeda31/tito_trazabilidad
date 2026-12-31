@@ -8,6 +8,7 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | return_operation_requests | C | backend/private/return_authorizations.php | 48 |
 | return_operation_requests | C | backend/private/return_authorizations.php | 90 |
+| return_operation_requests | R | backend/private/management_dashboard.php | 78 |
 | return_operation_requests | R | backend/private/return_authorizations.php | 38 |
 | return_operation_requests | R | backend/private/return_authorizations.php | 46 |
 | return_operation_requests | R | backend/private/return_authorizations.php | 57 |
@@ -19,6 +20,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
+- [GET /reports/cashier-home](../procesos/management_dashboard-get-reports-cashier-home-65.md)
 - [GET /returns/requests](../procesos/return_authorizations-get-returns-requests-78.md)
 
 ## Relaciones históricas de migraciones

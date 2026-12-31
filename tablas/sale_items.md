@@ -37,7 +37,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | sale_items | R | backend/private/inventory_reports.php | 68 |
 | sale_items | R | backend/private/inventory_reports.php | 78 |
 | sale_items | R | backend/private/inventory_reports.php | 91 |
-| sale_items | R | backend/private/management_dashboard.php | 114 |
+| sale_items | R | backend/private/management_dashboard.php | 131 |
 | sale_items | R | backend/private/product_families.php | 19 |
 | sale_items | R | backend/private/sales_history.php | 74 |
 | sale_items | R | backend/private/serial_opening.php | 13 |
@@ -49,7 +49,7 @@ Origen: migraciones versionadas (declaración o referencia).
 
 ## Rutas candidatas
 
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /returns/search](../procesos/customer_returns-get-returns-search-85.md)
 - [GET /service/equipment](../procesos/service_cases-get-service-equipment-255.md)
 - [GET /warranties/coverages](../procesos/warranties-get-warranties-coverages-152.md)

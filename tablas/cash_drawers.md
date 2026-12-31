@@ -19,6 +19,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | cash_drawers | R | backend/private/cash_register.php | 478 |
 | cash_drawers | R | backend/private/cash_register.php | 505 |
 | cash_drawers | R | backend/private/cash_register.php | 607 |
+| cash_drawers | R | backend/private/management_dashboard.php | 75 |
 | cash_drawers | R | backend/private/sales_points.php | 42 |
 | cash_drawers | R | backend/private/sales_points.php | 78 |
 | cash_drawers | R | backend/private/warehouses.php | 61 |
@@ -38,6 +39,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /cash/current](../procesos/cash_register-get-cash-current-242.md)
 - [GET /cash/fund-discrepancies](../procesos/cash_register-get-cash-fund-discrepancies-418.md)
 - [GET /cash/history](../procesos/cash_register-get-cash-history-258.md)
+- [GET /reports/cashier-home](../procesos/management_dashboard-get-reports-cashier-home-65.md)
 - [GET /sales-points](../procesos/sales_points-get-sales-points-38.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /sales/serial-available](../procesos/serials-get-sales-serial-available-110.md)

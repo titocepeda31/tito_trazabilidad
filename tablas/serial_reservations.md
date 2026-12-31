@@ -22,7 +22,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | serial_reservations | R | backend/private/habitual_credit.php | 163 |
 | serial_reservations | R | backend/private/habitual_credit.php | 166 |
 | serial_reservations | R | backend/private/management_dashboard.php | 47 |
-| serial_reservations | R | backend/private/management_dashboard.php | 95 |
+| serial_reservations | R | backend/private/management_dashboard.php | 112 |
 | serial_reservations | R | backend/private/quotes.php | 108 |
 | serial_reservations | R | backend/private/quotes.php | 281 |
 | serial_reservations | R | backend/private/quotes.php | 302 |
@@ -47,8 +47,8 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /quotes](../procesos/quotes-get-quotes-268.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [GET /sales/reservations](../procesos/reservations-get-sales-reservations-67.md)
 - [GET /warehouses/stock](../procesos/warehouses-get-warehouses-stock-534.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)

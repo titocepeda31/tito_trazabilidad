@@ -15,8 +15,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | quotes | R | backend/private/habitual_credit.php | 160 |
 | quotes | R | backend/private/habitual_credit.php | 163 |
 | quotes | R | backend/private/habitual_credit.php | 169 |
-| quotes | R | backend/private/management_dashboard.php | 93 |
-| quotes | R | backend/private/management_dashboard.php | 95 |
+| quotes | R | backend/private/management_dashboard.php | 110 |
+| quotes | R | backend/private/management_dashboard.php | 112 |
 | quotes | R | backend/private/quote_mail.php | 78 |
 | quotes | R | backend/private/quote_mail.php | 126 |
 | quotes | R | backend/private/quote_manual_agenda.php | 41 |
@@ -46,8 +46,8 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /quotes/agenda](../procesos/quotes-get-quotes-agenda-148.md)
 - [GET /quotes/followups](../procesos/quotes-get-quotes-followups-195.md)
 - [GET /quotes/followups/quotes](../procesos/quote_manual_agenda-get-quotes-followups-quotes-38.md)
-- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-82.md)
-- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-74.md)
+- [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
+- [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /products](../procesos/index-post-products-257.md)
 - [POST /public/quote/preview](../procesos/quote_mail-post-public-quote-preview-122.md)

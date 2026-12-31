@@ -1,0 +1,9 @@
+# Rectificación de cierres de caja (SQL116)
+
+Solo administrador estándar; cajeros y roles personalizados no autorizan ni reciben el historial de rectificaciones. Desde Gestión de cajas → Historial → detalle de un turno cerrado, usar Rectificar cierre. Confirmar el recuento físico, indicar monto entero CLP y motivo (5–250 caracteres). Puede quedar diferencia positiva, negativa o cero; no ajustar para forzar cuadratura. Si existe faltante real o un movimiento real de dinero, no usar este procedimiento para ocultarlo.
+
+El cierre original (`cash_sessions`), hora, actor, efectivo esperado y todos los movimientos permanecen intactos. SQL116 añade `cash_closure_rectifications`, registro append-only con valor previo, nuevo valor, esperado al cierre, revisión anterior, motivo, administrador y fecha. La diferencia vigente se deriva del conteo rectificado menos el esperado original. Historial, detalle y PDF administrativos muestran valores vigentes y original/auditoría; el cajero conserva su conteo original sin diferencia ni esperado. No reabre turnos, no cambia ventas, devoluciones, inventario, comisiones ni DTE.
+
+La operación se serializa por empresa y turno, requiere revisión vigente y UUID idempotente; un reenvío igual devuelve el registro existente, un UUID reutilizado con contenido diferente se rechaza. El menú no permite rectificar antes de instalar la tabla. No se aplica SQL116 sin respaldo y autorización; SQL114/115 pertenecen a otros PRs, no son dependencias de esta tabla.
+
+QA: `tests/qa/check-schema.sh` prepara SQL116 dos veces en tito_qa, comprueba rol/empresa, cierre válido, rechazo de turno abierto, motivo, recuento, idempotencia, revisión obsoleta, sobrante/faltante/cero y ausencia de cambios en cierre/movimientos; `tests/cashClosureRectification.test.js` verifica proyección en rendición. Pendiente prueba manual de la UI después de desplegar y verificar migración.

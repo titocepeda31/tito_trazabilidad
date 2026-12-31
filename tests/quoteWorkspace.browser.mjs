@@ -206,7 +206,7 @@ test('agenda comercial: menú real administrativo, acceso móvil y retorno al de
   const user={id:11,business_id:1,business_name:'Empresa QA',email:'qa@example.invalid',full_name:'Usuario QA',role:role==='admin'?'admin':'cashier',...(role==='custom'?{custom_role:{id:1,name:'Encargado'},permissions:['inventory.view']}: {})};
   const page=await browser.newPage({viewport:{width,height:900}});page.setDefaultTimeout(10000);
   const quote={id:41,client_id:1,customer_name:'Cliente QA',customer_rut:'11111111-1',total_clp:380000,status:'sent',revision:1,created_at:'2026-12-20 12:00:00',valid_until:'2000-01-01'};
-  const errors=[];let agendaReads=0,quoteWrites=0;page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];let agendaReads=0,quoteWrites=0,alertReads=0,mineReads=0;page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(u=>{sessionStorage.setItem('tito_token','qa-session');sessionStorage.setItem('tito_user',JSON.stringify(u));},user);
    await page.route('**/*',async route=>{
@@ -215,8 +215,9 @@ test('agenda comercial: menú real administrativo, acceso móvil y retorno al de
     const path=url.pathname.slice('/qa-api'.length);
     if(path.startsWith('/quotes')&&route.request().method()!=='GET')quoteWrites++;
     if(path==='/me')return route.fulfill({json:{user}});
+    if(path==='/quotes/agenda-alerts'){alertReads++;return route.fulfill({json:{today:'2026-12-24',today_count:2,overdue_count:1}});}
     if(path==='/quotes/agenda'){agendaReads++;return route.fulfill({json:{rows:[{...quote,reason:'expired'}],more:false,today:'2026-12-24'}});}
-    if(path==='/quotes/followups')return route.fulfill({json:{rows:[],assignees:[],actor_id:11,today:'2026-12-24',more:false}});
+    if(path==='/quotes/followups'){if(url.searchParams.get('mine')==='1'&&url.searchParams.get('filter')==='attention')mineReads++;return route.fulfill({json:{rows:[],assignees:[],actor_id:11,today:'2026-12-24',more:false}});}
     if(path==='/quotes/41')return route.fulfill({json:{quote,items:[],events:[],advances:{received_clp:0,refunded_clp:0,applied_clp:0,available_clp:0,movements:[]},dispatches:[]}});
     if(path==='/quotes')return route.fulfill({json:{quotes:[quote]}});
     if(path==='/account/sales-location')return route.fulfill({json:{warehouse_id:1,locations:[{id:1,name:'Bodega QA'}]}});
@@ -225,13 +226,19 @@ test('agenda comercial: menú real administrativo, acceso móvil y retorno al de
    });
    await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/tests/user-identity.html');
    await page.getByRole('group',{name:'Usuario conectado'}).waitFor();
-   if(role==='custom'){assert.equal(await page.getByRole('button',{name:'Agenda comercial',exact:true}).count(),0);assert.equal(agendaReads,0);continue;}
+   if(role==='custom'){assert.equal(await page.getByRole('button',{name:'Agenda comercial',exact:true}).count(),0);assert.equal(agendaReads,0);assert.equal(alertReads,0);continue;}
    if(width===390)await page.locator('.bottom-nav').getByRole('button',{name:/Más/}).click();
    const navigation=width===390?page.locator('.more-page'):page.getByRole('navigation',{name:'Menú principal'});
    const entry=navigation.getByRole('button',{name:/Agenda comercial/});
-   if(role!=='admin'){assert.equal(await entry.count(),0);assert.equal(agendaReads,0);continue;}
-   await entry.click();
+   if(role!=='admin'){assert.equal(await entry.count(),0);assert.equal(agendaReads,0);assert.equal(alertReads,0);continue;}
+   await page.locator('.session-alert-badge').waitFor();
+   await page.locator('.session-menu-trigger').click();
+   await Promise.all([page.waitForResponse(r=>r.url().includes('/quotes/followups?')&&r.url().includes('mine=1')&&r.url().includes('filter=attention')),page.getByRole('button',{name:'Alertas de agenda comercial: 2 para hoy, 1 atrasadas'}).click()]);
    await page.getByRole('heading',{name:'Agenda comercial',exact:true}).waitFor();
+   assert.equal(await page.locator('.quote-followup-history').getByLabel('Responsable').inputValue(),'mine');
+   assert.equal(await page.locator('.quote-followup-history').getByLabel('Estado').inputValue(),'attention');
+   await page.waitForFunction(()=>document.querySelector('.quote-followup-history select')!==null);
+   assert.ok(alertReads>=1);assert.ok(mineReads>=1);
    await page.locator('.quote-agenda-reminders').getByRole('button',{name:'Ver cotización'}).click();
    await page.getByRole('heading',{name:'Cotización #41',exact:true,level:2}).waitFor();
    await page.getByRole('button',{name:'← Volver a agenda comercial',exact:true}).click();

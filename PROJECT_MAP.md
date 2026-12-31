@@ -17,6 +17,8 @@ Backend: PHP/Slim, entrada y rutas `backend/public/index.php`; módulos en `back
 | Ventas / historial | main.jsx: SalesPanel; historyFilters.js | direct_commercial_sales.php, users_sales.php, management_dashboard.php |
 | Cajas y gavetas | CashSessionsPanel.jsx; navegación y validación de caja: main.jsx | cash_register.php, sales_points.php |
 
+Cierres de caja: acceso administrativo independiente en el menú Caja y puntos de venta; `GET /cash/history?closed=1` filtra por fecha de cierre Chile, cajero, bodega y gaveta, con paginación por ID y opciones históricas de la empresa. El historial legado y el cierre ciego se mantienen. Sin SQL nuevo.
+
 Rectificación administrativa de cierre (SQL116): `cash_register.php` POST `/cash/sessions/{id}/rectify` registra auditoría inmutable, conserva `cash_sessions` y `cash_movements`, y proyecta el recuento vigente solo a administración en historial/rendición. `CashSessionsPanel.jsx` permite recuento confirmado y motivo; `cashSessionReport.js` imprime original y corrección. Guía: `docs/cash-closure-rectification.md`.
 | Cotizaciones | QuotesPanel.jsx, QuoteClientPicker.jsx, QuoteAdvancesPanel.jsx, QuoteConversionPanel.jsx, quote-module.css, QuoteMailPanel.jsx, PublicQuoteResponse.jsx, RoleQuoteForm.jsx, quoteDates.js | quotes.php, quote_mail.php, quote_commercial.php, quote_sale_commercial.php, quote_advance_uf.php |
 

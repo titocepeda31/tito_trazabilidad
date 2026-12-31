@@ -105,6 +105,10 @@ P0: Recepción manual y series
 
 P1: Base, IVA y bruto manual/XML, costo recuperable/no recuperable, margen referencial solo con base comparable, descuentos XML, redondeo, idempotencia, aislamiento y precio vigente inalterado; histórico sin reinterpretar; hoja de vida y catálogo #159 conservan snapshot y precio.
 
+## COMMISSION-RETURNS — Comisiones
+
+P0: Reporte mensual informativo: devolución monetaria proporcional al snapshot del vendedor original, redondeo acumulado, anulación solo saldo, crédito y empresa aislados; QA anticipado y reparaciones excluidos.
+
 ## COT-01 — Cotizaciones
 
 P0: Crear y editar cotización con neto/IVA/total

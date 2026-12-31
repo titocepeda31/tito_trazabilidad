@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | tabla candidata: products |
 | COM-03 | P0 | Compras XML | tabla candidata: products |
 | COM-04 | P0 | Compras XML | tabla candidata: products |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: credit_accounts; tabla candidata: sales |
 | COT-06 | P0 | Cotizaciones | tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: credit_accounts; tabla candidata: sales |
 | CRE-01 | P0 | Créditos | tabla candidata: credit_accounts |

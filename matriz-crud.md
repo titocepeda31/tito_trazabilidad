@@ -541,6 +541,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | customer_returns | R | backend/private/catalog_maintenance.php | 68 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 71 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 89 |
+| customer_returns | R | backend/private/commission_monthly_report.php | 73 |
 | customer_returns | R | backend/private/credit_operations.php | 138 |
 | customer_returns | R | backend/private/credit_operations.php | 151 |
 | customer_returns | R | backend/private/credit_operations.php | 195 |
@@ -1367,11 +1368,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sale_commercial_snapshots | R | backend/private/users_sales.php | 227 |
 | sale_commission_snapshots | C | backend/private/users_sales.php | 111 |
 | sale_commission_snapshots | R | backend/private/advance_commercial_execution.php | 143 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 33 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 37 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 44 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 45 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 46 |
 | sale_discount_approvals | C | backend/private/delegated_permissions.php | 100 |
 | sale_discount_approvals | C | backend/private/discount_approvals.php | 140 |
 | sale_discount_approvals | R | backend/private/discount_approvals.php | 68 |
@@ -1483,11 +1479,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | sales | R | backend/private/client_commercial_summary.php | 38 |
 | sales | R | backend/private/client_commercial_summary.php | 43 |
 | sales | R | backend/private/client_commercial_summary.php | 49 |
-| sales | R | backend/private/commission_monthly_report.php | 33 |
-| sales | R | backend/private/commission_monthly_report.php | 37 |
-| sales | R | backend/private/commission_monthly_report.php | 44 |
-| sales | R | backend/private/commission_monthly_report.php | 45 |
-| sales | R | backend/private/commission_monthly_report.php | 46 |
 | sales | R | backend/private/credit_operations.php | 61 |
 | sales | R | backend/private/credit_operations.php | 136 |
 | sales | R | backend/private/credit_operations.php | 137 |
@@ -1887,7 +1878,6 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 | users | R | backend/private/cash_register.php | 487 |
 | users | R | backend/private/cash_register.php | 708 |
 | users | R | backend/private/client_import.php | 51 |
-| users | R | backend/private/commission_monthly_report.php | 39 |
 | users | R | backend/private/credit_approvals.php | 30 |
 | users | R | backend/private/credit_approvals.php | 35 |
 | users | R | backend/private/credit_approvals.php | 52 |

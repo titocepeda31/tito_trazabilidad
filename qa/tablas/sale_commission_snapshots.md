@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COMMISSION-RETURNS | P0 | Comisiones | tabla matriz QA |
 | COT-06 | P0 | Cotizaciones | tabla matriz QA |
 | COT-123 | P0 | Cotizaciones y pagos | tabla matriz QA |
 | CRE-01 | P0 | Créditos | ruta candidata: POST /credit/sales |

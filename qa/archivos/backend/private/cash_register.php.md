@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-03 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | CAJ-04 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: POST /cash/sessions/open; tabla candidata: cash_drawers; tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | CAJ-05 | P0 | Cajas | módulo PROJECT_MAP (orientativo); ruta candidata: GET /cash/history; tabla candidata: cash_closure_rectifications; tabla candidata: cash_movements; tabla candidata: cash_sessions |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: credit_accounts; tabla candidata: customer_returns; tabla candidata: users |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_movements; tabla candidata: cash_sessions |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: cash_movements; tabla candidata: credit_accounts; tabla candidata: credit_payments |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |

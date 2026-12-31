@@ -14,6 +14,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
 | COM-03 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
 | COM-04 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | COM-COST-117 | P1 | Recepciones y costos | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: receipt_cost_snapshots |

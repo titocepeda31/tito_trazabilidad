@@ -10,6 +10,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | ACC-04 | P0 | Accesos | tabla candidata: users |
 | ACC-05 | P0 | Accesos | tabla candidata: users |
 | ACC-RECOVERY-96 | P0 | Recuperación automática por correo | tabla candidata: business_access_state; tabla candidata: users |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: business_access_state; tabla candidata: users |
 | SALE-174 | P1 | Ventas y cuadratura | tabla candidata: users |

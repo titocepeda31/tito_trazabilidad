@@ -31,11 +31,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | sales | R | backend/private/client_commercial_summary.php | 38 |
 | sales | R | backend/private/client_commercial_summary.php | 43 |
 | sales | R | backend/private/client_commercial_summary.php | 49 |
-| sales | R | backend/private/commission_monthly_report.php | 33 |
-| sales | R | backend/private/commission_monthly_report.php | 37 |
-| sales | R | backend/private/commission_monthly_report.php | 44 |
-| sales | R | backend/private/commission_monthly_report.php | 45 |
-| sales | R | backend/private/commission_monthly_report.php | 46 |
 | sales | R | backend/private/credit_operations.php | 61 |
 | sales | R | backend/private/credit_operations.php | 136 |
 | sales | R | backend/private/credit_operations.php | 137 |
@@ -136,7 +131,6 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /cash/current](../procesos/cash_register-get-cash-current-265.md)
-- [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
 - [GET /dte/dispatch-guides](../procesos/dte_dispatch_guides-get-dte-dispatch-guides-62.md)
 - [GET /dte/documents](../procesos/dte-get-dte-documents-179.md)
 - [GET /dte/sales-review](../procesos/dte_registry-get-dte-sales-review-133.md)

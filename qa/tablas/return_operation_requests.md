@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COMMISSION-RETURNS | P0 | Comisiones | tabla matriz QA |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla matriz QA |

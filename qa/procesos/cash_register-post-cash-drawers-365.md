@@ -14,6 +14,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-02 | P0 | Cajas | tabla candidata: cash_drawers |
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_drawers |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_drawers |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | SCHEMA-88 | P0 | Diagnóstico estructural | tabla candidata: cash_drawer_fund_history; tabla candidata: cash_drawers |

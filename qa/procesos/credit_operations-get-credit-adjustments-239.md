@@ -4,6 +4,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: credit_accounts; tabla candidata: credit_adjustments |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: credit_accounts |
 | COT-161 | P0 | Agenda comercial | tabla candidata: habitual_clients |

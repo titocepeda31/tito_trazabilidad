@@ -4,4 +4,5 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 
 | Caso | Prioridad | Grupo | Motivo |
 |---|---|---|---|
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: return_operation_requests |
 | DTE-AUTO-DEV | sandbox | Facturación | tabla candidata: return_operation_requests; tabla candidata: return_permission_changes; tabla candidata: return_staff_permissions |

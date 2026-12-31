@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-03 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-04 | P0 | Compras XML | ruta matriz QA; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: advance_reversal_executions |
 | COT-01 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-02 | P0 | Cotizaciones | tabla candidata: serial_reservations |
 | COT-03 | P0 | Cotizaciones | tabla candidata: serial_reservations |

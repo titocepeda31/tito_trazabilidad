@@ -19,6 +19,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | ruta candidata: GET /receipts |
 | COM-03 | P0 | Compras XML | ruta candidata: GET /receipts |
 | COM-04 | P0 | Compras XML | ruta candidata: GET /receipts |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla matriz QA |
 | COT-123 | P0 | Cotizaciones y pagos | ruta candidata: GET /credit/approvals/mine/{rid}; ruta candidata: POST /sales/mixed-payment-preview |
 | COT-129 | P0 | Agenda comercial | ruta candidata: GET /quotes/followups |
 | COT-161 | P0 | Agenda comercial | ruta candidata: GET /quotes/followups; ruta candidata: POST /quotes/followups; tabla matriz QA |

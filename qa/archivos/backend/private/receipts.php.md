@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | módulo PROJECT_MAP (orientativo); ruta candidata: GET /receipts; ruta candidata: POST /receipts; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-03 | P0 | Compras XML | módulo PROJECT_MAP (orientativo); ruta candidata: GET /receipts; ruta candidata: POST /receipts; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
 | COM-04 | P0 | Compras XML | módulo PROJECT_MAP (orientativo); ruta candidata: GET /receipts; ruta candidata: POST /receipts; tabla candidata: goods_receipt_items; tabla candidata: goods_receipts; tabla candidata: products; tabla candidata: receipt_xml_sources |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: users |
 | COT-161 | P0 | Agenda comercial | tabla candidata: users |
 | DBM-INTEGRATION | P0 | Gestor privado de migraciones | tabla candidata: users |
 | INV-01 | P0 | Inventario | tabla candidata: products; tabla candidata: serial_units |

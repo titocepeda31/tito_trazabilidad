@@ -19,7 +19,6 @@ Origen: migraciones versionadas (declaración o referencia).
 | users | R | backend/private/cash_register.php | 487 |
 | users | R | backend/private/cash_register.php | 708 |
 | users | R | backend/private/client_import.php | 51 |
-| users | R | backend/private/commission_monthly_report.php | 39 |
 | users | R | backend/private/credit_approvals.php | 30 |
 | users | R | backend/private/credit_approvals.php | 35 |
 | users | R | backend/private/credit_approvals.php | 52 |
@@ -115,7 +114,6 @@ Origen: migraciones versionadas (declaración o referencia).
 - [GET /clients](../procesos/habitual_credit-get-clients-214.md)
 - [GET /clients/commercial](../procesos/habitual_credit-get-clients-commercial-108.md)
 - [GET /clients/import/batches](../procesos/client_import-get-clients-import-batches-48.md)
-- [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
 - [GET /credit/accounts](../procesos/habitual_credit-get-credit-accounts-251.md)
 - [GET /credit/alerts](../procesos/management_dashboard-get-credit-alerts-81.md)
 - [GET /credit/approvals](../procesos/credit_approvals-get-credit-approvals-33.md)

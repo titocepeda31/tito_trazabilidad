@@ -8,15 +8,9 @@ Origen: migraciones versionadas (declaración o referencia).
 |---|---|---|---|
 | sale_commission_snapshots | C | backend/private/users_sales.php | 111 |
 | sale_commission_snapshots | R | backend/private/advance_commercial_execution.php | 143 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 33 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 37 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 44 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 45 |
-| sale_commission_snapshots | R | backend/private/commission_monthly_report.php | 46 |
 
 ## Rutas candidatas
 
-- [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-51.md)
 - [POST /credit/sales](../procesos/habitual_credit-post-credit-sales-277.md)
 - [POST /sales](../procesos/index-post-sales-326.md)
 

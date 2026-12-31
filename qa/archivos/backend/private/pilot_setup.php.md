@@ -15,6 +15,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | COM-02 | P0 | Compras XML | tabla candidata: products |
 | COM-03 | P0 | Compras XML | tabla candidata: products |
 | COM-04 | P0 | Compras XML | tabla candidata: products |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: users |
 | COT-05 | P0 | Cotizaciones | tabla candidata: habitual_clients |
 | COT-06 | P0 | Cotizaciones | tabla candidata: warehouse_stocks |
 | COT-161 | P0 | Agenda comercial | tabla candidata: habitual_clients; tabla candidata: users |

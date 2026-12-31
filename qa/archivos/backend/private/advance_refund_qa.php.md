@@ -9,6 +9,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 | CAJ-03 | P0 | Cajas | tabla candidata: cash_movements |
 | CAJ-04 | P0 | Cajas | tabla candidata: cash_movements |
 | CAJ-05 | P0 | Cajas | tabla candidata: cash_movements |
+| COMMISSION-RETURNS | P0 | Comisiones | tabla candidata: customer_returns; tabla candidata: sales |
 | COT-06 | P0 | Cotizaciones | tabla candidata: cash_movements; tabla candidata: sales |
 | COT-123 | P0 | Cotizaciones y pagos | tabla candidata: cash_movements; tabla candidata: sales |
 | CRE-01 | P0 | Créditos | tabla candidata: cash_movements |

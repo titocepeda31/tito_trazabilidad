@@ -33,7 +33,7 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /clients/import/batches](procesos/client_import-get-clients-import-batches-48.md) — backend/private/client_import.php:48
 - [POST /clients/import](procesos/client_import-post-clients-import-53.md) — backend/private/client_import.php:53
 - [POST /currency/operation-preview](procesos/commercial_prices-post-currency-operation-preview-91.md) — backend/private/commercial_prices.php:91
-- [GET /commissions/monthly](procesos/commission_monthly_report-get-commissions-monthly-51.md) — backend/private/commission_monthly_report.php:51
+- [GET /commissions/monthly](procesos/commission_monthly_report-get-commissions-monthly-114.md) — backend/private/commission_monthly_report.php:114
 - [GET /settings/mail](procesos/company_mail-get-settings-mail-90.md) — backend/private/company_mail.php:90
 - [POST /settings/mail](procesos/company_mail-post-settings-mail-94.md) — backend/private/company_mail.php:94
 - [POST /settings/mail/test](procesos/company_mail-post-settings-mail-test-110.md) — backend/private/company_mail.php:110

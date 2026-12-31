@@ -20,6 +20,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | customer_returns | R | backend/private/catalog_maintenance.php | 68 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 71 |
 | customer_returns | R | backend/private/catalog_maintenance.php | 89 |
+| customer_returns | R | backend/private/commission_monthly_report.php | 73 |
 | customer_returns | R | backend/private/credit_operations.php | 138 |
 | customer_returns | R | backend/private/credit_operations.php | 151 |
 | customer_returns | R | backend/private/credit_operations.php | 195 |
@@ -60,6 +61,7 @@ Origen: migraciones versionadas (declaración o referencia).
 ## Rutas candidatas
 
 - [GET /cash/current](../procesos/cash_register-get-cash-current-265.md)
+- [GET /commissions/monthly](../procesos/commission_monthly_report-get-commissions-monthly-114.md)
 - [GET /reports/bank-reconciliation](../procesos/bank_reconciliation-get-reports-bank-reconciliation-117.md)
 - [GET /reports/financial-summary](../procesos/credit_operations-get-reports-financial-summary-245.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)

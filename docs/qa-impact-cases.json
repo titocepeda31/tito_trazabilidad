@@ -2542,7 +2542,7 @@
     {
       "id": "RT011-UI-RELEASE",
       "group": "Pagos mixtos",
-      "expected": "Empresa cerrada no pasa a confirmación; revisión sin cobro; edición/carrito y respuesta tardía invalidan revisión",
+      "expected": "Empresa cerrada no pasa a confirmación; borrador/PDF antes de cobrar sin referencia; referencia obligatoria al confirmar; edición/carrito y respuesta tardía invalidan revisión",
       "routes": [
         "/sales/mixed-payment-preview"
       ],
@@ -2551,7 +2551,13 @@
       ],
       "files": [
         "src/MixedPaymentPreview.jsx",
-        "tests/mixedRelease.browser.mjs"
+        "src/SaleDraftReview.jsx",
+        "src/mixedPayments.js",
+        "src/QuoteConversionPanel.jsx",
+        "tests/mixedRelease.browser.mjs",
+        "tests/quoteSellerFlow.test.mjs",
+        "tests/mixedPayments.test.js",
+        "backend/tests/mixed_payments_test.php"
       ],
       "priority": "P0",
       "module_files": [
@@ -2745,6 +2751,43 @@
         "tests/qa/financial-movements.sh",
         "tests/qa/financial-movements-policy.php",
         "tests/financialMovements.ui.mjs"
+      ]
+    },
+    {
+      "id": "SALE-174",
+      "group": "Ventas y cuadratura",
+      "priority": "P1",
+      "expected": "Bodega, cajero, turno y medio aplicados en servidor antes de totales/paginación; abonos históricos distinguen operador y turno receptor, aplicaciones no duplican cobros; separación empresa y cierre ciego.",
+      "routes": [
+        "GET /sales",
+        "GET /sales/{id}",
+        "GET /cash/sessions/{id}"
+      ],
+      "tables": [
+        "sales",
+        "warehouses",
+        "users",
+        "cash_sessions",
+        "cash_movements",
+        "credit_accounts",
+        "credit_payments",
+        "sale_payment_lines",
+        "credit_initial_payment_lines",
+        "bank_transfer_allocations",
+        "credit_cheque_collections"
+      ],
+      "module_files": [
+        "backend/public/index.php",
+        "backend/private/sales_history.php",
+        "backend/private/users_sales.php",
+        "backend/private/cash_register.php",
+        "src/main.jsx",
+        "src/saleHistory.js",
+        "src/CashSessionsPanel.jsx"
+      ],
+      "files": [
+        "tests/qa/sales-history.sh",
+        "tests/saleHistory.test.js"
       ]
     },
     {
@@ -3053,20 +3096,46 @@
       "group": "Identidad de sesión y cabecera",
       "priority": "UI",
       "expected": "Empresa y módulo actual en cabecera; desplegable de avatar y nombre con rol, conexión, actualizar, alertas y cierre de sesión; indicador visible en reposo para alertas existentes, sondeo preservado con panel cerrado. Acciones según permisos PC/móvil, Escape y clic exterior, recuperación y sesión expirada, rol restringido conservado.",
-      "routes": ["/me", "/products", "/credit/alerts", "/sales/discount-requests"],
+      "routes": [
+        "/me",
+        "/products",
+        "/credit/alerts",
+        "/sales/discount-requests"
+      ],
       "tables": [],
-      "module_files": ["src/main.jsx", "src/session-identity.css", "src/SessionIdentity.jsx", "src/CreditAlertsIndicator.jsx", "src/RestrictedWorkspace.jsx"],
-      "files": ["tests/userIdentity.browser.mjs"]
+      "module_files": [
+        "src/main.jsx",
+        "src/session-identity.css",
+        "src/SessionIdentity.jsx",
+        "src/CreditAlertsIndicator.jsx",
+        "src/RestrictedWorkspace.jsx"
+      ],
+      "files": [
+        "tests/userIdentity.browser.mjs"
+      ]
     },
     {
       "id": "UI-CLIENT-HISTORY-139",
       "group": "Historial comercial de clientes",
       "priority": "UI",
       "expected": "Inicio en cuentas por cobrar; 16 vistas agrupadas visibles en PC y móvil, navegación conserva destino y selección, paginación, reintento, acceso a cuenta y cuotas, retorno y enlaces del resumen. QA de interfaz con API ficticia, sin mutaciones ni cambios de deuda.",
-      "routes": ["GET /clients/commercial/{id}/history", "GET /clients/commercial/{id}/summary", "GET /credit/accounts/{id}"],
+      "routes": [
+        "GET /clients/commercial/{id}/history",
+        "GET /clients/commercial/{id}/summary",
+        "GET /credit/accounts/{id}"
+      ],
       "tables": [],
-      "module_files": ["src/ClientHistoryPanel.jsx", "src/client-commercial-summary.css", "src/ClientCommercialSummary.jsx", "src/ClientReceivablePanel.jsx"],
-      "files": ["tests/clientHistory.browser.mjs", "tests/client-history-fixture.jsx", "tests/client-history.html"]
+      "module_files": [
+        "src/ClientHistoryPanel.jsx",
+        "src/client-commercial-summary.css",
+        "src/ClientCommercialSummary.jsx",
+        "src/ClientReceivablePanel.jsx"
+      ],
+      "files": [
+        "tests/clientHistory.browser.mjs",
+        "tests/client-history-fixture.jsx",
+        "tests/client-history.html"
+      ]
     },
     {
       "id": "CRE-144",
@@ -3160,7 +3229,7 @@
       "id": "DBM-INTEGRATION",
       "group": "Gestor privado de migraciones",
       "priority": "P0",
-      "expected": "Deshabilitado por defecto; propietarios explícitos; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sesiones/roles verificados y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores",
+      "expected": "Deshabilitado por defecto; identidades técnicas independientes con hash, vencimiento y revocación; rechazo de tokens POS; sin menú comercial; mantenimiento bloquea conexiones de negocio aun si se retira habilitación; sin consultas de usuarios/empresas POS y sin cambios comerciales en QA; conexión desde el array privado config.php con claves DB_* o db_*, aliases coherentes, puerto válido y sin exponer valores; entorno explícito y booleanos estrictos, TOTP obligatorio en producción, omisión solo en no-producción aislada y setup técnico protegido con grant privado temporal de un uso, HTTPS/origen exacto, CSRF/replay/rate limit, QR local/manual160bits, confirmación inmediata, expiración/cierre, rotación, sin Cron temporales ni autenticación POS",
       "routes": [
         "/admin/db-manager/status",
         "/ops/db/database",
@@ -3184,6 +3253,64 @@
       "files": [
         "backend/tests/db_manager_test.php",
         "tests/qa/db-manager.sh"
+      ]
+    },
+    {
+      "id": "ACC-RECOVERY-96",
+      "group": "Recuperación automática por correo",
+      "priority": "P0",
+      "expected": "Cuenta activa con correo registrado: cola cifrada/SMTP, enlace15min de un uso, consumo atómico, revocación sesiones, origen fijo, no enumeración y usuarios/permisos conservados",
+      "routes": [
+        "POST /auth/password/forgot",
+        "POST /auth/password/reset"
+      ],
+      "tables": [
+        "users",
+        "sessions",
+        "business_access_state",
+        "company_mail_settings",
+        "password_reset_tokens"
+      ],
+      "module_files": [
+        "src/PasswordRecoveryHelp.jsx",
+        "src/PasswordReset.jsx",
+        "src/PasswordSetup.jsx",
+        "src/AccountPanel.jsx",
+        "src/main.jsx",
+        "backend/private/password_recovery.php",
+        "backend/private/password_reset_worker.php"
+      ],
+      "files": [
+        "backend/tests/password_recovery_test.php",
+        "tests/passwordRecovery.browser.mjs",
+        "tests/passwordSetup.test.js",
+        "tests/qa/password-recovery.sh"
+      ]
+    },
+    {
+      "id": "CAJ-05",
+      "group": "Cajas",
+      "expected": "Administrador rectifica recuento de cierre con motivo y confirmación; conserva cierre original, caja ciega, movimientos e historial; bloquea otro actor/empresa, revisión obsoleta y doble envío.",
+      "routes": [
+        "POST /cash/sessions/{id}/rectify",
+        "GET /cash/sessions/{id}",
+        "GET /cash/history"
+      ],
+      "tables": [
+        "cash_sessions",
+        "cash_movements",
+        "cash_closure_rectifications"
+      ],
+      "files": [
+        "tests/qa/check-schema.sh",
+        "tests/cashClosureRectification.test.js",
+        "tests/operationsWorkspace.browser.mjs"
+      ],
+      "priority": "P0",
+      "module_files": [
+        "src/CashSessionsPanel.jsx",
+        "src/cashSessionReport.js",
+        "backend/private/cash_register.php"
       ]
     },
     {

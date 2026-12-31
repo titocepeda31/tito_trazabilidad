@@ -1,5 +1,7 @@
 import React,{useState} from 'react';
 import PasswordField from './PasswordField.jsx';
+import PasswordSetup from './PasswordSetup.jsx';
+import {passwordSetupError} from './passwordSetup.js';
 
 export default function AccountPanel({user,request,notify,onPasswordChanged}){
   const [current,setCurrent]=useState('');
@@ -8,7 +10,7 @@ export default function AccountPanel({user,request,notify,onPasswordChanged}){
   const [busy,setBusy]=useState(false);
   async function change(e){
     e.preventDefault();
-    if(password.length<12||password.length>72){notify('La nueva contraseña debe tener entre 12 y 72 caracteres.','error');return;}
+    const error=passwordSetupError(password);if(error){notify(error,'error');return;}
     if(password!==confirm){notify('La confirmación no coincide.','error');return;}
     if(password===current){notify('La nueva contraseña debe ser diferente de la actual.','error');return;}
     setBusy(true);
@@ -34,8 +36,7 @@ export default function AccountPanel({user,request,notify,onPasswordChanged}){
       <p className="muted">Se requiere la contraseña actual. Después del cambio, se cerrarán todas las sesiones de esta cuenta, incluida la del teléfono.</p>
       <form onSubmit={change} className="formstack">
         <PasswordField label="Contraseña actual" autoComplete="current-password" required value={current} onChange={e=>setCurrent(e.target.value)}/>
-        <PasswordField label="Nueva contraseña (12 a 72 caracteres)" autoComplete="new-password" minLength={12} maxLength={72} required value={password} onChange={e=>setPassword(e.target.value)}/>
-        <PasswordField label="Confirmar contraseña nueva" autoComplete="new-password" minLength={12} maxLength={72} required value={confirm} onChange={e=>setConfirm(e.target.value)}/>
+        <PasswordSetup disabled={busy} value={password} onChange={setPassword} confirm={confirm} onConfirmChange={setConfirm}/>
         <button type="submit" className="primary" disabled={busy}>{busy?'Actualizando…':'Cambiar contraseña y cerrar sesiones'}</button>
       </form>
     </section>

@@ -15,3 +15,28 @@ export function mixedPaymentDraft(rows,total,financedRaw='0',{previewOnly=false}
  if(received+financed!==total||(lines.length<2&&!financed))return null;
  return {total_clp:total,financed_clp:financed,payments:lines,received_clp:received,cash_clp:cash,noncash_clp:received-cash};
 }
+
+// The reviewed methods and amounts are immutable; only references can be
+// supplied during collection. This is UX validation, not server authorization.
+export function paymentCollectionFor(payment,lines,total,bankSettings,bankReference=''){
+ if(payment==='mixto')return {lines:lines||[],required:true,mixed:true};
+ if(payment==='transferencia'&&bankSettings?.reference_ready)return {lines:[{method:'transferencia',amount_clp:total,reference:bankReference}],required:Boolean(bankSettings.reference_required),mixed:false};
+ return null;
+}
+export function completePaymentReferences(collection,references){
+ if(!collection||!Array.isArray(collection.lines)||!collection.lines.length||!Array.isArray(references)||references.length!==collection.lines.length)return null;
+ const result=[],transfers=new Set();
+ for(let i=0;i<collection.lines.length;i++){
+  const line=collection.lines[i];
+  if(typeof references[i]!=='string')return null;
+  let ref=references[i].trim();
+  if(line.method==='efectivo'){result.push({...line,reference:line.reference||null});continue;}
+  if(ref.length>120||(!ref&&collection.required)||(collection.mixed&&ref==='0'))return null;
+  if(line.method==='transferencia'&&ref){
+   if(!/^[A-Za-z0-9._:-]{1,120}$/.test(ref))return null;
+   ref=ref.toUpperCase();if(transfers.has(ref))return null;transfers.add(ref);
+  }
+  result.push({...line,reference:ref||null});
+ }
+ return result;
+}

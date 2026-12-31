@@ -55,6 +55,21 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [integratedDrawers,setIntegratedDrawers]=useState(false);
   const [assignedCashier,setAssignedCashier]=useState('');
   const [history,setHistory]=useState([]);
+  const [closureFilters,setClosureFilters]=useState({from:'',to:'',warehouse_id:'',cashier_id:''});
+  const [closureCursor,setClosureCursor]=useState('');
+  const [closureData,setClosureData]=useState({sessions:[],filters:{warehouses:[],cashiers:[]},next_cursor:null});
+  const [closureLoading,setClosureLoading]=useState(false);
+  const [closureError,setClosureError]=useState('');
+  const [closureRevision,setClosureRevision]=useState(0);
+  const closurePath=section==='history'&&isAdmin?'/cash/history?'+new URLSearchParams(Object.entries({...closureFilters,closed:'1',cursor:closureCursor,drawer_id:historyDrawer?.id||''}).filter(([,v])=>String(v)!=='')):null;
+  function changeClosureFilter(key,value){setClosureCursor('');setClosureFilters(prev=>({...prev,[key]:value}));}
+  function clearClosureFilters(){setClosureCursor('');setClosureFilters({from:'',to:'',warehouse_id:'',cashier_id:''});setHistoryDrawer(null);}
+  useEffect(()=>{
+    if(!closurePath)return;
+    let active=true;setClosureLoading(true);setClosureError('');
+    request(closurePath).then(data=>{if(!Array.isArray(data?.sessions)||!data.filters||!Array.isArray(data.filters.warehouses)||!Array.isArray(data.filters.cashiers)||!Object.prototype.hasOwnProperty.call(data,'next_cursor'))throw Error('Actualiza la API para habilitar la búsqueda histórica.');if(active)setClosureData(data);}).catch(e=>{if(active){setClosureData(prev=>({...prev,sessions:[],next_cursor:null}));setClosureError(e.message);}}).finally(()=>{if(active)setClosureLoading(false);});
+    return ()=>{active=false;};
+  },[closurePath,closureRevision,userId]);
   const [detail,setDetail]=useState(null);
   const [detailSection,setDetailSection]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -70,6 +85,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [reportEdit,setReportEdit]=useState(null);
   const [resolveEdit,setResolveEdit]=useState(null);
   const [fundEditError,setFundEditError]=useState('');
+  const [rectifyEdit,setRectifyEdit]=useState(null);
+  const [rectifyError,setRectifyError]=useState('');
   const [fundHistoryLoading,setFundHistoryLoading]=useState(false);
   const [fundHistoryError,setFundHistoryError]=useState('');
   const [drawerId,setDrawerId]=useState('');
@@ -103,9 +120,10 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     setManageDrawerId(null);
     setShowCreateDrawer(false);
     setFundEdit(null);
+    setRectifyEdit(null);setRectifyError('');
     setFundHistory(null);
     scrollTarget.current=null;
-    if(section!=='history')setHistoryDrawer(null);
+    if(section!=='history'){setHistoryDrawer(null);setClosureCursor('');}
   },[section]);
   useEffect(()=>{
     if(!detail||detailSection!==section||!scrollTarget.current)return;
@@ -116,7 +134,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   },[detail,detailMode,detailSection,section]);
 
   async function refresh(){
-    setLoading(true);
+    setLoading(true);setClosureRevision(v=>v+1);
     try{
       // Administración independiente del turno propio del usuario.
       const jobs=[terminalReady?request('/cash/current'):Promise.resolve(null),request('/cash/history')];
@@ -299,7 +317,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const showTurns=section==='turns',showDrawers=section==='drawers'&&isAdmin,showHistory=section==='history';
   const session=current?.session?.status==='open'?current.session:null;
   const activeRows=history.filter(row=>row.status==='open');
-  const closedRows=history.filter(row=>row.status==='closed'&&(!historyDrawer||Number(row.drawer_id)===Number(historyDrawer.id)));
+  const closedRows=(isAdmin?closureData.sessions:history).filter(row=>row.status==='closed'&&(!historyDrawer||Number(row.drawer_id)===Number(historyDrawer.id)));
   const drawerOptions=drawerFilterOptions(adminDrawers);
   const drawerGroups=filterDrawerGroups(adminDrawers,drawerFilters);
   const filteredCount=drawerGroups.reduce((n,g)=>n+g.drawers.length,0);
@@ -364,6 +382,24 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <label>Motivo de resolución (obligatorio)<textarea required minLength={5} maxLength={250} value={resolveEdit.note} onChange={e=>setResolveEdit(old=>({...old,note:e.target.value}))}/></label>
         <label className="inline-actions"><input type="checkbox" checked={resolveEdit.confirmed} onChange={e=>setResolveEdit(old=>({...old,confirmed:e.target.checked}))}/>Confirmo que el efectivo entregado coincide con el fondo autorizado vigente.</label>
         <button className="primary" disabled={busy||Boolean(pendingAction)||!resolveEdit.confirmed||resolveEdit.note.trim().length<5}>Marcar como resuelta</button>
+      </form>
+    </DrawerDialog>}
+    {rectifyEdit&&isAdmin&&<DrawerDialog title="Rectificar cierre de caja" busy={busy} onDismiss={()=>{setRectifyEdit(null);setRectifyError('');}}>
+      <form className="formstack" onSubmit={e=>{
+        e.preventDefault();if(busy||pendingAction)return;
+        const amount=intClp(rectifyEdit.amount),reason=rectifyEdit.reason.trim();
+        if(!Number.isSafeInteger(amount)||amount>100000000000||amount===rectifyEdit.previous){setRectifyError('Ingresa un conteo distinto del vigente, en pesos enteros.');return;}
+        if(reason.length<5||reason.length>250||!rectifyEdit.confirmed){setRectifyError('Indica el motivo y confirma el recuento físico.');return;}
+        const call={url:'/cash/sessions/'+rectifyEdit.id+'/rectify',body:{request_id:newId(),expected_rectification_id:rectifyEdit.revision,counted_clp:amount,reason,confirmed_recount:true}};
+        setRectifyEdit(null);setRectifyError('');void execute('Rectificación de cierre',call);
+      }}>
+        <p className="helper">Turno #{rectifyEdit.id} · Esperado al cierre: {clp(rectifyEdit.expected)} · Contado vigente: {clp(rectifyEdit.previous)}. Se conserva el cierre original; no se registra un movimiento de dinero.</p>
+        <label>Efectivo recontado (CLP)<input type="number" min="0" max="100000000000" step="1" required value={rectifyEdit.amount} onChange={e=>setRectifyEdit(v=>({...v,amount:e.target.value}))}/></label>
+        {Number.isSafeInteger(intClp(rectifyEdit.amount))&&intClp(rectifyEdit.amount)<=100000000000&&<p role="status">{cashDifferenceLabel(intClp(rectifyEdit.amount)-rectifyEdit.expected)}</p>}
+        <label>Motivo de la rectificación<textarea required minLength={5} maxLength={250} rows={3} value={rectifyEdit.reason} onChange={e=>setRectifyEdit(v=>({...v,reason:e.target.value}))}/></label>
+        <label className="cash-rectify-confirm"><input type="checkbox" checked={rectifyEdit.confirmed} onChange={e=>setRectifyEdit(v=>({...v,confirmed:e.target.checked}))}/>Confirmo el recuento físico del cierre, no un ingreso o retiro posterior.</label>
+        {rectifyError&&<p role="alert">{rectifyError}</p>}
+        <button className="primary" disabled={busy||Boolean(pendingAction)||!rectifyEdit.confirmed||rectifyEdit.reason.trim().length<5||!Number.isSafeInteger(intClp(rectifyEdit.amount))||intClp(rectifyEdit.amount)===rectifyEdit.previous||intClp(rectifyEdit.amount)>100000000000}>Registrar rectificación</button>
       </form>
     </DrawerDialog>}
     {pendingAction&&<div className="warning-box">
@@ -443,6 +479,18 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <p>Este turno no se puede cerrar nuevamente.</p>
         {selected.closing_reason&&<p>Observaciones: {selected.closing_reason}</p>}
       </div>}
+      {!detailIsOpen&&canViewReconciliation&&<div className="drawer-current-fund">
+        <h4>Rectificación del cierre</h4>
+        {detail?.rectification_ready===true?<button type="button" className="ghost" disabled={busy||Boolean(pendingAction)} onClick={()=>{setRectifyError('');setRectifyEdit({id:selected.id,revision:Number(selected.rectification_id||0),previous:Number(selected.closing_counted_clp),expected:Number(selected.closing_expected_clp),amount:'',reason:'',confirmed:false});}}>Rectificar cierre</button>:<p className="helper">Rectificación no disponible hasta instalar SQL116.</p>}
+        {Number(selected.rectification_id)>0&&<>
+          <p><strong>Cierre original:</strong> {clp(selected.original_closing_counted_clp)} · {cashDifferenceLabel(selected.original_closing_difference_clp)}</p>
+          <p><strong>Conteo rectificado:</strong> {clp(selected.closing_counted_clp)} · {cashDifferenceLabel(selected.closing_difference_clp)}</p>
+          <details><summary>Historial de rectificaciones (últimas 100)</summary>{(detail.rectifications||[]).map(row=><div className="cash-breakdown" key={row.id}>
+            <div><strong>{row.actor_email||('Usuario #'+row.created_by)}</strong><p>{row.created_at} UTC · {row.reason}</p><p>{clp(row.previous_counted_clp)} → {clp(row.new_counted_clp)}</p></div>
+            <strong>{cashDifferenceLabel(Number(row.new_counted_clp)-Number(row.expected_clp))}</strong>
+          </div>)}</details>
+        </>}
+      </div>}
       {canViewReport&&<details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
       <div className="cash-figures">
         <div><span>Fondo inicial</span><strong>{clp(selected.opening_clp)}</strong></div>
@@ -466,13 +514,13 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <h4>Movimientos de efectivo (últimos 200)</h4>
         {(detail.movements||[]).map(m=><div className="cash-breakdown" key={m.id}>
           <span>{m.movement_type==='cash_sale'?'Venta #'+m.source_sale_id:
-            m.movement_type==='credit_payment'?'Abono de fiado #'+m.source_credit_payment_id:
+            m.movement_type==='credit_payment'?'Abono de fiado #'+m.source_credit_payment_id+(m.credit_sale_id?' · Venta #'+m.credit_sale_id:''):
             m.movement_type==='customer_refund'?'Reembolso por devolución #'+m.source_customer_return_id:
             m.movement_type==='credit_refund'?'Reembolso de crédito #'+m.source_credit_refund_id:
             m.movement_type==='quote_advance'?'Anticipo #'+m.source_quote_advance_id:
             m.movement_type==='quote_advance_refund'?'Reembolso anticipo #'+m.source_quote_advance_id:
             m.movement_type==='withdrawal'?'Retiro · '+(m.reference||''):'Ingreso'}
-            <small>{m.reason} · {m.created_at} UTC</small></span>
+            <small>{m.reason} · {m.created_at} UTC{m.actor_email?' · '+m.actor_email:''}</small></span>
           <strong>{Number(m.amount_delta_clp)>0?'+':''}{clp(m.amount_delta_clp)}</strong>
         </div>)}
       </div>
@@ -541,7 +589,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <div className="formstack">
           <button type="button" className="ghost" disabled={busy||integratedDrawers||!fixedFundReady||!fundHistoryReady} onClick={()=>configureFund(managed)}>{managed.default_opening_clp==null?'Configurar fondo':'Cambiar fondo'}</button>
           <button type="button" className="ghost" disabled={busy||!fundHistoryReady} onClick={()=>viewFundHistory(managed)}>Historial de fondos</button>
-          <button type="button" className="ghost" disabled={busy} onClick={()=>{setHistoryDrawer({id:managed.id,name:managed.terminal_label||managed.name});setManageDrawerId(null);setDetail(null);onSectionChange?.('history');}}>Historial de rendiciones</button>
+          <button type="button" className="ghost" disabled={busy} onClick={()=>{setClosureCursor('');setClosureFilters({from:'',to:'',warehouse_id:'',cashier_id:''});setHistoryDrawer({id:managed.id,name:managed.terminal_label||managed.name});setManageDrawerId(null);setDetail(null);onSectionChange?.('history');}}>Historial de rendiciones</button>
           {!integratedDrawers&&<>
             <label>Responsable permanente<select aria-label="Cambiar responsable permanente" value={managed.assigned_cashier_id||''} disabled={busy||Number(managed.active_sessions)>0} onChange={e=>assignDrawer(Number(managed.id),Number(e.target.value))}>
               <option value="" disabled>Seleccionar cajero</option>
@@ -586,14 +634,41 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     </section>}
 
     {!showingDetail&&(showHistory||(showTurns&&isAdmin))&&<section className="panel pad">
-      <h3>{showHistory?'Turnos cerrados recientes':'Turnos abiertos recientes de la empresa'}</h3>
-      {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>setHistoryDrawer(null)}>Ver todas las cajas</button></div>}
-      {!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
+      <h3>{showHistory?(isAdmin?'Historial de cierres':'Turnos cerrados recientes'):'Turnos abiertos recientes de la empresa'}</h3>
+      {showHistory&&isAdmin&&<div className="cash-closure-filters">
+        <label>Desde<input aria-label="Desde" type="date" value={closureFilters.from} onChange={e=>changeClosureFilter('from',e.target.value)}/></label>
+        <label>Hasta<input aria-label="Hasta" type="date" value={closureFilters.to} onChange={e=>changeClosureFilter('to',e.target.value)}/></label>
+        <label>Bodega<select aria-label="Bodega" value={closureFilters.warehouse_id} onChange={e=>changeClosureFilter('warehouse_id',e.target.value)}><option value="">Todas las bodegas</option>{(closureData.filters?.warehouses||[]).map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+        <label>Cajero<select aria-label="Cajero" value={closureFilters.cashier_id} onChange={e=>changeClosureFilter('cashier_id',e.target.value)}><option value="">Todos los cajeros</option>{(closureData.filters?.cashiers||[]).map(u=><option key={u.id} value={u.id}>{u.label}</option>)}</select></label>
+        <button type="button" className="ghost" onClick={clearClosureFilters}>Limpiar filtros</button>
+      </div>}
+      {showHistory&&isAdmin&&<p className="helper">Fecha de cierre · hora de Chile.</p>}
+      {showHistory&&isAdmin&&closureError&&<p role="alert" className="warning-box">No se pudieron consultar los cierres: {closureError}</p>}
+      {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>{setHistoryDrawer(null);setClosureCursor('');}}>Ver todas las cajas</button></div>}
+      {showHistory&&isAdmin&&closureLoading?<p role="status" className="helper">Cargando cierres…</p>:!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:showHistory&&isAdmin?<div className="drawer-table-wrap cash-closures-table-wrap">
+        <table className="drawer-table cash-closures-table" aria-label="Cierres de caja">
+          <thead><tr><th scope="col">Caja / turno</th><th scope="col">Fecha de cierre</th><th scope="col">Bodega</th><th scope="col">Cajero</th><th scope="col" className="cash-closure-amount">Esperado</th><th scope="col" className="cash-closure-amount">Contado</th><th scope="col">Resultado</th><th scope="col">Acción</th></tr></thead>
+          <tbody>{closedRows.map(s=>{
+            const reconciled=hasReconciliation(s),difference=reconciled?Number(s.closing_difference_clp):null;
+            return <tr key={s.id}>
+              <td className="drawer-name-cell"><strong>#{s.id} · {s.drawer_name}</strong></td>
+              <td data-label="Cierre">{s.closed_at?new Date(String(s.closed_at).replace(' ','T')+'Z').toLocaleString('es-CL',{timeZone:'America/Santiago'}):'—'}</td>
+              <td data-label="Bodega">{s.warehouse_name}</td>
+              <td data-label="Cajero">{s.cashier_email}</td>
+              <td data-label="Esperado" className="cash-closure-amount">{reconciled?clp(s.closing_expected_clp):'—'}</td>
+              <td data-label="Contado" className="cash-closure-amount">{s.closing_counted_clp!=null?clp(s.closing_counted_clp):'—'}</td>
+              <td data-label="Resultado"><span className={'cash-closure-result '+(difference===null?'unavailable':difference===0?'balanced':difference<0?'shortage':'surplus')}>{difference===null?'Sin cuadratura':cashDifferenceLabel(difference)}</span></td>
+              <td className="drawer-table-actions"><button type="button" className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button></td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>:<div className="cash-history">
         {(showHistory?closedRows:activeRows).map(s=><div className="cash-history-row" key={s.id}>
-          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
+          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{showHistory&&s.closed_at&&<small>Cierre: {new Date(String(s.closed_at).replace(' ','T')+'Z').toLocaleString('es-CL',{timeZone:'America/Santiago'})}</small>}{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
           <div className="inline-actions"><button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>{s.status==='open'&&<button type="button" className="ghost mini" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(s.id,'close')}>Cuadrar y cerrar</button>}</div>
         </div>)}
       </div>}
+      {showHistory&&isAdmin&&(closureCursor||closureData.next_cursor)&&<div className="inline-actions"><button type="button" className="ghost mini" disabled={!closureCursor||closureLoading} onClick={()=>setClosureCursor('')}>Primera página</button><button type="button" className="ghost mini" disabled={!closureData.next_cursor||closureLoading} onClick={()=>setClosureCursor(closureData.next_cursor)}>Siguiente página</button></div>}
     </section>}
 
 

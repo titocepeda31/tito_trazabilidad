@@ -221,6 +221,29 @@ function titoCashPublicSession(array $session,array $user): array {
     if(($session['status']??'')==='closed')array_push($fields,'closing_counted_clp','closing_reason');
     return array_intersect_key($session,array_flip($fields));
 }
+/** SQL116: rectificaciones posteriores al cierre, sin alterar el arqueo original. */
+function titoCashRectificationReady(PDO $db): bool {
+    $st=$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cash_closure_rectifications' AND COLUMN_NAME IN ('id','business_id','cash_session_id','request_id','previous_rectification_id','previous_counted_clp','new_counted_clp','expected_clp','reason','created_by','actor_email','created_at')");
+    $ready=(int)$st->fetchColumn()===12;$st->closeCursor();return $ready;
+}
+function titoCashRectificationAdmin(array $user): bool {
+    return ($user['role']??'')==='admin'&&empty($user['custom_role']);
+}
+function titoCashRectificationHistory(PDO $db,int $biz,int $sid): array {
+    $st=$db->prepare("SELECT id,previous_rectification_id,previous_counted_clp,new_counted_clp,expected_clp,reason,created_by,actor_email,created_at FROM cash_closure_rectifications WHERE business_id=? AND cash_session_id=? ORDER BY id DESC LIMIT 100");
+    $st->execute([$biz,$sid]);$rows=$st->fetchAll();$st->closeCursor();return $rows;
+}
+function titoCashRectificationView(array $session,array $rows): array {
+    if(($session['status']??'')!=='closed')return $session;
+    $session['rectification_id']=(int)($rows[0]['id']??0);
+    if($rows){
+        $session['original_closing_counted_clp']=$session['closing_counted_clp'];
+        $session['original_closing_difference_clp']=$session['closing_difference_clp'];
+        $session['closing_counted_clp']=(int)$rows[0]['new_counted_clp'];
+        $session['closing_difference_clp']=$session['closing_counted_clp']-(int)$session['closing_expected_clp'];
+    }
+    return $session;
+}
 /** SQL 108: la ausencia de tabla no impide rendir o abrir turnos existentes. */
 function titoCashDiscrepancyReady(PDO $db): bool {
     $st=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cash_fund_discrepancies'");
@@ -257,16 +280,51 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
     });
     $group->get('/cash/history',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];
+        $db=db();$rectify=titoCashRectificationAdmin($u)&&titoCashRectificationReady($db);
+        $q=$request->getQueryParams();$closed=($q['closed']??null)==='1';
+        if($closed&&!titoCashRectificationAdmin($u))fail('Solo administración puede consultar cierres históricos.',403);
+        $amounts=$rectify?"COALESCE(r.new_counted_clp,cs.closing_counted_clp) AS closing_counted_clp, CASE WHEN r.id IS NULL THEN cs.closing_difference_clp ELSE CAST(r.new_counted_clp AS SIGNED)-cs.closing_expected_clp END AS closing_difference_clp, COALESCE(r.id,0) AS rectification_id":"cs.closing_counted_clp,cs.closing_difference_clp";
+        $join=$rectify?" LEFT JOIN cash_closure_rectifications r ON cs.status='closed' AND r.business_id=cs.business_id AND r.cash_session_id=cs.id AND r.id=(SELECT MAX(rr.id) FROM cash_closure_rectifications rr WHERE rr.business_id=cs.business_id AND rr.cash_session_id=cs.id)":"";
         $sql="SELECT cs.id,cs.drawer_id,cs.warehouse_id,cs.opened_at,cs.closed_at,cs.status,cs.opening_clp,
-          cs.closing_expected_clp,cs.closing_counted_clp,cs.closing_difference_clp,
+          cs.closing_expected_clp,".$amounts.",
           cd.name AS drawer_name,w.name AS warehouse_name,us.email AS cashier_email
           FROM cash_sessions cs JOIN cash_drawers cd ON cd.id=cs.drawer_id
-          JOIN warehouses w ON w.id=cs.warehouse_id JOIN users us ON us.id=cs.cashier_id
+          JOIN warehouses w ON w.id=cs.warehouse_id JOIN users us ON us.id=cs.cashier_id".$join."
           WHERE cs.business_id=?";
         $args=[$biz];
         if(($u['role']??'')!=='admin'){$sql.=' AND cs.cashier_id=?';$args[]=(int)$u['id'];}
-        $st=db()->prepare($sql.' ORDER BY cs.id DESC LIMIT 100');$st->execute($args);
-        return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$st->fetchAll())]);
+        if(!$closed){
+            $st=$db->prepare($sql.' ORDER BY cs.id DESC LIMIT 100');$st->execute($args);
+            return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$st->fetchAll())]);
+        }
+        // Closed history: filter by the closing date in Chile, independently of opening date.
+        $sql.=" AND cs.status='closed' AND cs.closed_at IS NOT NULL";
+        $tz=new DateTimeZone('America/Santiago');$utc=new DateTimeZone('UTC');$dates=[];
+        foreach(['from','to'] as $key){
+            $value=$q[$key]??'';
+            if($value==='')continue;
+            if(!is_string($value)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$value))fail('Fecha inválida.',422);
+            $d=DateTimeImmutable::createFromFormat('!Y-m-d',$value,$tz);
+            if(!$d||$d->format('Y-m-d')!==$value)fail('Fecha inválida.',422);
+            $dates[$key]=$d;
+        }
+        if(isset($dates['from'],$dates['to'])&&$dates['from']>$dates['to'])fail('El rango de fechas no es válido.',422);
+        if(isset($dates['from'])){$sql.=' AND cs.closed_at>=?';$args[]=$dates['from']->setTimezone($utc)->format('Y-m-d H:i:s');}
+        if(isset($dates['to'])){$sql.=' AND cs.closed_at<?';$args[]=$dates['to']->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');}
+        foreach(['warehouse_id','cashier_id','drawer_id','cursor'] as $key){
+            $value=$q[$key]??'';
+            if($value==='')continue;
+            if(!is_string($value)||!preg_match('/^[1-9][0-9]{0,17}$/D',$value))fail('Filtro inválido.',422);
+            $sql.=$key==='cursor'?' AND cs.id<?':" AND cs.$key=?";$args[]=$value;
+        }
+        $st=$db->prepare($sql.' ORDER BY cs.id DESC LIMIT 51');$st->execute($args);$rows=$st->fetchAll();$st->closeCursor();
+        $hasMore=count($rows)>50;if($hasMore)array_pop($rows);
+        $options=[];
+        foreach(['warehouses'=>['warehouses','warehouse_id','name'],'cashiers'=>['users','cashier_id','email']] as $key=>[$table,$column,$label]){
+            $st=$db->prepare("SELECT DISTINCT t.id,t.$label AS label FROM cash_sessions cs JOIN $table t ON t.id=cs.$column AND t.business_id=cs.business_id WHERE cs.business_id=? AND cs.status='closed' ORDER BY label,t.id");
+            $st->execute([$biz]);$options[$key]=$st->fetchAll();$st->closeCursor();
+        }
+        return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$rows),'next_cursor'=>$hasMore?(string)$rows[count($rows)-1]['id']:null,'filters'=>$options]);
     });
     $group->get('/cash/sessions/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$sid=(int)$args['id'];$db=db();
@@ -274,10 +332,19 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
         if(($u['role']??'')!=='admin'&&(int)$session['cashier_id']!==(int)$u['id'])fail('No puedes consultar la caja de otro cajero.',403);
         if(!titoCashCanViewReconciliation($session,$u))
             return respond($response,['session'=>titoCashPublicSession($session,$u),'movements'=>[]]);
-        $st=$db->prepare("SELECT id,movement_type,amount_delta_clp,source_sale_id,source_credit_payment_id,source_customer_return_id,source_credit_refund_id,source_quote_advance_id,actor_id,reason,reference,created_at
-          FROM cash_movements WHERE business_id=? AND cash_session_id=? ORDER BY id DESC LIMIT 200");
+        $st=$db->prepare("SELECT m.id,m.movement_type,m.amount_delta_clp,m.source_sale_id,m.source_credit_payment_id,m.source_customer_return_id,m.source_credit_refund_id,m.source_quote_advance_id,m.actor_id,m.reason,m.reference,m.created_at,u.email AS actor_email,a.sale_id AS credit_sale_id
+          FROM cash_movements m LEFT JOIN users u ON u.id=m.actor_id AND u.business_id=m.business_id
+          LEFT JOIN credit_payments p ON p.id=m.source_credit_payment_id AND p.business_id=m.business_id
+          LEFT JOIN credit_accounts a ON a.id=p.account_id AND a.business_id=p.business_id
+          WHERE m.business_id=? AND m.cash_session_id=? ORDER BY m.id DESC LIMIT 200");
         $st->execute([$biz,$sid]);$entries=$st->fetchAll();$st->closeCursor();
-        return respond($response,['session'=>$session,'movements'=>$entries]);
+        $data=['session'=>$session,'movements'=>$entries];
+        if(titoCashRectificationAdmin($u)){
+            $data['rectification_ready']=titoCashRectificationReady($db);
+            $data['rectifications']=$data['rectification_ready']?titoCashRectificationHistory($db,$biz,$sid):[];
+            $data['session']=titoCashRectificationView($session,$data['rectifications']);
+        }
+        return respond($response,$data);
     });
     $group->get('/cash/drawers',static function(Request $request,Response $response): Response {
         $admin=adminOnly($request);$db=db();$integrated=titoTerminalDrawerReady($db)&&titoTerminalRegistryReady($db);
@@ -588,6 +655,45 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
               $result['difference_clp']=$difference;
           }
           return respond($response,$result);
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    });
+    $group->post('/cash/sessions/{id:[0-9]+}/rectify',static function(Request $request,Response $response,array $args): Response {
+        $u=adminOnly($request);
+        if(!titoCashRectificationAdmin($u))fail('Solo administradores pueden rectificar cierres.',403);
+        $biz=(int)$u['business_id'];$uid=(int)$u['id'];$sid=(int)$args['id'];$db=db();
+        if(!titoCashRectificationReady($db))fail('Rectificaciones no disponibles. Falta aplicar SQL116.',503);
+        $b=requestBody($request);
+        if(array_diff(array_keys($b),['request_id','expected_rectification_id','counted_clp','reason','confirmed_recount']))fail('Campos de rectificación no permitidos.',422);
+        $rid=titoCashUuid($b['request_id']??null);$count=titoCashInt($b['counted_clp']??null,'Efectivo recontado');
+        $revision=$b['expected_rectification_id']??null;
+        if(!is_int($revision)||$revision<0)fail('Revisión de cierre inválida.',422);
+        $reason=titoCashFundReason($b);
+        if(($b['confirmed_recount']??false)!==true)fail('Confirma el recuento físico del efectivo del cierre.',422);
+        try{
+            $db->beginTransaction();
+            // Serializa identificadores por empresa y rectificaciones de la caja; no modifica el turno ni su efectivo.
+            $st=$db->prepare('SELECT id FROM businesses WHERE id=? FOR UPDATE');$st->execute([$biz]);$st->fetchColumn();$st->closeCursor();
+            $st=$db->prepare('SELECT id,status,closed_at,closing_counted_clp,closing_expected_clp,closing_difference_clp FROM cash_sessions WHERE id=? AND business_id=? FOR UPDATE');
+            $st->execute([$sid,$biz]);$session=$st->fetch();$st->closeCursor();
+            if(!$session)fail('Sesión de caja no encontrada.',404);
+            if($session['status']!=='closed'||!$session['closed_at']||$session['closing_counted_clp']===null||$session['closing_expected_clp']===null||$session['closing_difference_clp']===null)fail('Solo se rectifica un cierre definitivo con arqueo registrado.',409);
+            $expected=(int)$session['closing_expected_clp'];
+            if((int)$session['closing_counted_clp']-$expected!==(int)$session['closing_difference_clp'])fail('Cierre original inconsistente. Requiere revisión técnica.',409);
+            $st=$db->prepare('SELECT id,cash_session_id,previous_rectification_id,new_counted_clp,expected_clp,reason,created_by FROM cash_closure_rectifications WHERE business_id=? AND request_id=?');
+            $st->execute([$biz,$rid]);$prior=$st->fetch();$st->closeCursor();
+            if($prior){
+                if((int)$prior['cash_session_id']!==$sid||(int)$prior['previous_rectification_id']!==$revision||(int)$prior['new_counted_clp']!==$count||$prior['reason']!==$reason||(int)$prior['created_by']!==$uid)fail('Identificador de operación usado con otros datos.',409);
+                $db->commit();return respond($response,['ok'=>true,'rectification_id'=>(int)$prior['id'],'already_recorded'=>true]);
+            }
+            $st=$db->prepare('SELECT id,new_counted_clp FROM cash_closure_rectifications WHERE business_id=? AND cash_session_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');
+            $st->execute([$biz,$sid]);$latest=$st->fetch();$st->closeCursor();
+            if((int)($latest['id']??0)!==$revision)fail('El cierre fue rectificado mientras lo revisabas. Actualiza el detalle.',409);
+            $previous=$latest?(int)$latest['new_counted_clp']:(int)$session['closing_counted_clp'];
+            if($previous===$count)fail('El nuevo conteo coincide con el vigente.',422);
+            $st=$db->prepare('INSERT INTO cash_closure_rectifications(business_id,cash_session_id,request_id,previous_rectification_id,previous_counted_clp,new_counted_clp,expected_clp,reason,created_by,actor_email,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+            $st->execute([$biz,$sid,$rid,$revision,$previous,$count,$expected,$reason,$uid,(string)$u['email']]);
+            $id=(int)$db->lastInsertId();$db->commit();
+            return respond($response,['ok'=>true,'rectification_id'=>$id,'counted_clp'=>$count,'difference_clp'=>$count-$expected],201);
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     });
     $group->post('/cash/policy',static function(Request $request,Response $response): Response {

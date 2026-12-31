@@ -5,6 +5,7 @@ import ServiceCasesPanel from '../src/ServiceCasesPanel.jsx';
 import DtePanel from '../src/DtePanel.jsx';
 import DteReturnCredit from '../src/DteReturnCredit.jsx';
 import ReturnsPanel from '../src/ReturnsPanel.jsx';
+import CashierHome from '../src/CashierHome.jsx';
 import CashSessionsPanel from '../src/CashSessionsPanel.jsx';
 import ReceiptsPanel from '../src/receipts.jsx';
 import ClientsPanel from '../src/ClientsPanel.jsx';
@@ -22,6 +23,8 @@ const account={id:1,sale_id:41,client_id:1,client_name:client.name,status:'activ
 const warehouse={id:1,name:'Local QA',code:'local',is_active:1,is_sales_location:1};
 const drawer={id:1,warehouse_id:1,warehouse_name:'Local QA',name:'Caja de pruebas',code:'CAJA-QA',is_active:1,assigned_cashier_id:2,assigned_email:'vendedor@example.invalid',cashier_id:2,cashier_email:'vendedor@example.invalid',default_opening_clp:50000,opening_fund_set_by:1,opening_fund_set_at:today+' 09:00:00'};
 const session={id:1,status:'open',warehouse_id:1,warehouse_name:'Local QA',drawer_id:1,drawer_name:drawer.name,drawer_code:drawer.code,cashier_id:2,cashier_email:drawer.cashier_email,opened_at:today+' 09:00:00',opening_float_clp:50000};
+const closedCash={...session,id:3,status:'closed',opening_clp:50000,closed_at:today+' 18:00:00',closing_counted_clp:95000,closing_expected_clp:100000,closing_difference_clp:-5000,current_expected_clp:100000,rectification_id:0};
+const closedCashPublic={id:3,status:'closed',warehouse_id:1,warehouse_name:'Local QA',drawer_id:1,drawer_name:drawer.name,drawer_code:drawer.code,cashier_id:2,cashier_email:drawer.cashier_email,opening_clp:50000,opened_at:session.opened_at,closed_at:closedCash.closed_at,closing_counted_clp:95000};
 const serviceCase={id:21,sale_id:41,product_name:product.name,serial_number:'SERIE-QA-001',client_name:client.name,status:'ready',custody:'customer',problem:'Equipo recibido para revisión técnica. Datos ficticios.',revision:1};
 const calls=[],unexpected=[],notices=[];
 const users=[{id:1,email:'admin@example.invalid',role:'admin',is_active:1},{id:2,email:'vendedor@example.invalid',role:'cashier',is_active:1}];
@@ -41,11 +44,14 @@ async function request(path,options){
  if(path==='/returns/requests')return {ready:true,requests:[]};
  if(path==='/credit/adjustments')return {adjustments:[]};
  if(path==='/sales/41/returns')return {sale_id:41,sale_status:'completed',sale_created_at:today+' 12:00:00',client_name:client.name,items:[item],returns:[],payment_method:'efectivo',total_clp:380000};
+ if(path==='/reports/cashier-home')return {today,cash_state:'open',drawer_name:'Caja QA',sales_today:12,pending_returns:2};
  if(path==='/cash/current')return {ready:true,session,drawers:[drawer],fixed_fund_ready:true};
- if(path==='/cash/history')return {sessions:[session]};
+ if(path.startsWith('/cash/history?')){const p=new URLSearchParams(path.split('?')[1]);return {sessions:p.get('warehouse_id')==='2'?[]:[closedCash],filters:{warehouses:[{id:1,label:'Bodega QA'},{id:2,label:'Otra bodega'}],cashiers:[{id:2,label:'cajero@qa.test'}]},next_cursor:null};}
+ if(path==='/cash/history')return {sessions:[scenario==='cashRectify'?closedCash:scenario==='cashRectifyCashier'?closedCashPublic:session]};
  if(path==='/cash/drawers')return {drawers:[drawer],terminal_drawer_ready:false,fixed_fund_ready:true,fund_history_ready:true};
  if(path==='/cash/fund-discrepancies')return {ready:true,requests:[]};
  if(path==='/cash/sessions/1')return {session,movements:[]};
+ if(path==='/cash/sessions/3')return scenario==='cashRectify'?{session:closedCash,movements:[],rectifications:[],rectification_ready:true}:{session:closedCashPublic,movements:[]};
  if(path==='/warehouses/locations')return {locations:[warehouse]};
  if(path==='/sales/commercial-settings')return {enabled:false,settings:{default_unit:'CLP'}};
  if(path==='/account/sales-location')return {warehouse_id:1,locations:[warehouse]};
@@ -78,8 +84,8 @@ async function request(path,options){
 }
 const notify=(message)=>notices.push(message);
 const common={request,notify,onChange:()=>{},products:[product]};
-function Workspace(){const [section,setSection]=useState(scenario==='drawers'?'drawers':'turns');
- const view=scenario==='service'?<ServiceCasesPanel {...common}/>:scenario==='dte'?<DtePanel {...common}/>:scenario==='returns'?<ReturnsPanel {...common} isAdmin actorId={1} sales={[sale]} initialSaleId={41}/>:scenario==='creditNote'?<DteReturnCredit request={request} target={{kind:'customer_return',id:1,saleId:41}} onClose={()=>{}}/>:['cash','drawers'].includes(scenario)?<CashSessionsPanel {...common} isAdmin userId={1} terminalWarehouseId={1} section={section} onSectionChange={setSection}/>:scenario==='receipts'?<ReceiptsPanel {...common}/>:scenario==='inventory'?<Inventory {...common} canManage/>:scenario==='sales'?<SalesPanel {...common} sales={[sale]} canVoid onRefresh={()=>{}}/>:scenario==='pos'?<SellPanel {...common} refresh={()=>{}} isAdmin canDiscount canRegisterCredit canIssueSaleDocs active terminalStatus={{warehouse_id:1}} cashStatus={{session}} onCashChanged={()=>{}}/>:scenario==='clients'?<ClientsPanel {...common}/>:scenario==='cheques'?<CreditChequesPanel {...common}/>:scenario==='transfers'?<CreditBankTransfersPanel {...common}/>:scenario==='roles'?<RolesPanel {...common}/>:<UsersPanel {...common} ownId={1}/>;
+function Workspace(){const [section,setSection]=useState(scenario==='drawers'?'drawers':['cashRectify','cashRectifyCashier'].includes(scenario)?'history':'turns');
+ const view=scenario==='cashierHome'?<CashierHome request={request} onCash={()=>{}} onNewSale={()=>{}} onReturns={()=>{}}/>:scenario==='service'?<ServiceCasesPanel {...common}/>:scenario==='dte'?<DtePanel {...common}/>:scenario==='returns'?<ReturnsPanel {...common} isAdmin actorId={1} sales={[sale]} initialSaleId={41}/>:scenario==='creditNote'?<DteReturnCredit request={request} target={{kind:'customer_return',id:1,saleId:41}} onClose={()=>{}}/>:['cash','drawers','cashRectify','cashRectifyCashier'].includes(scenario)?<CashSessionsPanel {...common} isAdmin={scenario!=='cashRectifyCashier'} userId={scenario==='cashRectifyCashier'?2:1} terminalWarehouseId={1} section={section} onSectionChange={setSection}/>:scenario==='receipts'?<ReceiptsPanel {...common}/>:scenario==='inventory'?<Inventory {...common} canManage/>:scenario==='sales'?<SalesPanel {...common} sales={[sale]} canVoid onRefresh={()=>{}}/>:scenario==='pos'?<SellPanel {...common} refresh={()=>{}} isAdmin canDiscount canRegisterCredit canIssueSaleDocs active terminalStatus={{warehouse_id:1}} cashStatus={{session}} onCashChanged={()=>{}}/>:scenario==='clients'?<ClientsPanel {...common}/>:scenario==='cheques'?<CreditChequesPanel {...common}/>:scenario==='transfers'?<CreditBankTransfersPanel {...common}/>:scenario==='roles'?<RolesPanel {...common}/>:<UsersPanel {...common} ownId={1}/>;
  return <DesktopShell>{view}</DesktopShell>;
 }
 window.qaState=()=>({calls,unexpected,notices});

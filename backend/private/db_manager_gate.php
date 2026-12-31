@@ -5,9 +5,12 @@ function dbManagerStateDirectory():string { return __DIR__.'/../runtime/db-manag
 function dbManagerIsOperationsPath(string $path):bool {
     $decoded=rawurldecode($path);
     if(str_contains($decoded,'\\')||preg_match('~(?:^|/)\.\.?(?:/|$)|[\x00-\x20\x7f]~',$decoded))return false;
-    return $path==='/tito-trazabilidad-api/admin/db-manager/status'
-        || $path==='/tito-trazabilidad-api/ops/db'
+    return $path==='/tito-trazabilidad-api/ops/db'
         || str_starts_with($path,'/tito-trazabilidad-api/ops/db/');
+}
+/** Setup is same-origin only, never covered by the POS cross-origin policy. */
+function dbManagerIsSetupPath(string $path):bool {
+    return dbManagerIsOperationsPath($path)&&($path==='/tito-trazabilidad-api/ops/db/setup'||str_starts_with($path,'/tito-trazabilidad-api/ops/db/setup/'));
 }
 /** Shared gate acquired before the first business connection, including CLI/background writers. */
 function dbManagerGuardConnection():void {

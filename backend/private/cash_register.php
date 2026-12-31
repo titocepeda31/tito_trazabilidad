@@ -281,6 +281,8 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
     $group->get('/cash/history',static function(Request $request,Response $response): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];
         $db=db();$rectify=titoCashRectificationAdmin($u)&&titoCashRectificationReady($db);
+        $q=$request->getQueryParams();$closed=($q['closed']??null)==='1';
+        if($closed&&!titoCashRectificationAdmin($u))fail('Solo administración puede consultar cierres históricos.',403);
         $amounts=$rectify?"COALESCE(r.new_counted_clp,cs.closing_counted_clp) AS closing_counted_clp, CASE WHEN r.id IS NULL THEN cs.closing_difference_clp ELSE CAST(r.new_counted_clp AS SIGNED)-cs.closing_expected_clp END AS closing_difference_clp, COALESCE(r.id,0) AS rectification_id":"cs.closing_counted_clp,cs.closing_difference_clp";
         $join=$rectify?" LEFT JOIN cash_closure_rectifications r ON cs.status='closed' AND r.business_id=cs.business_id AND r.cash_session_id=cs.id AND r.id=(SELECT MAX(rr.id) FROM cash_closure_rectifications rr WHERE rr.business_id=cs.business_id AND rr.cash_session_id=cs.id)":"";
         $sql="SELECT cs.id,cs.drawer_id,cs.warehouse_id,cs.opened_at,cs.closed_at,cs.status,cs.opening_clp,
@@ -291,8 +293,38 @@ function registerCashRoutes(RouteCollectorProxy $group): void {
           WHERE cs.business_id=?";
         $args=[$biz];
         if(($u['role']??'')!=='admin'){$sql.=' AND cs.cashier_id=?';$args[]=(int)$u['id'];}
-        $st=db()->prepare($sql.' ORDER BY cs.id DESC LIMIT 100');$st->execute($args);
-        return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$st->fetchAll())]);
+        if(!$closed){
+            $st=$db->prepare($sql.' ORDER BY cs.id DESC LIMIT 100');$st->execute($args);
+            return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$st->fetchAll())]);
+        }
+        // Closed history: filter by the closing date in Chile, independently of opening date.
+        $sql.=" AND cs.status='closed' AND cs.closed_at IS NOT NULL";
+        $tz=new DateTimeZone('America/Santiago');$utc=new DateTimeZone('UTC');$dates=[];
+        foreach(['from','to'] as $key){
+            $value=$q[$key]??'';
+            if($value==='')continue;
+            if(!is_string($value)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$value))fail('Fecha inválida.',422);
+            $d=DateTimeImmutable::createFromFormat('!Y-m-d',$value,$tz);
+            if(!$d||$d->format('Y-m-d')!==$value)fail('Fecha inválida.',422);
+            $dates[$key]=$d;
+        }
+        if(isset($dates['from'],$dates['to'])&&$dates['from']>$dates['to'])fail('El rango de fechas no es válido.',422);
+        if(isset($dates['from'])){$sql.=' AND cs.closed_at>=?';$args[]=$dates['from']->setTimezone($utc)->format('Y-m-d H:i:s');}
+        if(isset($dates['to'])){$sql.=' AND cs.closed_at<?';$args[]=$dates['to']->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');}
+        foreach(['warehouse_id','cashier_id','drawer_id','cursor'] as $key){
+            $value=$q[$key]??'';
+            if($value==='')continue;
+            if(!is_string($value)||!preg_match('/^[1-9][0-9]{0,17}$/D',$value))fail('Filtro inválido.',422);
+            $sql.=$key==='cursor'?' AND cs.id<?':" AND cs.$key=?";$args[]=$value;
+        }
+        $st=$db->prepare($sql.' ORDER BY cs.id DESC LIMIT 51');$st->execute($args);$rows=$st->fetchAll();$st->closeCursor();
+        $hasMore=count($rows)>50;if($hasMore)array_pop($rows);
+        $options=[];
+        foreach(['warehouses'=>['warehouses','warehouse_id','name'],'cashiers'=>['users','cashier_id','email']] as $key=>[$table,$column,$label]){
+            $st=$db->prepare("SELECT DISTINCT t.id,t.$label AS label FROM cash_sessions cs JOIN $table t ON t.id=cs.$column AND t.business_id=cs.business_id WHERE cs.business_id=? AND cs.status='closed' ORDER BY label,t.id");
+            $st->execute([$biz]);$options[$key]=$st->fetchAll();$st->closeCursor();
+        }
+        return respond($response,['sessions'=>array_map(static fn(array $session): array=>titoCashPublicSession($session,$u),$rows),'next_cursor'=>$hasMore?(string)$rows[count($rows)-1]['id']:null,'filters'=>$options]);
     });
     $group->get('/cash/sessions/{id:[0-9]+}',static function(Request $request,Response $response,array $args): Response {
         $u=$request->getAttribute('currentUser');$biz=(int)$u['business_id'];$sid=(int)$args['id'];$db=db();

@@ -55,6 +55,21 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [integratedDrawers,setIntegratedDrawers]=useState(false);
   const [assignedCashier,setAssignedCashier]=useState('');
   const [history,setHistory]=useState([]);
+  const [closureFilters,setClosureFilters]=useState({from:'',to:'',warehouse_id:'',cashier_id:''});
+  const [closureCursor,setClosureCursor]=useState('');
+  const [closureData,setClosureData]=useState({sessions:[],filters:{warehouses:[],cashiers:[]},next_cursor:null});
+  const [closureLoading,setClosureLoading]=useState(false);
+  const [closureError,setClosureError]=useState('');
+  const [closureRevision,setClosureRevision]=useState(0);
+  const closurePath=section==='history'&&isAdmin?'/cash/history?'+new URLSearchParams(Object.entries({...closureFilters,closed:'1',cursor:closureCursor,drawer_id:historyDrawer?.id||''}).filter(([,v])=>String(v)!=='')):null;
+  function changeClosureFilter(key,value){setClosureCursor('');setClosureFilters(prev=>({...prev,[key]:value}));}
+  function clearClosureFilters(){setClosureCursor('');setClosureFilters({from:'',to:'',warehouse_id:'',cashier_id:''});setHistoryDrawer(null);}
+  useEffect(()=>{
+    if(!closurePath)return;
+    let active=true;setClosureLoading(true);setClosureError('');
+    request(closurePath).then(data=>{if(!Array.isArray(data?.sessions)||!data.filters||!Array.isArray(data.filters.warehouses)||!Array.isArray(data.filters.cashiers)||!Object.prototype.hasOwnProperty.call(data,'next_cursor'))throw Error('Actualiza la API para habilitar la búsqueda histórica.');if(active)setClosureData(data);}).catch(e=>{if(active){setClosureData(prev=>({...prev,sessions:[],next_cursor:null}));setClosureError(e.message);}}).finally(()=>{if(active)setClosureLoading(false);});
+    return ()=>{active=false;};
+  },[closurePath,closureRevision,userId]);
   const [detail,setDetail]=useState(null);
   const [detailSection,setDetailSection]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -108,7 +123,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     setRectifyEdit(null);setRectifyError('');
     setFundHistory(null);
     scrollTarget.current=null;
-    if(section!=='history')setHistoryDrawer(null);
+    if(section!=='history'){setHistoryDrawer(null);setClosureCursor('');}
   },[section]);
   useEffect(()=>{
     if(!detail||detailSection!==section||!scrollTarget.current)return;
@@ -119,7 +134,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   },[detail,detailMode,detailSection,section]);
 
   async function refresh(){
-    setLoading(true);
+    setLoading(true);setClosureRevision(v=>v+1);
     try{
       // Administración independiente del turno propio del usuario.
       const jobs=[terminalReady?request('/cash/current'):Promise.resolve(null),request('/cash/history')];
@@ -302,7 +317,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const showTurns=section==='turns',showDrawers=section==='drawers'&&isAdmin,showHistory=section==='history';
   const session=current?.session?.status==='open'?current.session:null;
   const activeRows=history.filter(row=>row.status==='open');
-  const closedRows=history.filter(row=>row.status==='closed'&&(!historyDrawer||Number(row.drawer_id)===Number(historyDrawer.id)));
+  const closedRows=(isAdmin?closureData.sessions:history).filter(row=>row.status==='closed'&&(!historyDrawer||Number(row.drawer_id)===Number(historyDrawer.id)));
   const drawerOptions=drawerFilterOptions(adminDrawers);
   const drawerGroups=filterDrawerGroups(adminDrawers,drawerFilters);
   const filteredCount=drawerGroups.reduce((n,g)=>n+g.drawers.length,0);
@@ -574,7 +589,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <div className="formstack">
           <button type="button" className="ghost" disabled={busy||integratedDrawers||!fixedFundReady||!fundHistoryReady} onClick={()=>configureFund(managed)}>{managed.default_opening_clp==null?'Configurar fondo':'Cambiar fondo'}</button>
           <button type="button" className="ghost" disabled={busy||!fundHistoryReady} onClick={()=>viewFundHistory(managed)}>Historial de fondos</button>
-          <button type="button" className="ghost" disabled={busy} onClick={()=>{setHistoryDrawer({id:managed.id,name:managed.terminal_label||managed.name});setManageDrawerId(null);setDetail(null);onSectionChange?.('history');}}>Historial de rendiciones</button>
+          <button type="button" className="ghost" disabled={busy} onClick={()=>{setClosureCursor('');setClosureFilters({from:'',to:'',warehouse_id:'',cashier_id:''});setHistoryDrawer({id:managed.id,name:managed.terminal_label||managed.name});setManageDrawerId(null);setDetail(null);onSectionChange?.('history');}}>Historial de rendiciones</button>
           {!integratedDrawers&&<>
             <label>Responsable permanente<select aria-label="Cambiar responsable permanente" value={managed.assigned_cashier_id||''} disabled={busy||Number(managed.active_sessions)>0} onChange={e=>assignDrawer(Number(managed.id),Number(e.target.value))}>
               <option value="" disabled>Seleccionar cajero</option>
@@ -619,14 +634,24 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     </section>}
 
     {!showingDetail&&(showHistory||(showTurns&&isAdmin))&&<section className="panel pad">
-      <h3>{showHistory?'Turnos cerrados recientes':'Turnos abiertos recientes de la empresa'}</h3>
-      {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>setHistoryDrawer(null)}>Ver todas las cajas</button></div>}
-      {!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
+      <h3>{showHistory?(isAdmin?'Historial de cierres':'Turnos cerrados recientes'):'Turnos abiertos recientes de la empresa'}</h3>
+      {showHistory&&isAdmin&&<div className="cash-closure-filters">
+        <label>Desde<input aria-label="Desde" type="date" value={closureFilters.from} onChange={e=>changeClosureFilter('from',e.target.value)}/></label>
+        <label>Hasta<input aria-label="Hasta" type="date" value={closureFilters.to} onChange={e=>changeClosureFilter('to',e.target.value)}/></label>
+        <label>Bodega<select aria-label="Bodega" value={closureFilters.warehouse_id} onChange={e=>changeClosureFilter('warehouse_id',e.target.value)}><option value="">Todas las bodegas</option>{(closureData.filters?.warehouses||[]).map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+        <label>Cajero<select aria-label="Cajero" value={closureFilters.cashier_id} onChange={e=>changeClosureFilter('cashier_id',e.target.value)}><option value="">Todos los cajeros</option>{(closureData.filters?.cashiers||[]).map(u=><option key={u.id} value={u.id}>{u.label}</option>)}</select></label>
+        <button type="button" className="ghost" onClick={clearClosureFilters}>Limpiar filtros</button>
+      </div>}
+      {showHistory&&isAdmin&&<p className="helper">Fecha de cierre · hora de Chile.</p>}
+      {showHistory&&isAdmin&&closureError&&<p role="alert" className="warning-box">No se pudieron consultar los cierres: {closureError}</p>}
+      {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>{setHistoryDrawer(null);setClosureCursor('');}}>Ver todas las cajas</button></div>}
+      {showHistory&&isAdmin&&closureLoading?<p role="status" className="helper">Cargando cierres…</p>:!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
         {(showHistory?closedRows:activeRows).map(s=><div className="cash-history-row" key={s.id}>
-          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
+          <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{showHistory&&s.closed_at&&<small>Cierre: {new Date(String(s.closed_at).replace(' ','T')+'Z').toLocaleString('es-CL',{timeZone:'America/Santiago'})}</small>}{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
           <div className="inline-actions"><button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>{s.status==='open'&&<button type="button" className="ghost mini" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(s.id,'close')}>Cuadrar y cerrar</button>}</div>
         </div>)}
       </div>}
+      {showHistory&&isAdmin&&(closureCursor||closureData.next_cursor)&&<div className="inline-actions"><button type="button" className="ghost mini" disabled={!closureCursor||closureLoading} onClick={()=>setClosureCursor('')}>Primera página</button><button type="button" className="ghost mini" disabled={!closureData.next_cursor||closureLoading} onClick={()=>setClosureCursor(closureData.next_cursor)}>Siguiente página</button></div>}
     </section>}
 
 

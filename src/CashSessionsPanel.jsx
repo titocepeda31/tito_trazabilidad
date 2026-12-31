@@ -70,6 +70,8 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
   const [reportEdit,setReportEdit]=useState(null);
   const [resolveEdit,setResolveEdit]=useState(null);
   const [fundEditError,setFundEditError]=useState('');
+  const [rectifyEdit,setRectifyEdit]=useState(null);
+  const [rectifyError,setRectifyError]=useState('');
   const [fundHistoryLoading,setFundHistoryLoading]=useState(false);
   const [fundHistoryError,setFundHistoryError]=useState('');
   const [drawerId,setDrawerId]=useState('');
@@ -103,6 +105,7 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
     setManageDrawerId(null);
     setShowCreateDrawer(false);
     setFundEdit(null);
+    setRectifyEdit(null);setRectifyError('');
     setFundHistory(null);
     scrollTarget.current=null;
     if(section!=='history')setHistoryDrawer(null);
@@ -366,6 +369,24 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         <button className="primary" disabled={busy||Boolean(pendingAction)||!resolveEdit.confirmed||resolveEdit.note.trim().length<5}>Marcar como resuelta</button>
       </form>
     </DrawerDialog>}
+    {rectifyEdit&&isAdmin&&<DrawerDialog title="Rectificar cierre de caja" busy={busy} onDismiss={()=>{setRectifyEdit(null);setRectifyError('');}}>
+      <form className="formstack" onSubmit={e=>{
+        e.preventDefault();if(busy||pendingAction)return;
+        const amount=intClp(rectifyEdit.amount),reason=rectifyEdit.reason.trim();
+        if(!Number.isSafeInteger(amount)||amount>100000000000||amount===rectifyEdit.previous){setRectifyError('Ingresa un conteo distinto del vigente, en pesos enteros.');return;}
+        if(reason.length<5||reason.length>250||!rectifyEdit.confirmed){setRectifyError('Indica el motivo y confirma el recuento físico.');return;}
+        const call={url:'/cash/sessions/'+rectifyEdit.id+'/rectify',body:{request_id:newId(),expected_rectification_id:rectifyEdit.revision,counted_clp:amount,reason,confirmed_recount:true}};
+        setRectifyEdit(null);setRectifyError('');void execute('Rectificación de cierre',call);
+      }}>
+        <p className="helper">Turno #{rectifyEdit.id} · Esperado al cierre: {clp(rectifyEdit.expected)} · Contado vigente: {clp(rectifyEdit.previous)}. Se conserva el cierre original; no se registra un movimiento de dinero.</p>
+        <label>Efectivo recontado (CLP)<input type="number" min="0" max="100000000000" step="1" required value={rectifyEdit.amount} onChange={e=>setRectifyEdit(v=>({...v,amount:e.target.value}))}/></label>
+        {Number.isSafeInteger(intClp(rectifyEdit.amount))&&intClp(rectifyEdit.amount)<=100000000000&&<p role="status">{cashDifferenceLabel(intClp(rectifyEdit.amount)-rectifyEdit.expected)}</p>}
+        <label>Motivo de la rectificación<textarea required minLength={5} maxLength={250} rows={3} value={rectifyEdit.reason} onChange={e=>setRectifyEdit(v=>({...v,reason:e.target.value}))}/></label>
+        <label className="checkline"><input type="checkbox" checked={rectifyEdit.confirmed} onChange={e=>setRectifyEdit(v=>({...v,confirmed:e.target.checked}))}/>Confirmo el recuento físico del cierre, no un ingreso o retiro posterior.</label>
+        {rectifyError&&<p role="alert">{rectifyError}</p>}
+        <button className="primary" disabled={busy||Boolean(pendingAction)||!rectifyEdit.confirmed||rectifyEdit.reason.trim().length<5||!Number.isSafeInteger(intClp(rectifyEdit.amount))||intClp(rectifyEdit.amount)===rectifyEdit.previous||intClp(rectifyEdit.amount)>100000000000}>Registrar rectificación</button>
+      </form>
+    </DrawerDialog>}
     {pendingAction&&<div className="warning-box">
       <strong>Operación pendiente de confirmar: {pendingAction.action}</strong>
       <p>No registres otra operación equivalente. Reintenta únicamente el mismo identificador, después de revisar el historial.</p>
@@ -442,6 +463,18 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
         {isAdmin&&!canViewReconciliation&&<p>Actualiza el detalle para consultar el resultado de la cuadratura.</p>}
         <p>Este turno no se puede cerrar nuevamente.</p>
         {selected.closing_reason&&<p>Observaciones: {selected.closing_reason}</p>}
+      </div>}
+      {!detailIsOpen&&canViewReconciliation&&<div className="drawer-current-fund">
+        <h4>Rectificación del cierre</h4>
+        {detail?.rectification_ready===true?<button type="button" className="ghost" disabled={busy||Boolean(pendingAction)} onClick={()=>{setRectifyError('');setRectifyEdit({id:selected.id,revision:Number(selected.rectification_id||0),previous:Number(selected.closing_counted_clp),expected:Number(selected.closing_expected_clp),amount:'',reason:'',confirmed:false});}}>Rectificar cierre</button>:<p className="helper">Rectificación no disponible hasta instalar SQL116.</p>}
+        {Number(selected.rectification_id)>0&&<>
+          <p><strong>Cierre original:</strong> {clp(selected.original_closing_counted_clp)} · {cashDifferenceLabel(selected.original_closing_difference_clp)}</p>
+          <p><strong>Conteo rectificado:</strong> {clp(selected.closing_counted_clp)} · {cashDifferenceLabel(selected.closing_difference_clp)}</p>
+          <details><summary>Historial de rectificaciones (últimas 100)</summary>{(detail.rectifications||[]).map(row=><div className="cash-breakdown" key={row.id}>
+            <div><strong>{row.actor_email||('Usuario #'+row.created_by)}</strong><p>{row.created_at} UTC · {row.reason}</p><p>{clp(row.previous_counted_clp)} → {clp(row.new_counted_clp)}</p></div>
+            <strong>{cashDifferenceLabel(Number(row.new_counted_clp)-Number(row.expected_clp))}</strong>
+          </div>)}</details>
+        </>}
       </div>}
       {canViewReport&&<details open={detailMode==="movements"} key={detailMode+selected.id}><summary style={{cursor:"pointer",fontWeight:700,padding:"10px 0"}}>Detalle de movimientos y recaudaciones</summary>
       <div className="cash-figures">

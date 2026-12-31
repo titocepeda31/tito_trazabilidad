@@ -191,17 +191,26 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         unset($row);
         return respond($response,['rows'=>$rows,'counts'=>$counts,'more'=>$more,'page'=>$page,'today'=>$today,'soon_until'=>$soon]);
     });
+    // Resumen privado para el responsable conectado; no crea tareas ni envía mensajes.
+    $group->get('/quotes/agenda-alerts',static function(Request $request,Response $response): Response {
+        $a=adminOnly($request);$today=quoteToday();$db=db();
+        $s=$db->prepare("SELECT COALESCE(SUM(due_on=?),0) AS today_count,COALESCE(SUM(due_on<?),0) AS overdue_count FROM quote_followups WHERE business_id=? AND assigned_to=? AND kind='task' AND status='pending' AND due_on<=?");
+        $s->execute([$today,$today,(int)$a['business_id'],(int)$a['id'],$today]);$row=$s->fetch();$s->closeCursor();
+        return respond($response,['today'=>$today,'today_count'=>(int)$row['today_count'],'overdue_count'=>(int)$row['overdue_count']]);
+    });
     // Agenda comercial: solo administradores de la empresa en esta fase.
     $group->get('/quotes/followups',static function(Request $request,Response $response): Response {
         $a=adminOnly($request);$biz=(int)$a['business_id'];$db=db();$p=$request->getQueryParams();
         $qid=isset($p['quote_id'])?filter_var($p['quote_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]):null;
         $page=filter_var($p['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
-        $filter=$p['filter']??($qid===null?'pending':'all');
-        if($qid===false||$page===false||!in_array($filter,['all','pending','today','overdue','done','cancelled','recorded'],true))fail('Filtro inválido.',422);
+        $filter=$p['filter']??($qid===null?'pending':'all');$mine=$p['mine']??'0';
+        if($qid===false||$page===false||!in_array($filter,['all','pending','today','overdue','attention','done','cancelled','recorded'],true)||!in_array($mine,['0','1'],true))fail('Filtro inválido.',422);
         if($qid!==null){$s=$db->prepare('SELECT id FROM quotes WHERE business_id=? AND id=?');$s->execute([$biz,$qid]);$exists=$s->fetchColumn();$s->closeCursor();if(!$exists)fail('Cotización no encontrada.',404);}
         $where=' WHERE f.business_id=?';$params=[$biz];
+        if($mine==='1'){$where.=' AND f.assigned_to=?';$params[]=(int)$a['id'];}
         if($qid!==null){$where.=' AND f.quote_id=?';$params[]=$qid;}
-        if($filter==='overdue'){$where.=" AND f.status='pending' AND f.due_on<?";$params[]=quoteToday();}
+        if($filter==='attention'){$where.=" AND f.kind='task' AND f.status='pending' AND f.due_on<=?";$params[]=quoteToday();}
+        elseif($filter==='overdue'){$where.=" AND f.status='pending' AND f.due_on<?";$params[]=quoteToday();}
         elseif($filter==='today'){$where.=" AND f.status='pending' AND f.due_on=?";$params[]=quoteToday();}
         elseif($filter!=='all'){$where.=' AND f.status=?';$params[]=$filter;}
         $order=$qid===null?" ORDER BY (f.status='pending') DESC,f.due_on ASC,f.id DESC":" ORDER BY f.id DESC";
@@ -211,8 +220,8 @@ function registerQuoteRoutes(RouteCollectorProxy $group): void {
         $s=$db->prepare('SELECT '.$extra.'f.assigned_to,f.id,f.quote_id,f.client_id,f.kind,f.channel,f.note,f.due_on,f.status,f.created_at,f.closed_at,f.close_note,COALESCE(q.customer_name,h.name) AS customer_name,q.status AS quote_status,u.email AS assigned_email,c.email AS created_email,cl.email AS closed_email FROM quote_followups f LEFT JOIN quotes q ON q.id=f.quote_id AND q.business_id=f.business_id JOIN habitual_clients h ON h.id=f.client_id AND h.business_id=f.business_id JOIN users u ON u.id=f.assigned_to AND u.business_id=f.business_id JOIN users c ON c.id=f.created_by AND c.business_id=f.business_id LEFT JOIN users cl ON cl.id=f.closed_by AND cl.business_id=f.business_id'.$where.$order.' LIMIT 26 OFFSET '.$offset);
         $s->execute($params);$rows=$s->fetchAll();$s->closeCursor();
         $s=$db->prepare("SELECT id,email FROM users WHERE business_id=? AND role='admin' AND is_active=1 ORDER BY email,id LIMIT 200");$s->execute([$biz]);$users=$s->fetchAll();$s->closeCursor();
-        $s=$db->prepare("SELECT COALESCE(SUM(due_on=?),0) AS today,COALESCE(SUM(due_on<?),0) AS overdue FROM quote_followups WHERE business_id=? AND status='pending'".($qid!==null?' AND quote_id=?':''));
-        $s->execute($qid!==null?[quoteToday(),quoteToday(),$biz,$qid]:[quoteToday(),quoteToday(),$biz]);$counts=$s->fetch();$s->closeCursor();
+        $s=$db->prepare("SELECT COALESCE(SUM(due_on=?),0) AS today,COALESCE(SUM(due_on<?),0) AS overdue FROM quote_followups WHERE business_id=? AND status='pending'".($qid!==null?' AND quote_id=?':'').($mine==='1'?' AND assigned_to=?':''));
+        $countArgs=[quoteToday(),quoteToday(),$biz];if($qid!==null)$countArgs[]=$qid;if($mine==='1')$countArgs[]=(int)$a['id'];$s->execute($countArgs);$counts=$s->fetch();$s->closeCursor();
         return respond($response,['rows'=>array_slice($rows,0,25),'more'=>count($rows)>25,'page'=>$page,'today'=>quoteToday(),'assignees'=>$users,'actor_id'=>(int)$a['id'],'manual_ready'=>$ready,'counts'=>$counts]);
     });
     $group->post('/quotes/{id:[0-9]+}/followups',static function(Request $request,Response $response,array $args): Response {

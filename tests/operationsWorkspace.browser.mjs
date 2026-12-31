@@ -57,6 +57,14 @@ for(const module of modules)test('auditoría visual: '+module,async()=>{
       await page.getByRole('button',{name:'Ver',exact:true}).waitFor();
       const requests=(await page.evaluate(()=>window.qaState().calls)).map(x=>x.path);
       assert.ok(requests.some(p=>p.includes('from=2026-12-01')&&p.includes('to=2026-12-31')&&p.includes('cashier_id=2')));
+      const closureTable=page.locator('.cash-closures-table');
+      await closureTable.waitFor({state:'visible'});
+      assert.equal(await closureTable.locator('tbody tr').count(),1);
+      assert.deepEqual(await closureTable.locator('thead th').allTextContents(),['Caja / turno','Fecha de cierre','Bodega','Cajero','Esperado','Contado','Resultado','Acción']);
+      assert.equal(await closureTable.locator('td[data-label="Esperado"]').innerText(),'$100.000');
+      assert.equal(await closureTable.locator('td[data-label="Contado"]').innerText(),'$95.000');
+      assert.equal(await closureTable.locator('.cash-closure-result').innerText(),'Faltante: $5.000');
+      assert.equal(await closureTable.locator('tbody tr').evaluate(e=>getComputedStyle(e).display),viewport.width<=760?'block':'table-row');
       await snapshot('filters');
     }else assert.equal(await page.getByLabel('Bodega',{exact:true}).count(),0);
     await page.getByRole('button',{name:'Ver',exact:true}).click();

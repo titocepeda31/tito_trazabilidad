@@ -418,6 +418,45 @@ expect_status 200 "$cashier" "/cash/sessions/$sid/close" '{"counted_clp":11000}'
 test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid AND status='closed' AND closing_expected_clp=11000 AND closing_counted_clp=11000 AND closing_difference_clp=0")" = 1
 echo 'RT002 POS cash sale, commission snapshot, stock and cash closing passed'
 
+# SQL116: admin-only recount of a closed drawer, preserving actual cash ledger and history.
+test "$(sql -e 'SELECT DATABASE()')" = tito_qa
+rectify_path="/cash/sessions/$sid/rectify"
+rectify_body=$(jq -nc --arg rid "$(cat /proc/sys/kernel/random/uuid)" '{request_id:$rid,expected_rectification_id:0,counted_clp:10000,reason:"QA recuento documentado",confirmed_recount:true}')
+expect_status 503 "$token" "$rectify_path" "$rectify_body"
+sql < database/116_cash_closure_rectifications.sql
+sql < database/116_cash_closure_rectifications.sql
+test "$(sql -e "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='tito_qa' AND TABLE_NAME='cash_closure_rectifications'")" = 3
+rectify_before=$(sql -e "SELECT CONCAT(COUNT(*),'/',SUM(amount_delta_clp)) FROM cash_movements WHERE cash_session_id=$sid")
+expect_status 403 "$cashier" "$rectify_path" "$rectify_body"
+expect_status 404 "$other" "$rectify_path" "$rectify_body"
+expect_status 422 "$token" "$rectify_path" "$(jq -c '.confirmed_recount=false' <<< "$rectify_body")"
+expect_status 422 "$token" "$rectify_path" "$(jq -c '.reason="no"' <<< "$rectify_body")"
+expect_status 422 "$token" "$rectify_path" "$(jq -c '.counted_clp=-1' <<< "$rectify_body")"
+expect_status 422 "$token" "$rectify_path" "$(jq -c '.counted_clp=11000' <<< "$rectify_body")"
+expect_status 201 "$token" "$rectify_path" "$rectify_body"
+rectify_id=$(jq -er '.rectification_id' "$qa_tmp/response.json")
+jq -e '.difference_clp==-1000' "$qa_tmp/response.json"
+expect_status 200 "$token" "$rectify_path" "$rectify_body"
+jq -e '.already_recorded==true' "$qa_tmp/response.json"
+expect_status 409 "$token" "$rectify_path" "$(jq -c '.counted_clp=12000' <<< "$rectify_body")"
+rectify_next=$(jq -nc --arg rid "$(cat /proc/sys/kernel/random/uuid)" --argjson revision "$rectify_id" '{request_id:$rid,expected_rectification_id:$revision,counted_clp:11500,reason:"QA segundo recuento",confirmed_recount:true}')
+expect_status 409 "$token" "$rectify_path" "$(jq -c '.expected_rectification_id=0' <<< "$rectify_next")"
+expect_status 201 "$token" "$rectify_path" "$rectify_next"
+rectify_id2=$(jq -er '.rectification_id' "$qa_tmp/response.json")
+jq -e '.difference_clp==500' "$qa_tmp/response.json"
+curl -fsS -H "Authorization: Bearer $token" "$base/cash/sessions/$sid" | jq -e '.rectification_ready==true and (.session.closing_counted_clp|tonumber)==11500 and (.session.closing_difference_clp|tonumber)==500 and (.session.original_closing_counted_clp|tonumber)==11000 and (.rectifications|length)==2'
+curl -fsS -H "Authorization: Bearer $token" "$base/cash/history" | jq -e --argjson sid "$sid" 'any(.sessions[]; (.id|tonumber)==$sid and (.closing_counted_clp|tonumber)==11500 and (.closing_difference_clp|tonumber)==500)'
+curl -fsS -H "Authorization: Bearer $cashier" "$base/cash/sessions/$sid" | jq -e '(.session.closing_counted_clp|tonumber)==11000 and (.session|has("closing_difference_clp")|not) and (has("rectifications")|not)'
+rectify_zero=$(jq -nc --arg rid "$(cat /proc/sys/kernel/random/uuid)" --argjson revision "$rectify_id2" '{request_id:$rid,expected_rectification_id:$revision,counted_clp:11000,reason:"QA recuento final",confirmed_recount:true}')
+expect_status 201 "$token" "$rectify_path" "$rectify_zero"
+jq -e '.difference_clp==0' "$qa_tmp/response.json"
+expect_status 200 "$token" "$rectify_path" "$rectify_body"
+test "$(sql -e "SELECT COUNT(*) FROM cash_closure_rectifications WHERE cash_session_id=$sid AND business_id=1")" = 3
+test "$(sql -e "SELECT COUNT(*) FROM cash_sessions WHERE id=$sid AND status='closed' AND closing_counted_clp=11000 AND closing_expected_clp=11000 AND closing_difference_clp=0")" = 1
+test "$rectify_before" = "$(sql -e "SELECT CONCAT(COUNT(*),'/',SUM(amount_delta_clp)) FROM cash_movements WHERE cash_session_id=$sid")"
+echo 'SQL116: deny cashier/cross-company, audit/retry/stale revision, surplus/shortage, original close and ledger unchanged'
+
+
 # RT011: preview, operational guard and isolated real mixed sale.
 preview='{"total_clp":2000,"payments":[{"method":"efectivo","amount_clp":800},{"method":"debito","amount_clp":1200}]}'
 expect_status 200 "$cashier" /sales/mixed-payment-preview "$preview"
@@ -439,6 +478,7 @@ for i in {1..30}; do if curl -s -o /dev/null "$base/health"; then break; fi; sle
 opening2=$(jq -c '.request_id="80000000-0000-4000-8000-000000000002"' <<< "$opening")
 expect_status 201 "$cashier" /cash/sessions/open "$opening2"
 sid2=$(jq -er '.session_id' "$qa_tmp/response.json")
+expect_status 409 "$token" "/cash/sessions/$sid2/rectify" "$(jq -c --arg rid "$(cat /proc/sys/kernel/random/uuid)" '.request_id=$rid' <<< "$rectify_body")"
 expect_status 422 "$cashier" /sales "$(jq -c 'del(.payments[1].reference)' <<< "$mixed")"
 expect_status 201 "$cashier" /sales "$mixed"
 mixid=$(jq -er '.sale_id' "$qa_tmp/response.json")

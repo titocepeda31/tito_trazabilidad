@@ -482,6 +482,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [scripts/test_qa_summary.py](archivos/scripts/test_qa_summary.py.md) — 1 candidatos
 - [src/AccountPanel.jsx](archivos/src/AccountPanel.jsx.md) — 6 candidatos
 - [src/AdvanceReversals.jsx](archivos/src/AdvanceReversals.jsx.md) — 1 candidatos
+- [src/AgendaAlertsIndicator.jsx](archivos/src/AgendaAlertsIndicator.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/BankCardSettlements.jsx](archivos/src/BankCardSettlements.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/BankMatchSuggestions.jsx](archivos/src/BankMatchSuggestions.jsx.md) — 0 candidatos; sin cobertura detectada
 - [src/BankReconciliation.jsx](archivos/src/BankReconciliation.jsx.md) — 0 candidatos; sin cobertura detectada
@@ -603,6 +604,7 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [src/UserFullNameForm.jsx](archivos/src/UserFullNameForm.jsx.md) — 1 candidatos
 - [src/WarehousesPanel.jsx](archivos/src/WarehousesPanel.jsx.md) — 16 candidatos
 - [src/WarrantiesPanel.jsx](archivos/src/WarrantiesPanel.jsx.md) — 17 candidatos
+- [src/agendaAlerts.js](archivos/src/agendaAlerts.js.md) — 0 candidatos; sin cobertura detectada
 - [src/api.js](archivos/src/api.js.md) — 0 candidatos; sin cobertura detectada
 - [src/approvalDeepLink.js](archivos/src/approvalDeepLink.js.md) — 0 candidatos; sin cobertura detectada
 - [src/bankMatchSuggestions.js](archivos/src/bankMatchSuggestions.js.md) — 0 candidatos; sin cobertura detectada
@@ -877,11 +879,12 @@ Candidatos de regresión, no pruebas ejecutadas ni cobertura demostrada. Verific
 - [POST /public/quote/respond](procesos/quote_mail-post-public-quote-respond-130.md) — 10 candidatos
 - [GET /quotes/followups/quotes](procesos/quote_manual_agenda-get-quotes-followups-quotes-38.md) — 9 candidatos
 - [POST /quotes/followups](procesos/quote_manual_agenda-post-quotes-followups-45.md) — 18 candidatos
-- [GET /quotes](procesos/quotes-get-quotes-268.md) — 9 candidatos
+- [GET /quotes](procesos/quotes-get-quotes-277.md) — 9 candidatos
 - [GET /quotes/agenda](procesos/quotes-get-quotes-agenda-148.md) — 9 candidatos
-- [GET /quotes/clients](procesos/quotes-get-quotes-clients-259.md) — 2 candidatos
-- [GET /quotes/followups](procesos/quotes-get-quotes-followups-195.md) — 18 candidatos
-- [POST /quotes](procesos/quotes-post-quotes-324.md) — 28 candidatos
+- [GET /quotes/agenda-alerts](procesos/quotes-get-quotes-agenda-alerts-195.md) — 2 candidatos
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-268.md) — 2 candidatos
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-202.md) — 18 candidatos
+- [POST /quotes](procesos/quotes-post-quotes-333.md) — 28 candidatos
 - [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — 24 candidatos
 - [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — 10 candidatos
 - [GET /receipts](procesos/receipts-get-receipts-53.md) — 15 candidatos

@@ -23,7 +23,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_advance_movements | R | backend/private/quote_advance_uf.php | 32 |
 | quote_advance_movements | R | backend/private/quotes.php | 98 |
 | quote_advance_movements | R | backend/private/quotes.php | 127 |
-| quote_advance_movements | R | backend/private/quotes.php | 316 |
+| quote_advance_movements | R | backend/private/quotes.php | 325 |
 
 ## Rutas candidatas
 

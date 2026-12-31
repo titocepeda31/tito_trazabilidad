@@ -67,9 +67,9 @@ Origen: migraciones versionadas (declaración o referencia).
 | products | R | backend/private/product_price_drafts.php | 44 |
 | products | R | backend/private/quote_commercial.php | 43 |
 | products | R | backend/private/quotes.php | 74 |
-| products | R | backend/private/quotes.php | 379 |
-| products | R | backend/private/quotes.php | 524 |
-| products | R | backend/private/quotes.php | 724 |
+| products | R | backend/private/quotes.php | 388 |
+| products | R | backend/private/quotes.php | 533 |
+| products | R | backend/private/quotes.php | 733 |
 | products | R | backend/private/receipt_costs.php | 66 |
 | products | R | backend/private/receipt_xml.php | 102 |
 | products | R | backend/private/receipt_xml.php | 179 |
@@ -173,7 +173,7 @@ Origen: migraciones versionadas (declaración o referencia).
 - [POST /dte/tax/products](../procesos/dte_tax-post-dte-tax-products-114.md)
 - [POST /products](../procesos/index-post-products-257.md)
 - [POST /products/import](../procesos/index-post-products-import-250.md)
-- [POST /quotes](../procesos/quotes-post-quotes-324.md)
+- [POST /quotes](../procesos/quotes-post-quotes-333.md)
 - [POST /quotes/commercial-preview](../procesos/quote_commercial-post-quotes-commercial-preview-90.md)
 - [POST /receipts](../procesos/receipts-post-receipts-76.md)
 - [POST /receipts/xml/preview](../procesos/receipt_xml-post-receipts-xml-preview-171.md)

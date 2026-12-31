@@ -7,7 +7,7 @@ Origen: migraciones versionadas (declaración o referencia).
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
 | quote_followups | C | backend/private/quote_manual_agenda.php | 61 |
-| quote_followups | C | backend/private/quotes.php | 237 |
+| quote_followups | C | backend/private/quotes.php | 246 |
 | quote_followups | R | backend/private/dashboard_operations.php | 27 |
 | quote_followups | R | backend/private/habitual_credit.php | 160 |
 | quote_followups | R | backend/private/management_dashboard.php | 113 |
@@ -19,17 +19,19 @@ Origen: migraciones versionadas (declaración o referencia).
 | quote_followups | R | backend/private/quotes.php | 179 |
 | quote_followups | R | backend/private/quotes.php | 180 |
 | quote_followups | R | backend/private/quotes.php | 181 |
-| quote_followups | R | backend/private/quotes.php | 214 |
-| quote_followups | R | backend/private/quotes.php | 232 |
-| quote_followups | R | backend/private/quotes.php | 252 |
+| quote_followups | R | backend/private/quotes.php | 197 |
+| quote_followups | R | backend/private/quotes.php | 223 |
+| quote_followups | R | backend/private/quotes.php | 241 |
+| quote_followups | R | backend/private/quotes.php | 261 |
 | quote_followups | U | backend/private/quote_manual_agenda.php | 81 |
 | quote_followups | U | backend/private/quote_manual_agenda.php | 101 |
-| quote_followups | U | backend/private/quotes.php | 254 |
+| quote_followups | U | backend/private/quotes.php | 263 |
 
 ## Rutas candidatas
 
 - [GET /quotes/agenda](../procesos/quotes-get-quotes-agenda-148.md)
-- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-195.md)
+- [GET /quotes/agenda-alerts](../procesos/quotes-get-quotes-agenda-alerts-195.md)
+- [GET /quotes/followups](../procesos/quotes-get-quotes-followups-202.md)
 - [GET /reports/management-dashboard](../procesos/management_dashboard-get-reports-management-dashboard-99.md)
 - [GET /reports/management-operations](../procesos/management_dashboard-get-reports-management-operations-91.md)
 - [POST /quotes/followups](../procesos/quote_manual_agenda-post-quotes-followups-45.md)

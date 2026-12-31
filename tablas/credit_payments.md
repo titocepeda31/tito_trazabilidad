@@ -11,8 +11,8 @@ Origen: migraciones versionadas (declaración o referencia).
 | credit_payments | C | backend/private/credit_installments.php | 51 |
 | credit_payments | C | backend/private/credit_mixed_initial.php | 22 |
 | credit_payments | C | backend/private/habitual_credit.php | 457 |
-| credit_payments | C | backend/private/quotes.php | 840 |
-| credit_payments | C | backend/private/quotes.php | 846 |
+| credit_payments | C | backend/private/quotes.php | 849 |
+| credit_payments | C | backend/private/quotes.php | 855 |
 | credit_payments | R | backend/private/bank_reconciliation.php | 51 |
 | credit_payments | R | backend/private/bank_transfers.php | 84 |
 | credit_payments | R | backend/private/bank_transfers.php | 90 |

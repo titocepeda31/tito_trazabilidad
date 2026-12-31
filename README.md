@@ -138,10 +138,11 @@ No es esquema vigente ni analizador SQL/PHP completo: omite SQL dinámico, SQL f
 - [GET /quotes/followups/quotes](procesos/quote_manual_agenda-get-quotes-followups-quotes-38.md) — backend/private/quote_manual_agenda.php:38
 - [POST /quotes/followups](procesos/quote_manual_agenda-post-quotes-followups-45.md) — backend/private/quote_manual_agenda.php:45
 - [GET /quotes/agenda](procesos/quotes-get-quotes-agenda-148.md) — backend/private/quotes.php:148
-- [GET /quotes/followups](procesos/quotes-get-quotes-followups-195.md) — backend/private/quotes.php:195
-- [GET /quotes/clients](procesos/quotes-get-quotes-clients-259.md) — backend/private/quotes.php:259
-- [GET /quotes](procesos/quotes-get-quotes-268.md) — backend/private/quotes.php:268
-- [POST /quotes](procesos/quotes-post-quotes-324.md) — backend/private/quotes.php:324
+- [GET /quotes/agenda-alerts](procesos/quotes-get-quotes-agenda-alerts-195.md) — backend/private/quotes.php:195
+- [GET /quotes/followups](procesos/quotes-get-quotes-followups-202.md) — backend/private/quotes.php:202
+- [GET /quotes/clients](procesos/quotes-get-quotes-clients-268.md) — backend/private/quotes.php:268
+- [GET /quotes](procesos/quotes-get-quotes-277.md) — backend/private/quotes.php:277
+- [POST /quotes](procesos/quotes-post-quotes-333.md) — backend/private/quotes.php:333
 - [POST /receipts/xml/supplier](procesos/receipt_xml-post-receipts-xml-supplier-149.md) — backend/private/receipt_xml.php:149
 - [POST /receipts/xml/preview](procesos/receipt_xml-post-receipts-xml-preview-171.md) — backend/private/receipt_xml.php:171
 - [GET /receipts/suppliers](procesos/receipts-get-receipts-suppliers-35.md) — backend/private/receipts.php:35

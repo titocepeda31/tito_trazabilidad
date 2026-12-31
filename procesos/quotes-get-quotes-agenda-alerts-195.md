@@ -1,4 +1,4 @@
-# GET /quotes/followups
+# GET /quotes/agenda-alerts
 
 backend/private/quotes.php:195
 
@@ -8,9 +8,7 @@ Candidatos estáticos, no efectos de ejecución confirmados. R=lectura, C=inserc
 
 | Tabla | CRUD | Archivo | Línea |
 |---|---|---|---|
-| quote_followups | R | backend/private/quotes.php | 214 |
-| quotes | R | backend/private/quotes.php | 201 |
-| users | R | backend/private/quotes.php | 213 |
+| quote_followups | R | backend/private/quotes.php | 197 |
 
 ## Funciones llamadas (aproximación transitiva)
 

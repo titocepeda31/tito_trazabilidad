@@ -74,3 +74,8 @@
 /* Recuento administrativo: conservar el checkbox compacto dentro del formulario. */
 .cash-drawer-dialog .cash-rectify-confirm{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
 .cash-drawer-dialog .cash-rectify-confirm input[type=checkbox]{width:20px;height:20px;min-width:20px;max-width:20px;min-height:20px;flex:0 0 20px;padding:0;margin:0;accent-color:#078d6c}
+
+/* Cierres administrativos: filtros compactos y adaptables. */
+.cash-closure-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;align-items:end;margin:12px 0;}
+.cash-closure-filters label{display:grid;gap:4px;min-width:0;}
+.cash-closure-filters input,.cash-closure-filters select{width:100%;min-width:0;box-sizing:border-box;}

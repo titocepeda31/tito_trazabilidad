@@ -30,6 +30,23 @@ Revisión actualizada desde main4f56224. Conserva el generador local de contrase
 4. Programar cada minuto en cPanel la ejecución de `/opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php`, con salida a un log privado en runtime (solo conteos/errores genéricos). Programar cron es necesario: el PR no lo instala en el hosting ni afirma que ya exista.
 5. Validar envío a una cuenta de prueba autorizada, abrir enlace, cambiar, reintentar/repetir/expirar y comprobar cierre de sesiones. No usar correos ni cuentas reales en QA automatizada. Un correo registrado incorrectamente requiere corrección administrativa; no se envía a direcciones alternativas introducidas en recuperación.
 
+## Operación del Cron de recuperación de contraseña (cPanel)
+
+**Registro del 30-12-2026:** el responsable confirma haber actualizado el backend y creado este Cron permanente, antes inexistente. SQL113 fue autorizada y su tabla se verificó por DB Manager (12 columnas, dos claves foráneas y restricciones/índices previstos). El estado final del ledger y la restauración del respaldo no se han certificado. La ejecución real del Cron y la entrega SMTP continúan pendientes de prueba.
+
+Frecuencia: cada minuto (`* * * * *`). En cPanel, configurar la frecuencia por separado y colocar solo el comando en el campo Command:
+
+```bash
+/opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php >> /home/maderas7/tito-trazabilidad-privado/api/runtime/password-reset-worker.log 2>&1
+```
+
+- Cuando un usuario solicita recuperar el acceso, la API añade una solicitud a `password_reset_tokens`; el Cron ejecuta el worker CLI privado, que procesa hasta 20 solicitudes vigentes por ejecución y envía los enlaces por el SMTP autorizado de cada empresa. No cambia contraseñas por sí mismo: el usuario debe completar el formulario de recuperación.
+- Si no hay solicitudes, no envía correos. El bloqueo `password-reset-worker.lock` evita ejecuciones simultáneas en el mismo host. El worker limpia tokens cifrados vencidos y elimina solicitudes expiradas hace más de siete días, exclusivamente en la tabla de recuperación.
+- Es independiente del Cron del DB Manager, que gestiona migraciones. Mantener una sola tarea por worker; no añadir otra en cada despliegue.
+- Registro privado: `api/runtime/password-reset-worker.log`. La salida normal contiene contadores JSON `processed` y `sent`; ambos en cero no bastan para demostrar conectividad o entrega. `password_recovery worker_unavailable` indica fallo genérico. Revisar permisos y rotación/crecimiento del log, sin registrar tokens, direcciones ni enlaces.
+- Si se elimina o detiene el Cron, las solicitudes pueden quedar sin envío y vencer después de 15 minutos; no se afectan ventas, inventario ni sesiones existentes por detenerlo.
+- Dependencias: SQL107 y SQL113, SMTP configurado, probado y habilitado por empresa, backend y URL pública autorizada. Validar con una cuenta de prueba: solicitud, entrega, enlace, cambio de contraseña, rechazo de reutilización y cierre de sesiones. No certificar producción solo por haber creado la tarea.
+
 ## Pruebas y límites
 
 - Generador/UTF8: tests/passwordSetup.test.js. Política existente conservada; esta entrega no evalúa ni cambia la política general de contraseñas/MFA.

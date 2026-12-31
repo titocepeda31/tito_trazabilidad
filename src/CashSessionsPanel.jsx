@@ -645,7 +645,24 @@ export default function CashSessionsPanel({request,notify,isAdmin,userId,initial
       {showHistory&&isAdmin&&<p className="helper">Fecha de cierre · hora de Chile.</p>}
       {showHistory&&isAdmin&&closureError&&<p role="alert" className="warning-box">No se pudieron consultar los cierres: {closureError}</p>}
       {showHistory&&historyDrawer&&<div className="drawer-list-head"><p>Filtrado por caja: <strong>{historyDrawer.name}</strong></p><button type="button" className="ghost mini" onClick={()=>{setHistoryDrawer(null);setClosureCursor('');}}>Ver todas las cajas</button></div>}
-      {showHistory&&isAdmin&&closureLoading?<p role="status" className="helper">Cargando cierres…</p>:!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:<div className="cash-history">
+      {showHistory&&isAdmin&&closureLoading?<p role="status" className="helper">Cargando cierres…</p>:!(showHistory?closedRows:activeRows).length?<p className="helper">{loading?'Cargando…':'No hay turnos en este listado.'}</p>:showHistory&&isAdmin?<div className="drawer-table-wrap cash-closures-table-wrap">
+        <table className="drawer-table cash-closures-table" aria-label="Cierres de caja">
+          <thead><tr><th scope="col">Caja / turno</th><th scope="col">Fecha de cierre</th><th scope="col">Bodega</th><th scope="col">Cajero</th><th scope="col" className="cash-closure-amount">Esperado</th><th scope="col" className="cash-closure-amount">Contado</th><th scope="col">Resultado</th><th scope="col">Acción</th></tr></thead>
+          <tbody>{closedRows.map(s=>{
+            const reconciled=hasReconciliation(s),difference=reconciled?Number(s.closing_difference_clp):null;
+            return <tr key={s.id}>
+              <td className="drawer-name-cell"><strong>#{s.id} · {s.drawer_name}</strong></td>
+              <td data-label="Cierre">{s.closed_at?new Date(String(s.closed_at).replace(' ','T')+'Z').toLocaleString('es-CL',{timeZone:'America/Santiago'}):'—'}</td>
+              <td data-label="Bodega">{s.warehouse_name}</td>
+              <td data-label="Cajero">{s.cashier_email}</td>
+              <td data-label="Esperado" className="cash-closure-amount">{reconciled?clp(s.closing_expected_clp):'—'}</td>
+              <td data-label="Contado" className="cash-closure-amount">{s.closing_counted_clp!=null?clp(s.closing_counted_clp):'—'}</td>
+              <td data-label="Resultado"><span className={'cash-closure-result '+(difference===null?'unavailable':difference===0?'balanced':difference<0?'shortage':'surplus')}>{difference===null?'Sin cuadratura':cashDifferenceLabel(difference)}</span></td>
+              <td className="drawer-table-actions"><button type="button" className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button></td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>:<div className="cash-history">
         {(showHistory?closedRows:activeRows).map(s=><div className="cash-history-row" key={s.id}>
           <div><strong>#{s.id} · {s.drawer_name}</strong><small>{s.warehouse_name} · {s.cashier_email} · {s.status==='open'?'Abierto':'Cerrado'}</small>{showHistory&&s.closed_at&&<small>Cierre: {new Date(String(s.closed_at).replace(' ','T')+'Z').toLocaleString('es-CL',{timeZone:'America/Santiago'})}</small>}{isAdmin&&hasReconciliation(s)&&<strong>{cashDifferenceLabel(s.closing_difference_clp)}</strong>}</div>
           <div className="inline-actions"><button className="ghost mini" disabled={busy} onClick={()=>viewDetail(s.id)}>Ver</button>{s.status==='open'&&<button type="button" className="ghost mini" disabled={busy||Boolean(pendingAction)} onClick={()=>viewDetail(s.id,'close')}>Cuadrar y cerrar</button>}</div>

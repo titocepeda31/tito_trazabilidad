@@ -79,3 +79,24 @@
 .cash-closure-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;align-items:end;margin:12px 0;}
 .cash-closure-filters label{display:grid;gap:4px;min-width:0;}
 .cash-closure-filters input,.cash-closure-filters select{width:100%;min-width:0;box-sizing:border-box;}
+
+/* Historial administrativo: tabla de escritorio, tarjetas etiquetadas en móvil. */
+.cash-closures-table-wrap{max-width:100%;}
+.cash-closures-table th,.cash-closures-table td{padding:10px 8px;}
+.cash-closures-table td:nth-child(2){min-width:105px;}
+.cash-closures-table td:nth-child(3){min-width:0;}
+.cash-closures-table td:nth-child(4){overflow-wrap:anywhere;max-width:220px;}
+.cash-closures-table .cash-closure-amount{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.cash-closure-result{display:inline-block;border-radius:6px;padding:4px 7px;font-weight:650;line-height:1.3;}
+.cash-closure-result.balanced{color:#086446;background:#e5f7ee;}
+.cash-closure-result.shortage{color:#9f220f;background:#ffebe6;}
+.cash-closure-result.surplus{color:#854d0e;background:#fff4d8;}
+.cash-closure-result.unavailable{color:#475569;background:#edf2f7;}
+@media(max-width:760px){
+ .cash-closures-table td{padding:5px 0;}
+ .cash-closures-table td:nth-child(4){max-width:none;}
+ .cash-closures-table .cash-closure-amount{white-space:normal;}
+ .cash-closures-table td[data-label]{text-align:right;}
+ .cash-closures-table td[data-label]::before{text-align:left;}
+ .cash-closures-table .drawer-table-actions .ghost{width:100%;}
+}

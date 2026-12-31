@@ -47,6 +47,18 @@ for(const module of modules)test('auditoría visual: '+module,async()=>{
    if(module==='inventory'){await page.getByRole('combobox',{name:'Filtrar stock por ubicación'}).selectOption('1');await snapshot('location');await page.getByRole('button',{name:'Gestionar producto',exact:true}).click();await page.getByRole('heading',{name:'Editar producto',exact:true}).waitFor();await snapshot('edit-page');await page.getByRole('button',{name:'← Volver a inventario',exact:true}).click();assert.equal(await page.getByRole('combobox',{name:'Filtrar stock por ubicación'}).evaluate(e=>e.value),'1');}
    if(module==='cash'){await page.getByRole('button',{name:'Cerrar y cuadrar caja',exact:true}).first().click();await page.getByRole('heading',{name:'Arqueo y cierre definitivo',exact:true}).waitFor();await snapshot('close');if(viewport.width>=1000){const a=await page.locator('.cash-count-group').nth(0).boundingBox(),b=await page.locator('.cash-count-group').nth(1).boundingBox();assert.ok(b.x>a.x+a.width-1);}assert.equal(await page.getByText('Efectivo esperado',{exact:true}).count(),0);}
    if(module==='cashRectify'||module==='cashRectifyCashier'){
+    if(module==='cashRectify'){
+      await page.getByLabel('Bodega',{exact:true}).selectOption('2');
+      await page.getByText('No hay turnos en este listado.',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'Limpiar filtros'}).click();
+      await page.getByLabel('Desde',{exact:true}).fill('2026-12-01');
+      await page.getByLabel('Hasta',{exact:true}).fill('2026-12-31');
+      await page.getByLabel('Cajero',{exact:true}).selectOption('2');
+      await page.getByRole('button',{name:'Ver',exact:true}).waitFor();
+      const requests=(await page.evaluate(()=>window.qaState().calls)).map(x=>x.path);
+      assert.ok(requests.some(p=>p.includes('from=2026-12-01')&&p.includes('to=2026-12-31')&&p.includes('cashier_id=2')));
+      await snapshot('filters');
+    }else assert.equal(await page.getByLabel('Bodega',{exact:true}).count(),0);
     await page.getByRole('button',{name:'Ver',exact:true}).click();
     await page.getByRole('heading',{name:'Rendición del turno #3',exact:true}).waitFor();
     if(module==='cashRectify'){

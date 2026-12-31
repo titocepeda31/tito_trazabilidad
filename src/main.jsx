@@ -96,6 +96,7 @@ const menu = [
   { key: 'recepciones', label: 'Mercadería', ico: '▣' },
   { key: 'bodegas', label: 'Bodegas', ico: '▤' },
   { key: 'caja', label: 'Gestión de cajas', ico: '▣' },
+  { key: 'cierres', label: 'Cierres de caja', ico: '◷' },
   { key: 'vender', label: 'Vender', ico: '▣' },
   { key: 'ventas', label: 'Ventas', ico: '◷' },
   { key: 'dte', label: 'Documentos tributarios', ico: '▤' },
@@ -144,6 +145,7 @@ const menuGroups = [
     "label": "Caja y puntos de venta",
     "keys": [
       "caja",
+      "cierres",
       "puntosventa"
     ]
   },
@@ -191,7 +193,7 @@ const mobilePrimaryKeys=['inicio','inventario','vender','ventas'];
 function groupVisibleMenu(visible){const byKey=new Map(visible.map(m=>[m.key,m]));return menuGroups.map(g=>({...g,items:g.keys.map(k=>byKey.get(k)).filter(Boolean)})).filter(g=>g.items.length);}
 
 const menuSearchAliases={
- inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',agenda:'seguimiento cotizacion vencimiento tareas comerciales',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',correo:'smtp correo email remitente configuración',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
+ inicio:'dashboard resumen',vender:'pos punto de venta cobrar nueva venta',ventas:'historial ventas voucher',cierres:'rendiciones historial arqueo cuadratura faltantes sobrantes cajero bodega fecha',caja:'gaveta apertura abrir cerrar cierre arqueo cuadratura rendicion turno efectivo dispositivo computador celular qr activar habilitar autorizar caja terminal historial',terminal:'dispositivo computador celular qr activar habilitar autorizar caja terminal',puntosventa:'local mostrador caja',dte:'dte factura boleta nota credito guia despacho openfactura pdf',currency:'moneda unidad fomento conciliacion bancaria finanzas',recepciones:'compras recepcion mercaderia xml proveedor',inventario:'productos existencias stock sku',importar:'excel csv productos carga',apertura:'stock inicial',series:'serial equipo',trazabilidad:'hoja de vida historial producto',devoluciones:'reembolso devolver nota credito',garantias:'reparacion garantia legal fabricante',servicio:'reparacion taller',cotizaciones:'cotizacion presupuesto reserva',agenda:'seguimiento cotizacion vencimiento tareas comerciales',clientes:'credito cobranza fiado',organizacion:'empresa sucursal',correo:'smtp correo email remitente configuración',origen:'marca fabricante proveedor',aprobaciones:'descuento autorizacion',roles:'permisos acceso',usuarios:'cajero empleado',etiquetas:'codigo barras imprimir'
 };
 function normalizeMenuSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function filterMenuGroups(groups,query){
@@ -236,7 +238,7 @@ function App() {
   const [cashStatusError,setCashStatusError]=useState('');
   const [directCashClose,setDirectCashClose]=useState(false);
   const [cashSection,setCashSection]=useState('turns');
-  function goCash(section='turns',close=false){setCashSection(section);setDirectCashClose(close);setPage('caja');}
+  function goCash(section='turns',close=false){setCashSection(section);setDirectCashClose(close);setPage(section==='history'&&user?.role==='admin'?'cierres':'caja');}
   useEffect(()=>{if(page!=='caja')setDirectCashClose(false);},[page]);
   // Descartar enlaces de activación heredados; ya no autorizan ventas.
   useEffect(()=>{
@@ -445,11 +447,11 @@ function App() {
   const canApproveDiscounts=isAdmin||staffPermissions.can_approve_discounts;
   const canSellCredit=isAdmin||staffPermissions.can_sell_credit;
   const availableMenu=menu;
-  const visibleMenu = isAdmin ? availableMenu : availableMenu.filter(m => !['database','productos','agenda','ventas','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
+  const visibleMenu = isAdmin ? availableMenu : availableMenu.filter(m => !['database','productos','agenda','ventas','cierres','importar','usuarios','recepciones','bodegas','servicio','garantias','clientes','organizacion','correo','roles','puntosventa','origen','series','trazabilidad','etiquetas','apertura','preparacion','incidencias','dte','currency'].includes(m.key) && (m.key!=='aprobaciones'||canApproveDiscounts));
   const searching=Boolean(menuQuery.trim());
   const visibleGroups=filterMenuGroups(groupVisibleMenu(visibleMenu),menuQuery);
   const moreGroups=searching?visibleGroups:groupVisibleMenu(visibleMenu.filter(m=>!mobilePrimaryKeys.includes(m.key)));
-  function selectMenuModule(key){if(key==='agenda')setAgendaAlertTarget(0);if(key==='cotizaciones'&&!quoteResume&&page!=='cotizaciones')setManagementTarget(null);if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else setPage(key);setMenuQuery('');}
+  function selectMenuModule(key){if(key==='agenda')setAgendaAlertTarget(0);if(key==='cotizaciones'&&!quoteResume&&page!=='cotizaciones')setManagementTarget(null);if(key==='trazabilidad')setTraceUnitId(null);if(key==='caja')goCash('turns');else if(key==='cierres')goCash('history');else setPage(key);setMenuQuery('');}
   if(token&&user?.custom_role)return <RestrictedWorkspace user={user} request={request} onLogout={logout}/>;
   return <>
     {!token ? <div className="auth-layout"><section className="auth-card">
@@ -491,7 +493,7 @@ function App() {
         {page==='importar' && <><ImportPanel request={request} refresh={()=>refresh(false)} notify={notify} />{isAdmin&&<details className="panel pad"><summary>Consultar borradores de precios (opcional, no modifica inventario)</summary><ProductPriceDraftEntry request={request} mode="file"/></details>}</>}
         {page==='recepciones' && isAdmin && <ReceiptsPanel products={products} request={request} onChange={()=>refresh(false)} notify={notify} />}
         {page==='bodegas' && isAdmin && <WarehousesPanel request={request} notify={notify} onChange={()=>refresh(false)} />}
-        {page==='caja'&&<><div className="section-intro"><div><p className="eyebrow">OPERACIÓN DE VENTAS</p><h2>Gestión de cajas</h2><p className="muted">Administra cajas, gavetas, turnos y rendiciones por sucursal.</p></div><button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div><SectionNav label="Secciones de gestión de cajas">{[...(isAdmin?[{key:'drawers',label:'Cajas y gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:'Historial'}].map(tab=><SectionNavItem key={tab.key} active={cashSection===tab.key} onClick={()=>goCash(tab.key)}>{tab.label}</SectionNavItem>)}</SectionNav></>}
+        {page==='caja'&&<><div className="section-intro"><div><p className="eyebrow">OPERACIÓN DE VENTAS</p><h2>Gestión de cajas</h2><p className="muted">Administra cajas, gavetas, turnos y rendiciones por sucursal.</p></div><button type="button" className="ghost" onClick={()=>setPage('vender')}>Ir a vender</button></div><SectionNav label="Secciones de gestión de cajas">{[...(isAdmin?[{key:'drawers',label:'Cajas y gavetas'}]:[]),{key:'turns',label:'Turnos activos'},{key:'history',label:isAdmin?'Cierres de caja':'Historial'}].map(tab=><SectionNavItem key={tab.key} active={cashSection===tab.key} onClick={()=>goCash(tab.key)}>{tab.label}</SectionNavItem>)}</SectionNav></>}
         {(page==='vender'||(page==='caja'&&cashSection==='turns'))&&(!terminalCanSell||terminalChecking)&&<section className="panel pad" role="status">
           <p className="eyebrow">SUCURSAL DE VENTA</p>
           <h2>{terminalChecking?'Verificando tu sucursal…':'No se pudo confirmar tu sucursal'}</h2>
@@ -499,7 +501,8 @@ function App() {
           {isAdmin&&<button type="button" className="primary" onClick={()=>goCash('drawers')}>Gestionar cajas y responsables</button>}
           <p className="helper">Solicita al administrador que asigne tu sucursal y gaveta si aún no tienes una.</p>
         </section>}
-        {page==='caja'&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} section={cashSection} onSectionChange={section=>goCash(section==='devices'?'drawers':section)} terminalReady={terminalCanSell&&!terminalChecking} terminalWarehouseId={terminalStatus?.location?.warehouse_id??null} />}
+        {page==='cierres'&&isAdmin&&<div className="section-intro"><div><p className="eyebrow">OPERACIÓN DE VENTAS</p><h2>Cierres de caja</h2><p className="muted">Consulta rendiciones por fecha, cajero y bodega.</p></div><button type="button" className="ghost" onClick={()=>goCash('drawers')}>Gestión de cajas</button></div>}
+        {(page==='caja'||(page==='cierres'&&isAdmin))&&<CashSessionsPanel request={request} notify={notify} isAdmin={isAdmin} userId={Number(user?.id)} initialClose={directCashClose} onCashStatusChanged={setCashStatus} section={cashSection} onSectionChange={section=>goCash(section==='devices'?'drawers':section)} terminalReady={terminalCanSell&&!terminalChecking} terminalWarehouseId={terminalStatus?.location?.warehouse_id??null} />}
         {page==='vender'&&terminalCanSell&&!terminalChecking&&!salesScreenReady&&<section className="panel pad" role="status">
           <p className="eyebrow">TURNO DE CAJA</p>
           <h2>{cashChecking&&!cashStatusError?'Comprobando tu gaveta…':'Abre tu gaveta antes de vender'}</h2>

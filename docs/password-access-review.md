@@ -27,17 +27,17 @@ Revisión actualizada desde main4f56224. Conserva el generador local de contrase
 1. Respaldar y aplicar SQL113 después de107. Backend, frontend y worker corresponden al mismo despliegue; no exponer el flujo como operativo antes de completar los requisitos.
 2. SMTP por empresa en Correo electrónico: guardar, probar al correo del administrador y habilitar. Se reutiliza TITO_MAIL_CONFIG_KEY; no crear ni solicitar claves en chat ni incluirlas en cliente/Git. Sin esa configuración no se promete envío automático.
 3. El despliegue PHP actual incluye password_recovery.php y password_reset_worker.php en private; el worker no está expuesto por HTTP. Requiere PHP8.3, PDO MySQL, mbstring, cURL SMTP/SMTPS y sodium como el correo existente.
-4. Programar cada minuto en cPanel la ejecución de `/opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php`, con salida a un log privado en runtime (solo conteos/errores genéricos). Programar cron es necesario: el PR no lo instala en el hosting ni afirma que ya exista.
+4. Programar cada minuto en cPanel, desde la raíz pública (ver comando corregido en la sección Operación del Cron), la ejecución de `/opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php`, con salida a un log privado en runtime (solo conteos/errores genéricos). Programar cron es necesario: el PR no lo instala en el hosting ni afirma que ya exista.
 5. Validar envío a una cuenta de prueba autorizada, abrir enlace, cambiar, reintentar/repetir/expirar y comprobar cierre de sesiones. No usar correos ni cuentas reales en QA automatizada. Un correo registrado incorrectamente requiere corrección administrativa; no se envía a direcciones alternativas introducidas en recuperación.
 
 ## Operación del Cron de recuperación de contraseña (cPanel)
 
-**Registro del 30-12-2026:** el responsable confirma haber actualizado el backend y creado este Cron permanente, antes inexistente. SQL113 fue autorizada y su tabla se verificó por DB Manager (12 columnas, dos claves foráneas y restricciones/índices previstos). El estado final del ledger y la restauración del respaldo no se han certificado. La ejecución real del Cron y la entrega SMTP continúan pendientes de prueba.
+**Registro del 30-12-2026:** el responsable confirma haber actualizado el backend y creado este Cron permanente, antes inexistente. SQL113 fue autorizada y su tabla se verificó por DB Manager (12 columnas, dos claves foráneas y restricciones/índices previstos). El estado final del ledger y la restauración del respaldo no se han certificado. El responsable confirma que el Cron se actualizó tras corregir su ruta de ejecución; entrega SMTP y restablecimiento real pendientes de prueba.
 
 Frecuencia: cada minuto (`* * * * *`). En cPanel, configurar la frecuencia por separado y colocar solo el comando en el campo Command:
 
 ```bash
-/opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php >> /home/maderas7/tito-trazabilidad-privado/api/runtime/password-reset-worker.log 2>&1
+cd /home/maderas7/public_html && /opt/cpanel/ea-php83/root/usr/bin/php /home/maderas7/tito-trazabilidad-privado/api/private/password_reset_worker.php >> /home/maderas7/tito-trazabilidad-privado/api/runtime/password-reset-worker.log 2>&1
 ```
 
 - Cuando un usuario solicita recuperar el acceso, la API añade una solicitud a `password_reset_tokens`; el Cron ejecuta el worker CLI privado, que procesa hasta 20 solicitudes vigentes por ejecución y envía los enlaces por el SMTP autorizado de cada empresa. No cambia contraseñas por sí mismo: el usuario debe completar el formulario de recuperación.
@@ -46,6 +46,33 @@ Frecuencia: cada minuto (`* * * * *`). En cPanel, configurar la frecuencia por s
 - Registro privado: `api/runtime/password-reset-worker.log`. La salida normal contiene contadores JSON `processed` y `sent`; ambos en cero no bastan para demostrar conectividad o entrega. `password_recovery worker_unavailable` indica fallo genérico. Revisar permisos y rotación/crecimiento del log, sin registrar tokens, direcciones ni enlaces.
 - Si se elimina o detiene el Cron, las solicitudes pueden quedar sin envío y vencer después de 15 minutos; no se afectan ventas, inventario ni sesiones existentes por detenerlo.
 - Dependencias: SQL107 y SQL113, SMTP configurado, probado y habilitado por empresa, backend y URL pública autorizada. Validar con una cuenta de prueba: solicitud, entrega, enlace, cambio de contraseña, rechazo de reutilización y cierre de sesiones. No certificar producción solo por haber creado la tarea.
+
+### Incidencia de ruta y solución (30-12-2026)
+
+Síntoma: el Cron arrancaba cada minuto, pero el log repetía `password_recovery worker_unavailable`; el usuario no recibió los primeros enlaces. Al anteponer `cd /home/maderas7/public_html &&`, el responsable confirmó que se actualizó correctamente. La entrega SMTP y el cambio de contraseña aún requieren evidencia funcional.
+
+Hipótesis respaldada por revisión estática: `dbManagerGuardConnection()` en `backend/private/db_manager_gate.php` calcula la raíz con `realpath($_SERVER['DOCUMENT_ROOT'] ?? '/nonexistent')`. En CLI, DOCUMENT_ROOT puede ser vacío y resolver el directorio de trabajo, confundiendo la raíz del usuario cPanel con la raíz pública. El gate rechaza el estado privado situado debajo de esa ruta. Se corrige el directorio de trabajo del Cron sin deshabilitar el guard, cambiar permisos ni mover archivos privados. La excepción concreta no fue registrada; no se certifica la causa interna exacta. Pendiente robustecer el cálculo de raíz CLI en código si se elimina la dependencia del cwd.
+
+### Traslado a otro servidor
+
+No copiar las rutas absolutas de la cuenta actual sin adaptarlas. Identificar y verificar en el nuevo hosting:
+
+| Concepto | Servidor actual | Nuevo servidor |
+| --- | --- | --- |
+| Raíz pública real | `/home/maderas7/public_html` | `PUBLIC_ROOT` |
+| Directorio privado de API | `/home/maderas7/tito-trazabilidad-privado/api` | `API_PRIVATE_ROOT` |
+| PHP CLI (8.3 o posterior) | `/opt/cpanel/ea-php83/root/usr/bin/php` | `PHP_CLI` |
+| Runtime y log | `API_PRIVATE_ROOT/runtime/password-reset-worker.log` | Ruta privada, escribible por el usuario de PHP |
+
+Plantilla del comando (sustituir las tres variables por rutas absolutas verificadas, no pegar literalmente):
+
+```bash
+cd "PUBLIC_ROOT" && "PHP_CLI" "API_PRIVATE_ROOT/private/password_reset_worker.php" >> "API_PRIVATE_ROOT/runtime/password-reset-worker.log" 2>&1
+```
+
+- Mantener la API privada, los logs, respaldos y el estado del DB Manager fuera de la raíz pública. Actualizar también `db_manager_public_root`, la ruta de autoload del paquete y el comando del Cron permanente del Manager, por separado; no desactivar controles para adaptarse al nuevo hosting.
+- Confirmar la base de destino, migraciones y permisos de usuario, conservar las claves privadas necesarias (sin copiarlas a Git/Notion), validar SMTP y adaptar URL pública de recuperación/allowed_origins si cambia el dominio.
+- Crear una única tarea cada minuto en destino; coordinar el apagado del worker anterior durante el traspaso para evitar envíos duplicados. Comprobar diagnóstico, envío y restablecimiento con cuenta de prueba antes de cerrar el servidor anterior. Verificar restauración de respaldo en entorno aislado.
 
 ## Pruebas y límites
 
